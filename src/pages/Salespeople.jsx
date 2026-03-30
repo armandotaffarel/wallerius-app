@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
 import { UserCheck, Search, TrendingUp, FileText, Calculator } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "../components/shared/PageHeader";
