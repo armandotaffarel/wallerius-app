@@ -1,4 +1,5 @@
-import { Bell, Search, LogOut, User } from "lucide-react";
+import { Search, LogOut, User } from "lucide-react";
+import NotificationsPanel from "./NotificationsPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,10 +31,7 @@ export default function Header({ user }) {
 
       <div className="flex items-center gap-3">
         {/* Notifications */}
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 text-muted-foreground hover:text-foreground">
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-primary rounded-full animate-pulse-glow" />
-        </Button>
+        <NotificationsPanel />
 
         {/* User menu */}
         <DropdownMenu>
