@@ -1,0 +1,39 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "master",
+        "reseller",
+        "salesperson"
+      ],
+      "default": "salesperson",
+      "description": "Perfil de acesso do usu\u00e1rio"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "ID da revenda vinculada"
+    },
+    "avatar_url": {
+      "type": "string",
+      "description": "URL da foto do perfil"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "role"
+  ]
+}

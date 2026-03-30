@@ -1,0 +1,68 @@
+{
+  "name": "Renewal",
+  "type": "object",
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "description": "Ap\u00f3lice vinculada"
+    },
+    "policy_number": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "insurer": {
+      "type": "string"
+    },
+    "insurance_line": {
+      "type": "string"
+    },
+    "premium": {
+      "type": "number"
+    },
+    "expiry_date": {
+      "type": "string",
+      "description": "Data de vencimento"
+    },
+    "days_to_expiry": {
+      "type": "number",
+      "description": "Dias at\u00e9 o vencimento"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "renewed",
+        "lost",
+        "cancelled"
+      ],
+      "default": "pending"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "medium"
+    },
+    "responsible_email": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "policy_id",
+    "expiry_date",
+    "status"
+  ]
+}

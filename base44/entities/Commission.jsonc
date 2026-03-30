@@ -1,0 +1,60 @@
+{
+  "name": "Commission",
+  "type": "object",
+  "properties": {
+    "policy_id": {
+      "type": "string"
+    },
+    "policy_number": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "insurer": {
+      "type": "string"
+    },
+    "insurance_line": {
+      "type": "string"
+    },
+    "premium": {
+      "type": "number"
+    },
+    "commission_rate": {
+      "type": "number",
+      "description": "Taxa (%)"
+    },
+    "commission_value": {
+      "type": "number",
+      "description": "Valor total da comiss\u00e3o (R$)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "expected",
+        "received",
+        "pending",
+        "overdue"
+      ],
+      "default": "expected"
+    },
+    "payment_date": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    },
+    "salesperson_email": {
+      "type": "string"
+    },
+    "month_reference": {
+      "type": "string",
+      "description": "M\u00eas de refer\u00eancia (YYYY-MM)"
+    }
+  },
+  "required": [
+    "policy_id",
+    "commission_value",
+    "status"
+  ]
+}

@@ -5,7 +5,17 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-// Add page imports here
+import AppLayout from './components/layout/AppLayout';
+import Dashboard from './pages/Dashboard';
+import Clients from './pages/Clients';
+import Policies from './pages/Policies';
+import Quotes from './pages/Quotes';
+import Renewals from './pages/Renewals';
+import Commissions from './pages/Commissions';
+import Resellers from './pages/Resellers';
+import Salespeople from './pages/Salespeople';
+import RuralInsurance from './pages/RuralInsurance';
+import AICommercial from './pages/AICommercial';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -33,8 +43,19 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
-      <Route path="*" element={<PageNotFound />} />
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/clients" element={<Clients />} />
+        <Route path="/policies" element={<Policies />} />
+        <Route path="/quotes" element={<Quotes />} />
+        <Route path="/renewals" element={<Renewals />} />
+        <Route path="/commissions" element={<Commissions />} />
+        <Route path="/resellers" element={<Resellers />} />
+        <Route path="/salespeople" element={<Salespeople />} />
+        <Route path="/rural" element={<RuralInsurance />} />
+        <Route path="/ai-commercial" element={<AICommercial />} />
+        <Route path="*" element={<PageNotFound />} />
+      </Route>
     </Routes>
   );
 };

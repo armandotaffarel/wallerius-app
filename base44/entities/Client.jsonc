@@ -1,0 +1,78 @@
+{
+  "name": "Client",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "PF",
+        "PJ"
+      ],
+      "description": "Tipo: Pessoa F\u00edsica ou Jur\u00eddica"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome / Raz\u00e3o Social"
+    },
+    "cpf_cnpj": {
+      "type": "string",
+      "description": "CPF ou CNPJ"
+    },
+    "email": {
+      "type": "string",
+      "description": "E-mail"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone"
+    },
+    "city": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "economic_activity": {
+      "type": "string",
+      "description": "Atividade econ\u00f4mica"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es comerciais"
+    },
+    "lead_status": {
+      "type": "string",
+      "enum": [
+        "lead",
+        "prospect",
+        "negotiation",
+        "client",
+        "lost"
+      ],
+      "default": "lead"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda respons\u00e1vel"
+    },
+    "salesperson_email": {
+      "type": "string",
+      "description": "Vendedor respons\u00e1vel (email)"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags do cliente"
+    }
+  },
+  "required": [
+    "name",
+    "type",
+    "cpf_cnpj"
+  ]
+}
