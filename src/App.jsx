@@ -16,6 +16,11 @@ import Resellers from './pages/Resellers';
 import Salespeople from './pages/Salespeople';
 import RuralInsurance from './pages/RuralInsurance';
 import AICommercial from './pages/AICommercial';
+import CRM from './pages/CRM';
+import Goals from './pages/Goals';
+import Trainings from './pages/Trainings';
+import Tools from './pages/Tools';
+import Reports from './pages/Reports';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -54,6 +59,11 @@ const AuthenticatedApp = () => {
         <Route path="/salespeople" element={<Salespeople />} />
         <Route path="/rural" element={<RuralInsurance />} />
         <Route path="/ai-commercial" element={<AICommercial />} />
+        <Route path="/crm" element={<CRM />} />
+        <Route path="/goals" element={<Goals />} />
+        <Route path="/trainings" element={<Trainings />} />
+        <Route path="/tools" element={<Tools />} />
+        <Route path="/reports" element={<Reports />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

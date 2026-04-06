@@ -1,0 +1,55 @@
+{
+  "name": "TrainingModule",
+  "type": "object",
+  "properties": {
+    "trail": {
+      "type": "string",
+      "enum": [
+        "onboarding",
+        "rural_basics",
+        "sales_techniques",
+        "portfolio_management"
+      ],
+      "description": "Trilha"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "video",
+        "text",
+        "pdf",
+        "quiz"
+      ],
+      "default": "text"
+    },
+    "content": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number"
+    },
+    "points": {
+      "type": "number",
+      "default": 10
+    },
+    "duration_min": {
+      "type": "number"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "trail",
+    "title",
+    "type",
+    "order"
+  ]
+}

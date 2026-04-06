@@ -1,0 +1,41 @@
+{
+  "name": "TrainingProgress",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "module_id": {
+      "type": "string"
+    },
+    "trail": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "completed"
+      ],
+      "default": "not_started"
+    },
+    "score": {
+      "type": "number"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_email",
+    "module_id",
+    "status"
+  ]
+}

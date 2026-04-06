@@ -1,0 +1,76 @@
+{
+  "name": "Goal",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "weekly",
+        "monthly",
+        "quarterly",
+        "annual"
+      ],
+      "description": "Periodicidade"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "reseller",
+        "salesperson"
+      ],
+      "description": "N\u00edvel da meta"
+    },
+    "metric": {
+      "type": "string",
+      "enum": [
+        "premium",
+        "policies",
+        "quotes",
+        "conversion"
+      ],
+      "description": "Tipo de m\u00e9trica"
+    },
+    "target_id": {
+      "type": "string",
+      "description": "ID da revenda ou vendedor"
+    },
+    "target_name": {
+      "type": "string"
+    },
+    "value": {
+      "type": "number",
+      "description": "Valor da meta"
+    },
+    "achieved": {
+      "type": "number",
+      "description": "Valor realizado",
+      "default": 0
+    },
+    "period_start": {
+      "type": "string"
+    },
+    "period_end": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "completed",
+        "missed"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "type",
+    "level",
+    "metric",
+    "value",
+    "period_start",
+    "period_end"
+  ]
+}

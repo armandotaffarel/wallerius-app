@@ -6,23 +6,19 @@
       "type": "string",
       "enum": [
         "master",
-        "reseller",
-        "salesperson"
+        "admin_revenda",
+        "vendedor",
+        "backoffice"
       ],
-      "default": "salesperson",
-      "description": "Perfil de acesso do usu\u00e1rio"
+      "default": "vendedor"
     },
     "phone": {
       "type": "string",
-      "description": "Telefone"
+      "description": "Telefone/WhatsApp"
     },
     "reseller_id": {
       "type": "string",
-      "description": "ID da revenda vinculada"
-    },
-    "avatar_url": {
-      "type": "string",
-      "description": "URL da foto do perfil"
+      "description": "Revenda vinculada"
     },
     "status": {
       "type": "string",
@@ -31,9 +27,9 @@
         "inactive"
       ],
       "default": "active"
+    },
+    "avatar_url": {
+      "type": "string"
     }
-  },
-  "required": [
-    "role"
-  ]
+  }
 }

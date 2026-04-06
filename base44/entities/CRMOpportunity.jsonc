@@ -1,0 +1,93 @@
+{
+  "name": "CRMOpportunity",
+  "type": "object",
+  "properties": {
+    "client_name": {
+      "type": "string"
+    },
+    "client_cpf_cnpj": {
+      "type": "string"
+    },
+    "client_phone": {
+      "type": "string"
+    },
+    "client_email": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string",
+      "enum": [
+        "rural",
+        "equipment",
+        "patrimonial",
+        "fleet",
+        "life",
+        "auto",
+        "liability",
+        "corporate",
+        "other"
+      ]
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "lead",
+        "contact",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+        "renewal"
+      ],
+      "default": "lead"
+    },
+    "estimated_premium": {
+      "type": "number"
+    },
+    "area_ha": {
+      "type": "number"
+    },
+    "culture": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "indication",
+        "pivot",
+        "prospecting",
+        "whatsapp",
+        "event",
+        "other"
+      ]
+    },
+    "last_contact": {
+      "type": "string"
+    },
+    "next_followup": {
+      "type": "string"
+    },
+    "loss_reason": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    },
+    "salesperson_email": {
+      "type": "string"
+    },
+    "salesperson_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "client_name",
+    "stage"
+  ]
+}

@@ -1,0 +1,112 @@
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+
+const empty = { client_name: "", client_phone: "", client_email: "", product: "rural", stage: "lead", estimated_premium: "", next_followup: "", origin: "prospecting", notes: "" };
+
+const products = [
+  { v: "rural", l: "Seguro Rural" }, { v: "equipment", l: "Equipamentos Agrícolas" },
+  { v: "patrimonial", l: "Patrimonial Rural" }, { v: "fleet", l: "Frota" },
+  { v: "life", l: "Vida em Grupo" }, { v: "auto", l: "Auto" },
+  { v: "liability", l: "RC Geral" }, { v: "other", l: "Outros" },
+];
+const stages = [
+  { v: "lead", l: "Lead" }, { v: "contact", l: "Contato realizado" },
+  { v: "proposal", l: "Proposta enviada" }, { v: "negotiation", l: "Negociação" },
+  { v: "won", l: "Fechado — Ganho" }, { v: "lost", l: "Fechado — Perdido" },
+];
+const origins = [
+  { v: "indication", l: "Indicação" }, { v: "pivot", l: "Cliente pivô" },
+  { v: "prospecting", l: "Prospecção ativa" }, { v: "whatsapp", l: "WhatsApp" },
+  { v: "event", l: "Evento" }, { v: "other", l: "Outro" },
+];
+
+export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
+  const [form, setForm] = useState(empty);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setForm(opp ? { ...empty, ...opp, estimated_premium: opp.estimated_premium?.toString() || "" } : empty);
+  }, [opp, open]);
+
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    await onSave({ ...form, estimated_premium: parseFloat(form.estimated_premium) || 0 });
+    setSaving(false);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-heading">{opp ? "Editar Oportunidade" : "Nova Oportunidade"}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label className="text-xs">Nome do Cliente / Produtor *</Label>
+            <Input required value={form.client_name} onChange={e => set("client_name", e.target.value)} className="bg-muted/50" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">Telefone / WhatsApp</Label>
+              <Input value={form.client_phone} onChange={e => set("client_phone", e.target.value)} className="bg-muted/50" placeholder="(00) 90000-0000" />
+            </div>
+            <div>
+              <Label className="text-xs">E-mail</Label>
+              <Input type="email" value={form.client_email} onChange={e => set("client_email", e.target.value)} className="bg-muted/50" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">Produto</Label>
+              <Select value={form.product} onValueChange={v => set("product", v)}>
+                <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+                <SelectContent>{products.map(p => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Estágio</Label>
+              <Select value={form.stage} onValueChange={v => set("stage", v)}>
+                <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+                <SelectContent>{stages.map(s => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">Prêmio Estimado (R$)</Label>
+              <Input type="number" value={form.estimated_premium} onChange={e => set("estimated_premium", e.target.value)} className="bg-muted/50" />
+            </div>
+            <div>
+              <Label className="text-xs">Próximo Follow-up</Label>
+              <Input type="date" value={form.next_followup} onChange={e => set("next_followup", e.target.value)} className="bg-muted/50" />
+            </div>
+          </div>
+          <div>
+            <Label className="text-xs">Origem do Lead</Label>
+            <Select value={form.origin} onValueChange={v => set("origin", v)}>
+              <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+              <SelectContent>{origins.map(o => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs">Observações</Label>
+            <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={2} className="bg-muted/50" />
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar"}</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

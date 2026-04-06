@@ -1,104 +1,111 @@
 import { useState, useEffect } from "react";
+import { useOutletContext } from "react-router-dom";
+import { Search, UserCheck, TrendingUp, FileText, Calculator, Plus, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UserCheck, Search, TrendingUp, FileText, Calculator } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
-import PageHeader from "../components/shared/PageHeader";
-
-const mockSalespeople = [
-  { id: "s1", full_name: "Carlos Mendes", email: "carlos@wallerius.com", role: "salesperson", reseller: "Agro Sul Seguros - PR", policies: 47, quotes: 12, conversion: "68%", production: "R$ 185.000" },
-  { id: "s2", full_name: "Ana Paula Costa", email: "ana@wallerius.com", role: "salesperson", reseller: "Cerrado Prime - GO", policies: 38, quotes: 8, conversion: "72%", production: "R$ 156.000" },
-  { id: "s3", full_name: "Ricardo Oliveira", email: "ricardo@wallerius.com", role: "salesperson", reseller: "Pampa Seguros - RS", policies: 52, quotes: 15, conversion: "58%", production: "R$ 210.000" },
-  { id: "s4", full_name: "Fernanda Lima", email: "fernanda@wallerius.com", role: "salesperson", reseller: "Mato Verde Corretora - MT", policies: 29, quotes: 6, conversion: "75%", production: "R$ 98.000" },
-  { id: "s5", full_name: "José Augusto Silva", email: "jose@wallerius.com", role: "salesperson", reseller: "Triângulo Agro - MG", policies: 41, quotes: 10, conversion: "64%", production: "R$ 142.000" },
-];
 
 export default function Salespeople() {
+  const { userRole } = useOutletContext();
   const [salespeople, setSalespeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviting, setInviting] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       const users = await base44.entities.User.list("-created_date", 100);
-      const sp = users.filter((u) => u.role === "salesperson");
-      setSalespeople(sp.length > 0 ? sp : mockSalespeople);
+      setSalespeople(users.filter(u => u.role === "vendedor" || u.role === "admin_revenda"));
       setLoading(false);
     };
     load();
   }, []);
 
-  const filtered = salespeople.filter((s) =>
-    !search || s.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-    s.email?.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleInvite = async (e) => {
+    e.preventDefault();
+    setInviting(true);
+    await base44.users.inviteUser(inviteEmail, "user");
+    setInviteEmail("");
+    setInviting(false);
+    setInviteOpen(false);
+  };
+
+  const filtered = salespeople.filter(s => !search || s.full_name?.toLowerCase().includes(search.toLowerCase()) || s.email?.toLowerCase().includes(search.toLowerCase()));
+
+  const roleLabel = (role) => ({ master: "Master", admin_revenda: "Admin Revenda", vendedor: "Vendedor", backoffice: "Backoffice" }[role] || role);
+  const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted" }[role] || "text-muted-foreground bg-muted");
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Vendedores" subtitle={`${filtered.length} vendedores`} />
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-foreground">Vendedores & Equipe</h1>
+          <p className="text-sm text-muted-foreground mt-1">{filtered.length} usuários ativos</p>
+        </div>
+        {(userRole === "master" || userRole === "admin_revenda") && (
+          <Button onClick={() => setInviteOpen(true)} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Convidar Usuário
+          </Button>
+        )}
+      </div>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Buscar vendedor..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+        <Input placeholder="Buscar vendedor..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-card border border-border rounded-xl p-12 text-center">
+          <UserCheck className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground mb-4">Nenhum vendedor cadastrado</p>
+          <p className="text-xs text-muted-foreground">Convide vendedores pelo botão "Convidar Usuário"</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((s) => (
-            <div key={s.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all group">
+          {filtered.map(s => (
+            <div key={s.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all">
               <div className="flex items-center gap-3 mb-4">
-                <div className="h-10 w-10 rounded-full bg-secondary/10 flex items-center justify-center group-hover:bg-secondary/20 transition-colors">
-                  <UserCheck className="h-5 w-5 text-secondary" />
+                <div className="h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center">
+                  <span className="text-base font-bold text-primary">{s.full_name?.charAt(0)?.toUpperCase() || "U"}</span>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground">{s.full_name}</h3>
+                  <p className="text-sm font-semibold text-foreground">{s.full_name}</p>
                   <p className="text-[11px] text-muted-foreground">{s.email}</p>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${roleColor(s.role)}`}>{roleLabel(s.role)}</span>
                 </div>
               </div>
-              {s.reseller && (
-                <p className="text-xs text-muted-foreground mb-3">Revenda: {s.reseller}</p>
-              )}
-              <div className="grid grid-cols-3 gap-2 border-t border-border pt-3">
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1 mb-0.5">
-                    <FileText className="h-3 w-3 text-primary/60" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground">{s.policies || 0}</p>
-                  <p className="text-[10px] text-muted-foreground">Apólices</p>
-                </div>
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1 mb-0.5">
-                    <Calculator className="h-3 w-3 text-secondary/60" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground">{s.quotes || 0}</p>
-                  <p className="text-[10px] text-muted-foreground">Cotações</p>
-                </div>
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1 mb-0.5">
-                    <TrendingUp className="h-3 w-3 text-chart-3/60" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground">{s.conversion || "0%"}</p>
-                  <p className="text-[10px] text-muted-foreground">Conversão</p>
-                </div>
+              {s.phone && <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3"><Mail className="h-3 w-3" />{s.phone}</div>}
+              <div className="border-t border-border pt-3 flex justify-between text-center">
+                <div><p className="text-xs text-muted-foreground">Status</p><p className="text-sm font-semibold text-secondary">{s.status === "active" ? "Ativo" : "Inativo"}</p></div>
+                <div><p className="text-xs text-muted-foreground">Função</p><p className="text-sm font-semibold text-foreground">{roleLabel(s.role)}</p></div>
               </div>
-              {s.production && (
-                <div className="mt-3 text-center bg-primary/5 rounded-lg py-2">
-                  <p className="text-xs text-muted-foreground">Produção</p>
-                  <p className="text-sm font-heading font-bold text-primary">{s.production}</p>
-                </div>
-              )}
             </div>
           ))}
-          {filtered.length === 0 && (
-            <div className="col-span-full py-12 text-center">
-              <p className="text-sm text-muted-foreground">Nenhum vendedor encontrado</p>
-            </div>
-          )}
         </div>
       )}
+
+      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+        <DialogContent className="bg-card border-border max-w-sm">
+          <DialogHeader><DialogTitle className="font-heading">Convidar Usuário</DialogTitle></DialogHeader>
+          <form onSubmit={handleInvite} className="space-y-4">
+            <p className="text-xs text-muted-foreground">O usuário receberá um e-mail com o link de acesso à plataforma.</p>
+            <div>
+              <Label className="text-xs">E-mail *</Label>
+              <Input required type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} className="bg-muted/50" placeholder="vendedor@revenda.com.br" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setInviteOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={inviting} className="bg-primary text-primary-foreground">{inviting ? "Enviando..." : "Enviar Convite"}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

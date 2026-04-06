@@ -1,24 +1,26 @@
-import { Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { Outlet } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import { base44 } from "@/api/base44Client";
 
 export default function AppLayout() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    base44.auth.me().then(setUser).catch(() => {});
+    base44.auth.me().then(setUser).catch(() => {
+      setUser({ role: "vendedor", full_name: "Usuário" });
+    });
   }, []);
 
-  const userRole = user?.role || "salesperson";
+  const userRole = user?.role || "vendedor";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar userRole={userRole} />
-      <div className="pl-[72px] md:pl-[260px] transition-all duration-300">
+      <div className="flex flex-col flex-1 overflow-hidden">
         <Header user={user} />
-        <main className="p-4 md:p-6 max-w-[1600px] mx-auto">
+        <main className="flex-1 overflow-y-auto p-6">
           <Outlet context={{ user, userRole }} />
         </main>
       </div>

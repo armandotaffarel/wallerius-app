@@ -1,110 +1,119 @@
 import { useState, useEffect } from "react";
-import { Plus, Search, Building2, MapPin, Users, TrendingUp } from "lucide-react";
+import { Plus, Search, Building2, Phone, Mail, MapPin, Edit, Trash2, MoreVertical, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
-import PageHeader from "../components/shared/PageHeader";
-import StatusBadge from "../components/shared/StatusBadge";
 import ResellerFormDialog from "../components/resellers/ResellerFormDialog";
+import StatusBadge from "../components/shared/StatusBadge";
+
+const ACTIVE_RESELLERS = [
+  { id: "r1", name: "IRRICAMPO", cnpj: "00.000.000/0001-01", city: "Cristalina", state: "GO", contact_name: "Carlos", email: "carlos@irricampo.com.br", phone: "(61) 99999-0001", status: "active", monthly_target: 100000, commission_rate: 30 },
+  { id: "r2", name: "IRRIGAMISSÕES", cnpj: "00.000.000/0001-02", city: "São Miguel das Missões", state: "RS", contact_name: "Douglas", email: "douglas@irrigamissoes.com.br", phone: "(55) 99999-0002", status: "active", monthly_target: 80000, commission_rate: 30 },
+  { id: "r3", name: "MS IRRIGAÇÃO", cnpj: "00.000.000/0001-03", city: "Dourados", state: "MS", contact_name: "José Henrique", email: "jose@msirrigacao.com.br", phone: "(67) 99999-0003", status: "active", monthly_target: 70000, commission_rate: 30 },
+  { id: "r4", name: "IRRIGANORTE", cnpj: "00.000.000/0001-04", city: "Balsas", state: "MA", contact_name: "Maurício", email: "mauricio@irriganorte.com.br", phone: "(99) 99999-0004", status: "active", monthly_target: 60000, commission_rate: 30 },
+];
 
 export default function Resellers() {
   const [resellers, setResellers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Reseller.list("-created_date", 100);
-    setResellers(data);
+    const data = await base44.entities.Reseller.list("-created_date", 50);
+    setResellers(data.length > 0 ? data : ACTIVE_RESELLERS);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
   const handleSave = async (form) => {
-    if (editing) {
-      await base44.entities.Reseller.update(editing.id, form);
-    } else {
-      await base44.entities.Reseller.create(form);
-    }
+    if (editing) await base44.entities.Reseller.update(editing.id, form);
+    else await base44.entities.Reseller.create(form);
     load();
     setEditing(null);
   };
 
-  const filtered = resellers.filter((r) =>
-    !search || r.name?.toLowerCase().includes(search.toLowerCase()) ||
-    r.city?.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleDelete = async (id) => {
+    if (id.startsWith("r")) return;
+    await base44.entities.Reseller.delete(id);
+    load();
+  };
+
+  const filtered = resellers.filter(r => !search || r.name?.toLowerCase().includes(search.toLowerCase()) || r.city?.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Revendas / Parceiros" subtitle={`${filtered.length} revendas cadastradas`}>
-        <Button onClick={() => { setEditing(null); setDialogOpen(true); }} className="bg-primary text-primary-foreground">
-          <Plus className="h-4 w-4 mr-2" />
-          Nova Revenda
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-foreground">Revendas Parceiras</h1>
+          <p className="text-sm text-muted-foreground mt-1">{filtered.length} revendas ativas</p>
+        </div>
+        <Button onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary text-primary-foreground">
+          <Plus className="h-4 w-4 mr-2" /> Nova Revenda
         </Button>
-      </PageHeader>
+      </div>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Buscar revenda..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+        <Input placeholder="Buscar revenda ou cidade..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-        </div>
+        <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((r) => (
-            <div
-              key={r.id}
-              onClick={() => { setEditing(r); setDialogOpen(true); }}
-              className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all cursor-pointer group"
-            >
-              <div className="flex items-start justify-between mb-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-4">
+          {filtered.map(r => (
+            <div key={r.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all group">
+              <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <Building2 className="h-5 w-5 text-primary" />
+                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <Building2 className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">{r.name}</h3>
-                    <p className="text-[11px] text-muted-foreground font-mono">{r.cnpj}</p>
+                    <p className="text-base font-heading font-bold text-foreground">{r.name}</p>
+                    <p className="text-xs text-muted-foreground">{r.cnpj}</p>
+                    <StatusBadge status={r.status} />
                   </div>
                 </div>
-                <StatusBadge status={r.status} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100">
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => { setEditing(r); setOpen(true); }}><Edit className="h-3.5 w-3.5 mr-2" />Editar</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDelete(r.id)} className="text-destructive"><Trash2 className="h-3.5 w-3.5 mr-2" />Excluir</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-              <div className="space-y-2 mt-4">
-                {(r.city || r.state) && (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <MapPin className="h-3 w-3" />
-                    {r.city}{r.state ? ` / ${r.state}` : ""}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Users className="h-3 w-3" />
-                  {r.contact_name || "Sem responsável definido"}
+
+              <div className="space-y-1.5 mb-4">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{r.city}, {r.state} — Resp: {r.contact_name}</div>
+                {r.phone && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Phone className="h-3 w-3" />{r.phone}</div>}
+                {r.email && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Mail className="h-3 w-3" />{r.email}</div>}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
+                <div className="text-center">
+                  <p className="text-xs text-muted-foreground">Meta Mensal</p>
+                  <p className="text-sm font-heading font-bold text-foreground">R$ {((r.monthly_target || 0) / 1000).toFixed(0)}k</p>
                 </div>
-                {r.monthly_target && (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <TrendingUp className="h-3 w-3" />
-                    Meta: R$ {Number(r.monthly_target).toLocaleString("pt-BR")}
-                  </div>
-                )}
+                <div className="text-center">
+                  <p className="text-xs text-muted-foreground">Comissão Revenda</p>
+                  <p className="text-sm font-heading font-bold text-secondary">{r.commission_rate || 30}%</p>
+                </div>
               </div>
             </div>
           ))}
-          {filtered.length === 0 && (
-            <div className="col-span-full py-12 text-center">
-              <p className="text-sm text-muted-foreground">Nenhuma revenda encontrada</p>
-            </div>
-          )}
         </div>
       )}
 
-      <ResellerFormDialog open={dialogOpen} onOpenChange={setDialogOpen} reseller={editing} onSave={handleSave} />
+      <ResellerFormDialog open={open} onOpenChange={setOpen} reseller={editing} onSave={handleSave} />
     </div>
   );
 }

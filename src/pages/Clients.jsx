@@ -1,96 +1,113 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search, Briefcase, Phone, Mail, MapPin, Edit, Trash2, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
-import PageHeader from "../components/shared/PageHeader";
-import ClientTable from "../components/clients/ClientTable";
 import ClientFormDialog from "../components/clients/ClientFormDialog";
+import StatusBadge from "../components/shared/StatusBadge";
 
 export default function Clients() {
-  const { user, userRole } = useOutletContext();
+  const { user } = useOutletContext();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
 
-  const loadClients = async () => {
+  const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Client.list("-created_date", 100);
+    const data = await base44.entities.Client.list("-created_date", 200);
     setClients(data);
     setLoading(false);
   };
 
-  useEffect(() => { loadClients(); }, []);
+  useEffect(() => { load(); }, []);
 
   const handleSave = async (form) => {
-    if (editingClient) {
-      await base44.entities.Client.update(editingClient.id, form);
-    } else {
-      await base44.entities.Client.create({
-        ...form,
-        salesperson_email: user?.email,
-        reseller_id: user?.reseller_id || "",
-      });
-    }
-    loadClients();
-    setEditingClient(null);
+    if (editing) await base44.entities.Client.update(editing.id, form);
+    else await base44.entities.Client.create({ ...form, salesperson_email: user?.email });
+    load();
+    setEditing(null);
   };
 
-  const handleEdit = (c) => {
-    setEditingClient(c);
-    setDialogOpen(true);
+  const handleDelete = async (id) => {
+    await base44.entities.Client.delete(id);
+    load();
   };
 
-  const handleDelete = async (c) => {
-    await base44.entities.Client.delete(c.id);
-    loadClients();
-  };
+  const filtered = clients.filter(c => !search || c.name?.toLowerCase().includes(search.toLowerCase()) || c.cpf_cnpj?.includes(search));
 
-  const filtered = clients.filter((c) =>
-    !search || c.name?.toLowerCase().includes(search.toLowerCase()) ||
-    c.cpf_cnpj?.includes(search)
-  );
+  const leadColors = { lead: "bg-chart-3/10 text-chart-3", prospect: "bg-primary/10 text-primary", negotiation: "bg-chart-4/10 text-chart-4", client: "bg-secondary/10 text-secondary", lost: "bg-destructive/10 text-destructive" };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Clientes" subtitle={`${filtered.length} clientes cadastrados`}>
-        <Button
-          onClick={() => { setEditingClient(null); setDialogOpen(true); }}
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Novo Cliente
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-foreground">Clientes</h1>
+          <p className="text-sm text-muted-foreground mt-1">{filtered.length} clientes cadastrados</p>
+        </div>
+        <Button onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary text-primary-foreground">
+          <Plus className="h-4 w-4 mr-2" /> Novo Cliente
         </Button>
-      </PageHeader>
+      </div>
 
-      {/* Search */}
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por nome ou CPF/CNPJ..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 bg-muted/50"
-        />
+        <Input placeholder="Buscar por nome ou CPF/CNPJ..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-card border border-border rounded-xl p-12 text-center">
+          <Briefcase className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground mb-4">Nenhum cliente cadastrado ainda</p>
+          <Button onClick={() => setOpen(true)} className="bg-primary text-primary-foreground">Cadastrar primeiro cliente</Button>
         </div>
       ) : (
-        <ClientTable clients={filtered} onEdit={handleEdit} onDelete={handleDelete} />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map(c => (
+            <div key={c.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all group">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <span className="text-sm font-bold text-primary">{c.name?.charAt(0)?.toUpperCase()}</span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{c.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{c.cpf_cnpj}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${leadColors[c.lead_status] || "bg-muted text-muted-foreground"}`}>
+                    {c.lead_status || "lead"}
+                  </span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100">
+                        <MoreVertical className="h-3.5 w-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => { setEditing(c); setOpen(true); }}><Edit className="h-3.5 w-3.5 mr-2" />Editar</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDelete(c.id)} className="text-destructive"><Trash2 className="h-3.5 w-3.5 mr-2" />Excluir</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                {c.phone && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Phone className="h-3 w-3" />{c.phone}</div>}
+                {c.email && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Mail className="h-3 w-3" />{c.email}</div>}
+                {(c.city || c.state) && <div className="flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{[c.city, c.state].filter(Boolean).join(", ")}</div>}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
-      <ClientFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        client={editingClient}
-        onSave={handleSave}
-      />
+      <ClientFormDialog open={open} onOpenChange={setOpen} client={editing} onSave={handleSave} />
     </div>
   );
 }

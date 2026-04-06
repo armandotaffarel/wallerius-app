@@ -1,91 +1,134 @@
 import { Link, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard, Users, FileText, RefreshCw, DollarSign,
-  Calculator, Brain, Building2, UserCheck, ChevronLeft, ChevronRight,
-  Shield, Wheat
-} from "lucide-react";
 import { useState } from "react";
+import {
+  LayoutDashboard, Users, FileText, Calculator, Building2, Target,
+  GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
+  Layers, Wrench, TrendingUp, RefreshCw, ClipboardList, Briefcase,
+  BookOpen, Shield, Zap
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "Clientes", icon: Users, path: "/clients" },
-  { label: "Apólices", icon: FileText, path: "/policies" },
-  { label: "Cotações", icon: Calculator, path: "/quotes" },
-  { label: "Renovações", icon: RefreshCw, path: "/renewals" },
-  { label: "Comissões", icon: DollarSign, path: "/commissions" },
-  { label: "Revendas", icon: Building2, path: "/resellers", masterOnly: true },
-  { label: "Vendedores", icon: UserCheck, path: "/salespeople" },
-  { label: "Seguro Rural", icon: Wheat, path: "/rural" },
-  { label: "IA Comercial", icon: Brain, path: "/ai-commercial" },
+const navGroups = [
+  {
+    label: "Principal",
+    items: [
+      { path: "/", icon: LayoutDashboard, label: "Dashboard", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
+    ]
+  },
+  {
+    label: "Comercial",
+    items: [
+      { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", roles: ["master", "admin_revenda", "vendedor"] },
+      { path: "/quotes", icon: Calculator, label: "Cotações", roles: ["master", "admin_revenda", "vendedor"] },
+      { path: "/policies", icon: FileText, label: "Apólices", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
+      { path: "/renewals", icon: RefreshCw, label: "Renovações", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
+    ]
+  },
+  {
+    label: "Gestão",
+    items: [
+      { path: "/goals", icon: Target, label: "Metas", roles: ["master", "admin_revenda", "vendedor"] },
+      { path: "/resellers", icon: Building2, label: "Revendas", roles: ["master"] },
+      { path: "/salespeople", icon: Users, label: "Vendedores", roles: ["master", "admin_revenda"] },
+      { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda", "vendedor"] },
+    ]
+  },
+  {
+    label: "Financeiro",
+    items: [
+      { path: "/commissions", icon: DollarSign, label: "Comissões", roles: ["master", "admin_revenda", "backoffice"] },
+      { path: "/reports", icon: BarChart3, label: "Relatórios", roles: ["master", "admin_revenda", "backoffice"] },
+    ]
+  },
+  {
+    label: "Aprendizado",
+    items: [
+      { path: "/trainings", icon: GraduationCap, label: "Treinamentos", roles: ["master", "admin_revenda", "vendedor"] },
+    ]
+  },
+  {
+    label: "Ferramentas",
+    items: [
+      { path: "/tools", icon: Wrench, label: "Ferramentas", roles: ["master", "admin_revenda", "vendedor"] },
+      { path: "/rural", icon: Layers, label: "Seguro Rural", roles: ["master", "admin_revenda", "vendedor"] },
+      { path: "/ai-commercial", icon: Zap, label: "IA Comercial", roles: ["master", "admin_revenda", "vendedor"] },
+    ]
+  },
 ];
 
 export default function Sidebar({ userRole }) {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
 
-  const filteredItems = navItems.filter(item => {
-    if (item.masterOnly && userRole !== "master") return false;
-    return true;
-  });
+  const filteredGroups = navGroups.map(g => ({
+    ...g,
+    items: g.items.filter(i => i.roles.includes(userRole))
+  })).filter(g => g.items.length > 0);
 
   return (
-    <aside
-      className={cn(
-        "fixed left-0 top-0 h-screen bg-sidebar border-r border-sidebar-border z-40 transition-all duration-300 flex flex-col",
-        collapsed ? "w-[72px]" : "w-[260px]"
-      )}
-    >
+    <aside className={cn(
+      "flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 shrink-0 h-screen sticky top-0",
+      collapsed ? "w-16" : "w-60"
+    )}>
       {/* Logo */}
-      <div className="h-16 flex items-center px-4 border-b border-sidebar-border">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-            <Shield className="h-5 w-5 text-primary" />
-          </div>
-          {!collapsed && (
-            <div className="flex flex-col">
-              <span className="font-heading font-bold text-sm text-foreground tracking-tight">Wallerius</span>
-              <span className="text-[10px] text-primary font-medium tracking-widest uppercase">Agro OS</span>
-            </div>
-          )}
+      <div className={cn("flex items-center gap-3 px-4 py-5 border-b border-sidebar-border", collapsed && "justify-center px-2")}>
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-xl font-heading font-bold text-primary">W</span>
+          <span className="text-xl font-heading font-bold text-secondary">A</span>
         </div>
+        {!collapsed && (
+          <div>
+            <p className="text-[13px] font-heading font-bold text-foreground leading-tight">Wallerius Agro</p>
+            <p className="text-[10px] text-muted-foreground leading-tight">OS Comercial</p>
+          </div>
+        )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
-        {filteredItems.map((item) => {
-          const isActive = location.pathname === item.path || 
-            (item.path !== "/" && location.pathname.startsWith(item.path));
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group relative",
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-              )}
-            >
-              {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-primary rounded-r-full" />
-              )}
-              <item.icon className={cn("h-[18px] w-[18px] flex-shrink-0", isActive && "text-primary")} />
-              {!collapsed && (
-                <span className="text-sm font-medium truncate">{item.label}</span>
-              )}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
+        {filteredGroups.map((group) => (
+          <div key={group.label}>
+            {!collapsed && (
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest px-2 mb-1">
+                {group.label}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    title={collapsed ? item.label : undefined}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all",
+                      collapsed && "justify-center px-2",
+                      active
+                        ? "bg-primary/15 text-primary font-semibold"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    )}
+                  >
+                    <Icon className={cn("shrink-0", active ? "text-primary" : "", collapsed ? "h-5 w-5" : "h-4 w-4")} />
+                    {!collapsed && <span>{item.label}</span>}
+                    {active && !collapsed && <div className="ml-auto h-1.5 w-1.5 rounded-full bg-secondary" />}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* Collapse toggle */}
       <div className="p-3 border-t border-sidebar-border">
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="w-full flex items-center justify-center py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
+          className={cn("flex items-center gap-2 w-full px-2 py-2 rounded-lg text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-colors", collapsed && "justify-center")}
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          {!collapsed && <span className="text-xs">Recolher</span>}
         </button>
       </div>
     </aside>

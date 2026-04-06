@@ -1,60 +1,63 @@
-import { Search, LogOut, User } from "lucide-react";
-import NotificationsPanel from "./NotificationsPanel";
+import { useState } from "react";
+import { Search, LogOut, ChevronDown, Shield, User, Users, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
+import NotificationsPanel from "./NotificationsPanel";
 
 const roleLabels = {
-  master: "Administrador Master",
-  reseller: "Revenda / Parceiro",
-  salesperson: "Vendedor",
+  master: { label: "Master", icon: Shield, color: "text-chart-3" },
+  admin_revenda: { label: "Admin Revenda", icon: Users, color: "text-primary" },
+  vendedor: { label: "Vendedor", icon: User, color: "text-secondary" },
+  backoffice: { label: "Backoffice", icon: Eye, color: "text-muted-foreground" },
 };
 
 export default function Header({ user }) {
+  const roleInfo = roleLabels[user?.role] || roleLabels.vendedor;
+  const RoleIcon = roleInfo.icon;
+
   return (
-    <header className="h-16 border-b border-border bg-card/50 backdrop-blur-xl flex items-center justify-between px-6 sticky top-0 z-30">
+    <header className="h-14 border-b border-border bg-card/50 backdrop-blur-sm flex items-center gap-4 px-6 sticky top-0 z-30">
       {/* Search */}
-      <div className="relative w-80 hidden md:block">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="relative flex-1 max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
-          placeholder="Buscar clientes, apólices, cotações..."
-          className="pl-9 bg-muted/50 border-border/50 h-9 text-sm"
+          placeholder="Buscar clientes, apólices, cotações… (Ctrl+K)"
+          className="pl-9 h-8 text-sm bg-muted/30 border-border/50 focus:bg-muted/60"
         />
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Notifications */}
+      <div className="flex items-center gap-2 ml-auto">
         <NotificationsPanel />
 
-        {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-3 pl-3 pr-1 py-1 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-medium text-foreground">{user?.full_name || "Usuário"}</p>
-                <p className="text-[11px] text-muted-foreground">{roleLabels[user?.role] || "Vendedor"}</p>
+            <Button variant="ghost" className="flex items-center gap-2 h-9 px-3 hover:bg-muted/50">
+              <div className="h-7 w-7 rounded-full bg-primary/20 flex items-center justify-center">
+                <span className="text-xs font-semibold text-primary">
+                  {user?.full_name?.charAt(0)?.toUpperCase() || "U"}
+                </span>
               </div>
-              <div className="h-8 w-8 rounded-lg bg-primary/20 flex items-center justify-center">
-                <User className="h-4 w-4 text-primary" />
+              <div className="hidden md:flex flex-col items-start">
+                <span className="text-xs font-semibold text-foreground leading-tight">
+                  {user?.full_name || "Usuário"}
+                </span>
+                <span className={`text-[10px] leading-tight flex items-center gap-1 ${roleInfo.color}`}>
+                  <RoleIcon className="h-2.5 w-2.5" />
+                  {roleInfo.label}
+                </span>
               </div>
-            </button>
+              <ChevronDown className="h-3 w-3 text-muted-foreground hidden md:block" />
+            </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48 bg-popover border-border">
-            <DropdownMenuItem className="text-sm text-muted-foreground">
-              {user?.email}
-            </DropdownMenuItem>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => base44.auth.logout()}
-              className="text-destructive focus:text-destructive"
-            >
+            <DropdownMenuItem onClick={() => base44.auth.logout()} className="text-destructive cursor-pointer">
               <LogOut className="h-4 w-4 mr-2" />
               Sair
             </DropdownMenuItem>

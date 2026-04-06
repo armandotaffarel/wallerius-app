@@ -1,112 +1,37 @@
+import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import {
-  DollarSign, FileText, Building2, Users,
-  Calculator, TrendingUp, ShieldCheck, RefreshCw
-} from "lucide-react";
-import StatCard from "../components/shared/StatCard";
-import RevenueChart from "../components/dashboard/RevenueChart";
-import ResellerRanking from "../components/dashboard/ResellerRanking";
-import InsuranceDistribution from "../components/dashboard/InsuranceDistribution";
-import AlertsPanel from "../components/dashboard/AlertsPanel";
+import { base44 } from "@/api/base44Client";
+import MasterDashboard from "../components/dashboard/MasterDashboard";
+import ResellerDashboard from "../components/dashboard/ResellerDashboard";
+import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 
 export default function Dashboard() {
-  const { userRole } = useOutletContext();
+  const { user, userRole } = useOutletContext();
+  const [data, setData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [] });
+  const [loading, setLoading] = useState(true);
 
-  return (
-    <div className="space-y-6">
-      {/* Welcome */}
-      <div>
-        <h1 className="text-2xl font-heading font-bold text-foreground">
-          {userRole === "master" ? "Painel Nacional" : userRole === "reseller" ? "Minha Revenda" : "Minha Carteira"}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Visão geral de desempenho — {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-        </p>
-      </div>
+  useEffect(() => {
+    const load = async () => {
+      const [policies, quotes, clients, resellers, goals] = await Promise.all([
+        base44.entities.Policy.list("-created_date", 200),
+        base44.entities.Quote.list("-created_date", 200),
+        base44.entities.Client.list("-created_date", 200),
+        base44.entities.Reseller.list("-created_date", 50),
+        base44.entities.Goal.list("-created_date", 50),
+      ]);
+      setData({ policies, quotes, clients, resellers, goals });
+      setLoading(false);
+    };
+    load();
+  }, []);
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="Prêmio Emitido"
-          value="R$ 950.480"
-          subtitle="Mês atual"
-          icon={DollarSign}
-          trend="12.5%"
-          trendUp
-        />
-        <StatCard
-          title="Comissão Total"
-          value="R$ 142.572"
-          subtitle="15% média"
-          icon={TrendingUp}
-          trend="8.3%"
-          trendUp
-        />
-        <StatCard
-          title="Apólices Ativas"
-          value="1.847"
-          subtitle="+23 este mês"
-          icon={FileText}
-          trend="3.2%"
-          trendUp
-        />
-        <StatCard
-          title={userRole === "master" ? "Revendas Ativas" : "Cotações Abertas"}
-          value={userRole === "master" ? "32" : "18"}
-          subtitle={userRole === "master" ? "Em todo o Brasil" : "Aguardando retorno"}
-          icon={userRole === "master" ? Building2 : Calculator}
-        />
-      </div>
-
-      {/* Second row stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="Renovações Pendentes"
-          value="47"
-          subtitle="12 críticas"
-          icon={RefreshCw}
-          trend="5 novas"
-          trendUp={false}
-        />
-        <StatCard
-          title="Cotações do Mês"
-          value="68"
-          subtitle="Taxa conv. 42%"
-          icon={Calculator}
-          trend="15.1%"
-          trendUp
-        />
-        <StatCard
-          title="Clientes Ativos"
-          value="892"
-          subtitle="+15 novos"
-          icon={Users}
-          trend="5.4%"
-          trendUp
-        />
-        <StatCard
-          title="Seguro Rural"
-          value="R$ 361.182"
-          subtitle="38% do total"
-          icon={ShieldCheck}
-          trend="22.1%"
-          trendUp
-        />
-      </div>
-
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2">
-          <RevenueChart />
-        </div>
-        <InsuranceDistribution />
-      </div>
-
-      {/* Bottom row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {userRole === "master" && <ResellerRanking />}
-        <AlertsPanel />
-      </div>
+  if (loading) return (
+    <div className="flex items-center justify-center h-64">
+      <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
     </div>
   );
+
+  if (userRole === "master") return <MasterDashboard data={data} user={user} />;
+  if (userRole === "admin_revenda") return <ResellerDashboard data={data} user={user} />;
+  return <SalespersonDashboard data={data} user={user} />;
 }
