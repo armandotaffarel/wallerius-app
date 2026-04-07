@@ -9,13 +9,22 @@ import OpportunityModal from "../components/crm/OpportunityModal";
 import OpportunityCard from "../components/crm/OpportunityCard";
 
 const STAGES = [
-  { id: "lead", label: "Lead", color: "border-t-muted-foreground" },
-  { id: "contact", label: "Contato", color: "border-t-primary" },
-  { id: "proposal", label: "Proposta", color: "border-t-chart-3" },
-  { id: "negotiation", label: "Negociação", color: "border-t-chart-4" },
-  { id: "won", label: "✅ Ganho", color: "border-t-secondary" },
-  { id: "lost", label: "❌ Perdido", color: "border-t-destructive" },
+  { id: "lead", label: "Lead" },
+  { id: "contact", label: "Contato" },
+  { id: "proposal", label: "Proposta" },
+  { id: "negotiation", label: "Negociação" },
+  { id: "won", label: "✅ Ganho" },
+  { id: "lost", label: "❌ Perdido" },
 ];
+
+const STAGE_COLORS = {
+  lead: "hsl(215 20% 55%)",
+  contact: "hsl(225 72% 37%)",
+  proposal: "hsl(38 92% 50%)",
+  negotiation: "hsl(280 65% 60%)",
+  won: "hsl(116 47% 52%)",
+  lost: "hsl(0 72% 51%)",
+};
 
 export default function CRM() {
   const { user } = useOutletContext();
@@ -68,6 +77,7 @@ export default function CRM() {
 
   return (
     <div className="space-y-5">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">CRM — Pipeline de Vendas</h1>
@@ -80,6 +90,7 @@ export default function CRM() {
         </Button>
       </div>
 
+      {/* Filtros */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -90,16 +101,17 @@ export default function CRM() {
         </Button>
       </div>
 
+      {/* Conteúdo */}
       {loading ? (
         <div className="flex items-center justify-center h-48">
           <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
         </div>
       ) : view === "kanban" ? (
         <DragDropContext onDragEnd={onDragEnd}>
-          <div className="flex gap-3 overflow-x-auto pb-4">
+          <div style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "16px", width: "100%" }}>
             {STAGES.map(stage => (
-              <div key={stage.id} className="shrink-0 w-64">
-                <div className={`bg-card border-t-2 border border-border rounded-xl overflow-hidden`} style={{ borderTopColor: stage.id === "won" ? "hsl(116 47% 52%)" : stage.id === "lost" ? "hsl(0 72% 51%)" : stage.id === "lead" ? "hsl(215 20% 55%)" : stage.id === "contact" ? "hsl(225 72% 37%)" : stage.id === "proposal" ? "hsl(38 92% 50%)" : "hsl(280 65% 60%)" }}>
+              <div key={stage.id} style={{ minWidth: "260px", width: "260px", flexShrink: 0 }}>
+                <div className="bg-card border border-border rounded-xl overflow-hidden" style={{ borderTop: `2px solid ${STAGE_COLORS[stage.id]}` }}>
                   <div className="px-3 py-2.5 flex items-center justify-between border-b border-border/50">
                     <span className="text-xs font-semibold text-foreground">{stage.label}</span>
                     <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{byStage(stage.id).length}</span>
@@ -109,13 +121,23 @@ export default function CRM() {
                       <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}
-                        className={`p-2 min-h-24 space-y-2 transition-colors ${snapshot.isDraggingOver ? "bg-primary/5" : ""}`}
+                        style={{ padding: "8px", minHeight: "80px" }}
+                        className={snapshot.isDraggingOver ? "bg-primary/5" : ""}
                       >
                         {byStage(stage.id).map((opp, index) => (
                           <Draggable key={opp.id} draggableId={opp.id} index={index}>
                             {(prov) => (
-                              <div ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps}>
-                                <OpportunityCard opp={opp} onEdit={() => { setEditing(opp); setModalOpen(true); }} onDelete={() => handleDelete(opp.id)} />
+                              <div
+                                ref={prov.innerRef}
+                                {...prov.draggableProps}
+                                {...prov.dragHandleProps}
+                                style={{ ...prov.draggableProps.style, marginBottom: "8px" }}
+                              >
+                                <OpportunityCard
+                                  opp={opp}
+                                  onEdit={() => { setEditing(opp); setModalOpen(true); }}
+                                  onDelete={() => handleDelete(opp.id)}
+                                />
                               </div>
                             )}
                           </Draggable>
@@ -131,30 +153,32 @@ export default function CRM() {
         </DragDropContext>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border bg-muted/30">
-                {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Follow-up", ""].map(h => (
-                  <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map(o => {
-                const stage = STAGES.find(s => s.id === o.stage);
-                return (
-                  <tr key={o.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(o); setModalOpen(true); }}>
-                    <td className="px-4 py-3 text-sm font-medium text-foreground">{o.client_name}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{o.product || "-"}</td>
-                    <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR")}` : "-"}</td>
-                    <td className="px-4 py-3 text-xs text-foreground">{stage?.label}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{o.next_followup ? new Date(o.next_followup).toLocaleDateString("pt-BR") : "-"}</td>
-                    <td className="px-4 py-3" />
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border bg-muted/30">
+                  {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Follow-up", ""].map(h => (
+                    <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(o => {
+                  const stage = STAGES.find(s => s.id === o.stage);
+                  return (
+                    <tr key={o.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(o); setModalOpen(true); }}>
+                      <td className="px-4 py-3 text-sm font-medium text-foreground">{o.client_name}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{o.product || "-"}</td>
+                      <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR")}` : "-"}</td>
+                      <td className="px-4 py-3 text-xs text-foreground">{stage?.label}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{o.next_followup ? new Date(o.next_followup).toLocaleDateString("pt-BR") : "-"}</td>
+                      <td className="px-4 py-3" />
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           {filtered.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">Nenhuma oportunidade</div>}
         </div>
       )}
