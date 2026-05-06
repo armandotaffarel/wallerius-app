@@ -21,6 +21,7 @@ import Goals from './pages/Goals';
 import Trainings from './pages/Trainings';
 import Tools from './pages/Tools';
 import Reports from './pages/Reports';
+import Tasks from './pages/Tasks';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
         <Route path="/trainings" element={<Trainings />} />
         <Route path="/tools" element={<Tools />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/tasks" element={<Tasks />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

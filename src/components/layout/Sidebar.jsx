@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, FileText, Calculator, Building2, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Layers, Wrench, TrendingUp, RefreshCw, ClipboardList, Briefcase,
-  BookOpen, Shield, Zap } from
+  BookOpen, Shield, Zap, CheckSquare } from
 "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ const navGroups = [
   label: "Comercial",
   items: [
   { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", roles: ["master", "admin_revenda", "vendedor"] },
+  { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", roles: ["master", "admin_revenda", "vendedor"] },
   { path: "/quotes", icon: Calculator, label: "Cotações", roles: ["master", "admin_revenda", "vendedor"] },
   { path: "/policies", icon: FileText, label: "Apólices", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
   { path: "/renewals", icon: RefreshCw, label: "Renovações", roles: ["master", "admin_revenda", "vendedor", "backoffice"] }]

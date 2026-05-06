@@ -1,0 +1,80 @@
+{
+  "name": "Task",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo da tarefa"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "prospecting",
+        "contact",
+        "negotiating",
+        "proposal",
+        "closed_won",
+        "closed_lost"
+      ],
+      "default": "prospecting",
+      "description": "Coluna do Kanban"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente"
+    },
+    "client_phone": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string",
+      "enum": [
+        "rural",
+        "equipment",
+        "patrimonial",
+        "fleet",
+        "life",
+        "auto",
+        "liability",
+        "corporate",
+        "other"
+      ]
+    },
+    "estimated_premium": {
+      "type": "number"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "Data limite"
+    },
+    "assignee_email": {
+      "type": "string"
+    },
+    "assignee_name": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "stage"
+  ]
+}
