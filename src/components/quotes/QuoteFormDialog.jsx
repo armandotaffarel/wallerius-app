@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { base44 } from "@/api/base44Client";
+import { Upload, FileText, X, Loader2 } from "lucide-react";
 
 const types = [
   { value: "rural", label: "Rural / Agrícola" },
@@ -22,16 +24,35 @@ const insurers = ["Brasilseg", "Mapfre", "Swiss Re", "Fairfax", "Essor", "Sancor
 
 const emptyQuote = {
   type: "rural", client_name: "", insurer: "",
-  premium_estimate: "", status: "draft", notes: "",
+  premium_estimate: "", status: "draft", notes: "", documents: [],
 };
 
 export default function QuoteFormDialog({ open, onOpenChange, quote, onSave }) {
   const [form, setForm] = useState(emptyQuote);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    setForm(quote ? { ...emptyQuote, ...quote, premium_estimate: quote.premium_estimate?.toString() || "" } : emptyQuote);
+    setForm(quote
+      ? { ...emptyQuote, ...quote, premium_estimate: quote.premium_estimate?.toString() || "", documents: quote.documents || [] }
+      : emptyQuote
+    );
   }, [quote, open]);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    set("documents", [...(form.documents || []), file_url]);
+    setUploading(false);
+  };
+
+  const removeDoc = (idx) => {
+    set("documents", form.documents.filter((_, i) => i !== idx));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,8 +61,6 @@ export default function QuoteFormDialog({ open, onOpenChange, quote, onSave }) {
     setSaving(false);
     onOpenChange(false);
   };
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -97,9 +116,33 @@ export default function QuoteFormDialog({ open, onOpenChange, quote, onSave }) {
             <Label className="text-xs">Observações</Label>
             <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={3} className="bg-muted/50" />
           </div>
+
+          {/* PDF Upload */}
+          <div>
+            <Label className="text-xs">Documentos / Proposta (PDF)</Label>
+            <div className="mt-1 space-y-2">
+              {form.documents?.map((doc, i) => (
+                <div key={i} className="flex items-center gap-2 bg-muted/30 rounded-lg px-3 py-2 border border-border/50">
+                  <FileText className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <a href={doc} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline truncate flex-1">
+                    Documento {i + 1}
+                  </a>
+                  <button type="button" onClick={() => removeDoc(i)} className="text-muted-foreground hover:text-destructive">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              <label className="flex items-center gap-2 cursor-pointer border border-dashed border-border rounded-lg px-3 py-2.5 hover:bg-muted/20 transition-colors">
+                {uploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Upload className="h-4 w-4 text-muted-foreground" />}
+                <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar proposta ou documento"}</span>
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+              </label>
+            </div>
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">
+            <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">
               {saving ? "Salvando..." : "Salvar"}
             </Button>
           </div>

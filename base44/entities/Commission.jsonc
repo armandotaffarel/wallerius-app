@@ -18,15 +18,28 @@
       "type": "string"
     },
     "premium": {
-      "type": "number"
+      "type": "number",
+      "description": "Pr\u00eamio l\u00edquido (R$)"
     },
     "commission_rate": {
       "type": "number",
       "description": "Taxa (%)"
     },
+    "gross_commission": {
+      "type": "number",
+      "description": "Comiss\u00e3o bruta (R$)"
+    },
+    "tax_value": {
+      "type": "number",
+      "description": "Impostos (R$)"
+    },
     "commission_value": {
       "type": "number",
-      "description": "Valor total da comiss\u00e3o (R$)"
+      "description": "Comiss\u00e3o l\u00edquida (R$)"
+    },
+    "reseller_commission": {
+      "type": "number",
+      "description": "Comiss\u00e3o da revenda 30% (R$)"
     },
     "status": {
       "type": "string",

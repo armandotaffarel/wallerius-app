@@ -53,10 +53,16 @@ export default function Commissions() {
     setSaving(true);
     const premium = parseFloat(form.premium) || 0;
     const rate = parseFloat(form.commission_rate) || 0;
-    const { net, reseller } = calcCommission(premium, rate);
+    const { base, tax, net, reseller } = calcCommission(premium, rate);
     await base44.entities.Commission.create({
-      ...form, premium, commission_rate: rate,
-      commission_value: net, status: form.status,
+      ...form,
+      premium,
+      commission_rate: rate,
+      commission_value: net,
+      reseller_commission: reseller,
+      gross_commission: base,
+      tax_value: tax,
+      status: form.status,
     });
     await load();
     setSaving(false);

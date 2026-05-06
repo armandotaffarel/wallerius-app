@@ -7,6 +7,40 @@ import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 
+// Auto-creates or updates a Renewal when a policy is saved
+async function upsertRenewal(policy, salespersonEmail) {
+  if (!policy.end_date || !policy.id) return;
+
+  const daysToExpiry = Math.ceil((new Date(policy.end_date) - new Date()) / (1000 * 60 * 60 * 24));
+  let priority = "low";
+  if (daysToExpiry <= 7) priority = "critical";
+  else if (daysToExpiry <= 30) priority = "high";
+  else if (daysToExpiry <= 60) priority = "medium";
+
+  // Check if renewal already exists for this policy
+  const existing = await base44.entities.Renewal.filter({ policy_id: policy.id });
+  const renewalData = {
+    policy_id: policy.id,
+    policy_number: policy.policy_number,
+    client_name: policy.client_name,
+    insurer: policy.insurer,
+    insurance_line: policy.insurance_line,
+    premium: policy.premium || 0,
+    expiry_date: policy.end_date,
+    days_to_expiry: daysToExpiry,
+    priority,
+    status: "pending",
+    responsible_email: salespersonEmail || policy.salesperson_email || "",
+    reseller_id: policy.reseller_id || "",
+  };
+
+  if (existing.length > 0) {
+    await base44.entities.Renewal.update(existing[0].id, renewalData);
+  } else {
+    await base44.entities.Renewal.create(renewalData);
+  }
+}
+
 export default function Policies() {
   const { user } = useOutletContext();
   const [policies, setPolicies] = useState([]);
@@ -25,13 +59,27 @@ export default function Policies() {
   useEffect(() => { load(); }, []);
 
   const handleSave = async (form) => {
-    if (editing) await base44.entities.Policy.update(editing.id, form);
-    else await base44.entities.Policy.create({ ...form, salesperson_email: user?.email });
+    let savedPolicy;
+    if (editing) {
+      await base44.entities.Policy.update(editing.id, form);
+      savedPolicy = { ...editing, ...form };
+    } else {
+      savedPolicy = await base44.entities.Policy.create({ ...form, salesperson_email: user?.email });
+    }
+    // Auto-create/update renewal if end_date is set and policy is active
+    if (savedPolicy?.end_date && form.status === "active") {
+      await upsertRenewal(savedPolicy, user?.email);
+    }
     load();
     setEditing(null);
   };
 
-  const filtered = policies.filter(p => !search || p.policy_number?.toLowerCase().includes(search.toLowerCase()) || p.client_name?.toLowerCase().includes(search.toLowerCase()));
+  const filtered = policies.filter(p =>
+    !search ||
+    p.policy_number?.toLowerCase().includes(search.toLowerCase()) ||
+    p.client_name?.toLowerCase().includes(search.toLowerCase())
+  );
+
   const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR")}` : "-";
 
   const daysToExpiry = (end_date) => {
@@ -57,7 +105,9 @@ export default function Policies() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+        <div className="flex justify-center py-20">
+          <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+        </div>
       ) : filtered.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
@@ -70,7 +120,7 @@ export default function Policies() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", "Prêmio", "Vencimento", "Status"].map(h => (
+                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", "Prêmio", "Vencimento", "PDF", "Status"].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -91,6 +141,15 @@ export default function Policies() {
                           {p.end_date ? new Date(p.end_date).toLocaleDateString("pt-BR") : "-"}
                           {urgent && ` (${days}d)`}
                         </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {p.documents?.length > 0 ? (
+                          <a href={p.documents[0]} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>
+                            <FileText className="h-4 w-4 text-primary hover:text-primary/70" />
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground/40 text-xs">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
                     </tr>
