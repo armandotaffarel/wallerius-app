@@ -2,6 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { TrendingUp, FileText, Calculator, Building2, AlertTriangle, RefreshCw } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import InsurerDistribution from "./InsurerDistribution";
+import InsurerPremiumSummary from "./InsurerPremiumSummary";
 
 const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const LINE_COLORS = ["#1B3FA0", "#4DB848", "#F59E0B", "#8B5CF6", "#64748B", "#EC4899"];
@@ -142,6 +143,8 @@ export default function MasterDashboard({ data, user }) {
       </div>
 
       <InsurerDistribution policies={data.policies} />
+
+      <InsurerPremiumSummary policies={data.policies} />
 
       {/* Ranking revendas */}
       <div className="bg-card border border-border rounded-xl p-5">
