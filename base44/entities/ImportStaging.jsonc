@@ -1,0 +1,73 @@
+{
+  "name": "ImportStaging",
+  "type": "object",
+  "properties": {
+    "start_date": {
+      "type": "string",
+      "description": "In\u00edcio da Vig\u00eancia"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Segurado"
+    },
+    "cpf_cnpj": {
+      "type": "string",
+      "description": "CPF/CNPJ"
+    },
+    "insurance_line": {
+      "type": "string",
+      "description": "Ramo"
+    },
+    "line_description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o"
+    },
+    "insurer": {
+      "type": "string",
+      "description": "Seguradora"
+    },
+    "premium": {
+      "type": "number",
+      "description": "Pr\u00eamio Fechado"
+    },
+    "commission_rate": {
+      "type": "number",
+      "description": "Comiss\u00e3o"
+    },
+    "status": {
+      "type": "string",
+      "description": "Status"
+    },
+    "salesperson_name": {
+      "type": "string",
+      "description": "Vendedor"
+    },
+    "reseller_label": {
+      "type": "string",
+      "description": "Nome da aba/revenda de origem"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}
