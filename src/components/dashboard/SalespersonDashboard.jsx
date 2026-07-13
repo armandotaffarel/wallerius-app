@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Target, Calculator, RefreshCw, Star, TrendingUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import MyPendingActionsPanel from "./MyPendingActionsPanel";
 
 function StatCard({ icon: Icon, label, value, color = "primary" }) {
   const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
@@ -93,6 +94,8 @@ export default function SalespersonDashboard({ data, user }) {
           <span>Meta: R$ {meta.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </div>
       </div>
+
+      <MyPendingActionsPanel user={user} renewals={data.renewals} />
 
       {/* Trilhas de treinamento */}
       <div className="bg-card border border-border rounded-xl p-5">
