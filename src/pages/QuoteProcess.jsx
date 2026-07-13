@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import ProcessHeader from "@/components/quoteprocess/ProcessHeader";
 import TimelineList from "@/components/quoteprocess/TimelineList";
 import CadastroForm from "@/components/quoteprocess/CadastroForm";
+import RegistrationSummary from "@/components/quoteprocess/RegistrationSummary";
 import ProposalsSection from "@/components/quoteprocess/ProposalsSection";
 import PendencyPanel, { RequestPendencyDialog } from "@/components/quoteprocess/PendencyPanel";
 import ClosingForm from "@/components/quoteprocess/ClosingForm";
@@ -71,6 +72,8 @@ export default function QuoteProcess() {
       {quote.status === "cadastrando" && (
         <CadastroForm quote={quote} canEdit={isOwner || isMaster} onSent={load} />
       )}
+
+      {quote.status !== "cadastrando" && <RegistrationSummary quote={quote} />}
 
       {quote.status === "aguardando_atribuicao" && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">

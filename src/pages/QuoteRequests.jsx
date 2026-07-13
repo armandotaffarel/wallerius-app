@@ -33,8 +33,7 @@ export default function QuoteRequests() {
 
   const load = async () => {
     setLoading(true);
-    let data = await base44.entities.Quote.list("-created_date", 300);
-    if (!isOperator) data = data.filter((q) => q.salesperson_email === user?.email);
+    const data = await base44.entities.Quote.list("-created_date", 300);
     setQuotes(data);
     setLoading(false);
   };

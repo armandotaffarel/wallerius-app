@@ -13,12 +13,10 @@ export default function Quotes() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
-  const isInternalTeam = ["master", "admin_revenda", "backoffice"].includes(userRole);
 
   const load = async () => {
     setLoading(true);
-    let data = await base44.entities.Quote.list("-created_date", 300);
-    if (!isInternalTeam) data = data.filter((q) => q.salesperson_email === user?.email);
+    const data = await base44.entities.Quote.list("-created_date", 300);
     setQuotes(data);
     setLoading(false);
   };
