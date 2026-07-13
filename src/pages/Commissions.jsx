@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "../components/shared/StatusBadge";
+import { logChange } from "@/lib/auditLog";
 
 const TAX_RATE = 0.19;
 const RESELLER_RATE = 0.30;
@@ -24,7 +25,7 @@ function calcCommission(premium, commissionPct) {
 const empty = { policy_number: "", client_name: "", insurer: "", insurance_line: "", premium: "", commission_rate: "20", status: "expected", payment_date: "", month_reference: "" };
 
 export default function Commissions() {
-  const { userRole } = useOutletContext();
+  const { userRole, user } = useOutletContext();
   const [comms, setComms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -57,7 +58,7 @@ export default function Commissions() {
     const premium = parseFloat(form.premium) || 0;
     const rate = parseFloat(form.commission_rate) || 0;
     const { base, tax, net, reseller } = calcCommission(premium, rate);
-    await base44.entities.Commission.create({
+    const newCommission = await base44.entities.Commission.create({
       ...form,
       premium,
       commission_rate: rate,
@@ -67,6 +68,7 @@ export default function Commissions() {
       tax_value: tax,
       status: form.status,
     });
+    await logChange({ user, entityType: "commission", entityId: newCommission.id, recordLabel: form.client_name || form.policy_number, action: "create", newData: form });
     await load();
     setSaving(false);
     setOpen(false);

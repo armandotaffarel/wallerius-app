@@ -1,0 +1,90 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "policy",
+        "commission"
+      ],
+      "description": "Tipo de registro alterado"
+    },
+    "entity_id": {
+      "type": "string",
+      "description": "ID do registro alterado"
+    },
+    "record_label": {
+      "type": "string",
+      "description": "Identifica\u00e7\u00e3o leg\u00edvel do registro (n\u00ba ap\u00f3lice, cliente, etc.)"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "description": "Tipo de a\u00e7\u00e3o realizada"
+    },
+    "changed_fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Campos alterados (apenas em updates)"
+    },
+    "previous_values": {
+      "type": "object",
+      "description": "Valores antes da altera\u00e7\u00e3o"
+    },
+    "new_values": {
+      "type": "object",
+      "description": "Valores ap\u00f3s a altera\u00e7\u00e3o"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "E-mail de quem realizou a altera\u00e7\u00e3o"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nome de quem realizou a altera\u00e7\u00e3o"
+    }
+  },
+  "required": [
+    "entity_type",
+    "entity_id",
+    "action"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

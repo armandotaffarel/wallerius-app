@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Calculator, Zap, BookOpen, MessageSquare, Copy, Check, ShieldCheck } from "lucide-react";
+import { Calculator, Zap, BookOpen, MessageSquare, Copy, Check, ShieldCheck, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
+import AuditLogPanel from "@/components/tools/AuditLogPanel";
 
 const TABS = [
   { id: "roi", label: "Calculadora ROI", icon: Calculator },
@@ -207,7 +208,9 @@ function QuickShare() {
 export default function Tools() {
   const { userRole } = useOutletContext();
   const [activeTab, setActiveTab] = useState("roi");
-  const tabs = userRole === "master" ? [...TABS, { id: "security", label: "Segurança", icon: ShieldCheck }] : TABS;
+  const tabs = userRole === "master"
+    ? [...TABS, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
+    : TABS;
 
   return (
     <div className="space-y-6">
@@ -227,11 +230,12 @@ export default function Tools() {
         })}
       </div>
 
-      <div className={activeTab === "security" ? "" : "bg-card border border-border rounded-xl p-6"}>
+      <div className={activeTab === "security" || activeTab === "audit" ? "" : "bg-card border border-border rounded-xl p-6"}>
         {activeTab === "roi" && <ROICalculator />}
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
         {activeTab === "security" && <MasterPasswordSettings />}
+        {activeTab === "audit" && <AuditLogPanel />}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
+import { logChange } from "@/lib/auditLog";
 
 // Auto-creates or updates a Renewal when a policy is saved
 async function upsertRenewal(policy, salespersonEmail) {
@@ -65,8 +66,10 @@ export default function Policies() {
     if (editing) {
       await base44.entities.Policy.update(editing.id, form);
       savedPolicy = { ...editing, ...form };
+      await logChange({ user, entityType: "policy", entityId: editing.id, recordLabel: form.policy_number, action: "update", oldData: editing, newData: form });
     } else {
       savedPolicy = await base44.entities.Policy.create({ ...form, salesperson_email: user?.email });
+      await logChange({ user, entityType: "policy", entityId: savedPolicy.id, recordLabel: savedPolicy.policy_number, action: "create", newData: form });
     }
     // Auto-create/update renewal if end_date is set and policy is active
     if (savedPolicy?.end_date && form.status === "active") {
