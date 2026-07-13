@@ -8,6 +8,8 @@ const statusStyles = {
   cancelled: "bg-destructive/10 text-destructive border-destructive/20",
   draft: "bg-muted text-muted-foreground border-border",
   quoted: "bg-secondary/10 text-secondary border-secondary/20",
+  closed: "bg-chart-4/10 text-chart-4 border-chart-4/20",
+  finalized: "bg-primary/10 text-primary border-primary/20",
   approved: "bg-primary/10 text-primary border-primary/20",
   rejected: "bg-destructive/10 text-destructive border-destructive/20",
   renewed: "bg-primary/10 text-primary border-primary/20",
@@ -29,7 +31,7 @@ const statusStyles = {
 const statusLabels = {
   active: "Ativa", inactive: "Inativa", pending: "Pendente",
   expired: "Expirada", cancelled: "Cancelada", draft: "Rascunho",
-  quoted: "Cotada", approved: "Aprovada", rejected: "Rejeitada",
+  quoted: "Cotada", closed: "Fechada", finalized: "Finalizada", approved: "Aprovada", rejected: "Rejeitada",
   renewed: "Renovada", lost: "Perdida", in_progress: "Em Andamento",
   received: "Recebida", expected: "Prevista", overdue: "Atrasada",
   lead: "Lead", prospect: "Prospecto", negotiation: "Negociação",

@@ -41,6 +41,8 @@
         "draft",
         "pending",
         "quoted",
+        "closed",
+        "finalized",
         "approved",
         "rejected",
         "expired"
@@ -65,6 +67,46 @@
       "items": {
         "type": "string"
       }
+    },
+    "insured_email": {
+      "type": "string",
+      "description": "E-mail do segurado"
+    },
+    "vehicle_document": {
+      "type": "string",
+      "description": "Documento do ve\u00edculo (auto/frota)"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cartao",
+        "boleto",
+        "debito"
+      ],
+      "description": "Forma de pagamento"
+    },
+    "payment_details": {
+      "type": "string",
+      "description": "Dados da forma de pagamento"
+    },
+    "due_day": {
+      "type": "number",
+      "description": "Melhor dia para vencimento das parcelas"
+    },
+    "closed_insurer": {
+      "type": "string",
+      "description": "Seguradora fechada"
+    },
+    "closed_type": {
+      "type": "string",
+      "description": "Ramo de seguro fechado"
+    },
+    "closed_documents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Proposta fechada (anexada pelo vendedor ou operador)"
     }
   },
   "required": [

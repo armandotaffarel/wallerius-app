@@ -7,6 +7,10 @@ import { base44 } from "@/api/base44Client";
 import StatusBadge from "../components/shared/StatusBadge";
 import RequestQuoteDialog from "../components/quoterequests/RequestQuoteDialog";
 import RespondQuoteDialog from "../components/quoterequests/RespondQuoteDialog";
+import CloseQuoteDialog from "../components/quoterequests/CloseQuoteDialog";
+
+const TAX_RATE = 0.19;
+const RESELLER_RATE = 0.30;
 
 export default function QuoteRequests() {
   const { user, userRole } = useOutletContext();
@@ -17,6 +21,7 @@ export default function QuoteRequests() {
   const [search, setSearch] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
   const [respondingQuote, setRespondingQuote] = useState(null);
+  const [closingQuote, setClosingQuote] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
 
   const load = async () => {
@@ -52,6 +57,41 @@ export default function QuoteRequests() {
     setUpdatingId(null);
   };
 
+  const handleClose = async (id, data) => {
+    await base44.entities.Quote.update(id, data);
+    load();
+  };
+
+  const handleFinalize = async (quote) => {
+    setUpdatingId(quote.id);
+    const premium = quote.net_premium || 0;
+    const rate = quote.commission_rate_worked || 0;
+    const base = premium * (rate / 100);
+    const tax = base * TAX_RATE;
+    const net = base - tax;
+    const reseller = net * RESELLER_RATE;
+    await base44.entities.Commission.create({
+      policy_id: quote.id,
+      policy_number: `Cotação #${quote.id.slice(-6)}`,
+      client_name: quote.client_name,
+      insurer: quote.closed_insurer || quote.insurer,
+      insurance_line: quote.closed_type || quote.type,
+      premium,
+      commission_rate: rate,
+      gross_commission: base,
+      tax_value: tax,
+      commission_value: net,
+      reseller_commission: reseller,
+      status: "expected",
+      reseller_id: quote.reseller_id,
+      salesperson_email: quote.salesperson_email,
+      month_reference: new Date().toISOString().slice(0, 7),
+    });
+    await base44.entities.Quote.update(quote.id, { status: "finalized" });
+    await load();
+    setUpdatingId(null);
+  };
+
   const filtered = quotes.filter((q) =>
     !search ||
     q.client_name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -60,7 +100,8 @@ export default function QuoteRequests() {
 
   const pending = quotes.filter((q) => q.status === "pending").length;
   const quoted = quotes.filter((q) => q.status === "quoted").length;
-  const approved = quotes.filter((q) => q.status === "approved").length;
+  const closed = quotes.filter((q) => q.status === "closed").length;
+  const finalized = quotes.filter((q) => q.status === "finalized").length;
 
   const fmt = (v) => v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-";
 
@@ -80,11 +121,12 @@ export default function QuoteRequests() {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { icon: Clock, label: "Aguardando Cotação", value: pending, color: "text-amber-400 bg-amber-500/10" },
           { icon: FileText, label: "Cotadas (aguardando decisão)", value: quoted, color: "text-blue-400 bg-blue-500/10" },
-          { icon: CheckCircle2, label: "Aprovadas", value: approved, color: "text-secondary bg-secondary/10" },
+          { icon: CheckCircle2, label: "Fechadas (aguardando conferência)", value: closed, color: "text-chart-4 bg-chart-4/10" },
+          { icon: CheckCircle2, label: "Finalizadas", value: finalized, color: "text-secondary bg-secondary/10" },
         ].map((k) => (
           <div key={k.label} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
             <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
@@ -135,22 +177,27 @@ export default function QuoteRequests() {
                       {isInternalTeam && q.status === "pending" && (
                         <Button size="sm" variant="outline" onClick={() => setRespondingQuote(q)}>Responder</Button>
                       )}
-                      {isInternalTeam && q.status !== "pending" && q.documents?.length > 0 && (
+                      {isInternalTeam && q.status === "closed" && (
+                        <Button size="sm" disabled={updatingId === q.id} onClick={() => handleFinalize(q)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> {updatingId === q.id ? "Finalizando..." : "Finalizar"}
+                        </Button>
+                      )}
+                      {isInternalTeam && !["pending", "closed"].includes(q.status) && q.documents?.length > 0 && (
                         <a href={q.documents[0]} target="_blank" rel="noopener noreferrer">
                           <FileText className="h-4 w-4 text-primary hover:text-primary/70" />
                         </a>
                       )}
                       {!isInternalTeam && q.status === "quoted" && (
                         <div className="flex gap-1.5">
-                          <Button size="sm" disabled={updatingId === q.id} onClick={() => handleDecision(q, "approved")} className="bg-secondary text-secondary-foreground hover:bg-secondary/90 h-7 px-2 text-xs">
-                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Aprovar
+                          <Button size="sm" disabled={updatingId === q.id} onClick={() => setClosingQuote(q)} className="bg-secondary text-secondary-foreground hover:bg-secondary/90 h-7 px-2 text-xs">
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Fechar
                           </Button>
                           <Button size="sm" variant="outline" disabled={updatingId === q.id} onClick={() => handleDecision(q, "rejected")} className="h-7 px-2 text-xs">
                             <XCircle className="h-3.5 w-3.5 mr-1" /> Recusar
                           </Button>
                         </div>
                       )}
-                      {!isInternalTeam && q.status !== "quoted" && q.documents?.length > 0 && (
+                      {!isInternalTeam && !["quoted"].includes(q.status) && q.documents?.length > 0 && (
                         <a href={q.documents[0]} target="_blank" rel="noopener noreferrer">
                           <FileText className="h-4 w-4 text-primary hover:text-primary/70" />
                         </a>
@@ -171,6 +218,7 @@ export default function QuoteRequests() {
 
       <RequestQuoteDialog open={requestOpen} onOpenChange={setRequestOpen} onSave={handleCreateRequest} />
       <RespondQuoteDialog open={!!respondingQuote} onOpenChange={(v) => !v && setRespondingQuote(null)} quote={respondingQuote} onSave={handleRespond} />
+      <CloseQuoteDialog open={!!closingQuote} onOpenChange={(v) => !v && setClosingQuote(null)} quote={closingQuote} onSave={handleClose} />
     </div>
   );
 }
