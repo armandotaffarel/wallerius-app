@@ -6,6 +6,7 @@ import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import RenewalsSummaryCard from "../components/dashboard/RenewalsSummaryCard";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
+import CommissionsBySalespersonPanel from "../components/dashboard/CommissionsBySalespersonPanel";
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
@@ -45,6 +46,8 @@ export default function Dashboard() {
         <RenewalsSummaryCard renewals={data.renewals} />
         <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
       </div>
+
+      {userRole === "master" && <CommissionsBySalespersonPanel commissions={data.commissions} />}
     </div>
   );
 }
