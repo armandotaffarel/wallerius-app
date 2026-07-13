@@ -4,10 +4,19 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
+// Shared secret configured on the "Notificar Vendedor - Cotação Pronta" automation
+// (function_args.secret). Blocks direct/unauthenticated calls to this endpoint from
+// outside the automation, since this function is never called by the frontend.
+const AUTOMATION_SECRET = "qn_8f3c1a7d9e2b4f6081ac53d7e9f1b2c4";
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const payload = await req.json();
+
+    if (payload?.args?.secret !== AUTOMATION_SECRET) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     // Never trust the incoming payload's entity data directly (it could be spoofed
     // by an unauthenticated caller). Always re-fetch the real record from the DB

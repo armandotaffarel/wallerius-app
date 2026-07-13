@@ -14,6 +14,10 @@ const statusConfig = {
   cancelled: { label: "Cancelada", icon: AlertCircle, color: "text-slate-400", bg: "bg-slate-500/10 text-slate-400 border-slate-500/20" },
 };
 
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => (
+  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+));
+
 export default function ClientPortal() {
   const [user, setUser] = useState(null);
   const [policies, setPolicies] = useState([]);
@@ -39,7 +43,7 @@ export default function ClientPortal() {
     await base44.integrations.Core.SendEmail({
       to: renewModal.salesperson_email || "corretor@wallerius.com.br",
       subject: `Solicitação de Renovação — Apólice ${renewModal.policy_number}`,
-      body: `O cliente ${user?.full_name} (${user?.email}) solicitou a renovação da apólice ${renewModal.policy_number} (${renewModal.insurer} — ${renewModal.insurance_line}).\n\nObservação: ${renewNote || "Nenhuma."}`,
+      body: `O cliente ${escapeHtml(user?.full_name)} (${escapeHtml(user?.email)}) solicitou a renovação da apólice ${escapeHtml(renewModal.policy_number)} (${escapeHtml(renewModal.insurer)} — ${escapeHtml(renewModal.insurance_line)}).\n\nObservação: ${escapeHtml(renewNote) || "Nenhuma."}`,
     });
     setSendingRenew(false);
     setRenewSent(true);
