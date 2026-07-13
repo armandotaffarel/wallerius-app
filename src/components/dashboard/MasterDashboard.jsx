@@ -65,7 +65,8 @@ export default function MasterDashboard({ data, user }) {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Gráfico mensal */}
         <div className="xl:col-span-2 border border-border rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4"> Evolução de Prêmio - Último 6 meses</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4"> Evolução de Prêmio Semestre
+</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={monthlyData}>
               <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
@@ -87,8 +88,7 @@ export default function MasterDashboard({ data, user }) {
             </PieChart>
           </ResponsiveContainer>
           <div className="space-y-1.5 mt-2">
-            {pieData.map((d) =>
-            <div key={d.name} className="flex items-center justify-between text-xs">
+            {pieData.map((d) => <div key={d.name} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full" style={{ background: d.color }} />
                   <span className="text-muted-foreground">{d.name}</span>
