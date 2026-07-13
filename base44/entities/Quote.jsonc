@@ -4,18 +4,7 @@
   "properties": {
     "type": {
       "type": "string",
-      "enum": [
-        "rural",
-        "auto",
-        "patrimonial",
-        "life",
-        "fleet",
-        "equipment",
-        "liability",
-        "corporate",
-        "other"
-      ],
-      "description": "Tipo de seguro"
+      "description": "Ramo de seguro (nome do ramo cadastrado)"
     },
     "client_id": {
       "type": "string"

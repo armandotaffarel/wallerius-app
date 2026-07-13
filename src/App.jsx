@@ -24,6 +24,7 @@ import Reports from './pages/Reports';
 import Tasks from './pages/Tasks';
 import ClientPortal from './pages/ClientPortal';
 import QuoteRequests from './pages/QuoteRequests';
+import InsuranceLines from './pages/InsuranceLines';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -70,6 +71,7 @@ const AuthenticatedApp = () => {
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/client-portal" element={<ClientPortal />} />
         <Route path="/quote-requests" element={<QuoteRequests />} />
+        <Route path="/insurance-lines" element={<InsuranceLines />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

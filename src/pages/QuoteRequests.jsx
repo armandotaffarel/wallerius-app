@@ -8,11 +8,6 @@ import StatusBadge from "../components/shared/StatusBadge";
 import RequestQuoteDialog from "../components/quoterequests/RequestQuoteDialog";
 import RespondQuoteDialog from "../components/quoterequests/RespondQuoteDialog";
 
-const TYPE_LABELS = {
-  rural: "Rural / Agrícola", auto: "Auto", patrimonial: "Patrimonial", life: "Vida em Grupo",
-  fleet: "Frota", equipment: "Equipamentos", liability: "RC Geral", corporate: "Riscos Corporativos", other: "Outros",
-};
-
 export default function QuoteRequests() {
   const { user, userRole } = useOutletContext();
   const isInternalTeam = ["master", "admin_revenda", "backoffice"].includes(userRole);
@@ -127,7 +122,7 @@ export default function QuoteRequests() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Calculator className="h-4 w-4 text-primary/60" />
-                        <span className="text-sm font-medium">{TYPE_LABELS[q.type] || q.type}</span>
+                        <span className="text-sm font-medium">{q.type}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>

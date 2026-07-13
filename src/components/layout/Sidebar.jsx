@@ -29,7 +29,8 @@ const navGroups = [
   { path: "/goals", icon: Target, label: "Metas", roles: ["master", "admin_revenda", "vendedor"] },
   { path: "/resellers", icon: Building2, label: "Revendas", roles: ["master"] },
   { path: "/salespeople", icon: Users, label: "Vendedores", roles: ["master", "admin_revenda"] },
-  { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda", "vendedor"] }]
+  { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda", "vendedor"] },
+  { path: "/insurance-lines", icon: Layers, label: "Ramos de Seguro", roles: ["master", "admin_revenda"] }]
 },
 {
   label: "Financeiro",
