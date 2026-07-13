@@ -50,12 +50,24 @@ export default function Users() {
   const handleInvite = async (e) => {
     e.preventDefault();
     setInviting(true);
-    await base44.users.inviteUser(inviteEmail, inviteRole);
-    setInviteEmail("");
-    setInviteRole("vendedor");
-    setInviting(false);
-    setInviteOpen(false);
-    load();
+    try {
+      // A plataforma só aceita "admin" ou "user" como cargo de convite; o cargo
+      // específico (vendedor, operador, etc.) é aplicado no registro do usuário depois.
+      const platformRole = inviteRole === "master" ? "admin" : "user";
+      await base44.users.inviteUser(inviteEmail, platformRole);
+      const created = await base44.entities.User.filter({ email: inviteEmail });
+      if (created[0]) {
+        await base44.entities.User.update(created[0].id, { role: inviteRole });
+      }
+      setInviteEmail("");
+      setInviteRole("vendedor");
+      setInviteOpen(false);
+      load();
+    } catch (error) {
+      alert("Erro ao enviar convite: " + error.message);
+    } finally {
+      setInviting(false);
+    }
   };
 
   const updateUserField = async (userId, field, value) => {
