@@ -53,7 +53,8 @@ export default function MasterDashboard({ data, user }) {
   const monthlyData = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
     const total = data.policies.filter((p) => {
-      const pd = new Date(p.created_date);
+      if (!p.start_date) return false;
+      const pd = new Date(p.start_date);
       return pd.getMonth() === d.getMonth() && pd.getFullYear() === d.getFullYear();
     }).reduce((s, p) => s + (p.premium || 0), 0);
     return { m: MONTH_LABELS[d.getMonth()], v: total };
