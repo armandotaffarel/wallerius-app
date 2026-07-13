@@ -15,6 +15,10 @@
       ],
       "default": "vendedor"
     },
+    "display_name": {
+      "type": "string",
+      "description": "Nome cadastrado pelo administrador (usado at\u00e9 o usu\u00e1rio definir o nome completo no primeiro acesso)"
+    },
     "phone": {
       "type": "string",
       "description": "Telefone/WhatsApp"

@@ -28,8 +28,10 @@ export default function Users() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [savingId, setSavingId] = useState(null);
+  const [editingNameId, setEditingNameId] = useState(null);
 
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("vendedor");
   const [inviting, setInviting] = useState(false);
@@ -57,8 +59,9 @@ export default function Users() {
       await base44.users.inviteUser(inviteEmail, platformRole);
       const created = await base44.entities.User.filter({ email: inviteEmail });
       if (created[0]) {
-        await base44.entities.User.update(created[0].id, { role: inviteRole });
+        await base44.entities.User.update(created[0].id, { role: inviteRole, display_name: inviteName });
       }
+      setInviteName("");
       setInviteEmail("");
       setInviteRole("vendedor");
       setInviteOpen(false);
@@ -79,7 +82,9 @@ export default function Users() {
 
   const resellerName = (id) => resellers.find((r) => r.id === id)?.name || "";
 
-  const filtered = users.filter((u) => !search || u.full_name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase()));
+  const displayName = (u) => u.full_name || u.display_name || "-";
+
+  const filtered = users.filter((u) => !search || displayName(u).toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="space-y-6">
@@ -124,10 +129,27 @@ export default function Users() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                          <span className="text-xs font-bold text-primary">{u.full_name?.charAt(0)?.toUpperCase() || "U"}</span>
+                          <span className="text-xs font-bold text-primary">{displayName(u).charAt(0)?.toUpperCase() || "U"}</span>
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">{u.full_name || "-"}</p>
+                          {editingNameId === u.id ? (
+                            <Input
+                              autoFocus
+                              defaultValue={u.display_name || ""}
+                              className="h-7 text-xs bg-muted/50 w-40"
+                              placeholder="Nome do vendedor"
+                              onBlur={(e) => { updateUserField(u.id, "display_name", e.target.value); setEditingNameId(null); }}
+                              onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
+                            />
+                          ) : (
+                            <p
+                              className="text-sm font-semibold text-foreground cursor-pointer hover:underline"
+                              title="Clique para editar o nome"
+                              onClick={() => setEditingNameId(u.id)}
+                            >
+                              {displayName(u)}
+                            </p>
+                          )}
                           <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Mail className="h-3 w-3" />{u.email}</p>
                         </div>
                       </div>
@@ -173,7 +195,11 @@ export default function Users() {
         <DialogContent className="bg-card border-border max-w-sm">
           <DialogHeader><DialogTitle className="font-heading">Novo Usuário</DialogTitle></DialogHeader>
           <form onSubmit={handleInvite} className="space-y-4">
-            <p className="text-xs text-muted-foreground">O usuário receberá um e-mail para acessar a plataforma. Nome completo e senha são definidos por ele no primeiro acesso. Depois de aceito o convite, defina a revenda na lista abaixo.</p>
+            <p className="text-xs text-muted-foreground">O usuário receberá um e-mail para acessar a plataforma. A senha é definida por ele no primeiro acesso. Depois de aceito o convite, defina a revenda na lista abaixo.</p>
+            <div>
+              <Label className="text-xs">Nome *</Label>
+              <Input required value={inviteName} onChange={(e) => setInviteName(e.target.value)} className="bg-muted/50" placeholder="Nome do vendedor" />
+            </div>
             <div>
               <Label className="text-xs">E-mail de Login *</Label>
               <Input required type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="bg-muted/50" placeholder="usuario@revenda.com.br" />

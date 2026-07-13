@@ -19,7 +19,9 @@ export default function Salespeople() {
     load();
   }, []);
 
-  const filtered = salespeople.filter(s => !search || s.full_name?.toLowerCase().includes(search.toLowerCase()) || s.email?.toLowerCase().includes(search.toLowerCase()));
+  const displayName = (s) => s.full_name || s.display_name || "-";
+
+  const filtered = salespeople.filter(s => !search || displayName(s).toLowerCase().includes(search.toLowerCase()) || s.email?.toLowerCase().includes(search.toLowerCase()));
 
   const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador" }[role] || role);
   const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted" }[role] || "text-muted-foreground bg-muted");
@@ -52,10 +54,10 @@ export default function Salespeople() {
             <div key={s.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all">
               <div className="flex items-center gap-3 mb-4">
                 <div className="h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span className="text-base font-bold text-primary">{s.full_name?.charAt(0)?.toUpperCase() || "U"}</span>
+                  <span className="text-base font-bold text-primary">{displayName(s).charAt(0)?.toUpperCase() || "U"}</span>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-foreground">{s.full_name}</p>
+                  <p className="text-sm font-semibold text-foreground">{displayName(s)}</p>
                   <p className="text-[11px] text-muted-foreground">{s.email}</p>
                   <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${roleColor(s.role)}`}>{roleLabel(s.role)}</span>
                 </div>
