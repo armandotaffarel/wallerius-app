@@ -5,11 +5,21 @@ import { exportToCsv } from "@/lib/exportCsv";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+const formatDate = (d) => {
+  if (!d) return "-";
+  const [y, m, day] = d.split("-");
+  return `${day}/${m}/${y}`;
+};
+
 export default function ImportedNegotiationsReportTab({ policies, resellers }) {
   const resellerName = (id) => resellers.find((r) => r.id === id)?.name || "Sem preposto";
 
+  const imported = useMemo(
+    () => policies.filter((p) => (p.policy_number || "").startsWith("HIST-")),
+    [policies]
+  );
+
   const rows = useMemo(() => {
-    const imported = policies.filter((p) => (p.policy_number || "").startsWith("HIST-"));
     const totals = {};
     imported.forEach((p) => {
       const key = p.reseller_id || "sem_preposto";
@@ -21,7 +31,7 @@ export default function ImportedNegotiationsReportTab({ policies, resellers }) {
     return Object.entries(totals)
       .map(([id, t]) => ({ id, name: id === "sem_preposto" ? "Sem preposto" : resellerName(id), ...t }))
       .sort((a, b) => b.premium - a.premium);
-  }, [policies, resellers]);
+  }, [imported, resellers]);
 
   const totalCount = rows.reduce((s, r) => s + r.count, 0);
   const totalPremium = rows.reduce((s, r) => s + r.premium, 0);
@@ -78,6 +88,39 @@ export default function ImportedNegotiationsReportTab({ policies, resellers }) {
               </tr>
             </tfoot>
           </table>
+        </div>
+      )}
+
+      {imported.length > 0 && (
+        <div className="mt-6">
+          <h4 className="text-sm font-semibold mb-3">Detalhamento por Negociação</h4>
+          <div className="overflow-x-auto max-h-96 overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left py-2 px-3">Preposto</th>
+                  <th className="text-left py-2 px-3">Cliente</th>
+                  <th className="text-left py-2 px-3">Início da Vigência</th>
+                  <th className="text-right py-2 px-3">Prêmio</th>
+                  <th className="text-right py-2 px-3">Comissão</th>
+                </tr>
+              </thead>
+              <tbody>
+                {imported
+                  .slice()
+                  .sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""))
+                  .map((p) => (
+                    <tr key={p.id} className="border-b border-border/50">
+                      <td className="py-2.5 px-3">{resellerName(p.reseller_id)}</td>
+                      <td className="py-2.5 px-3">{p.client_name}</td>
+                      <td className="py-2.5 px-3">{formatDate(p.start_date)}</td>
+                      <td className="py-2.5 px-3 text-right">{fmt(p.premium)}</td>
+                      <td className="py-2.5 px-3 text-right">{fmt((p.premium || 0) * ((p.commission_rate || 0) / 100))}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
