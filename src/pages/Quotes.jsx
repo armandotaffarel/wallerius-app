@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { Plus, Search, Hash, Trash2 } from "lucide-react";
+import { Plus, Search, Hash, Trash2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
+import { exportToCsv } from "@/lib/exportCsv";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
@@ -56,6 +57,25 @@ export default function Quotes() {
 
   const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "-");
 
+  const handleExport = () => {
+    const rows = filtered.map((q) => ({
+      "Processo": q.process_number || "",
+      "Cliente": q.client_name || "",
+      "CPF/CNPJ": q.client_cpf_cnpj || "",
+      "Ramo": q.type || "",
+      "Seguradora": q.insurer || "",
+      "Prêmio Estimado": q.premium_estimate || 0,
+      "Prêmio Líquido": q.net_premium || 0,
+      "Prêmio Total": q.total_premium || 0,
+      "Vendedor": q.salesperson_name || q.salesperson_email || "",
+      "Operador": q.operator_name || q.operator_email || "",
+      "Status": q.status || "",
+      "Prioridade": q.priority || "",
+      "Atualizado em": q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "",
+    }));
+    exportToCsv(`cotacoes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -63,9 +83,14 @@ export default function Quotes() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Cotações</h1>
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} processos</p>
         </div>
-        <Button onClick={handleCreate} disabled={creating} className="bg-primary text-primary-foreground">
-          <Plus className="h-4 w-4 mr-2" /> {creating ? "Criando..." : "Nova Cotação"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+            <Download className="h-4 w-4 mr-2" /> Exportar
+          </Button>
+          <Button onClick={handleCreate} disabled={creating} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> {creating ? "Criando..." : "Nova Cotação"}
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-md">
