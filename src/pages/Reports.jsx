@@ -7,8 +7,9 @@ import { base44 } from "@/api/base44Client";
 import { exportToCsv } from "@/lib/exportCsv";
 import CommissionsReportTab from "../components/reports/CommissionsReportTab";
 import ClosedQuotesReportTab from "../components/reports/ClosedQuotesReportTab";
+import MonthlyResellerSummaryTab from "../components/reports/MonthlyResellerSummaryTab";
 
-const TABS = ["Produção", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco"];
+const TABS = ["Produção", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal"];
 
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -249,6 +250,10 @@ export default function Reports() {
               </ResponsiveContainer>
             )}
           </div>
+        )}
+
+        {tab === "Resumo Mensal" && (
+          <MonthlyResellerSummaryTab policies={policies} commissions={commissions} resellers={resellers} />
         )}
 
         {tab === "Renovações em Risco" && (
