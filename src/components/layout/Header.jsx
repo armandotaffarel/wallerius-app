@@ -13,6 +13,7 @@ const roleLabels = {
   admin_revenda: { label: "Admin Revenda", icon: Users, color: "text-primary" },
   vendedor: { label: "Vendedor", icon: User, color: "text-secondary" },
   backoffice: { label: "Backoffice", icon: Eye, color: "text-muted-foreground" },
+  preposto: { label: "Preposto", icon: User, color: "text-chart-4" },
 };
 
 export default function Header({ user }) {

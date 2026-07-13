@@ -11,6 +11,7 @@ import ProposalsSection from "@/components/quoteprocess/ProposalsSection";
 import PendencyPanel, { RequestPendencyDialog } from "@/components/quoteprocess/PendencyPanel";
 import ClosingForm from "@/components/quoteprocess/ClosingForm";
 import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
+import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
 
 export default function QuoteProcess() {
   const { user, userRole } = useOutletContext();
@@ -68,6 +69,12 @@ export default function QuoteProcess() {
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
 
       <ProcessHeader quote={quote} />
+
+      <PrepostoAssignment
+        quote={quote}
+        canEdit={isOperator}
+        onAssign={(preposto_email, preposto_name) => invoke("assign_preposto", { preposto_email, preposto_name })}
+      />
 
       {quote.status === "cadastrando" && (
         <CadastroForm quote={quote} canEdit={isOwner || isMaster} onSent={load} />

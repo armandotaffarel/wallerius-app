@@ -13,12 +13,13 @@ const CARGO_OPTIONS = [
   { value: "admin_revenda", label: "Revenda (Dono)" },
   { value: "backoffice", label: "Operador" },
   { value: "master", label: "Master (Gestor)" },
+  { value: "preposto", label: "Preposto" },
 ];
 
 const NEEDS_RESELLER_ROLES = ["vendedor", "admin_revenda"];
 
-const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador" }[role] || role);
-const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted" }[role] || "text-muted-foreground bg-muted");
+const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto" }[role] || role);
+const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10" }[role] || "text-muted-foreground bg-muted");
 
 export default function Users() {
   const { userRole } = useOutletContext();

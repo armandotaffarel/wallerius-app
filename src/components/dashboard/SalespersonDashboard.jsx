@@ -16,7 +16,7 @@ function StatCard({ icon: Icon, label, value, color = "primary" }) {
 }
 
 export default function SalespersonDashboard({ data, user }) {
-  const myQuotes = data.quotes.filter(q => q.salesperson_email === user?.email);
+  const myQuotes = data.quotes.filter(q => q.salesperson_email === user?.email || q.preposto_email === user?.email);
   const meta = 30000;
   const realized = 18500;
   const pct = Math.round((realized / meta) * 100);
