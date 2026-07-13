@@ -1,0 +1,32 @@
+{
+  "name": "AppSettings",
+  "type": "object",
+  "properties": {
+    "master_password_hash": {
+      "type": "string",
+      "description": "Hash SHA-256 da senha do Master usada para confirmar exclus\u00f5es no sistema"
+    }
+  },
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

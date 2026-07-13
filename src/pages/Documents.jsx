@@ -3,10 +3,12 @@ import { Search, FileText, Folder, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const ALL = "__all__";
 
 export default function Documents() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -91,14 +93,15 @@ export default function Documents() {
     (!search || d.title?.toLowerCase().includes(search.toLowerCase()) || d.client_name?.toLowerCase().includes(search.toLowerCase()))
   );
 
-  const handleDelete = async (e, doc) => {
+  const handleDelete = (e, doc) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!window.confirm(`Excluir "${doc.title}"? Esta ação não pode ser desfeita.`)) return;
-    const record = await base44.entities[doc.sourceEntity].get(doc.sourceId);
-    const updated = (record[doc.sourceField] || []).filter((u) => u !== doc.url);
-    await base44.entities[doc.sourceEntity].update(doc.sourceId, { [doc.sourceField]: updated });
-    setDocs((prev) => prev.filter((d) => d.id !== doc.id));
+    requestDeleteConfirmation(async () => {
+      const record = await base44.entities[doc.sourceEntity].get(doc.sourceId);
+      const updated = (record[doc.sourceField] || []).filter((u) => u !== doc.url);
+      await base44.entities[doc.sourceEntity].update(doc.sourceId, { [doc.sourceField]: updated });
+      setDocs((prev) => prev.filter((d) => d.id !== doc.id));
+    }, `Excluir "${doc.title}"? Esta ação não pode ser desfeita.`);
   };
 
   const docTypeColor = (t) => ({

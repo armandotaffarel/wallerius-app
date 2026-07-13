@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const VENDOR_TABS = [
   { key: "cadastrando", label: "Cadastrando", statuses: ["cadastrando"] },
@@ -26,6 +27,7 @@ export default function QuoteRequests() {
   const { user, userRole } = useOutletContext();
   const navigate = useNavigate();
   const isOperator = ["master", "backoffice"].includes(userRole);
+  const { requestDeleteConfirmation } = useDeleteGuard();
 
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,10 +58,11 @@ export default function QuoteRequests() {
     load();
   };
 
-  const handleDelete = async (quote) => {
-    if (!window.confirm(`Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`)) return;
-    await base44.entities.Quote.delete(quote.id);
-    setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
+  const handleDelete = (quote) => {
+    requestDeleteConfirmation(async () => {
+      await base44.entities.Quote.delete(quote.id);
+      setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
+    }, `Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`);
   };
 
   const Row = ({ q, action }) => (

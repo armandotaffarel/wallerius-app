@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
   const navigate = useNavigate();
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -31,10 +33,11 @@ export default function Quotes() {
     if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
   };
 
-  const handleDelete = async (quote) => {
-    if (!window.confirm(`Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`)) return;
-    await base44.entities.Quote.delete(quote.id);
-    setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
+  const handleDelete = (quote) => {
+    requestDeleteConfirmation(async () => {
+      await base44.entities.Quote.delete(quote.id);
+      setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
+    }, `Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`);
   };
 
   const term = search.trim().toLowerCase();

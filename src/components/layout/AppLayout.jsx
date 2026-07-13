@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { DeleteGuardProvider } from "@/lib/DeleteGuardContext";
 
 export default function AppLayout() {
   const [user, setUser] = useState(null);
@@ -16,14 +17,16 @@ export default function AppLayout() {
   const userRole = user?.role || "vendedor";
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <Sidebar userRole={userRole} />
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <Header user={user} />
-        <main className="flex-1 overflow-y-auto p-6">
-          <Outlet context={{ user, userRole }} />
-        </main>
+    <DeleteGuardProvider>
+      <div className="flex h-screen overflow-hidden bg-background">
+        <Sidebar userRole={userRole} />
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <Header user={user} />
+          <main className="flex-1 overflow-y-auto p-6">
+            <Outlet context={{ user, userRole }} />
+          </main>
+        </div>
       </div>
-    </div>
+    </DeleteGuardProvider>
   );
 }

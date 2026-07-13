@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StatusBadge from "../components/shared/StatusBadge";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const PRIORITY_LABELS = { critical: "Crítico", high: "Alta", medium: "Média", low: "Baixa" };
@@ -31,6 +32,7 @@ function PriorityBadge({ priority }) {
 
 export default function Renewals() {
   const { user, userRole } = useOutletContext();
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [renewals, setRenewals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -68,10 +70,11 @@ export default function Renewals() {
     setUpdatingId(null);
   };
 
-  const handleDelete = async (renewal) => {
-    if (!window.confirm(`Excluir a renovação de ${renewal.client_name || renewal.policy_number || ""}? Esta ação não pode ser desfeita.`)) return;
-    await base44.entities.Renewal.delete(renewal.id);
-    setRenewals(prev => prev.filter(r => r.id !== renewal.id));
+  const handleDelete = (renewal) => {
+    requestDeleteConfirmation(async () => {
+      await base44.entities.Renewal.delete(renewal.id);
+      setRenewals(prev => prev.filter(r => r.id !== renewal.id));
+    }, `Excluir a renovação de ${renewal.client_name || renewal.policy_number || ""}? Esta ação não pode ser desfeita.`);
   };
 
   // Filtered + sorted

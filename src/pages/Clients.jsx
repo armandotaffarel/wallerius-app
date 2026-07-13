@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { base44 } from "@/api/base44Client";
 import ClientFormDialog from "../components/clients/ClientFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 export default function Clients() {
   const { user } = useOutletContext();

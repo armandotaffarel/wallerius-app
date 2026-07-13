@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Calculator, Zap, BookOpen, MessageSquare, Copy, Check } from "lucide-react";
+import { Calculator, Zap, BookOpen, MessageSquare, Copy, Check, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
+import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
 
 const TABS = [
   { id: "roi", label: "Calculadora ROI", icon: Calculator },
@@ -204,7 +205,9 @@ function QuickShare() {
 }
 
 export default function Tools() {
+  const { userRole } = useOutletContext();
   const [activeTab, setActiveTab] = useState("roi");
+  const tabs = userRole === "master" ? [...TABS, { id: "security", label: "Segurança", icon: ShieldCheck }] : TABS;
 
   return (
     <div className="space-y-6">
@@ -214,7 +217,7 @@ export default function Tools() {
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        {TABS.map(t => {
+        {tabs.map(t => {
           const Icon = t.icon;
           return (
             <button key={t.id} onClick={() => setActiveTab(t.id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${activeTab === t.id ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>
@@ -224,10 +227,11 @@ export default function Tools() {
         })}
       </div>
 
-      <div className="bg-card border border-border rounded-xl p-6">
+      <div className={activeTab === "security" ? "" : "bg-card border border-border rounded-xl p-6"}>
         {activeTab === "roi" && <ROICalculator />}
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
+        {activeTab === "security" && <MasterPasswordSettings />}
       </div>
     </div>
   );
