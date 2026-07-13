@@ -1,5 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -30,12 +34,12 @@ Deno.serve(async (req) => {
       if (!milestones.includes(daysLeft)) continue;
 
       const subject = daysLeft <= 0
-        ? `Apólice ${r.policy_number} vence HOJE`
-        : `Apólice ${r.policy_number} vence em ${daysLeft} dia(s)`;
+        ? `Apólice ${escapeHtml(r.policy_number)} vence HOJE`
+        : `Apólice ${escapeHtml(r.policy_number)} vence em ${daysLeft} dia(s)`;
 
       const body = `
         <p>Olá,</p>
-        <p>A apólice <strong>${r.policy_number}</strong> do cliente <strong>${r.client_name || '-'}</strong> (${r.insurer || '-'} - ${r.insurance_line || '-'}) vence em <strong>${new Date(r.expiry_date).toLocaleDateString('pt-BR')}</strong>.</p>
+        <p>A apólice <strong>${escapeHtml(r.policy_number)}</strong> do cliente <strong>${escapeHtml(r.client_name || '-')}</strong> (${escapeHtml(r.insurer || '-')} - ${escapeHtml(r.insurance_line || '-')}) vence em <strong>${new Date(r.expiry_date).toLocaleDateString('pt-BR')}</strong>.</p>
         <p>Faltam <strong>${daysLeft}</strong> dia(s) para o vencimento. Entre em contato com o cliente para iniciar a renovação e evitar perda de cobertura.</p>
         <p>Prêmio atual: R$ ${Number(r.premium || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
       `;

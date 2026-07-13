@@ -60,6 +60,9 @@ Deno.serve(async (req) => {
 
     if (action === 'create') {
       const process_number = await nextProcessNumber(svc);
+      // vendedores só podem criar processos na própria revenda; apenas master/backoffice
+      // podem informar reseller_id explicitamente no corpo da requisição.
+      const reseller_id = isOperator ? (body.reseller_id || user.reseller_id || '') : (user.reseller_id || '');
       const quote = await svc.entities.Quote.create({
         process_number,
         type: body.type || 'A definir',
@@ -67,7 +70,7 @@ Deno.serve(async (req) => {
         priority: 'media',
         salesperson_email: user.email,
         salesperson_name: user.full_name,
-        reseller_id: body.reseller_id || user.reseller_id || '',
+        reseller_id,
         details: {},
       });
       await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${user.full_name}`, null, 'cadastrando');
