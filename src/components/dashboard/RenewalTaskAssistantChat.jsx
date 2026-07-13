@@ -10,7 +10,6 @@ export default function RenewalTaskAssistantChat({ user }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const triggered = useRef(false);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -35,16 +34,6 @@ export default function RenewalTaskAssistantChat({ user }) {
     return () => unsubscribe();
   }, [conversation?.id]);
 
-  // Dispara o resumo proativo assim que a conversa é criada
-  useEffect(() => {
-    if (!conversation?.id || triggered.current) return;
-    triggered.current = true;
-    base44.agents.addMessage(conversation, {
-      role: "user",
-      content: "Verifique minhas renovações próximas do vencimento e minhas tarefas pendentes e me avise o que precisa de atenção."
-    });
-  }, [conversation]);
-
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -58,6 +47,10 @@ export default function RenewalTaskAssistantChat({ user }) {
   };
 
   const visibleMessages = messages.filter((m, i) => !(i === 0 && m.role === "user"));
+
+  const handleCheckNow = () => {
+    handleSend("Verifique minhas renovações próximas do vencimento e minhas tarefas pendentes e me avise o que precisa de atenção.");
+  };
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 flex flex-col h-[420px]">
@@ -73,8 +66,12 @@ export default function RenewalTaskAssistantChat({ user }) {
 
       <div className="flex-1 overflow-y-auto space-y-3 mb-3 pr-1">
         {visibleMessages.length === 0 && (
-          <div className="flex items-center justify-center h-full">
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <div className="flex flex-col items-center justify-center h-full gap-3">
+            <p className="text-xs text-muted-foreground text-center">Verifique suas renovações e tarefas pendentes quando quiser.</p>
+            <Button size="sm" onClick={handleCheckNow} disabled={sending || !conversation}>
+              {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
+              Verificar agora
+            </Button>
           </div>
         )}
         {visibleMessages.map((m, i) => (

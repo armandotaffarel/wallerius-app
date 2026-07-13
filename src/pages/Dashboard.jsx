@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import MasterDashboard from "../components/dashboard/MasterDashboard";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
+import OperatorDashboard from "../components/dashboard/OperatorDashboard";
 import RenewalsSummaryCard from "../components/dashboard/RenewalsSummaryCard";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import CommissionsBySalespersonPanel from "../components/dashboard/CommissionsBySalespersonPanel";
@@ -41,7 +42,8 @@ export default function Dashboard() {
     <div className="space-y-6">
       {userRole === "master" && <MasterDashboard data={data} user={user} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
-      {userRole !== "master" && userRole !== "admin_revenda" && <SalespersonDashboard data={data} user={user} />}
+      {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
+      {!["master", "admin_revenda", "backoffice"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}
 
       {userRole !== "admin_revenda" && (
         <>
