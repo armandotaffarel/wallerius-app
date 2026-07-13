@@ -8,8 +8,9 @@ import { exportToCsv } from "@/lib/exportCsv";
 import CommissionsReportTab from "../components/reports/CommissionsReportTab";
 import ClosedQuotesReportTab from "../components/reports/ClosedQuotesReportTab";
 import MonthlyResellerSummaryTab from "../components/reports/MonthlyResellerSummaryTab";
+import ImportedNegotiationsReportTab from "../components/reports/ImportedNegotiationsReportTab";
 
-const TABS = ["Produção", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal"];
+const TABS = ["Produção", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
 
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -254,6 +255,10 @@ export default function Reports() {
 
         {tab === "Resumo Mensal" && (
           <MonthlyResellerSummaryTab policies={policies} commissions={commissions} resellers={resellers} />
+        )}
+
+        {tab === "Negociações Importadas" && (
+          <ImportedNegotiationsReportTab policies={policies} resellers={resellers} />
         )}
 
         {tab === "Renovações em Risco" && (
