@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Plus, Search, FileText, Download } from "lucide-react";
+import { Plus, Search, FileText, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
+import ImportPoliciesDialog from "../components/policies/ImportPoliciesDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
 import { logChange } from "@/lib/auditLog";
@@ -44,13 +45,15 @@ async function upsertRenewal(policy, salespersonEmail) {
 }
 
 export default function Policies() {
-  const { user } = useOutletContext();
+  const { user, userRole } = useOutletContext();
   const [searchParams] = useSearchParams();
   const [policies, setPolicies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const canSeeValues = userRole === "master";
 
   const load = async () => {
     setLoading(true);
@@ -117,6 +120,9 @@ export default function Policies() {
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} apólices na carteira</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <Upload className="h-4 w-4 mr-2" /> Importar Excel
+          </Button>
           <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
             <Download className="h-4 w-4 mr-2" /> Exportar
           </Button>
@@ -147,7 +153,7 @@ export default function Policies() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", "Prêmio", "Vencimento", "PDF", "Status"].map(h => (
+                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", ...(canSeeValues ? ["Prêmio"] : []), "Vencimento", "PDF", "Status"].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -162,7 +168,7 @@ export default function Policies() {
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{p.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurance_line}</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(p.premium)}</td>
+                      {canSeeValues && <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(p.premium)}</td>}
                       <td className="px-4 py-3 text-xs">
                         <span className={urgent ? "text-destructive font-bold" : "text-muted-foreground"}>
                           {p.end_date ? new Date(p.end_date).toLocaleDateString("pt-BR") : "-"}
@@ -188,7 +194,8 @@ export default function Policies() {
         </div>
       )}
 
-      <PolicyFormDialog open={open} onOpenChange={setOpen} policy={editing} onSave={handleSave} />
+      <PolicyFormDialog open={open} onOpenChange={setOpen} policy={editing} onSave={handleSave} userRole={userRole} />
+      <ImportPoliciesDialog open={importOpen} onOpenChange={setImportOpen} onImported={load} />
     </div>
   );
 }

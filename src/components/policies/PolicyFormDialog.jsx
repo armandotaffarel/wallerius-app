@@ -11,19 +11,20 @@ const insurers = ["Brasilseg", "Mapfre", "Swiss Re", "Fairfax", "Essor", "Sancor
 const lines = ["Rural / Agrícola", "Patrimonial", "Auto / Frota", "Vida em Grupo", "Equipamentos", "RC Geral", "Riscos Corporativos", "Pivô de Irrigação", "Máquinas Agrícolas"];
 
 const emptyPolicy = {
-  policy_number: "", insurer: "", insurance_line: "", premium: "",
+  policy_number: "", insurer: "", insurance_line: "", premium: "", net_premium: "",
   start_date: "", end_date: "", client_name: "", status: "active",
   commission_rate: "", commission_value: "", documents: [],
 };
 
-export default function PolicyFormDialog({ open, onOpenChange, policy, onSave }) {
+export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, userRole }) {
   const [form, setForm] = useState(emptyPolicy);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const canSeeValues = userRole === "master";
 
   useEffect(() => {
     setForm(policy
-      ? { ...emptyPolicy, ...policy, premium: policy.premium?.toString() || "", commission_rate: policy.commission_rate?.toString() || "", commission_value: policy.commission_value?.toString() || "", documents: policy.documents || [] }
+      ? { ...emptyPolicy, ...policy, premium: policy.premium?.toString() || "", net_premium: policy.net_premium?.toString() || "", commission_rate: policy.commission_rate?.toString() || "", commission_value: policy.commission_value?.toString() || "", documents: policy.documents || [] }
       : emptyPolicy
     );
   }, [policy, open]);
@@ -46,11 +47,14 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave })
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
+    const netPremium = parseFloat(form.net_premium) || 0;
+    const commissionRate = parseFloat(form.commission_rate) || 0;
     await onSave({
       ...form,
       premium: parseFloat(form.premium) || 0,
-      commission_rate: parseFloat(form.commission_rate) || 0,
-      commission_value: parseFloat(form.commission_value) || 0,
+      net_premium: netPremium,
+      commission_rate: commissionRate,
+      commission_value: Number((netPremium * commissionRate / 100).toFixed(2)),
     });
     setSaving(false);
     onOpenChange(false);
@@ -105,20 +109,22 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave })
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <Label className="text-xs">Prêmio (R$) *</Label>
-              <Input type="number" step="0.01" value={form.premium} onChange={(e) => set("premium", e.target.value)} required className="bg-muted/50" />
-            </div>
-            <div>
-              <Label className="text-xs">Comissão (%)</Label>
-              <Input type="number" step="0.1" value={form.commission_rate} onChange={(e) => set("commission_rate", e.target.value)} className="bg-muted/50" />
-            </div>
-            <div>
-              <Label className="text-xs">Comissão (R$)</Label>
-              <Input type="number" step="0.01" value={form.commission_value} onChange={(e) => set("commission_value", e.target.value)} className="bg-muted/50" />
-            </div>
+          <div>
+            <Label className="text-xs">Prêmio (R$) *</Label>
+            <Input type="number" step="0.01" value={form.premium} onChange={(e) => set("premium", e.target.value)} required className="bg-muted/50" />
           </div>
+          {canSeeValues && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Prêmio Líquido (R$)</Label>
+                <Input type="number" step="0.01" value={form.net_premium} onChange={(e) => set("net_premium", e.target.value)} className="bg-muted/50" />
+              </div>
+              <div>
+                <Label className="text-xs">Comissão (%)</Label>
+                <Input type="number" step="0.1" value={form.commission_rate} onChange={(e) => set("commission_rate", e.target.value)} className="bg-muted/50" />
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Início Vigência</Label>
