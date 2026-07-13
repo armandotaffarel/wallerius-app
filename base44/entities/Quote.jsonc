@@ -289,23 +289,9 @@
       ]
     },
     "delete": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     }
   }
 }
