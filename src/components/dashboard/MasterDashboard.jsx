@@ -2,23 +2,23 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { TrendingUp, FileText, Calculator, Building2, AlertTriangle, RefreshCw } from "lucide-react";
 
 const monthlyData = [
-  { m: "Out", v: 42000 }, { m: "Nov", v: 58000 }, { m: "Dez", v: 47000 },
-  { m: "Jan", v: 71000 }, { m: "Fev", v: 65000 }, { m: "Mar", v: 89000 },
-];
+{ m: "Out", v: 42000 }, { m: "Nov", v: 58000 }, { m: "Dez", v: 47000 },
+{ m: "Jan", v: 71000 }, { m: "Fev", v: 65000 }, { m: "Mar", v: 89000 }];
+
 const pieData = [
-  { name: "Rural", value: 52, color: "#1B3FA0" },
-  { name: "Equipamentos", value: 18, color: "#4DB848" },
-  { name: "Patrimonial", value: 12, color: "#F59E0B" },
-  { name: "Frota", value: 10, color: "#8B5CF6" },
-  { name: "Outros", value: 8, color: "#64748B" },
-];
+{ name: "Rural", value: 52, color: "#1B3FA0" },
+{ name: "Equipamentos", value: 18, color: "#4DB848" },
+{ name: "Patrimonial", value: 12, color: "#F59E0B" },
+{ name: "Frota", value: 10, color: "#8B5CF6" },
+{ name: "Outros", value: 8, color: "#64748B" }];
+
 
 const RESELLERS = [
-  { name: "IRRICAMPO", city: "Cristalina/GO", realized: 89000, target: 100000, resp: "Carlos" },
-  { name: "IRRIGAMISSÕES", city: "São Miguel/RS", realized: 62000, target: 80000, resp: "Douglas" },
-  { name: "MS IRRIGAÇÃO", city: "Dourados/MS", realized: 74000, target: 70000, resp: "José Henrique" },
-  { name: "IRRIGANORTE", city: "Balsas/MA", realized: 38000, target: 60000, resp: "Maurício" },
-];
+{ name: "IRRICAMPO", city: "Cristalina/GO", realized: 89000, target: 100000, resp: "Carlos" },
+{ name: "IRRIGAMISSÕES", city: "São Miguel/RS", realized: 62000, target: 80000, resp: "Douglas" },
+{ name: "MS IRRIGAÇÃO", city: "Dourados/MS", realized: 74000, target: 70000, resp: "José Henrique" },
+{ name: "IRRIGANORTE", city: "Balsas/MA", realized: 38000, target: 60000, resp: "Maurício" }];
+
 
 function StatCard({ icon: Icon, label, value, sub, color = "primary" }) {
   const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
@@ -32,20 +32,20 @@ function StatCard({ icon: Icon, label, value, sub, color = "primary" }) {
         <p className="text-xl font-heading font-bold text-foreground">{value}</p>
         {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
       </div>
-    </div>
-  );
+    </div>);
+
 }
 
 export default function MasterDashboard({ data, user }) {
   const totalPremium = data.policies.reduce((s, p) => s + (p.premium || 0), 0);
-  const activePolicies = data.policies.filter(p => p.status === "active").length;
-  const thisMonthQuotes = data.quotes.filter(q => {
+  const activePolicies = data.policies.filter((p) => p.status === "active").length;
+  const thisMonthQuotes = data.quotes.filter((q) => {
     const d = new Date(q.created_date);
     const now = new Date();
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   }).length;
 
-  const fmt = v => `R$ ${(v / 1000).toFixed(0)}k`;
+  const fmt = (v) => `R$ ${(v / 1000).toFixed(0)}k`;
 
   return (
     <div className="space-y-6">
@@ -59,18 +59,18 @@ export default function MasterDashboard({ data, user }) {
         <StatCard icon={TrendingUp} label="Prêmio Total Emitido" value={`R$ ${(totalPremium / 1000).toFixed(0)}k`} sub="no mês atual" color="primary" />
         <StatCard icon={FileText} label="Apólices Ativas" value={activePolicies || data.policies.length} sub="na carteira" color="secondary" />
         <StatCard icon={Calculator} label="Cotações no Mês" value={thisMonthQuotes} sub="novas cotações" color="chart3" />
-        <StatCard icon={Building2} label="Revendas Ativas" value={data.resellers.filter(r => r.status === "active").length || 4} sub="parceiros" color="primary" />
+        <StatCard icon={Building2} label="Revendas Ativas" value={data.resellers.filter((r) => r.status === "active").length || 4} sub="parceiros" color="primary" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Gráfico mensal */}
-        <div className="xl:col-span-2 bg-card border border-border rounded-xl p-5">
+        <div className="xl:col-span-2 border border-border rounded-xl p-5 bg-[hsl(var(--chart-1))]">
           <h3 className="text-sm font-semibold text-foreground mb-4">Evolução de Prêmio — Últimos 6 Meses</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={monthlyData}>
               <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={v => `${v/1000}k`} />
-              <Tooltip formatter={v => [`R$ ${v.toLocaleString("pt-BR")}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+              <Tooltip formatter={(v) => [`R$ ${v.toLocaleString("pt-BR")}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
               <Bar dataKey="v" fill="hsl(225 72% 37%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -87,15 +87,15 @@ export default function MasterDashboard({ data, user }) {
             </PieChart>
           </ResponsiveContainer>
           <div className="space-y-1.5 mt-2">
-            {pieData.map(d => (
-              <div key={d.name} className="flex items-center justify-between text-xs">
+            {pieData.map((d) =>
+            <div key={d.name} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full" style={{ background: d.color }} />
                   <span className="text-muted-foreground">{d.name}</span>
                 </div>
                 <span className="font-medium text-foreground">{d.value}%</span>
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function MasterDashboard({ data, user }) {
         <h3 className="text-sm font-semibold text-foreground mb-4">Ranking de Revendas — Meta do Mês</h3>
         <div className="space-y-3">
           {RESELLERS.sort((a, b) => b.realized - a.realized).map((r, i) => {
-            const pct = Math.min(100, Math.round((r.realized / r.target) * 100));
+            const pct = Math.min(100, Math.round(r.realized / r.target * 100));
             const ok = pct >= 100;
             return (
               <div key={r.name} className="space-y-1">
@@ -125,8 +125,8 @@ export default function MasterDashboard({ data, user }) {
                 <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                   <div className={`h-full rounded-full transition-all ${ok ? "bg-secondary" : pct >= 80 ? "bg-chart-3" : "bg-primary"}`} style={{ width: `${pct}%` }} />
                 </div>
-              </div>
-            );
+              </div>);
+
           })}
         </div>
       </div>
@@ -139,16 +139,16 @@ export default function MasterDashboard({ data, user }) {
         </div>
         <div className="space-y-2">
           {[
-            { msg: "IRRIGANORTE está a 37% da meta mensal — intervenção necessária", type: "critical" },
-            { msg: "4 apólices rurais vencem nos próximos 30 dias sem renovação iniciada", type: "warning" },
-            { msg: "IRRIGAMISSÕES atingiu 78% da meta — no caminho certo", type: "info" },
-          ].map((a, i) => (
-            <div key={i} className={`text-xs px-3 py-2 rounded-lg border ${a.type === "critical" ? "bg-destructive/10 border-destructive/20 text-destructive" : a.type === "warning" ? "bg-chart-3/10 border-chart-3/20 text-chart-3" : "bg-primary/10 border-primary/20 text-primary"}`}>
+          { msg: "IRRIGANORTE está a 37% da meta mensal — intervenção necessária", type: "critical" },
+          { msg: "4 apólices rurais vencem nos próximos 30 dias sem renovação iniciada", type: "warning" },
+          { msg: "IRRIGAMISSÕES atingiu 78% da meta — no caminho certo", type: "info" }].
+          map((a, i) =>
+          <div key={i} className={`text-xs px-3 py-2 rounded-lg border ${a.type === "critical" ? "bg-destructive/10 border-destructive/20 text-destructive" : a.type === "warning" ? "bg-chart-3/10 border-chart-3/20 text-chart-3" : "bg-primary/10 border-primary/20 text-primary"}`}>
               {a.msg}
             </div>
-          ))}
+          )}
         </div>
       </div>
-    </div>
-  );
+    </div>);
+
 }
