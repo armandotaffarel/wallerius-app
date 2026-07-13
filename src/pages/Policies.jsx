@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Plus, Search, FileText, Download, Upload } from "lucide-react";
+import { Plus, Search, FileText, Download, Upload, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
 import ImportPoliciesDialog from "../components/policies/ImportPoliciesDialog";
@@ -53,12 +54,21 @@ export default function Policies() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [resellers, setResellers] = useState([]);
+  const [resellerFilter, setResellerFilter] = useState("todos");
+  const [dueFrom, setDueFrom] = useState("");
+  const [dueTo, setDueTo] = useState("");
+  const [premiumSort, setPremiumSort] = useState("none");
   const canSeeValues = userRole === "master";
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Policy.list("-created_date", 200);
+    const [data, resellersData] = await Promise.all([
+      base44.entities.Policy.list("-created_date", 200),
+      base44.entities.Reseller.list("-created_date", 100),
+    ]);
     setPolicies(data);
+    setResellers(resellersData);
     setLoading(false);
   };
 
@@ -82,11 +92,20 @@ export default function Policies() {
     setEditing(null);
   };
 
-  const filtered = policies.filter(p =>
-    !search ||
-    p.policy_number?.toLowerCase().includes(search.toLowerCase()) ||
-    p.client_name?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = policies
+    .filter(p =>
+      !search ||
+      p.policy_number?.toLowerCase().includes(search.toLowerCase()) ||
+      p.client_name?.toLowerCase().includes(search.toLowerCase())
+    )
+    .filter(p => resellerFilter === "todos" || p.reseller_id === resellerFilter)
+    .filter(p => !dueFrom || (p.end_date && p.end_date >= dueFrom))
+    .filter(p => !dueTo || (p.end_date && p.end_date <= dueTo))
+    .sort((a, b) => {
+      if (premiumSort === "desc") return (b.premium || 0) - (a.premium || 0);
+      if (premiumSort === "asc") return (a.premium || 0) - (b.premium || 0);
+      return 0;
+    });
 
   const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-";
 
@@ -132,9 +151,40 @@ export default function Policies() {
         </div>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Buscar por nº apólice ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Buscar por nº apólice ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+        </div>
+
+        <Select value={resellerFilter} onValueChange={setResellerFilter}>
+          <SelectTrigger className="w-48 bg-muted/50 text-sm"><SelectValue placeholder="Revenda" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todas as revendas</SelectItem>
+            {resellers.map(r => (
+              <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground whitespace-nowrap">Vencimento:</span>
+          <Input type="date" value={dueFrom} onChange={e => setDueFrom(e.target.value)} className="w-36 bg-muted/50 text-sm" />
+          <span className="text-xs text-muted-foreground">até</span>
+          <Input type="date" value={dueTo} onChange={e => setDueTo(e.target.value)} className="w-36 bg-muted/50 text-sm" />
+        </div>
+
+        <Select value={premiumSort} onValueChange={setPremiumSort}>
+          <SelectTrigger className="w-56 bg-muted/50 text-sm">
+            <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
+            <SelectValue placeholder="Ordenar por prêmio" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Ordenar por prêmio</SelectItem>
+            <SelectItem value="desc">Prêmio: Maior para Menor</SelectItem>
+            <SelectItem value="asc">Prêmio: Menor para Maior</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {loading ? (
