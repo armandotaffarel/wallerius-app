@@ -16,10 +16,8 @@ export default function RequestQuoteDialog({ open, onOpenChange, onSave }) {
 
   useEffect(() => {
     if (open) {
-      base44.entities.InsuranceLine.filter({ active: true }, "name").then((data) => {
-        setLines(data);
-        setForm((f) => ({ ...f, type: f.type || data[0]?.name || "" }));
-      });
+      setForm(empty);
+      base44.entities.InsuranceLine.filter({ active: true }, "name").then(setLines);
     }
   }, [open]);
 
