@@ -189,10 +189,15 @@ export default function Tasks() {
               <tbody>
                 {filtered.map(t => {
                   const stage = STAGES.find(s => s.id === t.stage);
-                  const isOverdue = t.due_date && new Date(t.due_date) < new Date() && !["closed_won", "closed_lost"].includes(t.stage);
+                  const isOpen = !["closed_won", "closed_lost"].includes(t.stage);
+                  const isOverdue = t.due_date && new Date(t.due_date) < new Date() && isOpen;
+                  const isDueSoon = t.due_date && isOpen && (new Date(t.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
                   return (
-                    <tr key={t.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(t); setModalOpen(true); }}>
-                      <td className="px-4 py-3 text-sm font-medium text-foreground">{t.title}</td>
+                    <tr key={t.id} className={`border-b border-border/50 cursor-pointer ${isDueSoon ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-muted/20"}`} onClick={() => { setEditing(t); setModalOpen(true); }}>
+                      <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-1.5">
+                        {isDueSoon && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                        {t.title}
+                      </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{t.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{t.product || "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{t.estimated_premium ? `R$ ${t.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
@@ -202,7 +207,7 @@ export default function Tasks() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-foreground">{stage?.label || "-"}</td>
-                      <td className={`px-4 py-3 text-xs ${isOverdue ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                      <td className={`px-4 py-3 text-xs ${isOverdue || isDueSoon ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
                         {t.due_date ? new Date(t.due_date).toLocaleDateString("pt-BR") : "-"}
                       </td>
                       <td className="px-4 py-3" />

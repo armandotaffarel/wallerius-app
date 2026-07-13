@@ -1,4 +1,4 @@
-import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2 } from "lucide-react";
+import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
@@ -15,12 +15,17 @@ const priorityColors = {
 };
 
 export default function TaskCard({ task, onEdit, onDelete }) {
-  const isOverdue = task.due_date && new Date(task.due_date) < new Date() && task.stage !== "closed_won" && task.stage !== "closed_lost";
+  const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
+  const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
+  const isDueSoon = task.due_date && isOpen && (new Date(task.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
 
   return (
-    <div className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors">
+    <div className={`bg-background border rounded-lg p-3 transition-colors ${isDueSoon ? "border-destructive/50 bg-destructive/5" : "border-border hover:border-primary/30"}`}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground leading-tight">{task.title}</p>
+        <div className="flex items-center gap-1.5 min-w-0">
+          {isDueSoon && <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+          <p className="text-sm font-semibold text-foreground leading-tight truncate">{task.title}</p>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-5 w-5 shrink-0 -mr-1" onClick={e => e.stopPropagation()}>
@@ -48,7 +53,7 @@ export default function TaskCard({ task, onEdit, onDelete }) {
           </div>
         )}
         {task.due_date && (
-          <div className={`flex items-center gap-1 text-[10px] ${isOverdue ? "text-destructive" : "text-muted-foreground"}`}>
+          <div className={`flex items-center gap-1 text-[10px] ${isOverdue || isDueSoon ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
             <Calendar className="h-2.5 w-2.5" />
             {new Date(task.due_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
           </div>
