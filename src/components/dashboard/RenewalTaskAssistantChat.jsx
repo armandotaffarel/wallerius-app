@@ -37,7 +37,7 @@ export default function RenewalTaskAssistantChat({ user }) {
 
   // Dispara o resumo proativo assim que a conversa é criada
   useEffect(() => {
-    if (!conversation || triggered.current) return;
+    if (!conversation?.id || triggered.current) return;
     triggered.current = true;
     base44.agents.addMessage(conversation, {
       role: "user",

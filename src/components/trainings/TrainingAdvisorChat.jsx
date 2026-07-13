@@ -14,11 +14,16 @@ export default function TrainingAdvisorChat({ user }) {
 
   useEffect(() => {
     if (!user) return;
-    const conv = base44.agents.createConversation({
-      agent_name: "training_advisor",
-      metadata: { name: "Recomendação de Treinamentos", description: "Chat de recomendação de treinamentos" }
-    });
-    setConversation(conv);
+    let cancelled = false;
+    const init = async () => {
+      const conv = await base44.agents.createConversation({
+        agent_name: "training_advisor",
+        metadata: { name: "Recomendação de Treinamentos", description: "Chat de recomendação de treinamentos" }
+      });
+      if (!cancelled) setConversation(conv);
+    };
+    init();
+    return () => { cancelled = true; };
   }, [user]);
 
   useEffect(() => {
