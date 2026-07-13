@@ -12,7 +12,7 @@ import CurrencyInput from "../shared/CurrencyInput";
 const INSURERS = ["Brasilseg", "Mapfre", "Swiss Re", "Fairfax", "Essor", "Sancor", "Sompo", "Allianz", "Tokio Marine", "Porto Seguro"];
 
 export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }) {
-  const [form, setForm] = useState({ insurer: "", net_premium: 0, total_premium: 0, worked_commission: 0, notes: "", documents: [] });
+  const [form, setForm] = useState({ insurer: "", net_premium: 0, total_premium: 0, commission_rate_worked: "", notes: "", documents: [] });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -22,7 +22,7 @@ export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }
         insurer: quote.insurer || "",
         net_premium: quote.net_premium || 0,
         total_premium: quote.total_premium || 0,
-        worked_commission: quote.worked_commission || 0,
+        commission_rate_worked: quote.commission_rate_worked?.toString() || "",
         notes: quote.notes || "",
         documents: quote.documents || [],
       });
@@ -45,8 +45,11 @@ export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
+    const rate = parseFloat(form.commission_rate_worked) || 0;
     await onSave(quote.id, {
       ...form,
+      commission_rate_worked: rate,
+      worked_commission: (form.net_premium || 0) * (rate / 100),
       premium_estimate: form.total_premium || 0,
       status: "quoted",
     });
@@ -92,10 +95,15 @@ export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }
               <CurrencyInput required value={form.total_premium} onChange={(v) => set("total_premium", v)} className="bg-muted/50" placeholder="R$ 0,00" />
             </div>
             <div>
-              <Label className="text-xs">Comissão Trabalhada na Proposta (R$) *</Label>
-              <CurrencyInput required value={form.worked_commission} onChange={(v) => set("worked_commission", v)} className="bg-muted/50" placeholder="R$ 0,00" />
+              <Label className="text-xs">Comissão Trabalhada na Proposta (%) *</Label>
+              <Input required type="number" step="0.01" value={form.commission_rate_worked} onChange={(e) => set("commission_rate_worked", e.target.value)} className="bg-muted/50" placeholder="Ex: 20" />
             </div>
           </div>
+          {form.net_premium > 0 && form.commission_rate_worked && (
+            <p className="text-xs text-muted-foreground -mt-2">
+              Comissão calculada: <span className="font-semibold text-foreground">R$ {((form.net_premium || 0) * (parseFloat(form.commission_rate_worked) / 100)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            </p>
+          )}
           <div>
             <Label className="text-xs">Observações da cotação</Label>
             <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={3} className="bg-muted/50" />

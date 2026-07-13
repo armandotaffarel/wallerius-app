@@ -29,7 +29,11 @@
     },
     "worked_commission": {
       "type": "number",
-      "description": "Comiss\u00e3o trabalhada na proposta (R$)"
+      "description": "Comiss\u00e3o trabalhada na proposta (R$, calculada)"
+    },
+    "commission_rate_worked": {
+      "type": "number",
+      "description": "Percentual da comiss\u00e3o trabalhada na proposta (%)"
     },
     "status": {
       "type": "string",
