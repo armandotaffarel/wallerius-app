@@ -17,9 +17,11 @@ function StatCard({ icon: Icon, label, value, color = "primary" }) {
 
 export default function SalespersonDashboard({ data, user }) {
   const myQuotes = data.quotes.filter(q => q.salesperson_email === user?.email || q.preposto_email === user?.email);
-  const meta = 30000;
-  const realized = 18500;
-  const pct = Math.round((realized / meta) * 100);
+  const myPolicies = (data.policies || []).filter(p => p.salesperson_email === user?.email);
+  const realized = myPolicies.reduce((s, p) => s + (p.premium || 0), 0);
+  const myGoal = (data.goals || []).find(g => g.level === "salesperson" && g.target_id === user?.email);
+  const meta = myGoal?.value || 0;
+  const pct = meta > 0 ? Math.round((realized / meta) * 100) : 0;
 
   const trailProgress = [
     { name: "Onboarding do Vendedor", done: 4, total: 5, points: 40 },
@@ -38,7 +40,7 @@ export default function SalespersonDashboard({ data, user }) {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={TrendingUp} label="Prêmio Emitido" value={`R$ ${realized.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="primary" />
-        <StatCard icon={Calculator} label="Minhas Cotações" value={myQuotes.length || 3} color="secondary" />
+        <StatCard icon={Calculator} label="Minhas Cotações" value={myQuotes.length} color="secondary" />
         <StatCard icon={RefreshCw} label="Renovações" value="2 urgentes" color="chart3" />
         <StatCard icon={Star} label="Pontuação" value="60 pts" color="secondary" />
       </div>
