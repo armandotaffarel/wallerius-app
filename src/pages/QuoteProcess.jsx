@@ -97,7 +97,7 @@ export default function QuoteProcess() {
       )}
 
       {["pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (
-        <PendencyPanel pendency={pendency} canRespond={isOwner || isMaster} onRespond={(pid, response) => invoke("respond_pendency", { pendency_id: pid, response })} />
+        <PendencyPanel pendency={pendency} canRespond={isOwner || isMaster} onRespond={(pid, response, attachmentUrl) => invoke("respond_pendency", { pendency_id: pid, response, response_attachment_url: attachmentUrl })} />
       )}
 
       {["em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) && (

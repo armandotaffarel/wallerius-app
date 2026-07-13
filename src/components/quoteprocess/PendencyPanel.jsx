@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Paperclip, X, Loader2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 
 export function RequestPendencyDialog({ open, onOpenChange, onSubmit }) {
   const [description, setDescription] = useState("");
@@ -39,12 +40,24 @@ export function RequestPendencyDialog({ open, onOpenChange, onSubmit }) {
 
 export default function PendencyPanel({ pendency, canRespond, onRespond }) {
   const [response, setResponse] = useState("");
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   if (!pendency) return null;
 
+  const handleUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    setAttachmentUrl(file_url);
+    setUploading(false);
+    e.target.value = "";
+  };
+
   const handleRespond = async () => {
     setSaving(true);
-    await onRespond(pendency.id, response);
+    await onRespond(pendency.id, response, attachmentUrl);
     setSaving(false);
   };
 
@@ -59,6 +72,18 @@ export default function PendencyPanel({ pendency, canRespond, onRespond }) {
       {canRespond && (
         <div className="space-y-2 pt-2">
           <Textarea placeholder="Sua resposta..." value={response} onChange={(e) => setResponse(e.target.value)} rows={3} className="bg-muted/50" />
+          <label className="flex items-center gap-2 p-2.5 rounded-lg border border-dashed border-border cursor-pointer hover:border-primary/40 transition-colors w-fit">
+            <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar documento"}</span>
+            <input type="file" className="hidden" onChange={handleUpload} disabled={uploading} />
+            {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
+          </label>
+          {attachmentUrl && (
+            <div className="flex items-center justify-between text-xs bg-muted/30 rounded-md px-2 py-1.5 w-fit gap-3">
+              <a href={attachmentUrl} target="_blank" rel="noreferrer" className="text-primary">Documento anexado</a>
+              <button onClick={() => setAttachmentUrl("")} className="text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
+            </div>
+          )}
           <Button size="sm" disabled={saving || !response} onClick={handleRespond} className="bg-primary text-primary-foreground">{saving ? "Enviando..." : "Responder Pendência"}</Button>
         </div>
       )}
