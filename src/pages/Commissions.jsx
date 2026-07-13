@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { DollarSign, TrendingUp, Clock, AlertCircle, Plus, Calculator, Download } from "lucide-react";
+import { useOutletContext } from "react-router-dom";
+import { DollarSign, TrendingUp, Clock, AlertCircle, Plus, Calculator, Download, ShieldAlert } from "lucide-react";
 import { exportToCsv } from "@/lib/exportCsv";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +24,7 @@ function calcCommission(premium, commissionPct) {
 const empty = { policy_number: "", client_name: "", insurer: "", insurance_line: "", premium: "", commission_rate: "20", status: "expected", payment_date: "", month_reference: "" };
 
 export default function Commissions() {
+  const { userRole } = useOutletContext();
   const [comms, setComms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -95,6 +97,16 @@ export default function Commissions() {
   const totalReceived = comms.filter(c => c.status === "received").reduce((s, c) => s + (c.commission_value || 0), 0);
   const totalPending = comms.filter(c => c.status === "pending").reduce((s, c) => s + (c.commission_value || 0), 0);
   const fmt = v => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  if (userRole !== "master") {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
+        <h2 className="text-lg font-heading font-semibold text-foreground">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mt-1">A aba de Comissões é exclusiva para o gerente master.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

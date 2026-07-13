@@ -4,22 +4,26 @@ import { base44 } from "@/api/base44Client";
 import MasterDashboard from "../components/dashboard/MasterDashboard";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
+import RenewalsSummaryCard from "../components/dashboard/RenewalsSummaryCard";
+import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
-  const [data, setData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [] });
+  const [data, setData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], commissions: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
-      const [policies, quotes, clients, resellers, goals] = await Promise.all([
+      const [policies, quotes, clients, resellers, goals, renewals, commissions] = await Promise.all([
         base44.entities.Policy.list("-created_date", 200),
         base44.entities.Quote.list("-created_date", 200),
         base44.entities.Client.list("-created_date", 200),
         base44.entities.Reseller.list("-created_date", 50),
         base44.entities.Goal.list("-created_date", 50),
+        base44.entities.Renewal.list("-created_date", 200),
+        base44.entities.Commission.list("-created_date", 200),
       ]);
-      setData({ policies, quotes, clients, resellers, goals });
+      setData({ policies, quotes, clients, resellers, goals, renewals, commissions });
       setLoading(false);
     };
     load();
@@ -31,7 +35,16 @@ export default function Dashboard() {
     </div>
   );
 
-  if (userRole === "master") return <MasterDashboard data={data} user={user} />;
-  if (userRole === "admin_revenda") return <ResellerDashboard data={data} user={user} />;
-  return <SalespersonDashboard data={data} user={user} />;
+  return (
+    <div className="space-y-6">
+      {userRole === "master" && <MasterDashboard data={data} user={user} />}
+      {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
+      {userRole !== "master" && userRole !== "admin_revenda" && <SalespersonDashboard data={data} user={user} />}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <RenewalsSummaryCard renewals={data.renewals} />
+        <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
+      </div>
+    </div>
+  );
 }
