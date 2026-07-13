@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MasterDashboard from "../components/dashboard/MasterDashboard";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
@@ -12,8 +13,9 @@ import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssista
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
-  const [data, setData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], commissions: [] });
+  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], commissions: [] });
   const [loading, setLoading] = useState(true);
+  const [selectedReseller, setSelectedReseller] = useState("todos");
 
   useEffect(() => {
     const load = async () => {
@@ -26,11 +28,25 @@ export default function Dashboard() {
         base44.entities.Renewal.list("-created_date", 200),
         base44.entities.Commission.list("-created_date", 200),
       ]);
-      setData({ policies, quotes, clients, resellers, goals, renewals, commissions });
+      setRawData({ policies, quotes, clients, resellers, goals, renewals, commissions });
       setLoading(false);
     };
     load();
   }, []);
+
+  const showResellerFilter = ["master", "backoffice"].includes(userRole);
+
+  const data = useMemo(() => {
+    if (!showResellerFilter || selectedReseller === "todos") return rawData;
+    return {
+      ...rawData,
+      policies: rawData.policies.filter((p) => p.reseller_id === selectedReseller),
+      quotes: rawData.quotes.filter((q) => q.reseller_id === selectedReseller),
+      clients: rawData.clients.filter((c) => c.reseller_id === selectedReseller),
+      renewals: rawData.renewals.filter((r) => r.reseller_id === selectedReseller),
+      commissions: rawData.commissions.filter((c) => c.reseller_id === selectedReseller),
+    };
+  }, [rawData, selectedReseller, showResellerFilter]);
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
@@ -40,6 +56,21 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {showResellerFilter && (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Preposto / Revenda:</span>
+          <Select value={selectedReseller} onValueChange={setSelectedReseller}>
+            <SelectTrigger className="w-64 bg-muted/50 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              {rawData.resellers.map((r) => (
+                <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       {userRole === "master" && <MasterDashboard data={data} user={user} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
