@@ -12,6 +12,7 @@ const CARGO_OPTIONS = [
   { value: "vendedor", label: "Vendedor" },
   { value: "admin_revenda", label: "Revenda" },
   { value: "backoffice", label: "Operador" },
+  { value: "master", label: "Master (Gestor)" },
 ];
 
 export default function Salespeople() {
@@ -27,7 +28,7 @@ export default function Salespeople() {
   useEffect(() => {
     const load = async () => {
       const users = await base44.entities.User.list("-created_date", 100);
-      setSalespeople(users.filter(u => ["vendedor", "admin_revenda", "backoffice"].includes(u.role)));
+      setSalespeople(users.filter(u => ["vendedor", "admin_revenda", "backoffice", "master"].includes(u.role)));
       setLoading(false);
     };
     load();
