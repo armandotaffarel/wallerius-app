@@ -43,12 +43,16 @@ export default function Dashboard() {
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
       {userRole !== "master" && userRole !== "admin_revenda" && <SalespersonDashboard data={data} user={user} />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RenewalsSummaryCard renewals={data.renewals} />
-        <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
-      </div>
+      {userRole !== "admin_revenda" && (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <RenewalsSummaryCard renewals={data.renewals} />
+            <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
+          </div>
 
-      <RenewalTaskAssistantChat user={user} />
+          <RenewalTaskAssistantChat user={user} />
+        </>
+      )}
 
       {userRole === "master" && <CommissionsBySalespersonPanel commissions={data.commissions} />}
     </div>
