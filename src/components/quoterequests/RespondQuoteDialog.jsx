@@ -7,11 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import { Upload, FileText, X, Loader2 } from "lucide-react";
+import CurrencyInput from "../shared/CurrencyInput";
 
 const INSURERS = ["Brasilseg", "Mapfre", "Swiss Re", "Fairfax", "Essor", "Sancor", "Sompo", "Allianz", "Tokio Marine", "Porto Seguro"];
 
 export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }) {
-  const [form, setForm] = useState({ insurer: "", premium_estimate: "", notes: "", documents: [] });
+  const [form, setForm] = useState({ insurer: "", net_premium: 0, total_premium: 0, worked_commission: 0, notes: "", documents: [] });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -19,7 +20,9 @@ export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }
     if (quote) {
       setForm({
         insurer: quote.insurer || "",
-        premium_estimate: quote.premium_estimate?.toString() || "",
+        net_premium: quote.net_premium || 0,
+        total_premium: quote.total_premium || 0,
+        worked_commission: quote.worked_commission || 0,
         notes: quote.notes || "",
         documents: quote.documents || [],
       });
@@ -44,7 +47,7 @@ export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }
     setSaving(true);
     await onSave(quote.id, {
       ...form,
-      premium_estimate: parseFloat(form.premium_estimate) || 0,
+      premium_estimate: form.total_premium || 0,
       status: "quoted",
     });
     setSaving(false);
@@ -78,9 +81,19 @@ export default function RespondQuoteDialog({ open, onOpenChange, quote, onSave }
                 </SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
             <div>
-              <Label className="text-xs">Prêmio Estimado (R$) *</Label>
-              <Input required type="number" step="0.01" value={form.premium_estimate} onChange={(e) => set("premium_estimate", e.target.value)} className="bg-muted/50" />
+              <Label className="text-xs">Prêmio Líquido (R$) *</Label>
+              <CurrencyInput required value={form.net_premium} onChange={(v) => set("net_premium", v)} className="bg-muted/50" placeholder="R$ 0,00" />
+            </div>
+            <div>
+              <Label className="text-xs">Prêmio Total (R$) *</Label>
+              <CurrencyInput required value={form.total_premium} onChange={(v) => set("total_premium", v)} className="bg-muted/50" placeholder="R$ 0,00" />
+            </div>
+            <div>
+              <Label className="text-xs">Comissão Trabalhada na Proposta (R$) *</Label>
+              <CurrencyInput required value={form.worked_commission} onChange={(v) => set("worked_commission", v)} className="bg-muted/50" placeholder="R$ 0,00" />
             </div>
           </div>
           <div>

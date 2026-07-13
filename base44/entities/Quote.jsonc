@@ -19,6 +19,18 @@
       "type": "number",
       "description": "Pr\u00eamio estimado (R$)"
     },
+    "net_premium": {
+      "type": "number",
+      "description": "Pr\u00eamio l\u00edquido (R$)"
+    },
+    "total_premium": {
+      "type": "number",
+      "description": "Pr\u00eamio total (R$)"
+    },
+    "worked_commission": {
+      "type": "number",
+      "description": "Comiss\u00e3o trabalhada na proposta (R$)"
+    },
     "status": {
       "type": "string",
       "enum": [
