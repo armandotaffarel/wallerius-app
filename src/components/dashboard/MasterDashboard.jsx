@@ -64,7 +64,7 @@ export default function MasterDashboard({ data, user }) {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Gráfico mensal */}
-        <div className="xl:col-span-2 border border-border rounded-xl p-5 bg-[hsl(var(--chart-1))]">
+        <div className="xl:col-span-2 border border-border rounded-xl p-5">
           <h3 className="text-sm font-semibold text-foreground mb-4">Evolução de Prêmio — Últimos 6 Meses</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={monthlyData}>
