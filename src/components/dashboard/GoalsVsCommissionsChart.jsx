@@ -31,7 +31,7 @@ export default function GoalsVsCommissionsChart({ goals = [], commissions = [] }
           <BarChart data={chartData}>
             <XAxis dataKey="month" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
             <YAxis tickFormatter={fmt} tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
-            <Tooltip formatter={v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
+            <Tooltip formatter={v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} itemStyle={{ color: "#fff" }} labelStyle={{ color: "#fff" }} />
             <Legend wrapperStyle={{ fontSize: 11 }} formatter={v => v === "meta" ? "Meta" : "Comissão"} />
             <Bar dataKey="meta" fill="hsl(217 91% 60%)" radius={[4, 4, 0, 0]} />
             <Bar dataKey="comissao" fill="hsl(142 71% 45%)" radius={[4, 4, 0, 0]} />

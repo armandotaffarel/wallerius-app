@@ -56,7 +56,7 @@ export default function MonthlyPremiumComparisonChart({ policies }) {
             <BarChart data={chartData}>
               <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-              <Tooltip formatter={(v) => [fmt(Number(v)), "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
+              <Tooltip formatter={(v) => [fmt(Number(v)), "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} itemStyle={{ color: "#fff" }} labelStyle={{ color: "#fff" }} />
               <Bar dataKey="v" radius={[4, 4, 0, 0]}>
                 {chartData.map((entry) => (
                   <Cell key={entry.key} fill={entry.isCurrent ? "hsl(122 45% 48%)" : "hsl(225 72% 37%)"} />
