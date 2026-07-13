@@ -31,5 +31,10 @@
     "avatar_url": {
       "type": "string"
     }
-  }
+  },
+  "required": [
+    "phone",
+    "reseller_id",
+    "avatar_url"
+  ]
 }

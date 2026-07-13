@@ -4,6 +4,7 @@ import { BarChart3, Download, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import CommissionsReportTab from "../components/reports/CommissionsReportTab";
 
 const monthlyPremium = [
   { m: "Abr/25", premium: 38000, commission: 4560 },
@@ -35,7 +36,7 @@ const resellerData = [
   { name: "IRRIGANORTE", premium: 18600 },
 ];
 
-const TABS = ["Produção", "Funil de Vendas", "Revendas", "Renovações em Risco"];
+const TABS = ["Produção", "Comissões", "Funil de Vendas", "Revendas", "Renovações em Risco"];
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -56,6 +57,7 @@ export default function Reports() {
   const [tab, setTab] = useState(TABS[0]);
   const [period, setPeriod] = useState("12");
   const [policies, setPolicies] = useState([]);
+  const [commissions, setCommissions] = useState([]);
 
   useEffect(() => {
     base44.entities.Policy.list("-end_date", 50).then(data => {
@@ -67,6 +69,7 @@ export default function Reports() {
       });
       setPolicies(risk);
     }).catch(() => {});
+    base44.entities.Commission.list("-created_date", 500).then(setCommissions).catch(() => {});
   }, []);
 
   const slicedMonthly = monthlyPremium.slice(-parseInt(period));
@@ -132,6 +135,8 @@ export default function Reports() {
             </ResponsiveContainer>
           </div>
         )}
+
+        {tab === "Comissões" && <CommissionsReportTab commissions={commissions} />}
 
         {tab === "Funil de Vendas" && (
           <div>

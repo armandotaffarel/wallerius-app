@@ -72,5 +72,110 @@
     "value",
     "period_start",
     "period_end"
-  ]
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "target_id": "{{user.reseller_id}}"
+            },
+            {
+              "level": "reseller"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "target_id": "{{user.email}}"
+            },
+            {
+              "level": "salesperson"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "target_id": "{{user.reseller_id}}"
+            },
+            {
+              "level": "reseller"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "target_id": "{{user.email}}"
+            },
+            {
+              "level": "salesperson"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "target_id": "{{user.reseller_id}}"
+            },
+            {
+              "level": "reseller"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "target_id": "{{user.email}}"
+            },
+            {
+              "level": "salesperson"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
 }
