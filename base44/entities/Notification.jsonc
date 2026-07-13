@@ -12,6 +12,7 @@
         "goal_achieved",
         "new_lead",
         "quote_approved",
+        "quote_assigned",
         "commission",
         "followup",
         "system"
