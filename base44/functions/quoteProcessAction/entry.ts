@@ -287,7 +287,13 @@ Deno.serve(async (req) => {
 
       case 'mark_policy_issued': {
         if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (quote.status !== 'em_transmissao' && !isMaster) return Response.json({ error: 'Processo não está em transmissão.' }, { status: 400 });
+        // Valores financeiros vêm sempre dos dados já aprovados no fechamento da negociação
+        // (quote.net_premium / quote.worked_commission), nunca de entrada livre do operador,
+        // para impedir a criação de comissões fraudulentas.
         const t = { ...(quote.transmission_data || {}), ...(body.transmission_data || {}) };
+        delete t.final_net_premium;
+        delete t.final_commission;
         await svc.entities.Quote.update(quote_id, { status: 'apolice_emitida', policy_issued_at: now(), transmission_data: t });
         await addTimeline(svc, quote, user, 'apolice_emitida', `Apólice nº ${t.policy_number || '-'} emitida`, quote.status, 'apolice_emitida');
 
@@ -297,7 +303,7 @@ Deno.serve(async (req) => {
             policy_number: t.policy_number,
             insurer: quote.closed_insurer || quote.insurer,
             insurance_line: quote.type,
-            premium: t.final_net_premium || quote.net_premium || 0,
+            premium: quote.net_premium || 0,
             start_date: t.coverage_start || closing.coverage_start || '',
             end_date: t.coverage_end || closing.coverage_end || '',
             client_id: quote.client_id || '',
@@ -306,7 +312,7 @@ Deno.serve(async (req) => {
             salesperson_email: quote.salesperson_email,
             status: 'active',
             commission_rate: quote.commission_rate_worked || 0,
-            commission_value: t.final_commission || quote.worked_commission || 0,
+            commission_value: quote.worked_commission || 0,
             documents: t.policy_pdf ? [t.policy_pdf] : [],
           });
           await svc.entities.Commission.create({
@@ -315,11 +321,11 @@ Deno.serve(async (req) => {
             client_name: quote.client_name,
             insurer: quote.closed_insurer || quote.insurer,
             insurance_line: quote.type,
-            premium: t.final_net_premium || quote.net_premium || 0,
+            premium: quote.net_premium || 0,
             commission_rate: quote.commission_rate_worked || 0,
-            gross_commission: t.final_commission || quote.worked_commission || 0,
+            gross_commission: quote.worked_commission || 0,
             tax_value: 0,
-            commission_value: t.final_commission || quote.worked_commission || 0,
+            commission_value: quote.worked_commission || 0,
             reseller_commission: 0,
             status: 'expected',
             reseller_id: quote.reseller_id,
