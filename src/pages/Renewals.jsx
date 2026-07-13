@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StatusBadge from "../components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
+import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
 
 const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const PRIORITY_LABELS = { critical: "Crítico", high: "Alta", medium: "Média", low: "Baixa" };
@@ -112,9 +113,12 @@ export default function Renewals() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-heading font-bold text-foreground">Renovações</h1>
-        <p className="text-sm text-muted-foreground mt-1">Acompanhe as apólices com vencimento próximo</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-foreground">Renovações</h1>
+          <p className="text-sm text-muted-foreground mt-1">Acompanhe as apólices com vencimento próximo</p>
+        </div>
+        <GoogleCalendarSyncButton />
       </div>
 
       {/* KPI Cards */}
