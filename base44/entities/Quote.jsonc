@@ -101,6 +101,14 @@
     "transmission_operator_name": {
       "type": "string"
     },
+    "preposto_email": {
+      "type": "string",
+      "description": "E-mail do preposto vinculado ao processo (vis\u00edvel somente para ele)"
+    },
+    "preposto_name": {
+      "type": "string",
+      "description": "Nome do preposto vinculado"
+    },
     "sla_hours": {
       "type": "number",
       "description": "Prazo de SLA em horas para a etapa atual"
@@ -252,6 +260,9 @@
         },
         {
           "data.transmission_operator_email": "{{user.email}}"
+        },
+        {
+          "data.preposto_email": "{{user.email}}"
         },
         {
           "created_by_id": "{{user.id}}"
