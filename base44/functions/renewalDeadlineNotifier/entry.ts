@@ -1,0 +1,44 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const renewals = await base44.asServiceRole.entities.Renewal.filter({});
+    const milestones = [30, 15, 7, 3, 1, 0];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let sent = 0;
+
+    for (const r of renewals) {
+      if (["renewed", "lost", "cancelled"].includes(r.status)) continue;
+      if (!r.expiry_date || !r.responsible_email) continue;
+
+      const expiry = new Date(r.expiry_date);
+      expiry.setHours(0, 0, 0, 0);
+      const daysLeft = Math.round((expiry - today) / 86400000);
+      if (!milestones.includes(daysLeft)) continue;
+
+      const subject = daysLeft <= 0
+        ? `Apólice ${r.policy_number} vence HOJE`
+        : `Apólice ${r.policy_number} vence em ${daysLeft} dia(s)`;
+
+      const body = `
+        <p>Olá,</p>
+        <p>A apólice <strong>${r.policy_number}</strong> do cliente <strong>${r.client_name || '-'}</strong> (${r.insurer || '-'} - ${r.insurance_line || '-'}) vence em <strong>${new Date(r.expiry_date).toLocaleDateString('pt-BR')}</strong>.</p>
+        <p>Faltam <strong>${daysLeft}</strong> dia(s) para o vencimento. Entre em contato com o cliente para iniciar a renovação e evitar perda de cobertura.</p>
+        <p>Prêmio atual: R$ ${Number(r.premium || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+      `;
+
+      await base44.asServiceRole.integrations.Core.SendEmail({
+        to: r.responsible_email,
+        subject,
+        body,
+      });
+      sent++;
+    }
+
+    return Response.json({ success: true, sent });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
