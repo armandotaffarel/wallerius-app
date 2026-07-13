@@ -30,5 +30,84 @@
   "required": [
     "quote_id",
     "event_type"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    }
+  }
 }

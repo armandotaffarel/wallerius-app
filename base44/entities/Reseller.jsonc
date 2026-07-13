@@ -52,5 +52,41 @@
     "name",
     "cnpj",
     "status"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "id": "{{user.data.reseller_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
 }

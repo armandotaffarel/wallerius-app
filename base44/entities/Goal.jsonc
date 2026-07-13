@@ -74,26 +74,30 @@
     "period_end"
   ],
   "rls": {
-    "create": {},
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
     "read": {
       "$or": [
         {
           "$and": [
             {
-              "target_id": "{{user.reseller_id}}"
+              "data.target_id": "{{user.data.reseller_id}}"
             },
             {
-              "level": "reseller"
+              "data.level": "reseller"
             }
           ]
         },
         {
           "$and": [
             {
-              "target_id": "{{user.email}}"
+              "data.target_id": "{{user.email}}"
             },
             {
-              "level": "salesperson"
+              "data.level": "salesperson"
             }
           ]
         },
@@ -114,20 +118,20 @@
         {
           "$and": [
             {
-              "target_id": "{{user.reseller_id}}"
+              "data.target_id": "{{user.data.reseller_id}}"
             },
             {
-              "level": "reseller"
+              "data.level": "reseller"
             }
           ]
         },
         {
           "$and": [
             {
-              "target_id": "{{user.email}}"
+              "data.target_id": "{{user.email}}"
             },
             {
-              "level": "salesperson"
+              "data.level": "salesperson"
             }
           ]
         },
@@ -144,38 +148,9 @@
       ]
     },
     "delete": {
-      "$or": [
-        {
-          "$and": [
-            {
-              "target_id": "{{user.reseller_id}}"
-            },
-            {
-              "level": "reseller"
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
-              "target_id": "{{user.email}}"
-            },
-            {
-              "level": "salesperson"
-            }
-          ]
-        },
-        {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     }
   }
 }
