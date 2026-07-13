@@ -37,7 +37,7 @@ export default function SalespersonDashboard({ data, user }) {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={TrendingUp} label="Prêmio Emitido" value={`R$ ${(realized/1000).toFixed(1)}k`} color="primary" />
+        <StatCard icon={TrendingUp} label="Prêmio Emitido" value={`R$ ${realized.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="primary" />
         <StatCard icon={Calculator} label="Minhas Cotações" value={myQuotes.length || 3} color="secondary" />
         <StatCard icon={RefreshCw} label="Renovações" value="2 urgentes" color="chart3" />
         <StatCard icon={Star} label="Pontuação" value="60 pts" color="secondary" />
@@ -56,8 +56,8 @@ export default function SalespersonDashboard({ data, user }) {
           <div className={`h-full rounded-full transition-all ${pct >= 100 ? "bg-secondary" : "bg-primary"}`} style={{ width: `${pct}%` }} />
         </div>
         <div className="flex justify-between text-xs text-muted-foreground">
-          <span>R$ {(realized/1000).toFixed(1)}k realizado</span>
-          <span>Meta: R$ {(meta/1000).toFixed(0)}k</span>
+          <span>R$ {realized.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} realizado</span>
+          <span>Meta: R$ {meta.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </div>
       </div>
 

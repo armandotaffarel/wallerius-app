@@ -38,7 +38,7 @@ export default function TaskCard({ task, onEdit, onDelete }) {
       {task.product && <p className="text-[10px] text-muted-foreground/70 mt-0.5">{productLabels[task.product] || task.product}</p>}
 
       {task.estimated_premium > 0 && (
-        <p className="text-xs font-semibold text-secondary mt-1.5">R$ {task.estimated_premium.toLocaleString("pt-BR")}</p>
+        <p className="text-xs font-semibold text-secondary mt-1.5">R$ {task.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
       )}
 
       <div className="flex items-center gap-3 mt-2 flex-wrap">

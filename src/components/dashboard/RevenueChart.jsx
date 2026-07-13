@@ -25,7 +25,7 @@ const CustomTooltip = ({ active, payload, label }) => {
       {payload.map((p, i) => (
         <p key={i} className="text-xs text-muted-foreground">
           <span className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: p.color }} />
-          {p.name === "premium" ? "Prêmio" : "Comissão"}: R$ {p.value.toLocaleString("pt-BR")}
+          {p.name === "premium" ? "Prêmio" : "Comissão"}: R$ {p.value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </p>
       ))}
     </div>

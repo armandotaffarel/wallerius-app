@@ -82,7 +82,7 @@ export default function CRM() {
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">CRM — Pipeline de Vendas</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {filtered.filter(o => o.stage !== "lost").length} oportunidades • Pipeline: R$ {totalEstimated.toLocaleString("pt-BR")}
+            {filtered.filter(o => o.stage !== "lost").length} oportunidades • Pipeline: R$ {totalEstimated.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
         <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
@@ -169,7 +169,7 @@ export default function CRM() {
                     <tr key={o.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(o); setModalOpen(true); }}>
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{o.client_name}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{o.product || "-"}</td>
-                      <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR")}` : "-"}</td>
+                      <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{stage?.label}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{o.next_followup ? new Date(o.next_followup).toLocaleDateString("pt-BR") : "-"}</td>
                       <td className="px-4 py-3" />

@@ -82,7 +82,7 @@ export default function Policies() {
     p.client_name?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR")}` : "-";
+  const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-";
 
   const daysToExpiry = (end_date) => {
     if (!end_date) return null;

@@ -101,7 +101,7 @@ export default function Resellers() {
               <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
                 <div className="text-center">
                   <p className="text-xs text-muted-foreground">Meta Mensal</p>
-                  <p className="text-sm font-heading font-bold text-foreground">R$ {((r.monthly_target || 0) / 1000).toFixed(0)}k</p>
+                  <p className="text-sm font-heading font-bold text-foreground">R$ {(r.monthly_target || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                 </div>
                 <div className="text-center">
                   <p className="text-xs text-muted-foreground">Comissão Revenda</p>

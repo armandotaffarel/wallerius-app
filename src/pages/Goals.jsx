@@ -110,13 +110,13 @@ export default function Goals() {
                   <div>
                     <p className="text-[11px] text-muted-foreground">Realizado</p>
                     <p className="text-base font-heading font-bold text-foreground">
-                      {g.metric === "premium" ? `R$ ${(g.achieved || 0).toLocaleString("pt-BR")}` : (g.achieved || 0)}
+                      {g.metric === "premium" ? `R$ ${(g.achieved || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : (g.achieved || 0)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-[11px] text-muted-foreground">Meta</p>
                     <p className="text-base font-heading font-bold text-muted-foreground">
-                      {g.metric === "premium" ? `R$ ${(g.value || 0).toLocaleString("pt-BR")}` : (g.value || 0)}
+                      {g.metric === "premium" ? `R$ ${(g.value || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : (g.value || 0)}
                     </p>
                   </div>
                   <div className={`text-2xl font-heading font-bold ${ok ? "text-secondary" : pct >= 80 ? "text-chart-3" : "text-foreground"}`}>

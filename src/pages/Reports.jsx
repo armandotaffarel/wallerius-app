@@ -47,7 +47,7 @@ const CustomTooltip = ({ active, payload, label }) => {
       {payload.map((p, i) => (
         <p key={i} style={{ color: p.color }}>
           {p.name}: {p.name.includes("R$") || p.dataKey.includes("premium") || p.dataKey.includes("commission")
-            ? `R$ ${Number(p.value).toLocaleString("pt-BR")}` : p.value}
+            ? `R$ ${Number(p.value).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : p.value}
         </p>
       ))}
     </div>
@@ -105,8 +105,8 @@ export default function Reports() {
       {/* KPIs do período */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: "Prêmio no Período", value: `R$ ${(totalPremium / 1000).toFixed(0)}k` },
-          { label: "Comissões Geradas", value: `R$ ${(totalCommission / 1000).toFixed(0)}k` },
+          { label: "Prêmio no Período", value: `R$ ${totalPremium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
+          { label: "Comissões Geradas", value: `R$ ${totalCommission.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
           { label: "Taxa de Conversão", value: `${conversionRate}%` },
           { label: "Renovações em Risco", value: policies.length || "—" },
         ].map(k => (
@@ -187,7 +187,7 @@ export default function Reports() {
               <BarChart data={resellerData} layout="vertical">
                 <XAxis type="number" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={v => `R$ ${v/1000}k`} />
                 <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: "hsl(215 20% 65%)" }} axisLine={false} tickLine={false} width={120} />
-                <Tooltip formatter={v => [`R$ ${v.toLocaleString("pt-BR")}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
+                <Tooltip formatter={v => [`R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
                 <Bar dataKey="premium" fill="hsl(225 72% 37%)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -216,7 +216,7 @@ export default function Reports() {
                         <td className="py-2.5 px-3 font-mono text-xs">{p.policy_number}</td>
                         <td className="py-2.5 px-3">{p.client_name}</td>
                         <td className="py-2.5 px-3 text-destructive">{new Date(p.end_date).toLocaleDateString("pt-BR")}</td>
-                        <td className="py-2.5 px-3 text-right">R$ {(p.premium || 0).toLocaleString("pt-BR")}</td>
+                        <td className="py-2.5 px-3 text-right">R$ {(p.premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                       </tr>
                     ))}
                   </tbody>

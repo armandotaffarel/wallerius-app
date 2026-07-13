@@ -20,7 +20,7 @@ const PRIORITY_COLORS = {
 const STATUS_OPTIONS = ["pending", "in_progress", "renewed", "lost", "cancelled"];
 const STATUS_LABELS = { pending: "Pendente", in_progress: "Em Andamento", renewed: "Renovada", lost: "Perdida", cancelled: "Cancelada" };
 
-const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
+const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function PriorityBadge({ priority }) {
   return (

@@ -34,7 +34,7 @@ export default function ResellerRanking() {
                   <span className="text-sm text-foreground font-medium">{r.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">R$ {(r.production / 1000).toFixed(0)}k</span>
+                  <span className="text-xs text-muted-foreground">R$ {r.production.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   <span className={cn(
                     "text-[11px] font-medium px-1.5 py-0.5 rounded",
                     pct >= 90 ? "bg-primary/10 text-primary" :

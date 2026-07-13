@@ -122,7 +122,7 @@ export default function ClientPortal() {
                       <p className="text-xs text-muted-foreground mt-1">{policy.insurer} — {policy.insurance_line}</p>
                       <div className="flex items-center gap-4 mt-2">
                         {policy.premium && (
-                          <span className="text-xs text-foreground font-medium">R$ {policy.premium.toLocaleString("pt-BR")}</span>
+                          <span className="text-xs text-foreground font-medium">R$ {policy.premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         )}
                         {policy.end_date && (
                           <span className={`text-xs ${daysLeft !== null && daysLeft <= 60 && policy.status === "active" ? "text-amber-400" : "text-muted-foreground"}`}>

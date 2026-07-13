@@ -26,7 +26,7 @@ export default function OpportunityCard({ opp, onEdit, onDelete }) {
       </div>
       {opp.product && <p className="text-[11px] text-muted-foreground mt-0.5">{productLabels[opp.product] || opp.product}</p>}
       {opp.estimated_premium > 0 && (
-        <p className="text-xs font-semibold text-secondary mt-1.5">R$ {opp.estimated_premium.toLocaleString("pt-BR")}</p>
+        <p className="text-xs font-semibold text-secondary mt-1.5">R$ {opp.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
       )}
       <div className="flex items-center gap-3 mt-2">
         {opp.client_phone && <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Phone className="h-2.5 w-2.5" />{opp.client_phone}</div>}

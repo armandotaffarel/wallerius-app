@@ -45,7 +45,7 @@ export default function MasterDashboard({ data, user }) {
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   }).length;
 
-  const fmt = (v) => `R$ ${(v / 1000).toFixed(0)}k`;
+  const fmt = (v) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
     <div className="space-y-6">
@@ -56,7 +56,7 @@ export default function MasterDashboard({ data, user }) {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={TrendingUp} label="Prêmio Total Emitido" value={`R$ ${(totalPremium / 1000).toFixed(0)}k`} sub="no mês atual" color="primary" />
+        <StatCard icon={TrendingUp} label="Prêmio Total Emitido" value={`R$ ${totalPremium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} sub="no mês atual" color="primary" />
         <StatCard icon={FileText} label="Apólices Ativas" value={activePolicies || data.policies.length} sub="na carteira" color="secondary" />
         <StatCard icon={Calculator} label="Cotações no Mês" value={thisMonthQuotes} sub="novas cotações" color="chart3" />
         <StatCard icon={Building2} label="Revendas Ativas" value={data.resellers.filter((r) => r.status === "active").length || 4} sub="parceiros" color="primary" />
@@ -71,7 +71,7 @@ export default function MasterDashboard({ data, user }) {
             <BarChart data={monthlyData}>
               <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-              <Tooltip formatter={(v) => [`R$ ${v.toLocaleString("pt-BR")}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
+              <Tooltip formatter={(v) => [`R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} />
               <Bar dataKey="v" fill="hsl(225 72% 37%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

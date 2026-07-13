@@ -84,7 +84,7 @@ export default function Tasks() {
             Gestão de Tarefas
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {openCount} tarefas abertas • Pipeline: R$ {totalPipeline.toLocaleString("pt-BR")}
+            {openCount} tarefas abertas • Pipeline: R$ {totalPipeline.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
         <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
@@ -133,7 +133,7 @@ export default function Tasks() {
                         <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{stageTasks.length}</span>
                       </div>
                       {stageTotal > 0 && (
-                        <p className="text-[10px] text-muted-foreground mt-0.5">R$ {stageTotal.toLocaleString("pt-BR")}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">R$ {stageTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                       )}
                     </div>
                     <Droppable droppableId={stage.id}>
@@ -195,7 +195,7 @@ export default function Tasks() {
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{t.title}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{t.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{t.product || "-"}</td>
-                      <td className="px-4 py-3 text-xs text-foreground">{t.estimated_premium ? `R$ ${t.estimated_premium.toLocaleString("pt-BR")}` : "-"}</td>
+                      <td className="px-4 py-3 text-xs text-foreground">{t.estimated_premium ? `R$ ${t.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
                       <td className="px-4 py-3">
                         <span className={`text-xs flex items-center gap-1 ${t.priority === "high" ? "text-destructive" : t.priority === "medium" ? "text-chart-3" : "text-muted-foreground"}`}>
                           <Flag className="h-3 w-3" /> {priorityLabels[t.priority] || "-"}

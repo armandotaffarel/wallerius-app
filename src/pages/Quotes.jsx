@@ -58,7 +58,7 @@ export default function Quotes() {
     );
   });
 
-  const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "-");
+  const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-");
 
   const handleExport = () => {
     const rows = filtered.map((q) => ({
