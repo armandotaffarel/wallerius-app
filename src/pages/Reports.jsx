@@ -13,6 +13,10 @@ const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Se
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+// Data de referência do último reset do banco — registros anteriores a esta data são ignorados nos relatórios financeiros
+const DATA_RESET_DATE = "2026-07-13T00:00:00.000Z";
+const afterReset = (record) => !record.created_date || record.created_date >= DATA_RESET_DATE;
+
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
@@ -39,10 +43,10 @@ export default function Reports() {
   const [closedPeriod, setClosedPeriod] = useState("12");
 
   useEffect(() => {
-    base44.entities.Policy.list("-created_date", 1000).then(setPolicies).catch(() => {});
-    base44.entities.Commission.list("-created_date", 500).then(setCommissions).catch(() => {});
-    base44.entities.Quote.list("-negotiation_closed_at", 500).then(setQuotes).catch(() => {});
-    base44.entities.CRMOpportunity.list("-created_date", 500).then(setOpportunities).catch(() => {});
+    base44.entities.Policy.list("-created_date", 1000).then(list => setPolicies(list.filter(afterReset))).catch(() => {});
+    base44.entities.Commission.list("-created_date", 500).then(list => setCommissions(list.filter(afterReset))).catch(() => {});
+    base44.entities.Quote.list("-negotiation_closed_at", 500).then(list => setQuotes(list.filter(afterReset))).catch(() => {});
+    base44.entities.CRMOpportunity.list("-created_date", 500).then(list => setOpportunities(list.filter(afterReset))).catch(() => {});
     base44.entities.Reseller.list().then(setResellers).catch(() => {});
   }, []);
 
