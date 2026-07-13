@@ -8,7 +8,8 @@
         "master",
         "admin_revenda",
         "vendedor",
-        "backoffice"
+        "backoffice",
+        "preposto"
       ],
       "default": "vendedor"
     },

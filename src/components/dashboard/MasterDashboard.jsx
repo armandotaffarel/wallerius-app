@@ -13,12 +13,6 @@ const pieData = [
 { name: "Outros", value: 8, color: "#64748B" }];
 
 
-const RESELLERS = [
-{ name: "IRRICAMPO", city: "Cristalina/GO", realized: 89000, target: 100000, resp: "Carlos" },
-{ name: "IRRIGAMISSÕES", city: "São Miguel/RS", realized: 62000, target: 80000, resp: "Douglas" },
-{ name: "MS IRRIGAÇÃO", city: "Dourados/MS", realized: 74000, target: 70000, resp: "José Henrique" },
-{ name: "IRRIGANORTE", city: "Balsas/MA", realized: 38000, target: 60000, resp: "Maurício" }];
-
 
 function StatCard({ icon: Icon, label, value, sub, color = "primary" }) {
   const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
@@ -46,6 +40,22 @@ export default function MasterDashboard({ data, user }) {
   }).length;
 
   const fmt = (v) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  // Rankings reais, calculados a partir dos dados de apólices — visíveis somente para o Gestor Master
+  const resellerRanking = data.resellers.map((r) => {
+    const realized = data.policies.filter((p) => p.reseller_id === r.id).reduce((s, p) => s + (p.premium || 0), 0);
+    return { name: r.name, city: [r.city, r.state].filter(Boolean).join("/"), target: r.monthly_target || 0, realized };
+  }).sort((a, b) => b.realized - a.realized);
+
+  const salespersonTotals = {};
+  data.policies.forEach((p) => {
+    if (!p.salesperson_email) return;
+    salespersonTotals[p.salesperson_email] = (salespersonTotals[p.salesperson_email] || 0) + (p.premium || 0);
+  });
+  const salespersonRanking = Object.entries(salespersonTotals)
+    .map(([email, realized]) => ({ email, realized }))
+    .sort((a, b) => b.realized - a.realized)
+    .slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -103,32 +113,55 @@ export default function MasterDashboard({ data, user }) {
       {/* Ranking revendas */}
       <div className="bg-card border border-border rounded-xl p-5">
         <h3 className="text-sm font-semibold text-foreground mb-4">Ranking de Revendas — Meta do Mês</h3>
-        <div className="space-y-3">
-          {RESELLERS.sort((a, b) => b.realized - a.realized).map((r, i) => {
-            const pct = Math.min(100, Math.round(r.realized / r.target * 100));
-            const ok = pct >= 100;
-            return (
-              <div key={r.name} className="space-y-1">
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className={`text-xs font-bold w-5 ${i === 0 ? "text-chart-3" : "text-muted-foreground"}`}>#{i + 1}</span>
-                    <div>
-                      <span className="font-medium text-foreground">{r.name}</span>
-                      <span className="text-xs text-muted-foreground ml-2">{r.city}</span>
+        {resellerRanking.length === 0 ? (
+          <p className="text-xs text-muted-foreground text-center py-6">Nenhuma revenda cadastrada</p>
+        ) : (
+          <div className="space-y-3">
+            {resellerRanking.map((r, i) => {
+              const pct = r.target > 0 ? Math.min(100, Math.round(r.realized / r.target * 100)) : 0;
+              const ok = pct >= 100;
+              return (
+                <div key={r.name} className="space-y-1">
+                  <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-3">
+                      <span className={`text-xs font-bold w-5 ${i === 0 ? "text-chart-3" : "text-muted-foreground"}`}>#{i + 1}</span>
+                      <div>
+                        <span className="font-medium text-foreground">{r.name}</span>
+                        <span className="text-xs text-muted-foreground ml-2">{r.city}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className={`text-sm font-bold ${ok ? "text-secondary" : "text-foreground"}`}>{pct}%</span>
+                      <span className="text-xs text-muted-foreground ml-1">{fmt(r.realized)}/{fmt(r.target)}</span>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className={`text-sm font-bold ${ok ? "text-secondary" : "text-foreground"}`}>{pct}%</span>
-                    <span className="text-xs text-muted-foreground ml-1">{fmt(r.realized)}/{fmt(r.target)}</span>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full transition-all ${ok ? "bg-secondary" : pct >= 80 ? "bg-chart-3" : "bg-primary"}`} style={{ width: `${pct}%` }} />
                   </div>
-                </div>
-                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full transition-all ${ok ? "bg-secondary" : pct >= 80 ? "bg-chart-3" : "bg-primary"}`} style={{ width: `${pct}%` }} />
-                </div>
-              </div>);
+                </div>);
+            })}
+          </div>
+        )}
+      </div>
 
-          })}
-        </div>
+      {/* Ranking vendedores */}
+      <div className="bg-card border border-border rounded-xl p-5">
+        <h3 className="text-sm font-semibold text-foreground mb-4">Ranking de Vendedores — Prêmio Emitido</h3>
+        {salespersonRanking.length === 0 ? (
+          <p className="text-xs text-muted-foreground text-center py-6">Nenhuma produção registrada ainda</p>
+        ) : (
+          <div className="space-y-3">
+            {salespersonRanking.map((s, i) => (
+              <div key={s.email} className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-3">
+                  <span className={`text-xs font-bold w-5 ${i === 0 ? "text-chart-3" : "text-muted-foreground"}`}>#{i + 1}</span>
+                  <span className="font-medium text-foreground">{s.email}</span>
+                </div>
+                <span className="text-sm font-bold text-foreground">{fmt(s.realized)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Alertas */}
