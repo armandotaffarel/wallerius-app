@@ -3,7 +3,7 @@ import { useState } from "react";
 import {
   LayoutDashboard, Users, FileText, Calculator, Building2, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
-  Layers, Wrench, RefreshCw, ClipboardList, Briefcase,
+  Wrench, RefreshCw, ClipboardList, Briefcase,
   Shield, Zap, CheckSquare, Folder, UserCog } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,35 +27,34 @@ const navGroups = [
 {
   label: "Gestão",
   items: [
-  { path: "/goals", icon: Target, label: "Metas", roles: ["master", "admin_revenda", "vendedor"] },
+  { path: "/goals", icon: Target, label: "Metas", roles: ["master", "admin_revenda"] },
   { path: "/resellers", icon: Building2, label: "Revendas", roles: ["master"] },
   { path: "/users", icon: UserCog, label: "Usuários", roles: ["master", "admin_revenda"] },
   { path: "/salespeople", icon: Users, label: "Vendedores", roles: ["master", "admin_revenda"] },
-  { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda", "vendedor"] },
-  { path: "/insurance-lines", icon: Layers, label: "Ramos de Seguro", roles: ["master", "admin_revenda"] }]
+  { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda"] },
+  { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", roles: ["master", "admin_revenda"] }]
 },
 {
   label: "Financeiro",
   items: [
   { path: "/commissions", icon: DollarSign, label: "Comissões", roles: ["master"] },
-  { path: "/reports", icon: BarChart3, label: "Relatórios", roles: ["master", "admin_revenda", "backoffice"] }]
+  { path: "/reports", icon: BarChart3, label: "Relatórios", roles: ["master", "admin_revenda"] }]
 },
 {
   label: "Aprendizado",
   items: [
-  { path: "/trainings", icon: GraduationCap, label: "Treinamentos", roles: ["master", "admin_revenda", "vendedor"] }]
+  { path: "/trainings", icon: GraduationCap, label: "Treinamentos", roles: ["master", "admin_revenda"] }]
 },
 {
   label: "Ferramentas",
   items: [
-  { path: "/tools", icon: Wrench, label: "Ferramentas", roles: ["master", "admin_revenda", "vendedor"] },
-  { path: "/rural", icon: Layers, label: "Seguro Rural", roles: ["master", "admin_revenda", "vendedor"] },
-  { path: "/ai-commercial", icon: Zap, label: "IA Comercial", roles: ["master", "admin_revenda", "vendedor"] }]
+  { path: "/tools", icon: Wrench, label: "Ferramentas", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
+  { path: "/ai-commercial", icon: Zap, label: "IA Comercial", roles: ["master", "admin_revenda", "vendedor", "backoffice"] }]
 },
 {
   label: "Área do Cliente",
   items: [
-  { path: "/client-portal", icon: Shield, label: "Portal do Cliente", roles: ["master", "admin_revenda", "vendedor", "backoffice", "cliente"] }]
+  { path: "/client-portal", icon: Shield, label: "Portal do Cliente", roles: ["master", "admin_revenda", "cliente"] }]
 }];
 
 export default function Sidebar({ userRole }) {
