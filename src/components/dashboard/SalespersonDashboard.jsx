@@ -1,4 +1,6 @@
+import { useState, useEffect } from "react";
 import { Target, Calculator, RefreshCw, Star, TrendingUp } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 
 function StatCard({ icon: Icon, label, value, color = "primary" }) {
   const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
@@ -15,7 +17,30 @@ function StatCard({ icon: Icon, label, value, color = "primary" }) {
   );
 }
 
+const TRAIL_LABELS = {
+  onboarding: "Onboarding do Vendedor",
+  rural_basics: "Fundamentos do Seguro Rural",
+  sales_techniques: "Técnicas de Venda",
+  portfolio_management: "Gestão de Carteira",
+};
+
 export default function SalespersonDashboard({ data, user }) {
+  const [modules, setModules] = useState([]);
+  const [progress, setProgress] = useState([]);
+
+  useEffect(() => {
+    if (!user?.email) return;
+    const load = async () => {
+      const [mods, prog] = await Promise.all([
+        base44.entities.TrainingModule.list(),
+        base44.entities.TrainingProgress.filter({ user_email: user.email }),
+      ]);
+      setModules(mods);
+      setProgress(prog);
+    };
+    load();
+  }, [user?.email]);
+
   const myQuotes = data.quotes.filter(q => q.salesperson_email === user?.email || q.preposto_email === user?.email);
   const myPolicies = (data.policies || []).filter(p => p.salesperson_email === user?.email);
   const realized = myPolicies.reduce((s, p) => s + (p.premium || 0), 0);
@@ -23,11 +48,17 @@ export default function SalespersonDashboard({ data, user }) {
   const meta = myGoal?.value || 0;
   const pct = meta > 0 ? Math.round((realized / meta) * 100) : 0;
 
-  const trailProgress = [
-    { name: "Onboarding do Vendedor", done: 4, total: 5, points: 40 },
-    { name: "Fundamentos do Seguro Rural", done: 2, total: 6, points: 20 },
-    { name: "Técnicas de Venda", done: 0, total: 5, points: 0 },
-  ];
+  const myRenewals = (data.renewals || []).filter(r => r.responsible_email === user?.email && !["renewed", "lost", "cancelled"].includes(r.status));
+  const urgentRenewals = myRenewals.filter(r => ["high", "critical"].includes(r.priority)).length;
+
+  const points = progress.reduce((s, p) => s + (p.score || 0), 0);
+
+  const trailProgress = Object.keys(TRAIL_LABELS).map(trail => {
+    const total = modules.filter(m => m.trail === trail).length;
+    const done = progress.filter(p => p.trail === trail && p.status === "completed").length;
+    const trailPoints = progress.filter(p => p.trail === trail && p.status === "completed").reduce((s, p) => s + (p.score || 0), 0);
+    return { name: TRAIL_LABELS[trail], done, total, points: trailPoints };
+  }).filter(t => t.total > 0);
 
   return (
     <div className="space-y-6">
@@ -41,8 +72,8 @@ export default function SalespersonDashboard({ data, user }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={TrendingUp} label="Prêmio Emitido" value={`R$ ${realized.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="primary" />
         <StatCard icon={Calculator} label="Minhas Cotações" value={myQuotes.length} color="secondary" />
-        <StatCard icon={RefreshCw} label="Renovações" value="2 urgentes" color="chart3" />
-        <StatCard icon={Star} label="Pontuação" value="60 pts" color="secondary" />
+        <StatCard icon={RefreshCw} label="Renovações" value={`${urgentRenewals} urgentes`} color="chart3" />
+        <StatCard icon={Star} label="Pontuação" value={`${points} pts`} color="secondary" />
       </div>
 
       {/* Meta pessoal */}
@@ -68,22 +99,26 @@ export default function SalespersonDashboard({ data, user }) {
         <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
           <Star className="h-4 w-4 text-chart-3" /> Minha Trilha de Treinamentos
         </h3>
-        <div className="space-y-3">
-          {trailProgress.map(t => {
-            const p = Math.round((t.done / t.total) * 100);
-            return (
-              <div key={t.name}>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-foreground">{t.name}</span>
-                  <span className="text-muted-foreground">{t.done}/{t.total} módulos • {t.points} pts</span>
+        {trailProgress.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Nenhuma trilha de treinamento disponível ainda.</p>
+        ) : (
+          <div className="space-y-3">
+            {trailProgress.map(t => {
+              const p = Math.round((t.done / t.total) * 100);
+              return (
+                <div key={t.name}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-foreground">{t.name}</span>
+                    <span className="text-muted-foreground">{t.done}/{t.total} módulos • {t.points} pts</span>
+                  </div>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className="h-full bg-secondary rounded-full" style={{ width: `${p}%` }} />
+                  </div>
                 </div>
-                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-secondary rounded-full" style={{ width: `${p}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
