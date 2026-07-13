@@ -7,13 +7,6 @@ import { base44 } from "@/api/base44Client";
 import ResellerFormDialog from "../components/resellers/ResellerFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 
-const ACTIVE_RESELLERS = [
-  { id: "r1", name: "IRRICAMPO", cnpj: "00.000.000/0001-01", city: "Cristalina", state: "GO", contact_name: "Carlos", email: "carlos@irricampo.com.br", phone: "(61) 99999-0001", status: "active", monthly_target: 100000, commission_rate: 30 },
-  { id: "r2", name: "IRRIGAMISSÕES", cnpj: "00.000.000/0001-02", city: "São Miguel das Missões", state: "RS", contact_name: "Douglas", email: "douglas@irrigamissoes.com.br", phone: "(55) 99999-0002", status: "active", monthly_target: 80000, commission_rate: 30 },
-  { id: "r3", name: "MS IRRIGAÇÃO", cnpj: "00.000.000/0001-03", city: "Dourados", state: "MS", contact_name: "José Henrique", email: "jose@msirrigacao.com.br", phone: "(67) 99999-0003", status: "active", monthly_target: 70000, commission_rate: 30 },
-  { id: "r4", name: "IRRIGANORTE", cnpj: "00.000.000/0001-04", city: "Balsas", state: "MA", contact_name: "Maurício", email: "mauricio@irriganorte.com.br", phone: "(99) 99999-0004", status: "active", monthly_target: 60000, commission_rate: 30 },
-];
-
 export default function Resellers() {
   const [resellers, setResellers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,7 +17,7 @@ export default function Resellers() {
   const load = async () => {
     setLoading(true);
     const data = await base44.entities.Reseller.list("-created_date", 50);
-    setResellers(data.length > 0 ? data : ACTIVE_RESELLERS);
+    setResellers(data);
     setLoading(false);
   };
 
@@ -38,7 +31,6 @@ export default function Resellers() {
   };
 
   const handleDelete = async (id) => {
-    if (id.startsWith("r")) return;
     await base44.entities.Reseller.delete(id);
     load();
   };
@@ -64,6 +56,11 @@ export default function Resellers() {
 
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-card border border-border rounded-xl p-12 text-center">
+          <Building2 className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">Nenhuma revenda cadastrada ainda</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-4">
           {filtered.map(r => (
