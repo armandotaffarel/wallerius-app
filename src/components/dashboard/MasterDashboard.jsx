@@ -148,34 +148,23 @@ export default function MasterDashboard({ data, user }) {
 
       {/* Ranking revendas */}
       <div className="bg-card border border-border rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Ranking de Revendas — Meta do Mês</h3>
+        <h3 className="text-sm font-semibold text-foreground mb-4">Ranking Geral de Revendas</h3>
         {resellerRanking.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-6">Nenhuma revenda cadastrada</p>
         ) : (
           <div className="space-y-3">
-            {resellerRanking.map((r, i) => {
-              const pct = r.target > 0 ? Math.min(100, Math.round(r.realized / r.target * 100)) : 0;
-              const ok = pct >= 100;
-              return (
-                <div key={r.name} className="space-y-1">
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-3">
-                      <span className={`text-xs font-bold w-5 ${i === 0 ? "text-chart-3" : "text-muted-foreground"}`}>#{i + 1}</span>
-                      <div>
-                        <span className="font-medium text-foreground">{r.name}</span>
-                        <span className="text-xs text-muted-foreground ml-2">{r.city}</span>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className={`text-sm font-bold ${ok ? "text-secondary" : "text-foreground"}`}>{pct}%</span>
-                      <span className="text-xs text-muted-foreground ml-1">{fmt(r.realized)}/{fmt(r.target)}</span>
-                    </div>
+            {resellerRanking.map((r, i) => (
+              <div key={r.name} className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-3">
+                  <span className={`text-xs font-bold w-5 ${i === 0 ? "text-chart-3" : "text-muted-foreground"}`}>#{i + 1}</span>
+                  <div>
+                    <span className="font-medium text-foreground">{r.name}</span>
+                    <span className="text-xs text-muted-foreground ml-2">{r.city}</span>
                   </div>
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full transition-all ${ok ? "bg-secondary" : pct >= 80 ? "bg-chart-3" : "bg-primary"}`} style={{ width: `${pct}%` }} />
-                  </div>
-                </div>);
-            })}
+                </div>
+                <span className="text-sm font-bold text-foreground">{fmt(r.realized)}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>
