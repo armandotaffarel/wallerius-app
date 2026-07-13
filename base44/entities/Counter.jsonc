@@ -1,0 +1,17 @@
+{
+  "name": "Counter",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "value": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "name",
+    "value"
+  ]
+}

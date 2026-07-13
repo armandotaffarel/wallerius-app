@@ -1,0 +1,76 @@
+{
+  "name": "Proposal",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string"
+    },
+    "process_number": {
+      "type": "string"
+    },
+    "insurer": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string"
+    },
+    "net_premium": {
+      "type": "number"
+    },
+    "total_premium": {
+      "type": "number"
+    },
+    "commission_rate": {
+      "type": "number",
+      "description": "Percentual de comiss\u00e3o (%)"
+    },
+    "commission_value": {
+      "type": "number",
+      "description": "Valor estimado da comiss\u00e3o (R$)"
+    },
+    "passthrough_rate": {
+      "type": "number",
+      "description": "Percentual de repasse ao vendedor (%)"
+    },
+    "passthrough_value": {
+      "type": "number",
+      "description": "Valor estimado do repasse (R$)"
+    },
+    "deductible": {
+      "type": "string",
+      "description": "Franquia"
+    },
+    "installments_count": {
+      "type": "number"
+    },
+    "installment_value": {
+      "type": "number"
+    },
+    "coverages": {
+      "type": "string"
+    },
+    "assistances": {
+      "type": "string"
+    },
+    "validity_date": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "pdf_url": {
+      "type": "string"
+    },
+    "recommended": {
+      "type": "boolean",
+      "default": false
+    },
+    "created_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "insurer"
+  ]
+}

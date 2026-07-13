@@ -1,0 +1,345 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+
+const now = () => new Date().toISOString();
+
+async function nextProcessNumber(svc) {
+  for (let i = 0; i < 10; i++) {
+    let counters = await svc.entities.Counter.filter({ name: 'quote_process_number' });
+    let counter = counters[0];
+    if (!counter) {
+      try {
+        counter = await svc.entities.Counter.create({ name: 'quote_process_number', value: 0 });
+      } catch (e) {
+        counters = await svc.entities.Counter.filter({ name: 'quote_process_number' });
+        counter = counters[0];
+      }
+    }
+    const current = counter.value || 0;
+    const next = current + 1;
+    await svc.entities.Counter.updateMany({ id: counter.id, value: current }, { $set: { value: next } });
+    const check = await svc.entities.Counter.filter({ id: counter.id });
+    if (check[0] && check[0].value === next) {
+      return String(next).padStart(7, '0');
+    }
+    await new Promise((r) => setTimeout(r, 60 + Math.random() * 120));
+  }
+  throw new Error('Não foi possível gerar o número do processo. Tente novamente.');
+}
+
+async function addTimeline(svc, quote, user, event_type, description, previous_status, new_status) {
+  await svc.entities.QuoteTimeline.create({
+    quote_id: quote.id,
+    process_number: quote.process_number,
+    user_email: user?.email || 'sistema',
+    user_role: user?.role || '-',
+    event_type,
+    previous_status: previous_status || null,
+    new_status: new_status || null,
+    description,
+  });
+}
+
+async function notify(svc, user_email, title, message, link, reseller_id) {
+  if (!user_email) return;
+  await svc.entities.Notification.create({
+    user_email, type: 'system', title, message, link: link || '', reseller_id: reseller_id || '',
+  });
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const svc = base44.asServiceRole;
+    const body = await req.json();
+    const { action } = body;
+    const isMaster = user.role === 'master';
+    const isOperator = user.role === 'backoffice' || isMaster;
+
+    if (action === 'create') {
+      const process_number = await nextProcessNumber(svc);
+      const quote = await svc.entities.Quote.create({
+        process_number,
+        type: body.type || 'A definir',
+        status: 'cadastrando',
+        priority: 'media',
+        salesperson_email: user.email,
+        salesperson_name: user.full_name,
+        reseller_id: body.reseller_id || user.reseller_id || '',
+        details: {},
+      });
+      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${user.full_name}`, null, 'cadastrando');
+      return Response.json({ success: true, quote });
+    }
+
+    const { quote_id } = body;
+    if (!quote_id) return Response.json({ error: 'quote_id obrigatório' }, { status: 400 });
+    const quote = await svc.entities.Quote.get(quote_id);
+    if (!quote) return Response.json({ error: 'Processo não encontrado' }, { status: 404 });
+
+    const isOwner = quote.salesperson_email === user.email;
+    const isAssignedOperator = quote.operator_email === user.email;
+    const isAssignedTransmission = quote.transmission_operator_email === user.email;
+
+    switch (action) {
+      case 'send_to_quotation': {
+        if (quote.status !== 'cadastrando') return Response.json({ error: 'Processo não está em cadastro.' }, { status: 400 });
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!quote.client_name || !quote.type) return Response.json({ error: 'Preencha cliente e ramo antes de enviar.' }, { status: 400 });
+        await svc.entities.Quote.update(quote_id, { status: 'aguardando_atribuicao', sent_to_operator_at: now() });
+        await addTimeline(svc, quote, user, 'cotacao_enviada', 'Vendedor enviou o processo para atribuição', 'cadastrando', 'aguardando_atribuicao');
+        return Response.json({ success: true });
+      }
+
+      case 'assign_to_me': {
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (quote.status !== 'aguardando_atribuicao' || quote.operator_email) {
+          return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
+        }
+        await svc.entities.Quote.updateMany(
+          { id: quote_id, status: 'aguardando_atribuicao' },
+          { $set: { operator_email: user.email, operator_name: user.full_name, status: 'atribuida_operador', assigned_at: now() } }
+        );
+        const check = await svc.entities.Quote.get(quote_id);
+        if (check.operator_email !== user.email) {
+          return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
+        }
+        await addTimeline(svc, quote, user, 'operador_atribuido', `${user.full_name} assumiu o processo`, 'aguardando_atribuicao', 'atribuida_operador');
+        await notify(svc, quote.salesperson_email, 'Operador atribuído', `O processo nº ${quote.process_number} foi atribuído a ${user.full_name}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        return Response.json({ success: true });
+      }
+
+      case 'manual_assign': {
+        if (!isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { operator_email, operator_name, priority, sla_hours, notify_operator } = body;
+        await svc.entities.Quote.update(quote_id, {
+          operator_email, operator_name,
+          status: quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status,
+          priority: priority || quote.priority,
+          sla_hours: sla_hours || quote.sla_hours,
+          assigned_at: now(),
+        });
+        await addTimeline(svc, quote, user, 'atribuicao_manual', `${user.full_name} atribuiu manualmente a ${operator_name}`, quote.status, 'atribuida_operador');
+        if (notify_operator) await notify(svc, operator_email, 'Novo processo atribuído', `Você foi designado para o processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        return Response.json({ success: true });
+      }
+
+      case 'start_quotation': {
+        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (quote.status !== 'atribuida_operador') return Response.json({ error: 'Processo não está pronto para iniciar cotação.' }, { status: 400 });
+        await svc.entities.Quote.update(quote_id, { status: 'em_cotacao', quotation_started_at: now() });
+        await addTimeline(svc, quote, user, 'cotacao_iniciada', 'Operador iniciou a cotação', 'atribuida_operador', 'em_cotacao');
+        return Response.json({ success: true });
+      }
+
+      case 'request_pendency': {
+        const { target_email, pendency_type, description, documents_needed, priority, due_date, attachment_url, stage } = body;
+        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const isTransmission = stage === 'transmissao';
+        await svc.entities.QuotePendency.create({
+          quote_id, process_number: quote.process_number, requested_by_email: user.email, target_email,
+          pendency_type, description, documents_needed, priority: priority || 'media', due_date, attachment_url, stage: isTransmission ? 'transmissao' : 'cotacao',
+        });
+        await svc.entities.Quote.update(quote_id, { status: isTransmission ? 'pendencia_transmissao' : 'pendencia_informacoes' });
+        await addTimeline(svc, quote, user, 'pendencia_solicitada', `Pendência solicitada: ${description}`, quote.status, isTransmission ? 'pendencia_transmissao' : 'pendencia_informacoes');
+        await notify(svc, target_email, 'Pendência no processo', `Pendência registrada no processo nº ${quote.process_number}: ${description}`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        return Response.json({ success: true });
+      }
+
+      case 'respond_pendency': {
+        const { pendency_id, response, response_attachment_url } = body;
+        const pendency = await svc.entities.QuotePendency.get(pendency_id);
+        if (!pendency) return Response.json({ error: 'Pendência não encontrada.' }, { status: 404 });
+        if (pendency.target_email !== user.email && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        await svc.entities.QuotePendency.update(pendency_id, { status: 'respondida', response, response_attachment_url });
+        const backStatus = pendency.stage === 'transmissao' ? 'atribuida_transmissao' : 'atribuida_operador';
+        await svc.entities.Quote.update(quote_id, { status: backStatus });
+        await addTimeline(svc, quote, user, 'pendencia_respondida', 'Pendência respondida', quote.status, backStatus);
+        await notify(svc, pendency.requested_by_email, 'Pendência respondida', `A pendência do processo nº ${quote.process_number} foi respondida.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        return Response.json({ success: true });
+      }
+
+      case 'add_proposal': {
+        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const p = body.proposal || {};
+        const proposal = await svc.entities.Proposal.create({ ...p, quote_id, process_number: quote.process_number, created_by_email: user.email });
+        await addTimeline(svc, quote, user, 'proposta_cadastrada', `Proposta adicionada: ${p.insurer || '-'}`, quote.status, quote.status);
+        return Response.json({ success: true, proposal });
+      }
+
+      case 'send_to_vendor': {
+        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const proposals = await svc.entities.Proposal.filter({ quote_id });
+        if (proposals.length === 0) return Response.json({ error: 'Adicione ao menos uma proposta antes de enviar.' }, { status: 400 });
+        await svc.entities.Quote.update(quote_id, { status: 'enviada_vendedor', sent_to_vendor_at: now() });
+        await addTimeline(svc, quote, user, 'enviada_vendedor', 'Cotação finalizada e enviada ao vendedor', quote.status, 'enviada_vendedor');
+        await notify(svc, quote.salesperson_email, 'Cotação pronta', `A cotação do processo nº ${quote.process_number} foi finalizada e enviada para você. Acesse o processo para consultar as propostas.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        return Response.json({ success: true });
+      }
+
+      case 'mark_presented': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        await svc.entities.Quote.update(quote_id, { status: 'em_negociacao' });
+        await addTimeline(svc, quote, user, 'proposta_apresentada', 'Vendedor apresentou a proposta ao cliente', quote.status, 'em_negociacao');
+        return Response.json({ success: true });
+      }
+
+      case 'request_revision': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { description } = body;
+        await svc.entities.QuotePendency.create({ quote_id, process_number: quote.process_number, requested_by_email: user.email, target_email: quote.operator_email, pendency_type: 'revisao', description, priority: 'alta', stage: 'cotacao' });
+        await svc.entities.Quote.update(quote_id, { status: 'revisao_solicitada' });
+        await addTimeline(svc, quote, user, 'revisao_solicitada', `Revisão solicitada: ${description}`, quote.status, 'revisao_solicitada');
+        await notify(svc, quote.operator_email, 'Revisão solicitada', `O vendedor solicitou revisão no processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        return Response.json({ success: true });
+      }
+
+      case 'mark_lost': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        await svc.entities.Quote.update(quote_id, { status: 'negocio_perdido', lost_reason: body.reason || '' });
+        await addTimeline(svc, quote, user, 'negocio_perdido', `Negócio perdido: ${body.reason || '-'}`, quote.status, 'negocio_perdido');
+        return Response.json({ success: true });
+      }
+
+      case 'close_negotiation': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { proposal_id } = body;
+        const proposal = await svc.entities.Proposal.get(proposal_id);
+        if (!proposal || proposal.quote_id !== quote_id) return Response.json({ error: 'Proposta inválida.' }, { status: 400 });
+        await svc.entities.Quote.update(quote_id, {
+          status: 'dados_fechamento_pendente',
+          accepted_proposal_id: proposal_id,
+          negotiation_closed_at: now(),
+          closed_insurer: proposal.insurer,
+          net_premium: proposal.net_premium,
+          total_premium: proposal.total_premium,
+          commission_rate_worked: proposal.commission_rate,
+          worked_commission: proposal.commission_value,
+        });
+        await addTimeline(svc, quote, user, 'negociacao_fechada', `Negociação fechada com ${proposal.insurer}`, quote.status, 'negociacao_fechada');
+        await addTimeline(svc, quote, user, 'fechamento_iniciado', 'Tela de fechamento liberada', 'negociacao_fechada', 'dados_fechamento_pendente');
+        return Response.json({ success: true });
+      }
+
+      case 'save_closing_data': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        await svc.entities.Quote.update(quote_id, { closing: body.closing || {}, closing_documents: body.closing_documents || quote.closing_documents || [] });
+        await addTimeline(svc, quote, user, 'fechamento_salvo', 'Dados de fechamento salvos', quote.status, quote.status);
+        return Response.json({ success: true });
+      }
+
+      case 'send_to_transmission': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const closing = body.closing || quote.closing || {};
+        if (!closing.insured_name || !closing.insured_document || !closing.coverage_start) {
+          return Response.json({ error: 'Preencha os dados obrigatórios do segurado e vigência.' }, { status: 400 });
+        }
+        await svc.entities.Quote.update(quote_id, {
+          closing, closing_documents: body.closing_documents || quote.closing_documents || [],
+          status: 'aguardando_transmissao', sent_to_transmission_at: now(),
+        });
+        await addTimeline(svc, quote, user, 'enviada_transmissao', 'Processo enviado para a fila de transmissão', quote.status, 'aguardando_transmissao');
+        return Response.json({ success: true });
+      }
+
+      case 'assign_transmission_to_me': {
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (quote.status !== 'aguardando_transmissao' || quote.transmission_operator_email) {
+          return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
+        }
+        await svc.entities.Quote.updateMany(
+          { id: quote_id, status: 'aguardando_transmissao' },
+          { $set: { transmission_operator_email: user.email, transmission_operator_name: user.full_name, status: 'atribuida_transmissao', transmission_assigned_at: now() } }
+        );
+        const check = await svc.entities.Quote.get(quote_id);
+        if (check.transmission_operator_email !== user.email) {
+          return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
+        }
+        await addTimeline(svc, quote, user, 'transmissao_atribuida', `${user.full_name} assumiu a transmissão`, 'aguardando_transmissao', 'atribuida_transmissao');
+        return Response.json({ success: true });
+      }
+
+      case 'manual_assign_transmission': {
+        if (!isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { operator_email, operator_name } = body;
+        await svc.entities.Quote.update(quote_id, { transmission_operator_email: operator_email, transmission_operator_name: operator_name, status: 'atribuida_transmissao', transmission_assigned_at: now() });
+        await addTimeline(svc, quote, user, 'atribuicao_manual_transmissao', `${user.full_name} atribuiu manualmente a transmissão a ${operator_name}`, quote.status, 'atribuida_transmissao');
+        return Response.json({ success: true });
+      }
+
+      case 'start_transmission': {
+        if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        await svc.entities.Quote.update(quote_id, { status: 'em_transmissao', transmission_started_at: now() });
+        await addTimeline(svc, quote, user, 'transmissao_iniciada', 'Operador iniciou a transmissão', quote.status, 'em_transmissao');
+        return Response.json({ success: true });
+      }
+
+      case 'mark_transmitted': {
+        if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const transmission_data = { ...(quote.transmission_data || {}), ...(body.transmission_data || {}) };
+        await svc.entities.Quote.update(quote_id, { status: 'transmitida', transmitted_at: now(), transmission_data });
+        await addTimeline(svc, quote, user, 'transmitida', 'Proposta transmitida à seguradora', quote.status, 'transmitida');
+        return Response.json({ success: true });
+      }
+
+      case 'mark_policy_issued': {
+        if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const t = { ...(quote.transmission_data || {}), ...(body.transmission_data || {}) };
+        await svc.entities.Quote.update(quote_id, { status: 'apolice_emitida', policy_issued_at: now(), transmission_data: t });
+        await addTimeline(svc, quote, user, 'apolice_emitida', `Apólice nº ${t.policy_number || '-'} emitida`, quote.status, 'apolice_emitida');
+
+        if (t.policy_number) {
+          const closing = quote.closing || {};
+          const policy = await svc.entities.Policy.create({
+            policy_number: t.policy_number,
+            insurer: quote.closed_insurer || quote.insurer,
+            insurance_line: quote.type,
+            premium: t.final_net_premium || quote.net_premium || 0,
+            start_date: t.coverage_start || closing.coverage_start || '',
+            end_date: t.coverage_end || closing.coverage_end || '',
+            client_id: quote.client_id || '',
+            client_name: quote.client_name,
+            reseller_id: quote.reseller_id,
+            salesperson_email: quote.salesperson_email,
+            status: 'active',
+            commission_rate: quote.commission_rate_worked || 0,
+            commission_value: t.final_commission || quote.worked_commission || 0,
+            documents: t.policy_pdf ? [t.policy_pdf] : [],
+          });
+          await svc.entities.Commission.create({
+            policy_id: policy.id,
+            policy_number: t.policy_number,
+            client_name: quote.client_name,
+            insurer: quote.closed_insurer || quote.insurer,
+            insurance_line: quote.type,
+            premium: t.final_net_premium || quote.net_premium || 0,
+            commission_rate: quote.commission_rate_worked || 0,
+            gross_commission: t.final_commission || quote.worked_commission || 0,
+            tax_value: 0,
+            commission_value: t.final_commission || quote.worked_commission || 0,
+            reseller_commission: 0,
+            status: 'expected',
+            reseller_id: quote.reseller_id,
+            salesperson_email: quote.salesperson_email,
+            month_reference: new Date().toISOString().slice(0, 7),
+          });
+        }
+        return Response.json({ success: true });
+      }
+
+      case 'cancel': {
+        if (!isMaster && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        await svc.entities.Quote.update(quote_id, { status: 'cancelada', lost_reason: body.reason || '' });
+        await addTimeline(svc, quote, user, 'processo_cancelado', `Processo cancelado: ${body.reason || '-'}`, quote.status, 'cancelada');
+        return Response.json({ success: true });
+      }
+
+      default:
+        return Response.json({ error: 'Ação desconhecida.' }, { status: 400 });
+    }
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

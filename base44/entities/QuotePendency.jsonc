@@ -1,0 +1,70 @@
+{
+  "name": "QuotePendency",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string"
+    },
+    "process_number": {
+      "type": "string"
+    },
+    "requested_by_email": {
+      "type": "string"
+    },
+    "target_email": {
+      "type": "string"
+    },
+    "pendency_type": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "documents_needed": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "baixa",
+        "media",
+        "alta",
+        "urgente"
+      ],
+      "default": "media"
+    },
+    "due_date": {
+      "type": "string"
+    },
+    "attachment_url": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aberta",
+        "respondida"
+      ],
+      "default": "aberta"
+    },
+    "response": {
+      "type": "string"
+    },
+    "response_attachment_url": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "cotacao",
+        "transmissao"
+      ],
+      "default": "cotacao"
+    }
+  },
+  "required": [
+    "quote_id",
+    "target_email",
+    "description"
+  ]
+}
