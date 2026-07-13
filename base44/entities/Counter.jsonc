@@ -20,7 +20,11 @@
         "role": "master"
       }
     },
-    "read": null,
+    "read": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
     "update": {
       "user_condition": {
         "role": "master"

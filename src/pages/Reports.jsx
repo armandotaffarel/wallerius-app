@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import { exportToCsv } from "@/lib/exportCsv";
 import CommissionsReportTab from "../components/reports/CommissionsReportTab";
 import ClosedQuotesReportTab from "../components/reports/ClosedQuotesReportTab";
 
@@ -103,6 +104,15 @@ export default function Reports() {
     ? Math.round((funnelData.find(f => f.stage === "Fechado").count / funnelData[0].count) * 100)
     : 0;
 
+  const handleExportProduction = () => {
+    const rows = monthlyData.map(d => ({
+      "Mês": d.m,
+      "Prêmio": d.premium,
+      "Comissão": d.commission,
+    }));
+    exportToCsv(`producao_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   const resellerData = useMemo(() => {
     const totals = {};
     policies.forEach(p => {
@@ -131,7 +141,9 @@ export default function Reports() {
               <SelectItem value="12">Últimos 12 meses</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-2" />Exportar</Button>
+          <Button variant="outline" size="sm" onClick={handleExportProduction} disabled={monthlyData.every(d => !d.premium && !d.commission)}>
+            <Download className="h-4 w-4 mr-2" />Exportar
+          </Button>
         </div>
       </div>
 
