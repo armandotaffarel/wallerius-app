@@ -5,6 +5,8 @@
     "role": {
       "type": "string",
       "enum": [
+        "admin",
+        "user",
         "master",
         "admin_revenda",
         "vendedor",
@@ -33,9 +35,5 @@
       "type": "string"
     }
   },
-  "required": [
-    "phone",
-    "reseller_id",
-    "avatar_url"
-  ]
+  "required": []
 }
