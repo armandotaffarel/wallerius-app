@@ -15,11 +15,16 @@ export default function RenewalTaskAssistantChat({ user }) {
 
   useEffect(() => {
     if (!user) return;
-    const conv = base44.agents.createConversation({
-      agent_name: "renewal_task_assistant",
-      metadata: { name: "Assistente de Renovações e Tarefas", description: "Avisos proativos de renovações e tarefas pendentes" }
-    });
-    setConversation(conv);
+    let cancelled = false;
+    const init = async () => {
+      const conv = await base44.agents.createConversation({
+        agent_name: "renewal_task_assistant",
+        metadata: { name: "Assistente de Renovações e Tarefas", description: "Avisos proativos de renovações e tarefas pendentes" }
+      });
+      if (!cancelled) setConversation(conv);
+    };
+    init();
+    return () => { cancelled = true; };
   }, [user]);
 
   useEffect(() => {
