@@ -8,6 +8,7 @@ import StatusBadge from "../components/shared/StatusBadge";
 import RequestQuoteDialog from "../components/quoterequests/RequestQuoteDialog";
 import RespondQuoteDialog from "../components/quoterequests/RespondQuoteDialog";
 import CloseQuoteDialog from "../components/quoterequests/CloseQuoteDialog";
+import QuoteDetailDialog from "../components/quoterequests/QuoteDetailDialog";
 
 const TAX_RATE = 0.19;
 const RESELLER_RATE = 0.30;
@@ -22,6 +23,7 @@ export default function QuoteRequests() {
   const [requestOpen, setRequestOpen] = useState(false);
   const [respondingQuote, setRespondingQuote] = useState(null);
   const [closingQuote, setClosingQuote] = useState(null);
+  const [viewingQuote, setViewingQuote] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
 
   const load = async () => {
@@ -160,7 +162,11 @@ export default function QuoteRequests() {
               </thead>
               <tbody>
                 {filtered.map((q) => (
-                  <tr key={q.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                  <tr
+                    key={q.id}
+                    className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${q.status === "finalized" ? "cursor-pointer" : ""}`}
+                    onClick={() => q.status === "finalized" && setViewingQuote(q)}
+                  >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Calculator className="h-4 w-4 text-primary/60" />
@@ -173,7 +179,10 @@ export default function QuoteRequests() {
                     <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(q.premium_estimate)}</td>
                     <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.created_date ? new Date(q.created_date).toLocaleDateString("pt-BR") : "-"}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      {q.status === "finalized" && (
+                        <Button size="sm" variant="outline" onClick={() => setViewingQuote(q)} className="h-7 px-2 text-xs">Ver Detalhes</Button>
+                      )}
                       {isInternalTeam && q.status === "pending" && (
                         <Button size="sm" variant="outline" onClick={() => setRespondingQuote(q)}>Responder</Button>
                       )}
@@ -219,6 +228,7 @@ export default function QuoteRequests() {
       <RequestQuoteDialog open={requestOpen} onOpenChange={setRequestOpen} onSave={handleCreateRequest} />
       <RespondQuoteDialog open={!!respondingQuote} onOpenChange={(v) => !v && setRespondingQuote(null)} quote={respondingQuote} onSave={handleRespond} />
       <CloseQuoteDialog open={!!closingQuote} onOpenChange={(v) => !v && setClosingQuote(null)} quote={closingQuote} onSave={handleClose} />
+      <QuoteDetailDialog open={!!viewingQuote} onOpenChange={(v) => !v && setViewingQuote(null)} quote={viewingQuote} />
     </div>
   );
 }
