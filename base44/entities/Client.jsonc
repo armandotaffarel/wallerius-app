@@ -138,23 +138,9 @@
       ]
     },
     "delete": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     }
   }
 }
