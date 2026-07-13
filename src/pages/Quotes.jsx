@@ -11,16 +11,17 @@ import ClientDataStep from "../components/quotes/ClientDataStep";
 import RuralDetailsStep from "../components/quotes/RuralDetailsStep";
 import GenericDetailsStep from "../components/quotes/GenericDetailsStep";
 import ResultStep from "../components/quotes/ResultStep";
-import { getCategory, BASE_VALUE_KEY } from "@/lib/quoteBranchConfig";
+import { getCategory } from "@/lib/quoteBranchConfig";
 
 const emptyWizard = {
   ramo: "", client_name: "", client_cpf_cnpj: "", client_phone: "", client_email: "", state: "", city: "", property_name: "",
   culture: "Soja", area_ha: "", productivity: "", price_per_bag: "", modality: "multirrisco",
   harvest: "2025/26", coverages: [], psr: true, coverage_level: "70", franchise: "15",
-  notes: "",
+  notes: "", documents: [],
 };
 
-const STEPS = ["1. Ramo", "2. Cliente", "3. Detalhes", "4. Resultado"];
+const RURAL_STEPS = ["1. Ramo", "2. Cliente", "3. Detalhes", "4. Resultado"];
+const GENERIC_STEPS = ["1. Ramo", "2. Cliente", "3. Detalhes"];
 
 export default function Quotes() {
   const { user } = useOutletContext();
@@ -56,12 +57,8 @@ export default function Quotes() {
   const grossPremium = (rate = 0.04) => lmi() * rate;
   const psrDiscount = (gp) => form.psr ? gp * 0.40 : 0;
 
-  const baseValue = category === "rural" ? lmi() : (parseFloat(form[BASE_VALUE_KEY[category]]) || 0);
-
-  const computePremium = (i) => {
-    if (category === "rural") return grossPremium(0.035 + i * 0.005);
-    return baseValue * (0.02 + i * 0.005);
-  };
+  const baseValue = lmi();
+  const computePremium = (i) => grossPremium(0.035 + i * 0.005);
 
   const handleSave = async (insurerName, premium) => {
     setSaving(true);
@@ -78,16 +75,32 @@ export default function Quotes() {
     setForm(emptyWizard);
   };
 
+  const handleSaveGeneric = async () => {
+    setSaving(true);
+    await base44.entities.Quote.create({
+      type: form.ramo, client_name: form.client_name, status: "pending",
+      salesperson_email: user?.email,
+      notes: form.notes,
+      documents: form.documents || [],
+      details: { ...form },
+    });
+    await load();
+    setSaving(false);
+    setOpen(false);
+    setStep(0);
+    setForm(emptyWizard);
+  };
+
   const filtered = quotes.filter(q => !search || q.client_name?.toLowerCase().includes(search.toLowerCase()) || q.type?.toLowerCase().includes(search.toLowerCase()));
   const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const STEPS = category === "rural" ? RURAL_STEPS : GENERIC_STEPS;
+  const lastStep = STEPS.length - 1;
 
   const canAdvance = () => {
     if (step === 0) return !!form.ramo;
     if (step === 1) return !!form.client_name;
-    if (step === 2) {
-      if (category === "rural") return !!form.area_ha && !!form.productivity && !!form.price_per_bag;
-      return !!form[BASE_VALUE_KEY[category]];
-    }
+    if (step === 2 && category === "rural") return !!form.area_ha && !!form.productivity && !!form.price_per_bag;
     return true;
   };
 
@@ -158,8 +171,8 @@ export default function Quotes() {
             {step === 1 && <ClientDataStep form={form} set={set} showProperty={category === "rural"} />}
             {step === 2 && (category === "rural"
               ? <RuralDetailsStep form={form} set={set} toggleCoverage={toggleCoverage} lmi={lmi} grossPremium={grossPremium} fmt={fmt} />
-              : <GenericDetailsStep category={category} form={form} set={set} />)}
-            {step === 3 && (
+              : <GenericDetailsStep form={form} set={set} />)}
+            {step === 3 && category === "rural" && (
               <ResultStep
                 category={category}
                 form={form}
@@ -177,9 +190,14 @@ export default function Quotes() {
             <Button variant="ghost" onClick={() => step > 0 ? setStep(s => s - 1) : setOpen(false)}>
               <ArrowLeft className="h-4 w-4 mr-2" />{step === 0 ? "Cancelar" : "Voltar"}
             </Button>
-            {step < 3 && (
+            {step < lastStep && (
               <Button onClick={() => setStep(s => s + 1)} disabled={!canAdvance()} className="bg-primary text-primary-foreground">
                 Próximo <ArrowRight className="h-4 w-4 ml-2" />
+              </Button>
+            )}
+            {step === lastStep && category !== "rural" && (
+              <Button onClick={handleSaveGeneric} disabled={saving} className="bg-primary text-primary-foreground">
+                {saving ? "Enviando..." : "Enviar Solicitação"}
               </Button>
             )}
           </div>
