@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { RefreshCw, AlertTriangle, Clock, CheckCircle, Calendar, TrendingUp, ChevronRight, Search } from "lucide-react";
+import { RefreshCw, AlertTriangle, Clock, CheckCircle, Calendar, TrendingUp, ChevronRight, Search, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +66,12 @@ export default function Renewals() {
     await base44.entities.Renewal.update(renewal.id, { status: newStatus });
     setRenewals(prev => prev.map(r => r.id === renewal.id ? { ...r, status: newStatus } : r));
     setUpdatingId(null);
+  };
+
+  const handleDelete = async (renewal) => {
+    if (!window.confirm(`Excluir a renovação de ${renewal.client_name || renewal.policy_number || ""}? Esta ação não pode ser desfeita.`)) return;
+    await base44.entities.Renewal.delete(renewal.id);
+    setRenewals(prev => prev.filter(r => r.id !== renewal.id));
   };
 
   // Filtered + sorted
@@ -246,7 +252,12 @@ export default function Renewals() {
                         </Select>
                       </td>
                       <td className="px-4 py-3">
-                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" />
+                        <div className="flex items-center gap-2">
+                          <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(r)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" />
+                        </div>
                       </td>
                     </tr>
                   );

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Search, FileText, Folder } from "lucide-react";
+import { Search, FileText, Folder, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
@@ -34,6 +34,9 @@ export default function Documents() {
             insurer: p.insurer,
             insurance_line: p.insurance_line,
             date: p.created_date,
+            sourceEntity: "Policy",
+            sourceId: p.id,
+            sourceField: "documents",
           });
         });
       });
@@ -48,6 +51,9 @@ export default function Documents() {
             insurer: q.insurer,
             insurance_line: q.type,
             date: q.created_date,
+            sourceEntity: "Quote",
+            sourceId: q.id,
+            sourceField: "documents",
           });
         });
         (q.closed_documents || []).forEach((url, i) => {
@@ -60,6 +66,9 @@ export default function Documents() {
             insurer: q.closed_insurer || q.insurer,
             insurance_line: q.closed_type || q.type,
             date: q.updated_date || q.created_date,
+            sourceEntity: "Quote",
+            sourceId: q.id,
+            sourceField: "closed_documents",
           });
         });
       });
@@ -81,6 +90,16 @@ export default function Documents() {
     (typeFilter === ALL || d.docType === typeFilter) &&
     (!search || d.title?.toLowerCase().includes(search.toLowerCase()) || d.client_name?.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const handleDelete = async (e, doc) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm(`Excluir "${doc.title}"? Esta ação não pode ser desfeita.`)) return;
+    const record = await base44.entities[doc.sourceEntity].get(doc.sourceId);
+    const updated = (record[doc.sourceField] || []).filter((u) => u !== doc.url);
+    await base44.entities[doc.sourceEntity].update(doc.sourceId, { [doc.sourceField]: updated });
+    setDocs((prev) => prev.filter((d) => d.id !== doc.id));
+  };
 
   const docTypeColor = (t) => ({
     "Apólice": "text-primary bg-primary/10",
@@ -151,6 +170,12 @@ export default function Documents() {
                   <span className="text-[10px] text-muted-foreground">{d.date ? new Date(d.date).toLocaleDateString("pt-BR") : "-"}</span>
                 </div>
               </div>
+              <button
+                onClick={(e) => handleDelete(e, d)}
+                className="shrink-0 h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
             </a>
           ))}
         </div>

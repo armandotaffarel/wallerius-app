@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { Plus, Search, Hash } from "lucide-react";
+import { Plus, Search, Hash, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
@@ -28,6 +28,12 @@ export default function Quotes() {
     const res = await base44.functions.invoke("quoteProcessAction", { action: "create", type: "A definir" });
     setCreating(false);
     if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
+  };
+
+  const handleDelete = async (quote) => {
+    if (!window.confirm(`Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`)) return;
+    await base44.entities.Quote.delete(quote.id);
+    setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
   };
 
   const term = search.trim().toLowerCase();
@@ -91,7 +97,12 @@ export default function Quotes() {
                     <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
                     <td className="px-4 py-3">
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => navigate(`/quote-process?id=${q.id}`)}>Abrir processo</Button>
+                      <div className="flex gap-1.5">
+                        <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => navigate(`/quote-process?id=${q.id}`)}>Abrir processo</Button>
+                        <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}

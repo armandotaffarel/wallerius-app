@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { Hash, Clock } from "lucide-react";
+import { Hash, Clock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
@@ -56,6 +56,12 @@ export default function QuoteRequests() {
     load();
   };
 
+  const handleDelete = async (quote) => {
+    if (!window.confirm(`Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`)) return;
+    await base44.entities.Quote.delete(quote.id);
+    setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
+  };
+
   const Row = ({ q, action }) => (
     <tr className="border-b border-border/50 hover:bg-muted/20 transition-colors">
       <td className="px-4 py-3"><div className="flex items-center gap-1.5 text-sm font-semibold"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number}</div></td>
@@ -68,6 +74,9 @@ export default function QuoteRequests() {
         <div className="flex gap-1.5">
           {action}
           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => navigate(`/quote-process?id=${q.id}`)}>Abrir processo</Button>
+          <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
         </div>
       </td>
     </tr>
