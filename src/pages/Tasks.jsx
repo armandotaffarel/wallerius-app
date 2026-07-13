@@ -57,7 +57,7 @@ export default function Tasks() {
     if (editing) {
       await base44.entities.Task.update(editing.id, form);
     } else {
-      await base44.entities.Task.create({ ...form, assignee_email: user?.email, assignee_name: user?.full_name });
+      await base44.entities.Task.create({ ...form, assignee_email: user?.email, assignee_name: user?.full_name, reseller_id: user?.reseller_id || "" });
     }
     load();
     setEditing(null);

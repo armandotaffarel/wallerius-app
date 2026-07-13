@@ -62,7 +62,7 @@ export default function CRM() {
     if (editing) {
       await base44.entities.CRMOpportunity.update(editing.id, form);
     } else {
-      await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: user?.email, salesperson_name: user?.full_name });
+      await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: user?.email, salesperson_name: user?.full_name, reseller_id: user?.reseller_id || "" });
     }
     load();
     setEditing(null);

@@ -29,7 +29,7 @@ export default function Clients() {
 
   const handleSave = async (form) => {
     if (editing) await base44.entities.Client.update(editing.id, form);
-    else await base44.entities.Client.create({ ...form, salesperson_email: user?.email });
+    else await base44.entities.Client.create({ ...form, salesperson_email: user?.email, reseller_id: user?.reseller_id || "" });
     load();
     setEditing(null);
   };

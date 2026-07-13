@@ -1,29 +1,14 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Search, UserCheck, TrendingUp, FileText, Calculator, Plus, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search, UserCheck, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 
-const CARGO_OPTIONS = [
-  { value: "vendedor", label: "Vendedor" },
-  { value: "admin_revenda", label: "Revenda" },
-  { value: "backoffice", label: "Operador" },
-  { value: "master", label: "Master (Gestor)" },
-];
-
 export default function Salespeople() {
-  const { userRole } = useOutletContext();
+  useOutletContext();
   const [salespeople, setSalespeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState("vendedor");
-  const [inviting, setInviting] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -33,16 +18,6 @@ export default function Salespeople() {
     };
     load();
   }, []);
-
-  const handleInvite = async (e) => {
-    e.preventDefault();
-    setInviting(true);
-    await base44.users.inviteUser(inviteEmail, inviteRole);
-    setInviteEmail("");
-    setInviteRole("vendedor");
-    setInviting(false);
-    setInviteOpen(false);
-  };
 
   const filtered = salespeople.filter(s => !search || s.full_name?.toLowerCase().includes(search.toLowerCase()) || s.email?.toLowerCase().includes(search.toLowerCase()));
 
@@ -56,11 +31,6 @@ export default function Salespeople() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Vendedores & Equipe</h1>
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} usuários ativos</p>
         </div>
-        {(userRole === "master" || userRole === "admin_revenda") && (
-          <Button onClick={() => setInviteOpen(true)} className="bg-primary text-primary-foreground">
-            <Plus className="h-4 w-4 mr-2" /> Novo Usuário
-          </Button>
-        )}
       </div>
 
       <div className="relative max-w-sm">
@@ -74,7 +44,7 @@ export default function Salespeople() {
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <UserCheck className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">Nenhum vendedor cadastrado</p>
-          <p className="text-xs text-muted-foreground">Crie usuários pelo botão "Novo Usuário"</p>
+          <p className="text-xs text-muted-foreground">Crie usuários na aba "Usuários"</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -99,32 +69,6 @@ export default function Salespeople() {
           ))}
         </div>
       )}
-
-      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent className="bg-card border-border max-w-sm">
-          <DialogHeader><DialogTitle className="font-heading">Novo Usuário</DialogTitle></DialogHeader>
-          <form onSubmit={handleInvite} className="space-y-4">
-            <p className="text-xs text-muted-foreground">O usuário receberá um e-mail com o link de acesso à plataforma, já com o cargo definido.</p>
-            <div>
-              <Label className="text-xs">E-mail *</Label>
-              <Input required type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} className="bg-muted/50" placeholder="vendedor@revenda.com.br" />
-            </div>
-            <div>
-              <Label className="text-xs">Cargo *</Label>
-              <Select value={inviteRole} onValueChange={setInviteRole}>
-                <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {CARGO_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setInviteOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={inviting} className="bg-primary text-primary-foreground">{inviting ? "Enviando..." : "Enviar Convite"}</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

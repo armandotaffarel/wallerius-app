@@ -14,6 +14,7 @@ import Renewals from './pages/Renewals';
 import Commissions from './pages/Commissions';
 import Resellers from './pages/Resellers';
 import Salespeople from './pages/Salespeople';
+import Users from './pages/Users';
 import RuralInsurance from './pages/RuralInsurance';
 import AICommercial from './pages/AICommercial';
 import CRM from './pages/CRM';
@@ -63,6 +64,7 @@ const AuthenticatedApp = () => {
         <Route path="/commissions" element={<Commissions />} />
         <Route path="/resellers" element={<Resellers />} />
         <Route path="/salespeople" element={<Salespeople />} />
+        <Route path="/users" element={<Users />} />
         <Route path="/rural" element={<RuralInsurance />} />
         <Route path="/ai-commercial" element={<AICommercial />} />
         <Route path="/crm" element={<CRM />} />
