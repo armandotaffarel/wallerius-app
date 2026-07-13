@@ -1,5 +1,22 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 
+const RAMO_NORMALIZATION_MAP = {
+  'PIVÔ': 'EQUIPAMENTO',
+  'PIVO': 'EQUIPAMENTO',
+  '03 PIVÔS': 'EQUIPAMENTO',
+  '03 PIVOS': 'EQUIPAMENTO',
+  'INDIVIDUAL': 'AUTO',
+  'AUTO INDIVIDUAL': 'AUTO',
+  'MULTI RISCO': 'MULTIRISCO RURAL',
+  'FROTA': 'FROTA',
+};
+
+function normalizeRamo(rawLine) {
+  if (!rawLine) return 'Não informado';
+  const key = rawLine.trim().toUpperCase();
+  return RAMO_NORMALIZATION_MAP[key] || key;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -66,7 +83,7 @@ Deno.serve(async (req) => {
         await base44.asServiceRole.entities.Policy.create({
           policy_number: `LEG-${Date.now().toString().slice(-8)}-${i}`,
           insurer: row.insurer || 'Não informado',
-          insurance_line: row.insurance_line || 'Não informado',
+          insurance_line: normalizeRamo(row.insurance_line),
           premium: netPremium,
           net_premium: netPremium,
           start_date: row.start_date || '',

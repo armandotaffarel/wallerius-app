@@ -1,5 +1,7 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { TrendingUp, FileText, Calculator, Building2, AlertTriangle, RefreshCw } from "lucide-react";
+import { normalizeRamo } from "@/lib/ramoNormalization";
+import InsurerDistribution from "./InsurerDistribution";
 
 const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const LINE_COLORS = ["#1B3FA0", "#4DB848", "#F59E0B", "#8B5CF6", "#64748B", "#EC4899"];
@@ -63,7 +65,7 @@ export default function MasterDashboard({ data, user }) {
   // Distribuição real por ramo de seguro, calculada a partir das apólices emitidas
   const lineTotals = {};
   data.policies.forEach((p) => {
-    const line = p.insurance_line || "Outros";
+    const line = normalizeRamo(p.insurance_line);
     lineTotals[line] = (lineTotals[line] || 0) + (p.premium || 0);
   });
   const totalLinePremium = Object.values(lineTotals).reduce((s, v) => s + v, 0);
@@ -138,6 +140,8 @@ export default function MasterDashboard({ data, user }) {
           )}
         </div>
       </div>
+
+      <InsurerDistribution policies={data.policies} />
 
       {/* Ranking revendas */}
       <div className="bg-card border border-border rounded-xl p-5">
