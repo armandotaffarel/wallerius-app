@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import { exportToCsv } from "@/lib/exportCsv";
 
 const monthLabel = (key) => {
   const [y, m] = key.split("-");
@@ -42,6 +45,21 @@ export default function ClosedQuotesReportTab({ quotes, salesperson, onSalespers
     return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0])).map(([key, count]) => ({ key, month: monthLabel(key), count }));
   }, [closedQuotes]);
 
+  const handleExport = () => {
+    const rows = closedQuotes.map((q) => ({
+      "Processo": q.process_number || "",
+      "Cliente": q.client_name || "",
+      "Ramo": q.type || "",
+      "Seguradora": q.closed_insurer || q.insurer || "",
+      "Prêmio Líquido": q.net_premium || 0,
+      "Prêmio Total": q.total_premium || 0,
+      "Comissão Trabalhada": q.worked_commission || 0,
+      "Vendedor": q.salesperson_name || q.salesperson_email || "",
+      "Fechada em": q.negotiation_closed_at ? new Date(q.negotiation_closed_at).toLocaleDateString("pt-BR") : "",
+    }));
+    exportToCsv(`cotacoes_fechadas_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
@@ -60,6 +78,9 @@ export default function ClosedQuotesReportTab({ quotes, salesperson, onSalespers
             <SelectItem value="12">Últimos 12 meses</SelectItem>
           </SelectContent>
         </Select>
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={closedQuotes.length === 0}>
+          <Download className="h-4 w-4 mr-2" /> Exportar
+        </Button>
         <span className="text-xs text-muted-foreground ml-auto">Total de cotações fechadas: {closedQuotes.length}</span>
       </div>
 
