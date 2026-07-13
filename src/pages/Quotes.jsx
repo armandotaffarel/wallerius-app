@@ -84,6 +84,10 @@ export default function Quotes() {
   const canAdvance = () => {
     if (step === 0) return !!form.ramo;
     if (step === 1) return !!form.client_name;
+    if (step === 2) {
+      if (category === "rural") return !!form.area_ha && !!form.productivity && !!form.price_per_bag;
+      return !!form[BASE_VALUE_KEY[category]];
+    }
     return true;
   };
 
