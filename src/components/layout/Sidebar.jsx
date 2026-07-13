@@ -76,13 +76,14 @@ export default function Sidebar({ userRole }) {
         "flex items-center gap-2.5 border-b border-sidebar-border h-14 px-4",
         collapsed && "justify-center px-0"
       )}>
-        <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
-          <span className="text-[11px] font-heading font-bold text-primary-foreground">WA</span>
-        </div>
+        <img
+          src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/3492cec74_logo_wallerius_fundo_preto-removebg-preview.png"
+          alt="Wallerius App"
+          className="h-7 w-7 rounded-lg shrink-0 object-contain"
+        />
         {!collapsed && (
           <div>
-            <p className="text-[13px] font-heading font-semibold text-foreground leading-tight">Wallerius Agro</p>
-            <p className="text-[10px] text-muted-foreground leading-tight">OS Comercial</p>
+            <p className="text-[13px] font-heading font-semibold text-foreground leading-tight">Wallerius App</p>
           </div>
         )}
       </div>
