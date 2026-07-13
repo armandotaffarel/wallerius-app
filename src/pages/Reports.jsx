@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import CommissionsReportTab from "../components/reports/CommissionsReportTab";
+import ClosedQuotesReportTab from "../components/reports/ClosedQuotesReportTab";
 
 const monthlyPremium = [
   { m: "Abr/25", premium: 38000, commission: 4560 },
@@ -36,7 +37,7 @@ const resellerData = [
   { name: "IRRIGANORTE", premium: 18600 },
 ];
 
-const TABS = ["Produção", "Comissões", "Funil de Vendas", "Revendas", "Renovações em Risco"];
+const TABS = ["Produção", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco"];
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -58,6 +59,9 @@ export default function Reports() {
   const [period, setPeriod] = useState("12");
   const [policies, setPolicies] = useState([]);
   const [commissions, setCommissions] = useState([]);
+  const [quotes, setQuotes] = useState([]);
+  const [closedSalesperson, setClosedSalesperson] = useState("todos");
+  const [closedPeriod, setClosedPeriod] = useState("12");
 
   useEffect(() => {
     base44.entities.Policy.list("-end_date", 50).then(data => {
@@ -70,6 +74,7 @@ export default function Reports() {
       setPolicies(risk);
     }).catch(() => {});
     base44.entities.Commission.list("-created_date", 500).then(setCommissions).catch(() => {});
+    base44.entities.Quote.list("-negotiation_closed_at", 500).then(setQuotes).catch(() => {});
   }, []);
 
   const slicedMonthly = monthlyPremium.slice(-parseInt(period));
@@ -137,6 +142,16 @@ export default function Reports() {
         )}
 
         {tab === "Comissões" && <CommissionsReportTab commissions={commissions} />}
+
+        {tab === "Cotações Fechadas" && (
+          <ClosedQuotesReportTab
+            quotes={quotes}
+            salesperson={closedSalesperson}
+            onSalespersonChange={setClosedSalesperson}
+            period={closedPeriod}
+            onPeriodChange={setClosedPeriod}
+          />
+        )}
 
         {tab === "Funil de Vendas" && (
           <div>
