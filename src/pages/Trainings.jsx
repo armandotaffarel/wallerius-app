@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { GraduationCap, BookOpen, Video, FileText, CheckCircle2, Lock, Play, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import TrainingAdvisorChat from "@/components/trainings/TrainingAdvisorChat";
 
 const TRAILS = [
   { id: "onboarding", label: "🚀 Onboarding do Vendedor", desc: "Obrigatória para novos vendedores", color: "bg-primary/10 text-primary border-primary/20" },
@@ -112,40 +113,44 @@ export default function Trainings() {
         })}
       </div>
 
-      {/* Módulos da trilha ativa */}
-      <div className="bg-card border border-border rounded-xl p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-foreground">{TRAILS.find(t => t.id === activeTrail)?.label}</h3>
-          <span className="text-xs text-muted-foreground">{trailDone}/{trailModules.length} concluídos • {trailPct}%</span>
-        </div>
-        <div className="h-2 bg-muted rounded-full overflow-hidden mb-5">
-          <div className="h-full bg-secondary rounded-full transition-all" style={{ width: `${trailPct}%` }} />
-        </div>
-        <div className="space-y-3">
-          {trailModules.map(m => {
-            const Icon = typeIcons[m.type] || BookOpen;
-            const done = isCompleted(m.id);
-            const inProg = getProgress(m.id)?.status === "in_progress";
-            const locked = isLocked(m);
-            return (
-              <div key={m.id} className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${done ? "bg-secondary/5 border-secondary/20" : locked ? "opacity-50 border-border" : "border-border hover:border-primary/20"}`}>
-                <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${done ? "bg-secondary/20" : locked ? "bg-muted" : "bg-primary/10"}`}>
-                  {locked ? <Lock className="h-4 w-4 text-muted-foreground" /> : done ? <CheckCircle2 className="h-4 w-4 text-secondary" /> : <Icon className="h-4 w-4 text-primary" />}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        {/* Módulos da trilha ativa */}
+        <div className="xl:col-span-2 bg-card border border-border rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-foreground">{TRAILS.find(t => t.id === activeTrail)?.label}</h3>
+            <span className="text-xs text-muted-foreground">{trailDone}/{trailModules.length} concluídos • {trailPct}%</span>
+          </div>
+          <div className="h-2 bg-muted rounded-full overflow-hidden mb-5">
+            <div className="h-full bg-secondary rounded-full transition-all" style={{ width: `${trailPct}%` }} />
+          </div>
+          <div className="space-y-3">
+            {trailModules.map(m => {
+              const Icon = typeIcons[m.type] || BookOpen;
+              const done = isCompleted(m.id);
+              const inProg = getProgress(m.id)?.status === "in_progress";
+              const locked = isLocked(m);
+              return (
+                <div key={m.id} className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${done ? "bg-secondary/5 border-secondary/20" : locked ? "opacity-50 border-border" : "border-border hover:border-primary/20"}`}>
+                  <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${done ? "bg-secondary/20" : locked ? "bg-muted" : "bg-primary/10"}`}>
+                    {locked ? <Lock className="h-4 w-4 text-muted-foreground" /> : done ? <CheckCircle2 className="h-4 w-4 text-secondary" /> : <Icon className="h-4 w-4 text-primary" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-medium ${done ? "text-foreground/70 line-through" : "text-foreground"}`}>{m.title}</p>
+                    <p className="text-[11px] text-muted-foreground">{typeLabels[m.type]} • {m.duration_min} min • {m.points} pts</p>
+                  </div>
+                  {!locked && !done && (
+                    <Button size="sm" className={inProg ? "bg-chart-3 text-white hover:bg-chart-3/90" : "bg-primary text-primary-foreground"} onClick={() => inProg ? handleComplete(m) : handleStart(m)}>
+                      {inProg ? <><CheckCircle2 className="h-3.5 w-3.5 mr-1" />Concluir</> : <><Play className="h-3.5 w-3.5 mr-1" />Iniciar</>}
+                    </Button>
+                  )}
+                  {done && <span className="text-xs text-secondary font-semibold shrink-0">+{m.points} pts</span>}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-medium ${done ? "text-foreground/70 line-through" : "text-foreground"}`}>{m.title}</p>
-                  <p className="text-[11px] text-muted-foreground">{typeLabels[m.type]} • {m.duration_min} min • {m.points} pts</p>
-                </div>
-                {!locked && !done && (
-                  <Button size="sm" className={inProg ? "bg-chart-3 text-white hover:bg-chart-3/90" : "bg-primary text-primary-foreground"} onClick={() => inProg ? handleComplete(m) : handleStart(m)}>
-                    {inProg ? <><CheckCircle2 className="h-3.5 w-3.5 mr-1" />Concluir</> : <><Play className="h-3.5 w-3.5 mr-1" />Iniciar</>}
-                  </Button>
-                )}
-                {done && <span className="text-xs text-secondary font-semibold shrink-0">+{m.points} pts</span>}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
+
+        <TrainingAdvisorChat user={user} />
       </div>
     </div>
   );

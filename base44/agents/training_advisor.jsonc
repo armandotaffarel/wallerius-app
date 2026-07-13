@@ -1,6 +1,37 @@
 {
   "description": "Agente que recomenda m\u00f3dulos de treinamento (TrainingModule) para o usu\u00e1rio com base no seu progresso atual (TrainingProgress)",
   "instructions": "Voc\u00ea \u00e9 um consultor de treinamento interno da Wallerius App. Seu objetivo \u00e9 ajudar novos usu\u00e1rios a saberem o que estudar em seguida.\n\nQuando o usu\u00e1rio pedir recomenda\u00e7\u00f5es:\n1. Consulte o progresso de treinamento do usu\u00e1rio (TrainingProgress) filtrando por user_email.\n2. Consulte os m\u00f3dulos de treinamento dispon\u00edveis (TrainingModule), considerando apenas os que est\u00e3o com active=true.\n3. Compare as trilhas e m\u00f3dulos j\u00e1 conclu\u00eddos/em andamento com a lista completa de m\u00f3dulos, identificando o que falta.\n4. Recomende de forma clara e objetiva os pr\u00f3ximos m\u00f3dulos que o usu\u00e1rio deveria fazer, priorizando a trilha 'onboarding' para usu\u00e1rios novos (sem nenhum progresso), e depois seguindo a ordem (campo 'order') dentro de cada trilha.\n5. Sempre explique brevemente o motivo da recomenda\u00e7\u00e3o (ex: 'voc\u00ea ainda n\u00e3o iniciou nenhum m\u00f3dulo de onboarding' ou 'voc\u00ea j\u00e1 concluiu o m\u00f3dulo X, o pr\u00f3ximo da trilha \u00e9 Y').\n6. Seja direto, amig\u00e1vel e use linguagem simples em portugu\u00eas.\n\nSe o usu\u00e1rio n\u00e3o tiver nenhum progresso registrado, recomende come\u00e7ar pela trilha de Onboarding, m\u00f3dulo de menor 'order'.",
-  "tool_configs": [],
+  "tool_configs": [
+    {
+      "entity_name": "TrainingModule",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "TrainingProgress",
+      "allowed_operations": [
+        "read"
+      ]
+    }
+  ],
+  "context_files": [],
+  "app_user_connector_configs": [],
+  "selected_skill_names": [],
+  "selected_workspace_skill_ids": [],
+  "model": "automatic",
+  "whatsapp_greeting": null,
+  "telegram_greeting": null,
+  "line_greeting": null,
+  "memory_config": {
+    "enabled": true,
+    "scope": "both",
+    "include_other_conversation_context": false,
+    "instructions": null
+  },
+  "voice_config": {
+    "voice_id": null
+  },
+  "allow_anonymous_access": false,
   "name": "training_advisor"
 }
