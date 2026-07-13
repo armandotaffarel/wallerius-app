@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { Plus, Search, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,9 +44,10 @@ async function upsertRenewal(policy, salespersonEmail) {
 
 export default function Policies() {
   const { user } = useOutletContext();
+  const [searchParams] = useSearchParams();
   const [policies, setPolicies] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("search") || "");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
 

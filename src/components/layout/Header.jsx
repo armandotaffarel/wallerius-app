@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
 import NotificationsPanel from "./NotificationsPanel";
+import GlobalSearch from "./GlobalSearch";
 
 const roleLabels = {
   master: { label: "Master", icon: Shield, color: "text-amber-400" },
@@ -19,7 +20,8 @@ export default function Header({ user }) {
   const RoleIcon = roleInfo.icon;
 
   return (
-    <header className="h-14 border-b border-border bg-background/80 backdrop-blur-sm flex items-center px-5 sticky top-0 z-30">
+    <header className="h-14 border-b border-border bg-background/80 backdrop-blur-sm flex items-center gap-4 px-5 sticky top-0 z-30">
+      <GlobalSearch />
       <div className="flex items-center gap-2 ml-auto">
         <NotificationsPanel />
 
