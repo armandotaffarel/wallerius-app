@@ -3,6 +3,17 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    const url = new URL(req.url);
+    const providedSecret = req.headers.get('x-cron-secret') || url.searchParams.get('secret');
+    const expectedSecret = Deno.env.get('RENEWAL_NOTIFIER_SECRET');
+    const secretOk = expectedSecret && providedSecret === expectedSecret;
+
+    if (!secretOk) {
+      const user = await base44.auth.me();
+      const isAdmin = user && (user.role === 'master' || user.role === 'backoffice');
+      if (!isAdmin) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const renewals = await base44.asServiceRole.entities.Renewal.filter({});
     const milestones = [30, 15, 7, 3, 1, 0];
     const today = new Date();

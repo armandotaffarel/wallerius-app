@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
         const { pendency_id, response, response_attachment_url } = body;
         const pendency = await svc.entities.QuotePendency.get(pendency_id);
         if (!pendency) return Response.json({ error: 'Pendência não encontrada.' }, { status: 404 });
+        if (pendency.quote_id !== quote_id) return Response.json({ error: 'Pendência não pertence a este processo.' }, { status: 403 });
         if (pendency.target_email !== user.email && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         await svc.entities.QuotePendency.update(pendency_id, { status: 'respondida', response, response_attachment_url });
         const backStatus = pendency.stage === 'transmissao' ? 'atribuida_transmissao' : 'atribuida_operador';
