@@ -338,10 +338,16 @@ Deno.serve(async (req) => {
 
       case 'assign_preposto': {
         if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        const { preposto_email, preposto_name } = body;
-        await svc.entities.Quote.update(quote_id, { preposto_email: preposto_email || '', preposto_name: preposto_name || '' });
-        await addTimeline(svc, quote, user, 'preposto_vinculado', preposto_email ? `Preposto vinculado: ${preposto_name || preposto_email}` : 'Preposto removido do processo', quote.status, quote.status);
-        if (preposto_email) await notify(svc, preposto_email, 'Processo vinculado a você', `Você foi vinculado como preposto do processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        const { preposto_email, preposto_name, preposto_revenda_id, preposto_revenda_name } = body;
+        await svc.entities.Quote.update(quote_id, {
+          preposto_email: preposto_email || '',
+          preposto_name: preposto_name || '',
+          preposto_revenda_id: preposto_revenda_id || '',
+          preposto_revenda_name: preposto_revenda_name || '',
+        });
+        const label = [preposto_name || preposto_email, preposto_revenda_name].filter(Boolean).join(' / ');
+        await addTimeline(svc, quote, user, 'preposto_vinculado', label ? `Prepostos vinculados: ${label}` : 'Prepostos removidos do processo', quote.status, quote.status);
+        if (preposto_email) await notify(svc, preposto_email, 'Processo vinculado a você', `Você foi vinculado como preposto vendedor do processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
       }
 

@@ -103,11 +103,19 @@
     },
     "preposto_email": {
       "type": "string",
-      "description": "E-mail do preposto vinculado ao processo (vis\u00edvel somente para ele)"
+      "description": "E-mail do vendedor preposto vinculado ao processo (vis\u00edvel somente para ele)"
     },
     "preposto_name": {
       "type": "string",
-      "description": "Nome do preposto vinculado"
+      "description": "Nome do vendedor preposto vinculado"
+    },
+    "preposto_revenda_id": {
+      "type": "string",
+      "description": "Revenda preposta vinculada ao processo (produ\u00e7\u00e3o contada 1x para esse par vendedor+revenda)"
+    },
+    "preposto_revenda_name": {
+      "type": "string",
+      "description": "Nome da revenda preposta vinculada"
     },
     "sla_hours": {
       "type": "number",

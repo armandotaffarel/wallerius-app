@@ -73,7 +73,7 @@ export default function QuoteProcess() {
       <PrepostoAssignment
         quote={quote}
         canEdit={isOperator}
-        onAssign={(preposto_email, preposto_name) => invoke("assign_preposto", { preposto_email, preposto_name })}
+        onAssign={(data) => invoke("assign_preposto", data)}
       />
 
       {quote.status === "cadastrando" && (
