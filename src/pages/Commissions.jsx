@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { DollarSign, TrendingUp, Clock, AlertCircle, Plus, Calculator } from "lucide-react";
+import { DollarSign, TrendingUp, Clock, AlertCircle, Plus, Calculator, Download } from "lucide-react";
+import { exportToCsv } from "@/lib/exportCsv";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -69,6 +70,27 @@ export default function Commissions() {
     setOpen(false);
   };
 
+  const handleExport = () => {
+    const rows = comms.map(c => {
+      const { net, reseller } = calcCommission(c.premium || 0, c.commission_rate || 20);
+      return {
+        "Apólice": c.policy_number || "",
+        "Cliente": c.client_name || "",
+        "Seguradora": c.insurer || "",
+        "Ramo": c.insurance_line || "",
+        "Prêmio": c.premium || 0,
+        "% Comissão": c.commission_rate || 20,
+        "Comissão Bruta": c.gross_commission || 0,
+        "Impostos": c.tax_value || 0,
+        "Comissão Líquida": net,
+        "Revenda (30%)": reseller,
+        "Status": c.status || "",
+        "Mês Referência": c.month_reference || "",
+      };
+    });
+    exportToCsv(`comissoes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   const totalExpected = comms.filter(c => c.status === "expected").reduce((s, c) => s + (c.commission_value || 0), 0);
   const totalReceived = comms.filter(c => c.status === "received").reduce((s, c) => s + (c.commission_value || 0), 0);
   const totalPending = comms.filter(c => c.status === "pending").reduce((s, c) => s + (c.commission_value || 0), 0);
@@ -81,9 +103,14 @@ export default function Commissions() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Comissões</h1>
           <p className="text-sm text-muted-foreground mt-1">{comms.length} registros de comissão</p>
         </div>
-        <Button onClick={() => { setForm(empty); setCalcPreview(null); setOpen(true); }} className="bg-primary text-primary-foreground">
-          <Plus className="h-4 w-4 mr-2" /> Nova Comissão
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={comms.length === 0}>
+            <Download className="h-4 w-4 mr-2" /> Exportar
+          </Button>
+          <Button onClick={() => { setForm(empty); setCalcPreview(null); setOpen(true); }} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Nova Comissão
+          </Button>
+        </div>
       </div>
 
       {/* KPIs */}

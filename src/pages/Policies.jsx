@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Plus, Search, FileText } from "lucide-react";
+import { Plus, Search, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
+import { exportToCsv } from "@/lib/exportCsv";
 
 // Auto-creates or updates a Renewal when a policy is saved
 async function upsertRenewal(policy, salespersonEmail) {
@@ -87,6 +88,23 @@ export default function Policies() {
     return Math.ceil((new Date(end_date) - new Date()) / (1000 * 60 * 60 * 24));
   };
 
+  const handleExport = () => {
+    const rows = filtered.map(p => ({
+      "Nº Apólice": p.policy_number || "",
+      "Cliente": p.client_name || "",
+      "Seguradora": p.insurer || "",
+      "Ramo": p.insurance_line || "",
+      "Prêmio": p.premium || 0,
+      "Início Vigência": p.start_date || "",
+      "Fim Vigência": p.end_date || "",
+      "Status": p.status || "",
+      "Taxa Comissão (%)": p.commission_rate || 0,
+      "Valor Comissão": p.commission_value || 0,
+      "Vendedor": p.salesperson_email || "",
+    }));
+    exportToCsv(`apolices_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -94,9 +112,14 @@ export default function Policies() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Apólices</h1>
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} apólices na carteira</p>
         </div>
-        <Button onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary text-primary-foreground">
-          <Plus className="h-4 w-4 mr-2" /> Nova Apólice
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+            <Download className="h-4 w-4 mr-2" /> Exportar
+          </Button>
+          <Button onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Nova Apólice
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-sm">
