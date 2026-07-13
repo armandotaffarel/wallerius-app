@@ -1,0 +1,71 @@
+import { useState, useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import RamoSelectStep from "@/components/quotes/RamoSelectStep";
+import ClientDataStep from "@/components/quotes/ClientDataStep";
+import RuralDetailsStep from "@/components/quotes/RuralDetailsStep";
+import GenericDetailsStep from "@/components/quotes/GenericDetailsStep";
+import { getCategory } from "@/lib/quoteBranchConfig";
+
+export default function CadastroForm({ quote, canEdit, onSent }) {
+  const [form, setForm] = useState({ ramo: quote.type === "A definir" ? "" : quote.type, client_name: quote.client_name || "", ...(quote.details || {}) });
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const saveTimer = useRef(null);
+  const category = getCategory(form.ramo);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const toggleCoverage = (c) => setForm((f) => ({ ...f, coverages: (f.coverages || []).includes(c) ? f.coverages.filter((x) => x !== c) : [...(f.coverages || []), c] }));
+
+  const lmi = () => (parseFloat(form.area_ha) || 0) * (parseFloat(form.productivity) || 0) * (parseFloat(form.price_per_bag) || 0) * ((parseFloat(form.coverage_level) || 70) / 100);
+  const grossPremium = (rate = 0.04) => lmi() * rate;
+  const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+
+  useEffect(() => {
+    if (!canEdit) return;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      base44.entities.Quote.update(quote.id, { type: form.ramo || "A definir", client_name: form.client_name, details: form });
+    }, 800);
+    return () => clearTimeout(saveTimer.current);
+  }, [form, canEdit, quote.id]);
+
+  const handleSend = async () => {
+    setError("");
+    if (!form.ramo || !form.client_name) { setError("Preencha o ramo e o nome do cliente antes de enviar."); return; }
+    setSending(true);
+    await base44.entities.Quote.update(quote.id, { type: form.ramo, client_name: form.client_name, details: form });
+    const res = await base44.functions.invoke("quoteProcessAction", { action: "send_to_quotation", quote_id: quote.id });
+    setSending(false);
+    if (res.data?.error) { setError(res.data.error); return; }
+    onSent();
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-xl p-4 space-y-5">
+      <h3 className="text-sm font-heading font-semibold">Cadastro do Processo</h3>
+      <div>
+        <p className="text-xs font-medium text-muted-foreground mb-2">Ramo de Seguro</p>
+        <RamoSelectStep value={form.ramo} onChange={(v) => set("ramo", v)} />
+      </div>
+      <div>
+        <p className="text-xs font-medium text-muted-foreground mb-2">Dados do Cliente</p>
+        <ClientDataStep form={form} set={set} showProperty={category === "rural"} />
+      </div>
+      <div>
+        <p className="text-xs font-medium text-muted-foreground mb-2">Detalhes</p>
+        {category === "rural"
+          ? <RuralDetailsStep form={form} set={set} toggleCoverage={toggleCoverage} lmi={lmi} grossPremium={grossPremium} fmt={fmt} />
+          : <GenericDetailsStep form={form} set={set} />}
+      </div>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+      {canEdit && (
+        <div className="flex justify-end pt-2 border-t border-border">
+          <Button disabled={sending} onClick={handleSend} className="bg-primary text-primary-foreground">
+            {sending ? "Enviando..." : "ENVIAR PARA A COTAÇÃO"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

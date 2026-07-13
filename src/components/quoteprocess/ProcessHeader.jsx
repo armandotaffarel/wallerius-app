@@ -1,0 +1,29 @@
+import StatusBadge from "@/components/shared/StatusBadge";
+import { Hash } from "lucide-react";
+
+const fmtDate = (d) => (d ? new Date(d).toLocaleString("pt-BR") : "-");
+
+export default function ProcessHeader({ quote }) {
+  if (!quote) return null;
+  return (
+    <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Hash className="h-5 w-5 text-primary" />
+          <h1 className="text-lg font-heading font-bold text-foreground">
+            PROCESSO Nº {quote.process_number}
+          </h1>
+        </div>
+        <StatusBadge status={quote.status} />
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+        <div><p className="text-muted-foreground">Vendedor</p><p className="font-medium text-foreground truncate">{quote.salesperson_name || quote.salesperson_email || "-"}</p></div>
+        <div><p className="text-muted-foreground">Revenda/Canal</p><p className="font-medium text-foreground truncate">{quote.reseller_id || "-"}</p></div>
+        <div><p className="text-muted-foreground">Operador</p><p className="font-medium text-foreground truncate">{quote.operator_name || quote.operator_email || "-"}</p></div>
+        <div><p className="text-muted-foreground">Prioridade</p><p className="font-medium text-foreground capitalize">{quote.priority || "-"}</p></div>
+        <div><p className="text-muted-foreground">Criado em</p><p className="font-medium text-foreground">{fmtDate(quote.created_date)}</p></div>
+        <div><p className="text-muted-foreground">Última atualização</p><p className="font-medium text-foreground">{fmtDate(quote.updated_date)}</p></div>
+      </div>
+    </div>
+  );
+}
