@@ -64,7 +64,7 @@ export default function Salespeople() {
               </div>
               {s.phone && <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3"><Mail className="h-3 w-3" />{s.phone}</div>}
               <div className="border-t border-border pt-3 flex justify-between text-center">
-                <div><p className="text-xs text-muted-foreground">Status</p><p className="text-sm font-semibold text-secondary">{s.status === "active" ? "Ativo" : "Inativo"}</p></div>
+                <div><p className="text-xs text-muted-foreground">Status</p><p className={`text-sm font-semibold ${s.status !== "inactive" ? "text-secondary" : "text-muted-foreground"}`}>{s.status !== "inactive" ? "Ativo" : "Inativo"}</p></div>
                 <div><p className="text-xs text-muted-foreground">Função</p><p className="text-sm font-semibold text-foreground">{roleLabel(s.role)}</p></div>
               </div>
             </div>
