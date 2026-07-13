@@ -135,6 +135,7 @@ export default function CRM() {
                               >
                                 <OpportunityCard
                                   opp={opp}
+                                  userRole={user?.role}
                                   onEdit={() => { setEditing(opp); setModalOpen(true); }}
                                   onDelete={() => handleDelete(opp.id)}
                                 />
@@ -157,7 +158,7 @@ export default function CRM() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Follow-up", ""].map(h => (
+                  {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Follow-up", ...(user?.role === "master" ? ["Criado por"] : []), ""].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -172,6 +173,7 @@ export default function CRM() {
                       <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{stage?.label}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{o.next_followup ? new Date(o.next_followup).toLocaleDateString("pt-BR") : "-"}</td>
+                      {user?.role === "master" && <td className="px-4 py-3 text-xs text-muted-foreground italic">{o.salesperson_name || "-"}</td>}
                       <td className="px-4 py-3" />
                     </tr>
                   );

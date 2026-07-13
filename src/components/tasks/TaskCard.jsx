@@ -14,7 +14,7 @@ const priorityColors = {
   high: "text-destructive",
 };
 
-export default function TaskCard({ task, onEdit, onDelete }) {
+export default function TaskCard({ task, onEdit, onDelete, userRole }) {
   const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
   const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
   const isDueSoon = task.due_date && isOpen && (new Date(task.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
@@ -65,6 +65,9 @@ export default function TaskCard({ task, onEdit, onDelete }) {
           </div>
         )}
       </div>
+      {userRole === "master" && task.assignee_name && (
+        <p className="text-[10px] text-muted-foreground/70 mt-1.5 italic">Criado por: {task.assignee_name}</p>
+      )}
     </div>
   );
 }

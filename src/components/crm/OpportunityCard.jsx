@@ -7,7 +7,7 @@ const productLabels = {
   fleet: "Frota", life: "Vida", auto: "Auto", liability: "RC Geral", other: "Outros"
 };
 
-export default function OpportunityCard({ opp, onEdit, onDelete }) {
+export default function OpportunityCard({ opp, onEdit, onDelete, userRole }) {
   return (
     <div className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors">
       <div className="flex items-start justify-between gap-2">
@@ -37,6 +37,9 @@ export default function OpportunityCard({ opp, onEdit, onDelete }) {
           </div>
         )}
       </div>
+      {userRole === "master" && opp.salesperson_name && (
+        <p className="text-[10px] text-muted-foreground/70 mt-1.5 italic">Criado por: {opp.salesperson_name}</p>
+      )}
     </div>
   );
 }

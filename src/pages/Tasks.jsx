@@ -155,6 +155,7 @@ export default function Tasks() {
                                 >
                                   <TaskCard
                                     task={task}
+                                    userRole={user?.role}
                                     onEdit={() => { setEditing(task); setModalOpen(true); }}
                                     onDelete={() => handleDelete(task.id)}
                                   />
@@ -181,7 +182,7 @@ export default function Tasks() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Título", "Cliente", "Produto", "Prêmio Est.", "Prioridade", "Coluna", "Data Limite", ""].map(h => (
+                  {["Título", "Cliente", "Produto", "Prêmio Est.", "Prioridade", "Coluna", "Data Limite", ...(user?.role === "master" ? ["Criado por"] : []), ""].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -210,6 +211,7 @@ export default function Tasks() {
                       <td className={`px-4 py-3 text-xs ${isOverdue || isDueSoon ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
                         {t.due_date ? new Date(t.due_date).toLocaleDateString("pt-BR") : "-"}
                       </td>
+                      {user?.role === "master" && <td className="px-4 py-3 text-xs text-muted-foreground italic">{t.assignee_name || "-"}</td>}
                       <td className="px-4 py-3" />
                     </tr>
                   );
