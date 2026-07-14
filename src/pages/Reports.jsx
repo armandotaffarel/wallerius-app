@@ -9,8 +9,9 @@ import CommissionsReportTab from "../components/reports/CommissionsReportTab";
 import ClosedQuotesReportTab from "../components/reports/ClosedQuotesReportTab";
 import MonthlyResellerSummaryTab from "../components/reports/MonthlyResellerSummaryTab";
 import ImportedNegotiationsReportTab from "../components/reports/ImportedNegotiationsReportTab";
+import ProductivityReportTab from "../components/reports/ProductivityReportTab";
 
-const TABS = ["Produção", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
+const TABS = ["Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
 
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -191,6 +192,8 @@ export default function Reports() {
             )}
           </div>
         )}
+
+        {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
 
         {tab === "Comissões" && <CommissionsReportTab commissions={commissions} resellers={resellers} />}
 
