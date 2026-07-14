@@ -72,6 +72,8 @@ function QuickShare() {
   const templates = {
     rural: `🌾 *Proposta de Seguro Rural*\n\nOlá *{client}*!\n\nSegue proposta personalizada para você:\n\n📋 *Produto:* Seguro Rural Multirrisco\n🏢 *Seguradora:* {insurer}\n💰 *Prêmio:* R$ {premium}\n✅ *Cobertura:* Granizo, Seca, Geada e outros\n\nValidade: 15 dias. Posso emitir hoje! 🚀`,
     equipment: `🚜 *Proposta de Seguro de Equipamentos*\n\nOlá *{client}*!\n\n📋 *Produto:* Seguro de Equipamentos Agrícolas\n🏢 *Seguradora:* {insurer}\n💰 *Prêmio:* R$ {premium}\n✅ *Cobertura:* Pivô, Tratores, Colhedoras\n\nProteja seu investimento! Entre em contato. 🤝`,
+    auto: `🚗 *Proposta de Seguro Auto*\n\nOlá *{client}*!\n\n📋 *Produto:* Seguro Automóvel\n🏢 *Seguradora:* {insurer}\n💰 *Prêmio:* R$ {premium}\n✅ *Cobertura:* Colisão, Roubo/Furto, Terceiros (Danos Materiais e Corporais), Assistência 24h\n\nValidade: 15 dias. Posso emitir hoje! 🚀`,
+    residencial: `🏠 *Proposta de Seguro Residencial*\n\nOlá *{client}*!\n\n📋 *Produto:* Seguro Residencial\n🏢 *Seguradora:* {insurer}\n💰 *Prêmio:* R$ {premium}\n✅ *Cobertura:* Incêndio/Explosão, Roubo e Furto Qualificado, Danos Elétricos, Vendaval, Responsabilidade Civil Familiar\n\nProteja seu lar! Entre em contato. 🤝`,
   };
 
   const generate = () => {
@@ -97,6 +99,8 @@ function QuickShare() {
               <SelectContent>
                 <SelectItem value="rural">Seguro Rural</SelectItem>
                 <SelectItem value="equipment">Equipamentos</SelectItem>
+                <SelectItem value="auto">Auto</SelectItem>
+                <SelectItem value="residencial">Residencial</SelectItem>
               </SelectContent>
             </Select>
           </div>
