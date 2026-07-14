@@ -16,7 +16,7 @@ export default function RuralDetailsStep({ form, set, toggleCoverage, lmi, gross
       <h3 className="text-sm font-semibold text-foreground">Dados da Lavoura</h3>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">Cultura *</Label>
+          <Label className="text-xs">Cultura</Label>
           <Select value={form.culture} onValueChange={v => set("culture", v)}>
             <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
             <SelectContent>{CULTURES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
@@ -29,7 +29,7 @@ export default function RuralDetailsStep({ form, set, toggleCoverage, lmi, gross
             <SelectContent>{MODALITIES.map(m => <SelectItem key={m.v} value={m.v}>{m.l}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <div><Label className="text-xs">Área Segurada (ha) *</Label><Input required type="number" value={form.area_ha} onChange={e => set("area_ha", e.target.value)} className="bg-muted/50" placeholder="500" /></div>
+        <div><Label className="text-xs">Área Segurada (ha)</Label><Input type="number" value={form.area_ha} onChange={e => set("area_ha", e.target.value)} className="bg-muted/50" placeholder="500" /></div>
         <div><Label className="text-xs">Produtividade Histórica (sc/ha)</Label><Input type="number" value={form.productivity} onChange={e => set("productivity", e.target.value)} className="bg-muted/50" placeholder="60" /></div>
         <div><Label className="text-xs">Preço da Saca (R$)</Label><Input type="number" value={form.price_per_bag} onChange={e => set("price_per_bag", e.target.value)} className="bg-muted/50" placeholder="140" /></div>
         <div><Label className="text-xs">Safra</Label><Input value={form.harvest} onChange={e => set("harvest", e.target.value)} className="bg-muted/50" /></div>

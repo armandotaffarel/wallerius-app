@@ -5,6 +5,7 @@ import RamoSelectStep from "@/components/quotes/RamoSelectStep";
 import ClientDataStep from "@/components/quotes/ClientDataStep";
 import RuralDetailsStep from "@/components/quotes/RuralDetailsStep";
 import GenericDetailsStep from "@/components/quotes/GenericDetailsStep";
+import QuoteDocumentsUpload from "@/components/quoteprocess/QuoteDocumentsUpload";
 import { getCategory } from "@/lib/quoteBranchConfig";
 
 export default function CadastroForm({ quote, canEdit, onSent }) {
@@ -57,6 +58,10 @@ export default function CadastroForm({ quote, canEdit, onSent }) {
         {category === "rural"
           ? <RuralDetailsStep form={form} set={set} toggleCoverage={toggleCoverage} lmi={lmi} grossPremium={grossPremium} fmt={fmt} />
           : <GenericDetailsStep form={form} set={set} />}
+      </div>
+      <div>
+        <p className="text-xs font-medium text-muted-foreground mb-2">Anexos</p>
+        <QuoteDocumentsUpload form={form} set={set} />
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
       {canEdit && (
