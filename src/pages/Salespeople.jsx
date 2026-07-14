@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Search, UserCheck, Mail } from "lucide-react";
+import { Search, UserCheck, Mail, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { exportToCsv } from "@/lib/exportCsv";
 
 export default function Salespeople() {
   useOutletContext();
@@ -26,6 +28,16 @@ export default function Salespeople() {
   const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador" }[role] || role);
   const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted" }[role] || "text-muted-foreground bg-muted");
 
+  const handleExport = () => {
+    const rows = filtered.map(s => ({
+      "Nome": displayName(s),
+      "E-mail": s.email || "",
+      "Função": roleLabel(s.role),
+      "Status": s.status !== "inactive" ? "Ativo" : "Inativo",
+    }));
+    exportToCsv(`vendedores_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -33,6 +45,9 @@ export default function Salespeople() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Vendedores & Equipe</h1>
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} usuários ativos</p>
         </div>
+        <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+          <Download className="h-4 w-4 mr-2" /> Exportar
+        </Button>
       </div>
 
       <div className="relative max-w-sm">

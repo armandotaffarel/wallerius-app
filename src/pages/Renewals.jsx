@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { RefreshCw, AlertTriangle, Clock, CheckCircle, Calendar, TrendingUp, ChevronRight, Search, Trash2 } from "lucide-react";
+import { RefreshCw, AlertTriangle, Clock, CheckCircle, Calendar, TrendingUp, ChevronRight, Search, Trash2, Download } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import StatusBadge from "../components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
+import { exportToCsv } from "@/lib/exportCsv";
 
 const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const PRIORITY_LABELS = { critical: "Crítico", high: "Alta", medium: "Média", low: "Baixa" };
@@ -106,6 +107,22 @@ export default function Renewals() {
     return d.getFullYear() === nextMonth.getFullYear() && d.getMonth() === nextMonth.getMonth();
   });
 
+  const handleExport = () => {
+    const rows = filtered.map(r => ({
+      "Apólice": r.policy_number || "",
+      "Cliente": r.client_name || "",
+      "Seguradora": r.insurer || "",
+      "Ramo": r.insurance_line || "",
+      "Prêmio": r.premium || 0,
+      "Vencimento": r.expiry_date || "",
+      "Dias para Vencer": r.days_to_expiry ?? "",
+      "Prioridade": PRIORITY_LABELS[r.priority] || r.priority || "",
+      "Status": STATUS_LABELS[r.status] || r.status || "",
+      "Responsável": r.responsible_email || "",
+    }));
+    exportToCsv(`renovacoes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   const critical = renewals.filter(r => r.priority === "critical" && r.status === "pending");
   const inProgress = renewals.filter(r => r.status === "in_progress");
   const premiumAtRisk = filtered.filter(r => r.status !== "renewed" && r.status !== "lost").reduce((s, r) => s + (r.premium || 0), 0);
@@ -118,7 +135,12 @@ export default function Renewals() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Renovações</h1>
           <p className="text-sm text-muted-foreground mt-1">Acompanhe as apólices com vencimento próximo</p>
         </div>
-        <GoogleCalendarSyncButton />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+            <Download className="h-4 w-4 mr-2" /> Exportar
+          </Button>
+          <GoogleCalendarSyncButton />
+        </div>
       </div>
 
       {/* KPI Cards */}

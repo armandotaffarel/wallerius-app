@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Plus, Search, Briefcase, Phone, Mail, MapPin, Edit, Trash2, MoreVertical } from "lucide-react";
+import { Plus, Search, Briefcase, Phone, Mail, MapPin, Edit, Trash2, MoreVertical, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -9,6 +9,7 @@ import ClientFormDialog from "../components/clients/ClientFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { logChange } from "@/lib/auditLog";
+import { exportToCsv } from "@/lib/exportCsv";
 
 export default function Clients() {
   const { user } = useOutletContext();
@@ -47,6 +48,21 @@ export default function Clients() {
 
   const filtered = clients.filter(c => !search || c.name?.toLowerCase().includes(search.toLowerCase()) || c.cpf_cnpj?.includes(search));
 
+  const handleExport = () => {
+    const rows = filtered.map(c => ({
+      "Nome/Razão Social": c.name || "",
+      "Tipo": c.type || "",
+      "CPF/CNPJ": c.cpf_cnpj || "",
+      "E-mail": c.email || "",
+      "Telefone": c.phone || "",
+      "Cidade": c.city || "",
+      "Estado": c.state || "",
+      "Status": c.lead_status || "",
+      "Vendedor": c.salesperson_email || "",
+    }));
+    exportToCsv(`clientes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   const leadColors = { lead: "bg-chart-3/10 text-chart-3", prospect: "bg-primary/10 text-primary", negotiation: "bg-chart-4/10 text-chart-4", client: "bg-secondary/10 text-secondary", lost: "bg-destructive/10 text-destructive" };
 
   return (
@@ -56,9 +72,14 @@ export default function Clients() {
           <h1 className="text-2xl font-heading font-bold text-foreground">Clientes</h1>
           <p className="text-sm text-muted-foreground mt-1">{filtered.length} clientes cadastrados</p>
         </div>
-        <Button onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary text-primary-foreground">
-          <Plus className="h-4 w-4 mr-2" /> Novo Cliente
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+            <Download className="h-4 w-4 mr-2" /> Exportar
+          </Button>
+          <Button onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Novo Cliente
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-sm">
