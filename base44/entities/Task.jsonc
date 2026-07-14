@@ -71,6 +71,10 @@
     },
     "notes": {
       "type": "string"
+    },
+    "google_event_id": {
+      "type": "string",
+      "description": "ID do evento correspondente no Google Calendar do respons\u00e1vel"
     }
   },
   "required": [

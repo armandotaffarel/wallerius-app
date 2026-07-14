@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import TaskCard from "../components/tasks/TaskCard";
 import TaskModal from "../components/tasks/TaskModal";
+import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
 
 const STAGES = [
   { id: "prospecting", label: "Prospecção", color: "hsl(215 20% 55%)" },
@@ -87,9 +88,12 @@ export default function Tasks() {
             {openCount} tarefas abertas • Pipeline: R$ {totalPipeline.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
-        <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
-          <Plus className="h-4 w-4 mr-2" /> Nova Tarefa
-        </Button>
+        <div className="flex items-center gap-2">
+          <GoogleCalendarSyncButton />
+          <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Nova Tarefa
+          </Button>
+        </div>
       </div>
 
       {/* Filtros */}

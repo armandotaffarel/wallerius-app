@@ -44,9 +44,9 @@ export default function GoogleCalendarSyncButton() {
     try {
       const res = await base44.functions.invoke("syncRenewalsToCalendar", { checkOnly: false });
       const { created, updated, total } = res.data;
-      toast({ title: "Sincronização concluída", description: `${created} evento(s) criado(s), ${updated} atualizado(s) de ${total} prazo(s).` });
+      toast({ title: "Sincronização concluída", description: `${created} evento(s) criado(s), ${updated} atualizado(s) de ${total} item(ns).` });
     } catch {
-      toast({ title: "Erro ao sincronizar", description: "Não foi possível enviar os prazos para o Google Calendar.", variant: "destructive" });
+      toast({ title: "Erro ao sincronizar", description: "Não foi possível enviar os itens para o Google Calendar.", variant: "destructive" });
       setConnected(false);
     }
     setSyncing(false);
@@ -65,7 +65,7 @@ export default function GoogleCalendarSyncButton() {
   return (
     <Button variant="outline" size="sm" onClick={handleSync} disabled={syncing} className="gap-2">
       {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-      Enviar prazos ao Google Calendar
+      Enviar ao Google Calendar
     </Button>
   );
 }

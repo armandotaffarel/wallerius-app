@@ -24,9 +24,70 @@ Deno.serve(async (req) => {
     const allRenewals = await base44.entities.Renewal.filter({ responsible_email: user.email });
     const openRenewals = allRenewals.filter(r => !["renewed", "lost", "cancelled"].includes(r.status) && r.expiry_date);
 
+    // Fetch open tasks with a due date, assigned to this user
+    const allTasks = await base44.entities.Task.filter({ assignee_email: user.email });
+    const openTasks = allTasks.filter(t => !["closed_won", "closed_lost"].includes(t.stage) && t.due_date);
+
     let created = 0;
     let updated = 0;
     const failed = [];
+
+    for (const task of openTasks) {
+      const startDate = task.due_date.slice(0, 10);
+      const endDateObj = new Date(startDate + 'T00:00:00Z');
+      endDateObj.setDate(endDateObj.getDate() + 1);
+      const endDate = endDateObj.toISOString().slice(0, 10);
+
+      const eventBody = {
+        summary: `Tarefa: ${task.title}${task.client_name ? ` - ${task.client_name}` : ''}`,
+        description: `Prioridade: ${task.priority || '-'}\nProduto: ${task.product || '-'}\n${task.description || ''}`,
+        start: { date: startDate },
+        end: { date: endDate },
+      };
+
+      try {
+        if (task.google_event_id) {
+          const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${task.google_event_id}`, {
+            method: 'PATCH',
+            headers: authHeader,
+            body: JSON.stringify(eventBody),
+          });
+          if (res.ok) {
+            updated++;
+          } else if (res.status === 404) {
+            const createRes = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+              method: 'POST',
+              headers: authHeader,
+              body: JSON.stringify(eventBody),
+            });
+            if (createRes.ok) {
+              const data = await createRes.json();
+              await base44.entities.Task.update(task.id, { google_event_id: data.id });
+              created++;
+            } else {
+              failed.push(task.id);
+            }
+          } else {
+            failed.push(task.id);
+          }
+        } else {
+          const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+            method: 'POST',
+            headers: authHeader,
+            body: JSON.stringify(eventBody),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            await base44.entities.Task.update(task.id, { google_event_id: data.id });
+            created++;
+          } else {
+            failed.push(task.id);
+          }
+        }
+      } catch {
+        failed.push(task.id);
+      }
+    }
 
     for (const renewal of openRenewals) {
       const startDate = renewal.expiry_date.slice(0, 10);
@@ -85,7 +146,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return Response.json({ connected: true, created, updated, failed: failed.length, total: openRenewals.length });
+    return Response.json({ connected: true, created, updated, failed: failed.length, total: openRenewals.length + openTasks.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
