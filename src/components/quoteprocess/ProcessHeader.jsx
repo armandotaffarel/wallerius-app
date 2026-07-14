@@ -1,9 +1,11 @@
 import StatusBadge from "@/components/shared/StatusBadge";
-import { Hash } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Hash, Download } from "lucide-react";
+import { exportQuotePdf } from "@/lib/exportQuotePdf";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString("pt-BR") : "-");
 
-export default function ProcessHeader({ quote }) {
+export default function ProcessHeader({ quote, proposals = [] }) {
   if (!quote) return null;
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-3">
@@ -14,7 +16,12 @@ export default function ProcessHeader({ quote }) {
             PROCESSO Nº {quote.process_number}
           </h1>
         </div>
-        <StatusBadge status={quote.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge status={quote.status} />
+          <Button size="sm" variant="outline" onClick={() => exportQuotePdf(quote, proposals)} className="gap-1.5">
+            <Download className="h-3.5 w-3.5" /> Exportar PDF
+          </Button>
+        </div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
         <div><p className="text-muted-foreground">Vendedor</p><p className="font-medium text-foreground truncate">{quote.salesperson_name || quote.salesperson_email || "-"}</p></div>

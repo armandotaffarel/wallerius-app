@@ -68,7 +68,7 @@ export default function QuoteProcess() {
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
 
-      <ProcessHeader quote={quote} />
+      <ProcessHeader quote={quote} proposals={proposals} />
 
       <PrepostoAssignment
         quote={quote}
