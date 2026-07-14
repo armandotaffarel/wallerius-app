@@ -2,7 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function CommissionsReportTab({ commissions }) {
+export default function CommissionsReportTab({ commissions, resellers = [] }) {
   // Group by month_reference (YYYY-MM)
   const byMonth = {};
   commissions.forEach((c) => {
@@ -22,6 +22,16 @@ export default function CommissionsReportTab({ commissions }) {
   const salespersonData = Object.entries(bySalesperson)
     .sort((a, b) => b[1] - a[1])
     .map(([email, value]) => ({ email, value }));
+
+  // Group by reseller_id
+  const byReseller = {};
+  commissions.forEach((c) => {
+    const key = c.reseller_id || "Não atribuído";
+    byReseller[key] = (byReseller[key] || 0) + (c.commission_value || 0);
+  });
+  const resellerData = Object.entries(byReseller)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, value]) => ({ name: resellers.find((r) => r.id === id)?.name || "Não atribuído", value }));
 
   const total = commissions.reduce((s, c) => s + (c.commission_value || 0), 0);
 
@@ -47,6 +57,32 @@ export default function CommissionsReportTab({ commissions }) {
               <Bar dataKey="value" name="Comissão" fill="hsl(116 47% 52%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+        )}
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold mb-4">Comissões por Revenda</h3>
+        {resellerData.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-8">Nenhuma comissão registrada ainda</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left py-2 px-3">Revenda</th>
+                  <th className="text-right py-2 px-3">Comissão Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resellerData.map((r) => (
+                  <tr key={r.name} className="border-b border-border/50">
+                    <td className="py-2.5 px-3">{r.name}</td>
+                    <td className="py-2.5 px-3 text-right font-semibold text-foreground">{fmt(r.value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

@@ -192,7 +192,7 @@ export default function Reports() {
           </div>
         )}
 
-        {tab === "Comissões" && <CommissionsReportTab commissions={commissions} />}
+        {tab === "Comissões" && <CommissionsReportTab commissions={commissions} resellers={resellers} />}
 
         {tab === "Cotações Fechadas" && (
           <ClosedQuotesReportTab
