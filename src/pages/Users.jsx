@@ -82,7 +82,7 @@ export default function Users() {
 
   const resellerName = (id) => resellers.find((r) => r.id === id)?.name || "";
 
-  const displayName = (u) => u.full_name || u.display_name || "-";
+  const displayName = (u) => u.display_name || u.full_name || "-";
 
   const filtered = users.filter((u) => !search || displayName(u).toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase()));
 
@@ -135,7 +135,7 @@ export default function Users() {
                           {editingNameId === u.id ? (
                             <Input
                               autoFocus
-                              defaultValue={u.display_name || ""}
+                              defaultValue={u.display_name || u.full_name || ""}
                               className="h-7 text-xs bg-muted/50 w-40"
                               placeholder="Nome do vendedor"
                               onBlur={(e) => { updateUserField(u.id, "display_name", e.target.value); setEditingNameId(null); }}
