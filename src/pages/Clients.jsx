@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import ClientFormDialog from "../components/clients/ClientFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
+import { logChange } from "@/lib/auditLog";
 
 export default function Clients() {
   const { user } = useOutletContext();
@@ -28,8 +29,13 @@ export default function Clients() {
   useEffect(() => { load(); }, []);
 
   const handleSave = async (form) => {
-    if (editing) await base44.entities.Client.update(editing.id, form);
-    else await base44.entities.Client.create({ ...form, salesperson_email: user?.email, reseller_id: user?.reseller_id || "" });
+    if (editing) {
+      await base44.entities.Client.update(editing.id, form);
+      await logChange({ user, entityType: "client", entityId: editing.id, recordLabel: form.name, action: "update", oldData: editing, newData: form });
+    } else {
+      const created = await base44.entities.Client.create({ ...form, salesperson_email: user?.email, reseller_id: user?.reseller_id || "" });
+      await logChange({ user, entityType: "client", entityId: created.id, recordLabel: created.name, action: "create", newData: form });
+    }
     load();
     setEditing(null);
   };
