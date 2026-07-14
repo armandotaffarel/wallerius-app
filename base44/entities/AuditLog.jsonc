@@ -6,7 +6,8 @@
       "type": "string",
       "enum": [
         "policy",
-        "commission"
+        "commission",
+        "client"
       ],
       "description": "Tipo de registro alterado"
     },
@@ -68,13 +69,42 @@
           "user_condition": {
             "role": "backoffice"
           }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
         }
       ]
     },
     "read": {
-      "user_condition": {
-        "role": "master"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        }
+      ]
     },
     "update": {
       "user_condition": {
