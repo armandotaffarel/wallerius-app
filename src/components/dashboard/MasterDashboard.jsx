@@ -101,50 +101,20 @@ export default function MasterDashboard({ data, user }) {
         <StatCard icon={Building2} label="Revendas Ativas" value={data.resellers.filter((r) => r.status === "active").length || 4} sub="parceiros" color="primary" />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Gráfico mensal */}
-        <div className="xl:col-span-2 border border-border rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4"> Evolução de Prêmio — Últimos 6 Meses</h3>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={monthlyData}>
-              <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-              <Tooltip formatter={(v) => [`R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} itemStyle={{ color: "#fff" }} labelStyle={{ color: "#fff" }} />
-              <Bar dataKey="v" fill="hsl(225 72% 37%)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Distribuição */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Distribuição por Ramo</h3>
-          {pieData.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-10">Nenhuma apólice emitida ainda</p>
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={140}>
-                <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={65} dataKey="value">
-                    {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="space-y-1.5 mt-2">
-                {pieData.map((d) => <div key={d.name} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full" style={{ background: d.color }} />
-                      <span className="text-muted-foreground">{d.name}</span>
-                    </div>
-                    <span className="font-medium text-foreground">{d.value}%</span>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+      {/* Gráfico mensal */}
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-sm font-semibold text-foreground mb-4"> Evolução de Prêmio — Últimos 6 Meses</h3>
+        <ResponsiveContainer width="100%" height={200}>
+          <BarChart data={monthlyData}>
+            <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+            <Tooltip formatter={(v) => [`R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, "Prêmio"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} itemStyle={{ color: "#fff" }} labelStyle={{ color: "#fff" }} />
+            <Bar dataKey="v" fill="hsl(225 72% 37%)" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
       </div>
 
-      {/* Detalhes por seguradora — oculto por padrão para não poluir o dashboard */}
+      {/* Detalhes por seguradora e ramo — oculto por padrão para não poluir o dashboard */}
       <div className="bg-card border border-border rounded-xl p-5">
         <button
           onClick={() => setShowInsurerDetails((v) => !v)}
@@ -152,12 +122,38 @@ export default function MasterDashboard({ data, user }) {
         >
           <span className="flex items-center gap-2">
             <Building className="h-4 w-4 text-muted-foreground" />
-            Detalhes por Seguradora
+            Detalhes por Seguradora e Ramo
           </span>
           {showInsurerDetails ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
         </button>
         {showInsurerDetails && (
           <div className="mt-5 space-y-6">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground mb-4">Distribuição por Ramo</h3>
+              {pieData.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-10">Nenhuma apólice emitida ainda</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+                  <ResponsiveContainer width="100%" height={160}>
+                    <PieChart>
+                      <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={65} dataKey="value">
+                        {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="space-y-1.5">
+                    {pieData.map((d) => <div key={d.name} className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 w-2 rounded-full" style={{ background: d.color }} />
+                          <span className="text-muted-foreground">{d.name}</span>
+                        </div>
+                        <span className="font-medium text-foreground">{d.value}%</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <InsurerDistribution policies={data.policies} />
             <InsurerPremiumSummary policies={data.policies} />
           </div>
