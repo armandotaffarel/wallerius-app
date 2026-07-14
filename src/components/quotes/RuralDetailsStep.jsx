@@ -46,8 +46,8 @@ export default function RuralDetailsStep({ form, set, toggleCoverage, lmi, gross
         <Label className="text-xs mb-2 block">Coberturas desejadas</Label>
         <div className="grid grid-cols-2 gap-2">
           {COVERAGES.map(c => (
-            <label key={c} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${form.coverages.includes(c) ? "border-primary/40 bg-primary/10" : "border-border hover:border-primary/20"}`}>
-              <input type="checkbox" checked={form.coverages.includes(c)} onChange={() => toggleCoverage(c)} className="w-3.5 h-3.5 accent-primary" />
+            <label key={c} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${(form.coverages || []).includes(c) ? "border-primary/40 bg-primary/10" : "border-border hover:border-primary/20"}`}>
+              <input type="checkbox" checked={(form.coverages || []).includes(c)} onChange={() => toggleCoverage(c)} className="w-3.5 h-3.5 accent-primary" />
               <span className="text-xs text-foreground">{c}</span>
             </label>
           ))}
