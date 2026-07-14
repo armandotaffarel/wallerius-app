@@ -7,6 +7,7 @@ import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import OperatorDashboard from "../components/dashboard/OperatorDashboard";
 import RenewalsSummaryCard from "../components/dashboard/RenewalsSummaryCard";
+import UrgentRenewalsAlert from "../components/dashboard/UrgentRenewalsAlert";
 import MonthlyPremiumComparisonChart from "../components/dashboard/MonthlyPremiumComparisonChart";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import CommissionsBySalespersonPanel from "../components/dashboard/CommissionsBySalespersonPanel";
@@ -71,6 +72,8 @@ export default function Dashboard() {
           </Select>
         </div>
       )}
+
+      <UrgentRenewalsAlert renewals={data.renewals} />
 
       {userRole === "master" && <MasterDashboard data={data} user={user} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
