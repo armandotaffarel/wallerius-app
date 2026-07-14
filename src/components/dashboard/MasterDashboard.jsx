@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { TrendingUp, FileText, Calculator, Building2, AlertTriangle, RefreshCw } from "lucide-react";
+import { TrendingUp, FileText, Calculator, Building2, AlertTriangle, RefreshCw, ChevronDown, ChevronUp, Building } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import InsurerDistribution from "./InsurerDistribution";
 import InsurerPremiumSummary from "./InsurerPremiumSummary";
@@ -25,6 +26,7 @@ function StatCard({ icon: Icon, label, value, sub, color = "primary" }) {
 }
 
 export default function MasterDashboard({ data, user }) {
+  const [showInsurerDetails, setShowInsurerDetails] = useState(false);
   const totalPremium = data.policies.reduce((s, p) => s + (p.premium || 0), 0);
   const activePolicies = data.policies.filter((p) => p.status === "active").length;
   const thisMonthQuotes = data.quotes.filter((q) => {
@@ -142,9 +144,25 @@ export default function MasterDashboard({ data, user }) {
         </div>
       </div>
 
-      <InsurerDistribution policies={data.policies} />
-
-      <InsurerPremiumSummary policies={data.policies} />
+      {/* Detalhes por seguradora — oculto por padrão para não poluir o dashboard */}
+      <div className="bg-card border border-border rounded-xl p-5">
+        <button
+          onClick={() => setShowInsurerDetails((v) => !v)}
+          className="w-full flex items-center justify-between text-sm font-semibold text-foreground"
+        >
+          <span className="flex items-center gap-2">
+            <Building className="h-4 w-4 text-muted-foreground" />
+            Detalhes por Seguradora
+          </span>
+          {showInsurerDetails ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+        </button>
+        {showInsurerDetails && (
+          <div className="mt-5 space-y-6">
+            <InsurerDistribution policies={data.policies} />
+            <InsurerPremiumSummary policies={data.policies} />
+          </div>
+        )}
+      </div>
 
       {/* Ranking revendas */}
       <div className="bg-card border border-border rounded-xl p-5">
