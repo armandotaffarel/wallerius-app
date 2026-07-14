@@ -8,6 +8,7 @@ const typeIcon = {
   goal_achieved: <Target className="h-4 w-4 text-secondary" />,
   quote_approved: <CheckCircle2 className="h-4 w-4 text-secondary" />,
   quote_assigned: <AlertCircle className="h-4 w-4 text-primary" />,
+  quote_requested: <AlertCircle className="h-4 w-4 text-chart-3" />,
   followup: <Clock className="h-4 w-4 text-primary" />,
   system: <AlertCircle className="h-4 w-4 text-muted-foreground" />,
 };

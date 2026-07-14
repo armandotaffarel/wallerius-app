@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { DeleteGuardProvider } from "@/lib/DeleteGuardContext";
+import NewQuoteAlertListener from "./NewQuoteAlertListener";
 
 export default function AppLayout() {
   const [user, setUser] = useState(null);
@@ -18,6 +19,7 @@ export default function AppLayout() {
 
   return (
     <DeleteGuardProvider>
+      <NewQuoteAlertListener user={user} />
       <div className="flex h-screen overflow-hidden bg-background">
         <Sidebar userRole={userRole} />
         <div className="flex flex-col flex-1 overflow-hidden">

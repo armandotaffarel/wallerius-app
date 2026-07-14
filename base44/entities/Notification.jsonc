@@ -13,6 +13,7 @@
         "new_lead",
         "quote_approved",
         "quote_assigned",
+        "quote_requested",
         "commission",
         "followup",
         "system"
