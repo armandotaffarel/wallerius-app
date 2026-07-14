@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Calculator, Zap, BookOpen, MessageSquare, Copy, Check, ShieldCheck, History } from "lucide-react";
+import { BookOpen, MessageSquare, Copy, Check, ShieldCheck, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,6 @@ import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
 import AuditLogPanel from "@/components/tools/AuditLogPanel";
 
 const TABS = [
-  { id: "roi", label: "Calculadora ROI", icon: Calculator },
   { id: "scripts", label: "Biblioteca de Scripts", icon: BookOpen },
   { id: "quickshare", label: "Quick Share WhatsApp", icon: MessageSquare },
 ];
@@ -24,89 +23,6 @@ const SCRIPTS = [
   { category: "Fechamento", title: "Urgência de prazo de plantio", text: 'A cotação rural tem um prazo: após o início do plantio, muitas seguradoras não aceitam novas apólices. Para garantir cobertura essa safra, preciso das informações ainda esta semana.' },
   { category: "Conceitos", title: "Explicando o PSR (Subvenção)", text: 'O governo federal paga 40% do seu prêmio de seguro rural através do PSR. Isso significa que em uma apólice de R$ 5.000, você paga apenas R$ 3.000 — os outros R$ 2.000 o governo subsidia.' },
 ];
-
-function ROICalculator() {
-  const [form, setForm] = useState({ culture: "soja", area: "", prod: "", price: "", rate: "4" });
-  const [result, setResult] = useState(null);
-
-  const cultures = [
-    { v: "soja", l: "Soja", unit: "sc/ha" }, { v: "milho", l: "Milho", unit: "sc/ha" },
-    { v: "algodao", l: "Algodão", unit: "@/ha" }, { v: "cafe", l: "Café", unit: "sc/ha" },
-    { v: "trigo", l: "Trigo", unit: "sc/ha" },
-  ];
-
-  const calc = () => {
-    const a = parseFloat(form.area) || 0;
-    const p = parseFloat(form.prod) || 0;
-    const pr = parseFloat(form.price) || 0;
-    const r = parseFloat(form.rate) / 100;
-    const totalValue = a * p * pr;
-    const insuranceCost = totalValue * r;
-    const lossRisk30 = totalValue * 0.3;
-    const protection = lossRisk30 - insuranceCost;
-    setResult({ totalValue, insuranceCost, lossRisk30, protection, roi: ((lossRisk30 / insuranceCost) - 1) * 100 });
-  };
-
-  const fmt = v => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="space-y-4">
-        <h3 className="text-sm font-semibold text-foreground">Dados da Lavoura</h3>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label className="text-xs">Cultura</Label>
-            <Select value={form.culture} onValueChange={v => setForm(f => ({ ...f, culture: v }))}>
-              <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-              <SelectContent>{cultures.map(c => <SelectItem key={c.v} value={c.v}>{c.l}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs">Área (ha)</Label>
-            <Input type="number" value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} className="bg-muted/50" placeholder="500" />
-          </div>
-          <div>
-            <Label className="text-xs">Produtividade (sc/ha)</Label>
-            <Input type="number" value={form.prod} onChange={e => setForm(f => ({ ...f, prod: e.target.value }))} className="bg-muted/50" placeholder="60" />
-          </div>
-          <div>
-            <Label className="text-xs">Preço da saca (R$)</Label>
-            <Input type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} className="bg-muted/50" placeholder="140" />
-          </div>
-          <div className="col-span-2">
-            <Label className="text-xs">Taxa de Prêmio estimada (%)</Label>
-            <Input type="number" value={form.rate} onChange={e => setForm(f => ({ ...f, rate: e.target.value }))} className="bg-muted/50" placeholder="4" />
-          </div>
-        </div>
-        <Button onClick={calc} className="w-full bg-primary text-primary-foreground">Calcular ROI do Seguro</Button>
-      </div>
-
-      {result && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">Resultado</h3>
-          <div className="bg-muted/30 rounded-xl p-4 space-y-3 border border-border">
-            {[
-              { label: "Valor total da lavoura", value: fmt(result.totalValue), color: "text-foreground" },
-              { label: "Custo do seguro (prêmio)", value: fmt(result.insuranceCost), color: "text-primary" },
-              { label: "Risco de perda de 30% da safra", value: fmt(result.lossRisk30), color: "text-destructive" },
-              { label: "Proteção líquida", value: fmt(result.protection), color: "text-secondary" },
-            ].map(r => (
-              <div key={r.label} className="flex justify-between items-center">
-                <span className="text-xs text-muted-foreground">{r.label}</span>
-                <span className={`text-sm font-semibold ${r.color}`}>{r.value}</span>
-              </div>
-            ))}
-            <div className="border-t border-border pt-3">
-              <p className="text-xs text-muted-foreground">ROI do seguro</p>
-              <p className="text-2xl font-heading font-bold text-secondary">{result.roi.toFixed(0)}%</p>
-              <p className="text-xs text-muted-foreground mt-1">Para cada R$ 1 pago no seguro, você protege R$ {(result.lossRisk30 / result.insuranceCost).toFixed(1)} de patrimônio em risco.</p>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function ScriptsLibrary() {
   const [filter, setFilter] = useState("all");
@@ -207,7 +123,7 @@ function QuickShare() {
 
 export default function Tools() {
   const { userRole } = useOutletContext();
-  const [activeTab, setActiveTab] = useState("roi");
+  const [activeTab, setActiveTab] = useState("scripts");
   const tabs = userRole === "master"
     ? [...TABS, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
     : TABS;
@@ -231,7 +147,6 @@ export default function Tools() {
       </div>
 
       <div className={activeTab === "security" || activeTab === "audit" ? "" : "bg-card border border-border rounded-xl p-6"}>
-        {activeTab === "roi" && <ROICalculator />}
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
         {activeTab === "security" && <MasterPasswordSettings />}
