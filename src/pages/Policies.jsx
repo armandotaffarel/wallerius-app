@@ -56,8 +56,11 @@ export default function Policies() {
   const [importOpen, setImportOpen] = useState(false);
   const [resellers, setResellers] = useState([]);
   const [resellerFilter, setResellerFilter] = useState("todos");
+  const [insurerFilter, setInsurerFilter] = useState("todos");
   const [dueFrom, setDueFrom] = useState("");
   const [dueTo, setDueTo] = useState("");
+  const [vigenciaFrom, setVigenciaFrom] = useState("");
+  const [vigenciaTo, setVigenciaTo] = useState("");
   const [premiumSort, setPremiumSort] = useState("none");
   const canSeeValues = userRole === "master";
 
@@ -99,8 +102,11 @@ export default function Policies() {
       p.client_name?.toLowerCase().includes(search.toLowerCase())
     )
     .filter(p => resellerFilter === "todos" || p.reseller_id === resellerFilter)
+    .filter(p => insurerFilter === "todos" || p.insurer === insurerFilter)
     .filter(p => !dueFrom || (p.end_date && p.end_date >= dueFrom))
     .filter(p => !dueTo || (p.end_date && p.end_date <= dueTo))
+    .filter(p => !vigenciaFrom || (p.start_date && p.start_date >= vigenciaFrom))
+    .filter(p => !vigenciaTo || (p.start_date && p.start_date <= vigenciaTo))
     .sort((a, b) => {
       if (premiumSort === "desc") return (b.premium || 0) - (a.premium || 0);
       if (premiumSort === "asc") return (a.premium || 0) - (b.premium || 0);
@@ -166,6 +172,23 @@ export default function Policies() {
             ))}
           </SelectContent>
         </Select>
+
+        <Select value={insurerFilter} onValueChange={setInsurerFilter}>
+          <SelectTrigger className="w-48 bg-muted/50 text-sm"><SelectValue placeholder="Seguradora" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todas as seguradoras</SelectItem>
+            {[...new Set(policies.map(p => p.insurer).filter(Boolean))].sort().map(ins => (
+              <SelectItem key={ins} value={ins}>{ins}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground whitespace-nowrap">Vigência (início):</span>
+          <Input type="date" value={vigenciaFrom} onChange={e => setVigenciaFrom(e.target.value)} className="w-36 bg-muted/50 text-sm" />
+          <span className="text-xs text-muted-foreground">até</span>
+          <Input type="date" value={vigenciaTo} onChange={e => setVigenciaTo(e.target.value)} className="w-36 bg-muted/50 text-sm" />
+        </div>
 
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground whitespace-nowrap">Vencimento:</span>
