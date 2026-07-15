@@ -173,11 +173,14 @@ export default function CRM() {
         </div>
       ) : view === "kanban" ? (
         <DragDropContext onDragEnd={onDragEnd}>
-          <div style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "16px", width: "100%" }}>
+          <div
+            className="kanban-scrollbar"
+            style={{ display: "flex", gap: "12px", overflowX: "auto", overflowY: "hidden", paddingBottom: "12px", width: "100%", height: "calc(100vh - 260px)", minHeight: "300px" }}
+          >
             {STAGES.map(stage => (
-              <div key={stage.id} style={{ minWidth: "260px", width: "260px", flexShrink: 0 }}>
-                <div className="bg-card border border-border rounded-xl overflow-hidden" style={{ borderTop: `2px solid ${stage.color}` }}>
-                  <div className="px-3 py-2.5 flex items-center justify-between border-b border-border/50">
+              <div key={stage.id} style={{ minWidth: "260px", width: "260px", flexShrink: 0, display: "flex", flexDirection: "column", height: "100%" }}>
+                <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-full" style={{ borderTop: `2px solid ${stage.color}` }}>
+                  <div className="px-3 py-2.5 flex items-center justify-between border-b border-border/50 shrink-0">
                     <span className="text-xs font-semibold text-foreground">{stage.label}</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{byStage(stage.id).length}</span>
@@ -193,8 +196,8 @@ export default function CRM() {
                       <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}
-                        style={{ padding: "8px", minHeight: "80px" }}
-                        className={snapshot.isDraggingOver ? "bg-primary/5" : ""}
+                        style={{ padding: "8px", minHeight: "80px", overflowY: "auto", flex: 1 }}
+                        className={`kanban-scrollbar ${snapshot.isDraggingOver ? "bg-primary/5" : ""}`}
                       >
                         {byStage(stage.id).map((opp, index) => (
                           <Draggable key={opp.id} draggableId={opp.id} index={index}>
