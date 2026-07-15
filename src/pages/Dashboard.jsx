@@ -12,6 +12,7 @@ import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import MonthlyPremiumComparisonChart from "../components/dashboard/MonthlyPremiumComparisonChart";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import CommissionsBySalespersonPanel from "../components/dashboard/CommissionsBySalespersonPanel";
+import MonthlyRevenueCommissionChart from "../components/dashboard/MonthlyRevenueCommissionChart";
 import SalespersonProductivityPanel from "../components/dashboard/SalespersonProductivityPanel";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 
@@ -101,6 +102,8 @@ export default function Dashboard() {
           <RenewalTaskAssistantChat user={user} />
         </>
       )}
+
+      {userRole === "master" && <MonthlyRevenueCommissionChart policies={data.policies} commissions={data.commissions} />}
 
       {userRole === "master" && <SalespersonProductivityPanel quotes={data.quotes} />}
 
