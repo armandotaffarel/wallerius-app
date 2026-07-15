@@ -13,14 +13,14 @@ export default function QuoteDocumentsUpload({ form, set }) {
     const uploaded = [];
     for (const file of files) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      uploaded.push(file_url);
+      uploaded.push({ url: file_url, name: file.name });
     }
     set("documents", [...(form.documents || []), ...uploaded]);
     setUploading(false);
     e.target.value = "";
   };
 
-  const removeDoc = (url) => set("documents", (form.documents || []).filter((d) => d !== url));
+  const removeDoc = (doc) => set("documents", (form.documents || []).filter((d) => d !== doc));
 
   return (
     <div>
@@ -33,14 +33,18 @@ export default function QuoteDocumentsUpload({ form, set }) {
       </label>
       {(form.documents || []).length > 0 && (
         <div className="mt-2 space-y-1">
-          {form.documents.map((d, i) => (
-            <div key={i} className="flex items-center justify-between text-xs bg-muted/30 rounded-md px-2 py-1.5">
-              <a href={d} target="_blank" rel="noreferrer" className="text-primary truncate">{`Documento ${i + 1}`}</a>
-              <button onClick={() => removeDoc(d)} className="text-muted-foreground hover:text-destructive">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
+          {form.documents.map((d, i) => {
+            const url = typeof d === "string" ? d : d.url;
+            const name = typeof d === "string" ? `Documento ${i + 1}` : d.name;
+            return (
+              <div key={i} className="flex items-center justify-between text-xs bg-muted/30 rounded-md px-2 py-1.5">
+                <a href={url} target="_blank" rel="noreferrer" className="text-primary truncate" title={name}>{name}</a>
+                <button onClick={() => removeDoc(d)} className="text-muted-foreground hover:text-destructive">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
