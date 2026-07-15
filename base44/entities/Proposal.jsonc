@@ -126,9 +126,10 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.created_by_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -145,9 +146,10 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.created_by_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     }
