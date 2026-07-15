@@ -141,9 +141,13 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -160,9 +164,13 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     }
