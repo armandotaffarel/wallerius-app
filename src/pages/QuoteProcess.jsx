@@ -13,6 +13,8 @@ import ClosingForm from "@/components/quoteprocess/ClosingForm";
 import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
 import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
 import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
+import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export default function QuoteProcess() {
   const { user, userRole } = useOutletContext();
@@ -70,6 +72,13 @@ export default function QuoteProcess() {
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
 
       <ProcessHeader quote={quote} proposals={proposals} />
+
+      <Tabs defaultValue="processo" className="w-full">
+        <TabsList>
+          <TabsTrigger value="processo">Processo</TabsTrigger>
+          <TabsTrigger value="interacoes">Histórico de Interações</TabsTrigger>
+        </TabsList>
+        <TabsContent value="processo" className="space-y-4">
 
       <PrepostoAssignment
         quote={quote}
@@ -214,6 +223,17 @@ export default function QuoteProcess() {
         onOpenChange={setPendencyDialogOpen}
         onSubmit={(data) => invoke("request_pendency", { ...data, target_email: quote.salesperson_email })}
       />
+        </TabsContent>
+
+        <TabsContent value="interacoes">
+          <QuoteInteractionsPanel
+            quoteId={id}
+            processNumber={quote.process_number}
+            resellerId={quote.reseller_id}
+            user={user}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
