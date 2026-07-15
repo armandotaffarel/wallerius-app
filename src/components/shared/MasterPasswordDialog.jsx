@@ -26,6 +26,12 @@ export default function MasterPasswordDialog({ open, onOpenChange, onConfirm, me
       setError("A senha do Master ainda não foi configurada. Peça a um Master para defini-la em Ferramentas.");
       return;
     }
+    if (res.data?.locked) {
+      setChecking(false);
+      const mins = Math.ceil((res.data.retry_after_seconds || 0) / 60) || 15;
+      setError(`Muitas tentativas incorretas. Tente novamente em ${mins} minuto(s).`);
+      return;
+    }
     if (!res.data?.valid) {
       setChecking(false);
       setError("Senha incorreta.");
