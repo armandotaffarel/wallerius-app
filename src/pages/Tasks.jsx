@@ -50,7 +50,7 @@ export default function Tasks() {
     const [data, stages, users] = await Promise.all(promises);
     setTasks(data);
     setCustomStages(stages.sort((a, b) => (a.order || 0) - (b.order || 0)));
-    if (users) setUserMap(Object.fromEntries(users.map(u => [u.email, u.full_name])));
+    if (users) setUserMap(Object.fromEntries(users.map(u => [u.email, u.display_name || u.full_name])));
     setLoading(false);
   };
 
