@@ -54,11 +54,15 @@ export default function RegistrationSummary({ quote }) {
         <p className="text-[11px] text-muted-foreground mb-2">Documentos ({documents.length})</p>
         {documents.length > 0 ? (
           <div className="space-y-1">
-            {documents.map((doc, i) => (
-              <a key={i} href={doc} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs text-primary hover:underline bg-muted/30 rounded-md px-2 py-1.5">
-                <FileText className="h-3.5 w-3.5" /> Documento {i + 1}
-              </a>
-            ))}
+            {documents.map((doc, i) => {
+              const url = typeof doc === "string" ? doc : doc.url;
+              const name = typeof doc === "string" ? `Documento ${i + 1}` : doc.name;
+              return (
+                <a key={i} href={url} target="_blank" rel="noreferrer" title={name} className="flex items-center gap-2 text-xs text-primary hover:underline bg-muted/30 rounded-md px-2 py-1.5">
+                  <FileText className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{name}</span>
+                </a>
+              );
+            })}
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">Nenhum documento anexado</p>

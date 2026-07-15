@@ -8,7 +8,7 @@ import GenericDetailsStep from "@/components/quotes/GenericDetailsStep";
 import QuoteDocumentsUpload from "@/components/quoteprocess/QuoteDocumentsUpload";
 import { getCategory } from "@/lib/quoteBranchConfig";
 
-export default function CadastroForm({ quote, canEdit, onSent }) {
+export default function CadastroForm({ quote, canEdit, onSent, showSendButton = true }) {
   const [form, setForm] = useState({ ramo: quote.type === "A definir" ? "" : quote.type, client_name: quote.client_name || "", ...(quote.details || {}) });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -63,8 +63,8 @@ export default function CadastroForm({ quote, canEdit, onSent }) {
         <p className="text-xs font-medium text-muted-foreground mb-2">Anexos</p>
         <QuoteDocumentsUpload form={form} set={set} />
       </div>
-      {error && <p className="text-xs text-destructive">{error}</p>}
-      {canEdit && (
+      {showSendButton && error && <p className="text-xs text-destructive">{error}</p>}
+      {canEdit && showSendButton && (
         <div className="flex justify-end pt-2 border-t border-border">
           <Button disabled={sending} onClick={handleSend} className="bg-primary text-primary-foreground">
             {sending ? "Enviando..." : "ENVIAR PARA A COTAÇÃO"}
