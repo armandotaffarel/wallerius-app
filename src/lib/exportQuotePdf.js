@@ -3,8 +3,8 @@ import { jsPDF } from "jspdf";
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR") : "-");
 const fmtMoney = (v) => (v || v === 0 ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-");
 
-const AGRO_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/5385dc238_generated_image.png";
-const SEGUROS_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/e832f8c85_generated_image.png";
+const AGRO_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/a8cccdb53_image-removebg-preview.png";
+const SEGUROS_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png";
 
 function loadImageAsDataUrl(url) {
   return fetch(url)
@@ -30,21 +30,24 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   const accepted = proposals.find((p) => p.id === quote.accepted_proposal_id);
   let y = 0;
 
-  // Cabeçalho com as duas marcas
-  doc.setFillColor(27, 63, 160);
-  doc.rect(0, 0, 210, 30, "F");
-  try { doc.addImage(agroLogo, "PNG", 14, 6, 42, 18); } catch (e) { /* ignore image errors */ }
-  try { doc.addImage(segurosLogo, "PNG", 154, 6, 42, 18); } catch (e) { /* ignore image errors */ }
-  y = 40;
+  // Cabeçalho com as duas marcas em fundo branco
+  try { doc.addImage(segurosLogo, "PNG", 14, 8, 46, 16); } catch (e) { /* ignore image errors */ }
+  try { doc.addImage(agroLogo, "PNG", 150, 8, 46, 16); } catch (e) { /* ignore image errors */ }
+  y = 34;
+  doc.setDrawColor(220, 220, 220);
+  doc.line(14, y, 196, y);
+  y += 10;
 
-  doc.setTextColor(0, 0, 0);
+  doc.setFillColor(27, 63, 160);
+  doc.rect(0, y - 8, 210, 14, "F");
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(15);
   doc.setFont(undefined, "bold");
   doc.text("Resumo da Cotação de Seguro", 105, y, { align: "center" });
-  y += 6;
+  y += 14;
+  doc.setTextColor(90, 90, 90);
   doc.setFontSize(9);
   doc.setFont(undefined, "normal");
-  doc.setTextColor(90, 90, 90);
   doc.text(`Processo Nº ${quote.process_number || "-"}  •  Emitido em ${new Date().toLocaleDateString("pt-BR")}`, 105, y, { align: "center" });
   doc.setTextColor(0, 0, 0);
   y += 12;
