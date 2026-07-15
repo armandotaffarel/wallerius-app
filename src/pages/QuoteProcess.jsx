@@ -14,6 +14,7 @@ import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
 import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
 import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
+import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export default function QuoteProcess() {
@@ -77,6 +78,7 @@ export default function QuoteProcess() {
         <TabsList>
           <TabsTrigger value="processo">Processo</TabsTrigger>
           <TabsTrigger value="interacoes">Histórico de Interações</TabsTrigger>
+          <TabsTrigger value="auditoria">Auditoria</TabsTrigger>
         </TabsList>
         <TabsContent value="processo" className="space-y-4">
 
@@ -232,6 +234,10 @@ export default function QuoteProcess() {
             resellerId={quote.reseller_id}
             user={user}
           />
+        </TabsContent>
+
+        <TabsContent value="auditoria">
+          <QuoteAuditLogPanel quoteId={id} />
         </TabsContent>
       </Tabs>
     </div>

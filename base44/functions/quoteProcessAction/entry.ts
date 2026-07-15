@@ -46,6 +46,35 @@ async function notify(svc, user_email, title, message, link, reseller_id) {
   });
 }
 
+// Atualiza a cotação e grava no log de auditoria os campos efetivamente alterados,
+// com valores anteriores e novos, para visibilidade completa de quem mudou o quê e quando.
+async function updateQuote(svc, quote, user, changes) {
+  const previous_values = {};
+  const changed_fields = [];
+  for (const k of Object.keys(changes)) {
+    const oldVal = quote[k] ?? null;
+    const newVal = changes[k] ?? null;
+    if (JSON.stringify(oldVal) !== JSON.stringify(newVal)) {
+      previous_values[k] = oldVal;
+      changed_fields.push(k);
+    }
+  }
+  await svc.entities.Quote.update(quote.id, changes);
+  if (changed_fields.length > 0) {
+    await svc.entities.AuditLog.create({
+      entity_type: 'quote',
+      entity_id: quote.id,
+      record_label: quote.process_number ? `Processo nº ${quote.process_number}` : '',
+      action: 'update',
+      changed_fields,
+      previous_values,
+      new_values: changes,
+      user_email: user?.email || '',
+      user_name: user?.full_name || '',
+    });
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -74,6 +103,11 @@ Deno.serve(async (req) => {
         details: {},
       });
       await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${user.full_name}`, null, 'cadastrando');
+      await svc.entities.AuditLog.create({
+        entity_type: 'quote', entity_id: quote.id, record_label: `Processo nº ${process_number}`,
+        action: 'create', new_values: { status: 'cadastrando', salesperson_email: user.email },
+        user_email: user.email, user_name: user.full_name,
+      });
       return Response.json({ success: true, quote });
     }
 
@@ -91,7 +125,7 @@ Deno.serve(async (req) => {
         if (quote.status !== 'cadastrando') return Response.json({ error: 'Processo não está em cadastro.' }, { status: 400 });
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (!quote.client_name || !quote.type) return Response.json({ error: 'Preencha cliente e ramo antes de enviar.' }, { status: 400 });
-        await svc.entities.Quote.update(quote_id, { status: 'aguardando_atribuicao', sent_to_operator_at: now() });
+        await updateQuote(svc, quote, user, { status: 'aguardando_atribuicao', sent_to_operator_at: now() });
         await addTimeline(svc, quote, user, 'cotacao_enviada', 'Vendedor enviou o processo para atribuição', 'cadastrando', 'aguardando_atribuicao');
         return Response.json({ success: true });
       }
@@ -109,6 +143,13 @@ Deno.serve(async (req) => {
         if (check.operator_email !== user.email) {
           return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
         }
+        await svc.entities.AuditLog.create({
+          entity_type: 'quote', entity_id: quote_id, record_label: `Processo nº ${quote.process_number}`,
+          action: 'update', changed_fields: ['operator_email', 'status'],
+          previous_values: { operator_email: quote.operator_email || null, status: quote.status },
+          new_values: { operator_email: user.email, status: 'atribuida_operador' },
+          user_email: user.email, user_name: user.full_name,
+        });
         await addTimeline(svc, quote, user, 'operador_atribuido', `${user.full_name} assumiu o processo`, 'aguardando_atribuicao', 'atribuida_operador');
         await notify(svc, quote.salesperson_email, 'Operador atribuído', `O processo nº ${quote.process_number} foi atribuído a ${user.full_name}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
@@ -117,7 +158,7 @@ Deno.serve(async (req) => {
       case 'manual_assign': {
         if (!isMaster && !isAssignedOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { operator_email, operator_name, priority, sla_hours } = body;
-        await svc.entities.Quote.update(quote_id, {
+        await updateQuote(svc, quote, user, {
           operator_email, operator_name,
           status: quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status,
           priority: priority || quote.priority,
@@ -132,7 +173,7 @@ Deno.serve(async (req) => {
       case 'start_quotation': {
         if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (quote.status !== 'atribuida_operador') return Response.json({ error: 'Processo não está pronto para iniciar cotação.' }, { status: 400 });
-        await svc.entities.Quote.update(quote_id, { status: 'em_cotacao', quotation_started_at: now() });
+        await updateQuote(svc, quote, user, { status: 'em_cotacao', quotation_started_at: now() });
         await addTimeline(svc, quote, user, 'cotacao_iniciada', 'Operador iniciou a cotação', 'atribuida_operador', 'em_cotacao');
         return Response.json({ success: true });
       }
@@ -145,7 +186,7 @@ Deno.serve(async (req) => {
           quote_id, process_number: quote.process_number, requested_by_email: user.email, target_email,
           pendency_type, description, documents_needed, priority: priority || 'media', due_date, attachment_url, stage: isTransmission ? 'transmissao' : 'cotacao',
         });
-        await svc.entities.Quote.update(quote_id, { status: isTransmission ? 'pendencia_transmissao' : 'pendencia_informacoes' });
+        await updateQuote(svc, quote, user, { status: isTransmission ? 'pendencia_transmissao' : 'pendencia_informacoes' });
         await addTimeline(svc, quote, user, 'pendencia_solicitada', `Pendência solicitada: ${description}`, quote.status, isTransmission ? 'pendencia_transmissao' : 'pendencia_informacoes');
         await notify(svc, target_email, 'Pendência no processo', `Pendência registrada no processo nº ${quote.process_number}: ${description}`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
@@ -159,7 +200,7 @@ Deno.serve(async (req) => {
         if (pendency.target_email !== user.email && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         await svc.entities.QuotePendency.update(pendency_id, { status: 'respondida', response, response_attachment_url });
         const backStatus = pendency.stage === 'transmissao' ? 'atribuida_transmissao' : 'atribuida_operador';
-        await svc.entities.Quote.update(quote_id, { status: backStatus });
+        await updateQuote(svc, quote, user, { status: backStatus });
         await addTimeline(svc, quote, user, 'pendencia_respondida', 'Pendência respondida', quote.status, backStatus);
         await notify(svc, pendency.requested_by_email, 'Pendência respondida', `A pendência do processo nº ${quote.process_number} foi respondida.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
@@ -180,10 +221,10 @@ Deno.serve(async (req) => {
         }
         const { active, note } = body;
         if (active) {
-          await svc.entities.Quote.update(quote_id, { insurer_negotiation_note: note || '', insurer_negotiation_since: now() });
+          await updateQuote(svc, quote, user, { insurer_negotiation_note: note || '', insurer_negotiation_since: now() });
           await addTimeline(svc, quote, user, 'negociacao_seguradora_iniciada', `Operador marcou o processo como em negociação com a seguradora${note ? `: ${note}` : ''}`, quote.status, quote.status);
         } else {
-          await svc.entities.Quote.update(quote_id, { insurer_negotiation_note: '', insurer_negotiation_since: '' });
+          await updateQuote(svc, quote, user, { insurer_negotiation_note: '', insurer_negotiation_since: '' });
           await addTimeline(svc, quote, user, 'negociacao_seguradora_encerrada', 'Operador retomou a cotação (negociação com a seguradora encerrada)', quote.status, quote.status);
         }
         return Response.json({ success: true });
@@ -193,7 +234,7 @@ Deno.serve(async (req) => {
         if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const proposals = await svc.entities.Proposal.filter({ quote_id });
         if (proposals.length === 0) return Response.json({ error: 'Adicione ao menos uma proposta antes de enviar.' }, { status: 400 });
-        await svc.entities.Quote.update(quote_id, { status: 'enviada_vendedor', sent_to_vendor_at: now(), insurer_negotiation_note: '', insurer_negotiation_since: '' });
+        await updateQuote(svc, quote, user, { status: 'enviada_vendedor', sent_to_vendor_at: now(), insurer_negotiation_note: '', insurer_negotiation_since: '' });
         await addTimeline(svc, quote, user, 'enviada_vendedor', 'Cotação finalizada e enviada ao vendedor', quote.status, 'enviada_vendedor');
         await notify(svc, quote.salesperson_email, 'Cotação pronta', `A cotação do processo nº ${quote.process_number} foi finalizada e enviada para você. Acesse o processo para consultar as propostas.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
@@ -201,7 +242,7 @@ Deno.serve(async (req) => {
 
       case 'mark_presented': {
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        await svc.entities.Quote.update(quote_id, { status: 'em_negociacao' });
+        await updateQuote(svc, quote, user, { status: 'em_negociacao' });
         await addTimeline(svc, quote, user, 'proposta_apresentada', 'Vendedor apresentou a proposta ao cliente', quote.status, 'em_negociacao');
         return Response.json({ success: true });
       }
@@ -210,7 +251,7 @@ Deno.serve(async (req) => {
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { description } = body;
         await svc.entities.QuotePendency.create({ quote_id, process_number: quote.process_number, requested_by_email: user.email, target_email: quote.operator_email, pendency_type: 'revisao', description, priority: 'alta', stage: 'cotacao' });
-        await svc.entities.Quote.update(quote_id, { status: 'revisao_solicitada' });
+        await updateQuote(svc, quote, user, { status: 'revisao_solicitada' });
         await addTimeline(svc, quote, user, 'revisao_solicitada', `Revisão solicitada: ${description}`, quote.status, 'revisao_solicitada');
         await notify(svc, quote.operator_email, 'Revisão solicitada', `O vendedor solicitou revisão no processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
@@ -218,7 +259,7 @@ Deno.serve(async (req) => {
 
       case 'mark_lost': {
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        await svc.entities.Quote.update(quote_id, { status: 'negocio_perdido', lost_reason: body.reason || '' });
+        await updateQuote(svc, quote, user, { status: 'negocio_perdido', lost_reason: body.reason || '' });
         await addTimeline(svc, quote, user, 'negocio_perdido', `Negócio perdido: ${body.reason || '-'}`, quote.status, 'negocio_perdido');
         return Response.json({ success: true });
       }
@@ -228,7 +269,7 @@ Deno.serve(async (req) => {
         const { proposal_id } = body;
         const proposal = await svc.entities.Proposal.get(proposal_id);
         if (!proposal || proposal.quote_id !== quote_id) return Response.json({ error: 'Proposta inválida.' }, { status: 400 });
-        await svc.entities.Quote.update(quote_id, {
+        await updateQuote(svc, quote, user, {
           status: 'dados_fechamento_pendente',
           accepted_proposal_id: proposal_id,
           negotiation_closed_at: now(),
@@ -245,7 +286,7 @@ Deno.serve(async (req) => {
 
       case 'save_closing_data': {
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        await svc.entities.Quote.update(quote_id, { closing: body.closing || {}, closing_documents: body.closing_documents || quote.closing_documents || [] });
+        await updateQuote(svc, quote, user, { closing: body.closing || {}, closing_documents: body.closing_documents || quote.closing_documents || [] });
         await addTimeline(svc, quote, user, 'fechamento_salvo', 'Dados de fechamento salvos', quote.status, quote.status);
         return Response.json({ success: true });
       }
@@ -256,7 +297,7 @@ Deno.serve(async (req) => {
         if (!closing.insured_name || !closing.insured_document || !closing.coverage_start) {
           return Response.json({ error: 'Preencha os dados obrigatórios do segurado e vigência.' }, { status: 400 });
         }
-        await svc.entities.Quote.update(quote_id, {
+        await updateQuote(svc, quote, user, {
           closing, closing_documents: body.closing_documents || quote.closing_documents || [],
           status: 'aguardando_transmissao', sent_to_transmission_at: now(),
         });
@@ -277,6 +318,13 @@ Deno.serve(async (req) => {
         if (check.transmission_operator_email !== user.email) {
           return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
         }
+        await svc.entities.AuditLog.create({
+          entity_type: 'quote', entity_id: quote_id, record_label: `Processo nº ${quote.process_number}`,
+          action: 'update', changed_fields: ['transmission_operator_email', 'status'],
+          previous_values: { transmission_operator_email: quote.transmission_operator_email || null, status: quote.status },
+          new_values: { transmission_operator_email: user.email, status: 'atribuida_transmissao' },
+          user_email: user.email, user_name: user.full_name,
+        });
         await addTimeline(svc, quote, user, 'transmissao_atribuida', `${user.full_name} assumiu a transmissão`, 'aguardando_transmissao', 'atribuida_transmissao');
         return Response.json({ success: true });
       }
@@ -284,14 +332,14 @@ Deno.serve(async (req) => {
       case 'manual_assign_transmission': {
         if (!isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { operator_email, operator_name } = body;
-        await svc.entities.Quote.update(quote_id, { transmission_operator_email: operator_email, transmission_operator_name: operator_name, status: 'atribuida_transmissao', transmission_assigned_at: now() });
+        await updateQuote(svc, quote, user, { transmission_operator_email: operator_email, transmission_operator_name: operator_name, status: 'atribuida_transmissao', transmission_assigned_at: now() });
         await addTimeline(svc, quote, user, 'atribuicao_manual_transmissao', `${user.full_name} atribuiu manualmente a transmissão a ${operator_name}`, quote.status, 'atribuida_transmissao');
         return Response.json({ success: true });
       }
 
       case 'start_transmission': {
         if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        await svc.entities.Quote.update(quote_id, { status: 'em_transmissao', transmission_started_at: now() });
+        await updateQuote(svc, quote, user, { status: 'em_transmissao', transmission_started_at: now() });
         await addTimeline(svc, quote, user, 'transmissao_iniciada', 'Operador iniciou a transmissão', quote.status, 'em_transmissao');
         return Response.json({ success: true });
       }
@@ -299,7 +347,7 @@ Deno.serve(async (req) => {
       case 'mark_transmitted': {
         if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const transmission_data = { ...(quote.transmission_data || {}), ...(body.transmission_data || {}) };
-        await svc.entities.Quote.update(quote_id, { status: 'transmitida', transmitted_at: now(), transmission_data });
+        await updateQuote(svc, quote, user, { status: 'transmitida', transmitted_at: now(), transmission_data });
         await addTimeline(svc, quote, user, 'transmitida', 'Proposta transmitida à seguradora', quote.status, 'transmitida');
         return Response.json({ success: true });
       }
@@ -313,7 +361,7 @@ Deno.serve(async (req) => {
         const t = { ...(quote.transmission_data || {}), ...(body.transmission_data || {}) };
         delete t.final_net_premium;
         delete t.final_commission;
-        await svc.entities.Quote.update(quote_id, { status: 'apolice_emitida', policy_issued_at: now(), transmission_data: t });
+        await updateQuote(svc, quote, user, { status: 'apolice_emitida', policy_issued_at: now(), transmission_data: t });
         await addTimeline(svc, quote, user, 'apolice_emitida', `Apólice nº ${t.policy_number || '-'} emitida`, quote.status, 'apolice_emitida');
 
         if (t.policy_number) {
@@ -358,7 +406,7 @@ Deno.serve(async (req) => {
       case 'assign_preposto': {
         if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { preposto_email, preposto_name, preposto_revenda_id, preposto_revenda_name } = body;
-        await svc.entities.Quote.update(quote_id, {
+        await updateQuote(svc, quote, user, {
           preposto_email: preposto_email || '',
           preposto_name: preposto_name || '',
           preposto_revenda_id: preposto_revenda_id || '',
@@ -372,7 +420,7 @@ Deno.serve(async (req) => {
 
       case 'cancel': {
         if (!isMaster && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        await svc.entities.Quote.update(quote_id, { status: 'cancelada', lost_reason: body.reason || '' });
+        await updateQuote(svc, quote, user, { status: 'cancelada', lost_reason: body.reason || '' });
         await addTimeline(svc, quote, user, 'processo_cancelado', `Processo cancelado: ${body.reason || '-'}`, quote.status, 'cancelada');
         return Response.json({ success: true });
       }
