@@ -29,6 +29,7 @@ export default function Users() {
   const [search, setSearch] = useState("");
   const [savingId, setSavingId] = useState(null);
   const [editingNameId, setEditingNameId] = useState(null);
+  const [editingNicknameId, setEditingNicknameId] = useState(null);
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteName, setInviteName] = useState("");
@@ -118,7 +119,7 @@ export default function Users() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Usuário", "Cargo", "Revenda (Produção)", ""].map((h) => (
+                  {["Usuário", "Apelido", "Cargo", "Revenda (Produção)", ""].map((h) => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -153,6 +154,26 @@ export default function Users() {
                           <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Mail className="h-3 w-3" />{u.email}</p>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {editingNicknameId === u.id ? (
+                        <Input
+                          autoFocus
+                          defaultValue={u.nickname || ""}
+                          className="h-7 text-xs bg-muted/50 w-36"
+                          placeholder="Apelido"
+                          onBlur={(e) => { updateUserField(u.id, "nickname", e.target.value); setEditingNicknameId(null); }}
+                          onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
+                        />
+                      ) : (
+                        <p
+                          className="text-xs text-foreground cursor-pointer hover:underline"
+                          title="Clique para editar o apelido"
+                          onClick={() => setEditingNicknameId(u.id)}
+                        >
+                          {u.nickname || <span className="text-muted-foreground">Definir apelido</span>}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {userRole === "master" ? (

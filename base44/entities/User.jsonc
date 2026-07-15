@@ -19,6 +19,10 @@
       "type": "string",
       "description": "Nome cadastrado pelo administrador (usado at\u00e9 o usu\u00e1rio definir o nome completo no primeiro acesso)"
     },
+    "nickname": {
+      "type": "string",
+      "description": "Apelido interno definido pelo Master para identifica\u00e7\u00e3o nos pain\u00e9is de CRM e Tarefas"
+    },
     "phone": {
       "type": "string",
       "description": "Telefone/WhatsApp"
