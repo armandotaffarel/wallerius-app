@@ -49,6 +49,7 @@
         "aguardando_atribuicao",
         "atribuida_operador",
         "em_cotacao",
+        "em_negociacao_seguradora",
         "pendencia_informacoes",
         "pronta_enviar_vendedor",
         "enviada_vendedor",
@@ -171,6 +172,10 @@
     "insurer_negotiation_since": {
       "type": "string",
       "description": "Data/hora em que o operador marcou o processo como em negocia\u00e7\u00e3o com a seguradora"
+    },
+    "status_before_insurer_negotiation": {
+      "type": "string",
+      "description": "Status do processo antes de entrar em negocia\u00e7\u00e3o com a seguradora, usado para retomar a cota\u00e7\u00e3o"
     },
     "details": {
       "type": "object",

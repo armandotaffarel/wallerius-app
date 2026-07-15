@@ -216,16 +216,30 @@ Deno.serve(async (req) => {
 
       case 'set_insurer_negotiation': {
         if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        if (!['em_cotacao', 'pendencia_informacoes', 'revisao_solicitada'].includes(quote.status)) {
-          return Response.json({ error: 'Processo não está em cotação.' }, { status: 400 });
-        }
         const { active, note } = body;
         if (active) {
-          await updateQuote(svc, quote, user, { insurer_negotiation_note: note || '', insurer_negotiation_since: now() });
-          await addTimeline(svc, quote, user, 'negociacao_seguradora_iniciada', `Operador marcou o processo como em negociação com a seguradora${note ? `: ${note}` : ''}`, quote.status, quote.status);
+          if (!['em_cotacao', 'pendencia_informacoes', 'revisao_solicitada'].includes(quote.status)) {
+            return Response.json({ error: 'Processo não está em cotação.' }, { status: 400 });
+          }
+          await updateQuote(svc, quote, user, {
+            status: 'em_negociacao_seguradora',
+            status_before_insurer_negotiation: quote.status,
+            insurer_negotiation_note: note || '',
+            insurer_negotiation_since: now(),
+          });
+          await addTimeline(svc, quote, user, 'negociacao_seguradora_iniciada', `Operador marcou o processo como em negociação com a seguradora${note ? `: ${note}` : ''}`, quote.status, 'em_negociacao_seguradora');
         } else {
-          await updateQuote(svc, quote, user, { insurer_negotiation_note: '', insurer_negotiation_since: '' });
-          await addTimeline(svc, quote, user, 'negociacao_seguradora_encerrada', 'Operador retomou a cotação (negociação com a seguradora encerrada)', quote.status, quote.status);
+          if (quote.status !== 'em_negociacao_seguradora') {
+            return Response.json({ error: 'Processo não está em negociação com a seguradora.' }, { status: 400 });
+          }
+          const backStatus = quote.status_before_insurer_negotiation || 'em_cotacao';
+          await updateQuote(svc, quote, user, {
+            status: backStatus,
+            status_before_insurer_negotiation: '',
+            insurer_negotiation_note: '',
+            insurer_negotiation_since: '',
+          });
+          await addTimeline(svc, quote, user, 'negociacao_seguradora_encerrada', 'Operador retomou a cotação (negociação com a seguradora encerrada)', 'em_negociacao_seguradora', backStatus);
         }
         return Response.json({ success: true });
       }

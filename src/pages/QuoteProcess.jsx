@@ -90,7 +90,7 @@ export default function QuoteProcess() {
         onAssign={(data) => invoke("assign_preposto", data)}
       />
 
-      {["atribuida_operador", "em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (
+      {["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (
         <OperatorTransfer
           quote={quote}
           canEdit={isMaster || isAssignedOperator}
@@ -103,7 +103,7 @@ export default function QuoteProcess() {
       )}
 
       {quote.status !== "cadastrando" && (
-        ["atribuida_operador", "em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) ? (
+        ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) ? (
           <CadastroForm quote={quote} canEdit={true} showSendButton={false} onSent={load} />
         ) : (
           <RegistrationSummary quote={quote} />
@@ -135,9 +135,9 @@ export default function QuoteProcess() {
         <PendencyPanel pendency={pendency} canRespond={isOwner || isMaster} onRespond={(pid, response, attachmentUrl) => invoke("respond_pendency", { pendency_id: pid, response, response_attachment_url: attachmentUrl })} />
       )}
 
-      {["em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) && (
+      {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-          {quote.insurer_negotiation_since ? (
+          {quote.status === "em_negociacao_seguradora" ? (
             <div className="flex items-start justify-between gap-3 bg-chart-4/5 border border-chart-4/20 rounded-lg p-3">
               <div>
                 <p className="text-sm font-medium text-chart-4">Ainda não apresentada — Em Negociação com a Seguradora</p>
@@ -163,10 +163,10 @@ export default function QuoteProcess() {
         </div>
       )}
 
-      {["em_cotacao", "pendencia_informacoes", "revisao_solicitada", "enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status) && (
+      {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada", "enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status) && (
         <ProposalsSection
           proposals={proposals}
-          canEdit={(isAssignedOperator || isMaster) && ["em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status)}
+          canEdit={(isAssignedOperator || isMaster) && ["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status)}
           onAdd={(proposal) => invoke("add_proposal", { proposal })}
           canChoose={(isOwner || isMaster) && ["enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status)}
           onChoose={(p) => { if (confirm(`Confirmar negociação fechada com ${p.insurer}?`)) invoke("close_negotiation", { proposal_id: p.id }); }}
