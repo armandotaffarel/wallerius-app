@@ -16,6 +16,13 @@ export default function Quotes() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
+  const [quickFilter, setQuickFilter] = useState(null);
+
+  const QUICK_FILTERS = [
+    { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
+    { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
+    { key: "finalizadas", label: "Finalizadas", statuses: ["apolice_emitida", "negocio_perdido", "cancelada"] },
+  ];
 
   const load = async () => {
     setLoading(true);
@@ -40,9 +47,12 @@ export default function Quotes() {
     }, `Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`);
   };
 
+  const activeQuickFilter = QUICK_FILTERS.find((f) => f.key === quickFilter);
+
   const term = search.trim().toLowerCase();
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
+    if (activeQuickFilter && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!term) return true;
     return (
       q.process_number?.includes(numericTerm) ||
@@ -99,6 +109,28 @@ export default function Quotes() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Pesquisar processo (número, cliente, CPF/CNPJ, vendedor, ramo...)" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={quickFilter === null ? "default" : "outline"}
+          className={quickFilter === null ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
+          onClick={() => setQuickFilter(null)}
+        >
+          Todas
+        </Button>
+        {QUICK_FILTERS.map((f) => (
+          <Button
+            key={f.key}
+            size="sm"
+            variant={quickFilter === f.key ? "default" : "outline"}
+            className={quickFilter === f.key ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
+            onClick={() => setQuickFilter(quickFilter === f.key ? null : f.key)}
+          >
+            {f.label}
+          </Button>
+        ))}
       </div>
 
       {loading ? (
