@@ -341,9 +341,10 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "data.preposto_email": "{{user.email}}"
         }
       ]
     },
