@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 
 const CARGO_OPTIONS = [
@@ -119,7 +120,7 @@ export default function Users() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Usuário", "Apelido", "Cargo", "Revenda (Produção)", ""].map((h) => (
+                  {["Usuário", "Apelido", "Cargo", "Revenda (Produção)", "Meta Mensal (R$)", ""].map((h) => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -195,6 +196,22 @@ export default function Users() {
                             {resellers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                           </SelectContent>
                         </Select>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {u.role === "vendedor" ? (
+                        userRole === "master" ? (
+                          <CurrencyInput
+                            value={u.monthly_sales_target}
+                            onChange={(v) => updateUserField(u.id, "monthly_sales_target", v)}
+                            className="h-8 text-xs bg-muted/50 w-36"
+                            placeholder="R$ 0,00"
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">{u.monthly_sales_target ? `R$ ${u.monthly_sales_target.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</span>
+                        )
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}

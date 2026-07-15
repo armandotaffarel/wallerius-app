@@ -41,6 +41,10 @@
     },
     "avatar_url": {
       "type": "string"
+    },
+    "monthly_sales_target": {
+      "type": "number",
+      "description": "Meta mensal de vendas (R$) do vendedor, usada para compara\u00e7\u00e3o no painel de produtividade"
     }
   },
   "required": []
