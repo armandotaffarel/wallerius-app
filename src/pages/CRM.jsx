@@ -35,15 +35,19 @@ export default function CRM() {
   const [editing, setEditing] = useState(null);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [selectedSalesperson, setSelectedSalesperson] = useState(null);
+  const [userMap, setUserMap] = useState({});
 
   const load = async () => {
     setLoading(true);
-    const [data, stages] = await Promise.all([
+    const promises = [
       base44.entities.CRMOpportunity.list("-updated_date", 200),
       base44.entities.BoardStage.filter({ board_type: "crm", owner_email: user?.email }),
-    ]);
+    ];
+    if (user?.role === "master") promises.push(base44.entities.User.list());
+    const [data, stages, users] = await Promise.all(promises);
     setOpps(data);
     setCustomStages(stages.sort((a, b) => (a.order || 0) - (b.order || 0)));
+    if (users) setUserMap(Object.fromEntries(users.map(u => [u.email, u.full_name])));
     setLoading(false);
   };
 
@@ -130,6 +134,7 @@ export default function CRM() {
           nameField="salesperson_name"
           selected={selectedSalesperson}
           onSelect={setSelectedSalesperson}
+          userMap={userMap}
         />
       )}
 

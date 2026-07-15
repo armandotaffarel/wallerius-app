@@ -2,14 +2,14 @@ import { useMemo } from "react";
 import { Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export default function TeamActivityPanel({ items, emailField, nameField, selected, onSelect }) {
+export default function TeamActivityPanel({ items, emailField, nameField, selected, onSelect, userMap = {} }) {
   const groups = useMemo(() => {
     const map = {};
     items.forEach(item => {
       const email = item[emailField];
       if (!email) return;
       if (!map[email]) {
-        map[email] = { email, name: item[nameField] || email, count: 0, lastUpdate: null };
+        map[email] = { email, name: userMap[email] || item[nameField] || email, count: 0, lastUpdate: null };
       }
       map[email].count += 1;
       const updated = new Date(item.updated_date || item.created_date);
@@ -18,7 +18,7 @@ export default function TeamActivityPanel({ items, emailField, nameField, select
       }
     });
     return Object.values(map).sort((a, b) => (b.lastUpdate || 0) - (a.lastUpdate || 0));
-  }, [items, emailField, nameField]);
+  }, [items, emailField, nameField, userMap]);
 
   if (groups.length === 0) return null;
 

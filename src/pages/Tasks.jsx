@@ -38,15 +38,19 @@ export default function Tasks() {
   const [editing, setEditing] = useState(null);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [selectedAssignee, setSelectedAssignee] = useState(null);
+  const [userMap, setUserMap] = useState({});
 
   const load = async () => {
     setLoading(true);
-    const [data, stages] = await Promise.all([
+    const promises = [
       base44.entities.Task.list("-updated_date", 300),
       base44.entities.BoardStage.filter({ board_type: "task", owner_email: user?.email }),
-    ]);
+    ];
+    if (user?.role === "master") promises.push(base44.entities.User.list());
+    const [data, stages, users] = await Promise.all(promises);
     setTasks(data);
     setCustomStages(stages.sort((a, b) => (a.order || 0) - (b.order || 0)));
+    if (users) setUserMap(Object.fromEntries(users.map(u => [u.email, u.full_name])));
     setLoading(false);
   };
 
@@ -143,6 +147,7 @@ export default function Tasks() {
           nameField="assignee_name"
           selected={selectedAssignee}
           onSelect={setSelectedAssignee}
+          userMap={userMap}
         />
       )}
 
