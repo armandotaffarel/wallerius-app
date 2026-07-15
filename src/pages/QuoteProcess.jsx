@@ -12,6 +12,7 @@ import PendencyPanel, { RequestPendencyDialog } from "@/components/quoteprocess/
 import ClosingForm from "@/components/quoteprocess/ClosingForm";
 import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
 import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
+import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
 
 export default function QuoteProcess() {
   const { user, userRole } = useOutletContext();
@@ -75,6 +76,14 @@ export default function QuoteProcess() {
         canEdit={isOperator}
         onAssign={(data) => invoke("assign_preposto", data)}
       />
+
+      {["atribuida_operador", "em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (
+        <OperatorTransfer
+          quote={quote}
+          canEdit={isMaster || isAssignedOperator}
+          onTransfer={(data) => invoke("manual_assign", data)}
+        />
+      )}
 
       {quote.status === "cadastrando" && (
         <CadastroForm quote={quote} canEdit={isOwner || isMaster} onSent={load} />

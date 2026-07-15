@@ -115,8 +115,8 @@ Deno.serve(async (req) => {
       }
 
       case 'manual_assign': {
-        if (!isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        const { operator_email, operator_name, priority, sla_hours, notify_operator } = body;
+        if (!isMaster && !isAssignedOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { operator_email, operator_name, priority, sla_hours } = body;
         await svc.entities.Quote.update(quote_id, {
           operator_email, operator_name,
           status: quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status,
@@ -124,8 +124,8 @@ Deno.serve(async (req) => {
           sla_hours: sla_hours || quote.sla_hours,
           assigned_at: now(),
         });
-        await addTimeline(svc, quote, user, 'atribuicao_manual', `${user.full_name} atribuiu manualmente a ${operator_name}`, quote.status, 'atribuida_operador');
-        if (notify_operator) await notify(svc, operator_email, 'Novo processo atribuído', `Você foi designado para o processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        await addTimeline(svc, quote, user, 'atribuicao_manual', `${user.full_name} transferiu o processo para ${operator_name}`, quote.status, quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status);
+        if (operator_email) await notify(svc, operator_email, 'Processo transferido para você', `${user.full_name} transferiu o processo nº ${quote.process_number} para você.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
       }
 
