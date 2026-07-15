@@ -28,6 +28,10 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   const d = quote.details || {};
   const closing = quote.closing || {};
   const accepted = proposals.find((p) => p.id === quote.accepted_proposal_id);
+  const pdfData = quote.client_pdf_data || {};
+  const coverages = pdfData.coverages?.length ? pdfData.coverages : (accepted?.coverages ? [accepted.coverages] : []);
+  const assistances = pdfData.assistances?.length ? pdfData.assistances : (accepted?.assistances ? [accepted.assistances] : []);
+  const items = pdfData.items?.length ? pdfData.items : [];
   let y = 0;
 
   // Cabeçalho com as duas marcas em fundo branco
@@ -90,8 +94,47 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   if (quote.payment_method) addLine("Forma de Pagamento", quote.payment_method);
   if (quote.due_day) addLine("Dia de Vencimento", quote.due_day);
   if (accepted?.deductible) addLine("Franquia", accepted.deductible);
-  if (accepted?.coverages) addLine("Coberturas", accepted.coverages);
-  if (accepted?.assistances) addLine("Assistências", accepted.assistances);
+
+  if (coverages.length) {
+    addSectionTitle("Coberturas");
+    coverages.forEach((c) => {
+      doc.setFontSize(10);
+      doc.text(`•  ${c}`, 18, y);
+      y += 6.5;
+    });
+  }
+
+  if (assistances.length) {
+    addSectionTitle("Assistências");
+    assistances.forEach((a) => {
+      doc.setFontSize(10);
+      doc.text(`•  ${a}`, 18, y);
+      y += 6.5;
+    });
+  }
+
+  if (items.length) {
+    addSectionTitle("Itens Segurados");
+    items.forEach((it) => {
+      doc.setFont(undefined, "bold");
+      doc.setFontSize(10);
+      doc.text(`${it.type ? it.type + " — " : ""}${it.description || ""}`, 18, y);
+      if (it.value) {
+        doc.setFont(undefined, "normal");
+        doc.text(String(it.value), 178, y, { align: "right" });
+      }
+      y += 6.5;
+    });
+  }
+
+  if (pdfData.notes) {
+    addSectionTitle("Observações");
+    doc.setFontSize(10);
+    doc.setFont(undefined, "normal");
+    const noteLines = doc.splitTextToSize(pdfData.notes, 178);
+    doc.text(noteLines, 18, y);
+    y += noteLines.length * 5.5;
+  }
 
   if (d.culture || d.area_ha) {
     addSectionTitle("Dados da Lavoura");

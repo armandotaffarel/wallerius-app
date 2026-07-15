@@ -72,7 +72,12 @@ export default function QuoteProcess() {
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
 
-      <ProcessHeader quote={quote} proposals={proposals} />
+      <ProcessHeader
+        quote={quote}
+        proposals={proposals}
+        canEditPdfData={isOwner || isOperator || isMaster}
+        onPdfDataSaved={load}
+      />
 
       <Tabs defaultValue="processo" className="w-full">
         <TabsList>

@@ -3,10 +3,11 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Hash, Download, FileHeart } from "lucide-react";
 import { exportQuotePdf, exportQuoteClientPdf } from "@/lib/exportQuotePdf";
+import ClientPdfDataDialog from "./ClientPdfDataDialog";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString("pt-BR") : "-");
 
-export default function ProcessHeader({ quote, proposals = [] }) {
+export default function ProcessHeader({ quote, proposals = [], canEditPdfData = false, onPdfDataSaved }) {
   const [exportingClientPdf, setExportingClientPdf] = useState(false);
   if (!quote) return null;
 
@@ -30,6 +31,7 @@ export default function ProcessHeader({ quote, proposals = [] }) {
           <Button size="sm" variant="outline" onClick={() => exportQuotePdf(quote, proposals)} className="gap-1.5">
             <Download className="h-3.5 w-3.5" /> Exportar PDF
           </Button>
+          <ClientPdfDataDialog quote={quote} canEdit={canEditPdfData} onSaved={onPdfDataSaved} />
           <Button size="sm" disabled={exportingClientPdf} onClick={handleClientPdf} className="gap-1.5 bg-primary text-primary-foreground">
             <FileHeart className="h-3.5 w-3.5" /> {exportingClientPdf ? "Gerando..." : "PDF para o Segurado"}
           </Button>
