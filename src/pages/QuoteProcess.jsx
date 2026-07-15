@@ -114,13 +114,30 @@ export default function QuoteProcess() {
       )}
 
       {["em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) && (
-        <div className="bg-card border border-border rounded-xl p-4 flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => setPendencyDialogOpen(true)}>Solicitar Pendência</Button>
-          {proposals.length > 0 && (
-            <Button size="sm" disabled={busy} onClick={() => invoke("send_to_vendor")} className="bg-primary text-primary-foreground">
-              {busy ? "Enviando..." : "ENVIAR PARA O VENDEDOR"}
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          {quote.insurer_negotiation_since ? (
+            <div className="flex items-start justify-between gap-3 bg-chart-4/5 border border-chart-4/20 rounded-lg p-3">
+              <div>
+                <p className="text-sm font-medium text-chart-4">Ainda não apresentada — Em Negociação com a Seguradora</p>
+                {quote.insurer_negotiation_note && <p className="text-xs text-muted-foreground mt-1">{quote.insurer_negotiation_note}</p>}
+              </div>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => invoke("set_insurer_negotiation", { active: false })}>
+                Retomar Cotação
+              </Button>
+            </div>
+          ) : (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => { const note = prompt("Observação sobre a negociação (opcional):"); if (note !== null) invoke("set_insurer_negotiation", { active: true, note }); }}>
+              Em Negociação com a Seguradora
             </Button>
           )}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPendencyDialogOpen(true)}>Solicitar Pendência</Button>
+            {proposals.length > 0 && (
+              <Button size="sm" disabled={busy} onClick={() => invoke("send_to_vendor")} className="bg-primary text-primary-foreground">
+                {busy ? "Enviando..." : "ENVIAR PARA O VENDEDOR"}
+              </Button>
+            )}
+          </div>
         </div>
       )}
 

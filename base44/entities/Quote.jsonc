@@ -164,6 +164,14 @@
     "notes": {
       "type": "string"
     },
+    "insurer_negotiation_note": {
+      "type": "string",
+      "description": "Observa\u00e7\u00e3o sobre a negocia\u00e7\u00e3o em andamento com a seguradora"
+    },
+    "insurer_negotiation_since": {
+      "type": "string",
+      "description": "Data/hora em que o operador marcou o processo como em negocia\u00e7\u00e3o com a seguradora"
+    },
     "details": {
       "type": "object",
       "description": "Dados de cadastro/detalhes espec\u00edficos da cota\u00e7\u00e3o"

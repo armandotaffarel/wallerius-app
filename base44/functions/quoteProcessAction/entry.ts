@@ -173,11 +173,27 @@ Deno.serve(async (req) => {
         return Response.json({ success: true, proposal });
       }
 
+      case 'set_insurer_negotiation': {
+        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!['em_cotacao', 'pendencia_informacoes', 'revisao_solicitada'].includes(quote.status)) {
+          return Response.json({ error: 'Processo não está em cotação.' }, { status: 400 });
+        }
+        const { active, note } = body;
+        if (active) {
+          await svc.entities.Quote.update(quote_id, { insurer_negotiation_note: note || '', insurer_negotiation_since: now() });
+          await addTimeline(svc, quote, user, 'negociacao_seguradora_iniciada', `Operador marcou o processo como em negociação com a seguradora${note ? `: ${note}` : ''}`, quote.status, quote.status);
+        } else {
+          await svc.entities.Quote.update(quote_id, { insurer_negotiation_note: '', insurer_negotiation_since: '' });
+          await addTimeline(svc, quote, user, 'negociacao_seguradora_encerrada', 'Operador retomou a cotação (negociação com a seguradora encerrada)', quote.status, quote.status);
+        }
+        return Response.json({ success: true });
+      }
+
       case 'send_to_vendor': {
         if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const proposals = await svc.entities.Proposal.filter({ quote_id });
         if (proposals.length === 0) return Response.json({ error: 'Adicione ao menos uma proposta antes de enviar.' }, { status: 400 });
-        await svc.entities.Quote.update(quote_id, { status: 'enviada_vendedor', sent_to_vendor_at: now() });
+        await svc.entities.Quote.update(quote_id, { status: 'enviada_vendedor', sent_to_vendor_at: now(), insurer_negotiation_note: '', insurer_negotiation_since: '' });
         await addTimeline(svc, quote, user, 'enviada_vendedor', 'Cotação finalizada e enviada ao vendedor', quote.status, 'enviada_vendedor');
         await notify(svc, quote.salesperson_email, 'Cotação pronta', `A cotação do processo nº ${quote.process_number} foi finalizada e enviada para você. Acesse o processo para consultar as propostas.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
