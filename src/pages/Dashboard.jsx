@@ -8,6 +8,7 @@ import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import OperatorDashboard from "../components/dashboard/OperatorDashboard";
 import RenewalsSummaryCard from "../components/dashboard/RenewalsSummaryCard";
 import UrgentRenewalsAlert from "../components/dashboard/UrgentRenewalsAlert";
+import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import MonthlyPremiumComparisonChart from "../components/dashboard/MonthlyPremiumComparisonChart";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import CommissionsBySalespersonPanel from "../components/dashboard/CommissionsBySalespersonPanel";
@@ -16,13 +17,14 @@ import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssista
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
-  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], commissions: [] });
+  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], commissions: [], tasks: [] });
+  const [userMap, setUserMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [selectedReseller, setSelectedReseller] = useState("todos");
 
   useEffect(() => {
     const load = async () => {
-      const [policies, quotes, clients, resellers, goals, renewals, commissions] = await Promise.all([
+      const promises = [
         base44.entities.Policy.list("-created_date", 200),
         base44.entities.Quote.list("-created_date", 200),
         base44.entities.Client.list("-created_date", 200),
@@ -30,12 +32,16 @@ export default function Dashboard() {
         base44.entities.Goal.list("-created_date", 50),
         base44.entities.Renewal.list("-created_date", 200),
         base44.entities.Commission.list("-created_date", 200),
-      ]);
-      setRawData({ policies, quotes, clients, resellers, goals, renewals, commissions });
+        base44.entities.Task.list("-created_date", 300),
+      ];
+      if (userRole === "master") promises.push(base44.entities.User.list());
+      const [policies, quotes, clients, resellers, goals, renewals, commissions, tasks, users] = await Promise.all(promises);
+      setRawData({ policies, quotes, clients, resellers, goals, renewals, commissions, tasks });
+      if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
       setLoading(false);
     };
     load();
-  }, []);
+  }, [userRole]);
 
   const showResellerFilter = ["master", "backoffice"].includes(userRole);
 
@@ -48,6 +54,7 @@ export default function Dashboard() {
       clients: rawData.clients.filter((c) => c.reseller_id === selectedReseller),
       renewals: rawData.renewals.filter((r) => r.reseller_id === selectedReseller),
       commissions: rawData.commissions.filter((c) => c.reseller_id === selectedReseller),
+      tasks: rawData.tasks.filter((t) => t.reseller_id === selectedReseller),
     };
   }, [rawData, selectedReseller, showResellerFilter]);
 
@@ -75,6 +82,7 @@ export default function Dashboard() {
       )}
 
       <UrgentRenewalsAlert renewals={data.renewals} />
+      <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} />
 
       {userRole === "master" && <MasterDashboard data={data} user={user} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
