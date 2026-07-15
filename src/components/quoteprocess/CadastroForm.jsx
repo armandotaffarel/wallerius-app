@@ -6,9 +6,12 @@ import ClientDataStep from "@/components/quotes/ClientDataStep";
 import RuralDetailsStep from "@/components/quotes/RuralDetailsStep";
 import GenericDetailsStep from "@/components/quotes/GenericDetailsStep";
 import QuoteDocumentsUpload from "@/components/quoteprocess/QuoteDocumentsUpload";
+import QuoteTemplateBar from "@/components/quoteprocess/QuoteTemplateBar";
 import { getCategory } from "@/lib/quoteBranchConfig";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function CadastroForm({ quote, canEdit, onSent, showSendButton = true }) {
+  const { user } = useAuth();
   const [form, setForm] = useState({ ramo: quote.type === "A definir" ? "" : quote.type, client_name: quote.client_name || "", ...(quote.details || {}) });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -17,6 +20,7 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const toggleCoverage = (c) => setForm((f) => ({ ...f, coverages: (f.coverages || []).includes(c) ? f.coverages.filter((x) => x !== c) : [...(f.coverages || []), c] }));
+  const applyTemplate = (details) => setForm((f) => ({ ...f, ...details }));
 
   const lmi = () => (parseFloat(form.area_ha) || 0) * (parseFloat(form.productivity) || 0) * (parseFloat(form.price_per_bag) || 0) * ((parseFloat(form.coverage_level) || 70) / 100);
   const grossPremium = (rate = 0.04) => lmi() * rate;
@@ -53,6 +57,9 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
         <p className="text-xs font-medium text-muted-foreground mb-2">Dados do Cliente</p>
         <ClientDataStep form={form} set={set} showProperty={category === "rural"} />
       </div>
+      {canEdit && form.ramo && (
+        <QuoteTemplateBar ramo={form.ramo} form={form} applyTemplate={applyTemplate} canEdit={canEdit} user={user} />
+      )}
       <div>
         <p className="text-xs font-medium text-muted-foreground mb-2">Detalhes</p>
         {category === "rural"
