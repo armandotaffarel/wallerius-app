@@ -15,6 +15,7 @@ import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
 import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
 import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
+import ClientPdfDataPanel from "@/components/quoteprocess/ClientPdfDataPanel";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export default function QuoteProcess() {
@@ -72,16 +73,12 @@ export default function QuoteProcess() {
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
 
-      <ProcessHeader
-        quote={quote}
-        proposals={proposals}
-        canEditPdfData={isOwner || isOperator || isMaster}
-        onPdfDataSaved={load}
-      />
+      <ProcessHeader quote={quote} proposals={proposals} />
 
       <Tabs defaultValue="processo" className="w-full">
         <TabsList>
           <TabsTrigger value="processo">Processo</TabsTrigger>
+          <TabsTrigger value="dados-pdf">Dados do PDF</TabsTrigger>
           <TabsTrigger value="interacoes">Histórico de Interações</TabsTrigger>
           <TabsTrigger value="auditoria">Auditoria</TabsTrigger>
         </TabsList>
@@ -230,6 +227,14 @@ export default function QuoteProcess() {
         onOpenChange={setPendencyDialogOpen}
         onSubmit={(data) => invoke("request_pendency", { ...data, target_email: quote.salesperson_email })}
       />
+        </TabsContent>
+
+        <TabsContent value="dados-pdf">
+          <ClientPdfDataPanel
+            quote={quote}
+            canEdit={isOwner || isOperator || isMaster}
+            onSaved={load}
+          />
         </TabsContent>
 
         <TabsContent value="interacoes">
