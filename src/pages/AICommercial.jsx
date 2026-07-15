@@ -5,18 +5,29 @@ import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "../components/shared/PageHeader";
 
+const CNPJ_REGEX = /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/;
+
 export default function AICommercial() {
   const [cnpj, setCnpj] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
 
   const analyze = async () => {
-    if (!cnpj.trim()) return;
+    const trimmed = cnpj.trim();
+    if (!trimmed) return;
+    if (!CNPJ_REGEX.test(trimmed)) {
+      setError("CNPJ inválido. Informe no formato 00.000.000/0000-00 (somente números, pontos, barra e traço).");
+      setResult(null);
+      return;
+    }
+    setError("");
+    const digitsOnly = trimmed.replace(/\D/g, "");
     setLoading(true);
     setResult(null);
 
     const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Analise o CNPJ "${cnpj}" de uma empresa brasileira. Identifique:
+      prompt: `Analise o CNPJ "${digitsOnly}" de uma empresa brasileira. Identifique:
 1. Ramo de atividade provável
 2. Perfil da empresa (porte, segmento)
 3. Quais seguros podem ser vendidos para essa empresa (rural, equipamentos, pivô de irrigação, máquinas agrícolas, patrimonial, frota, RC Geral, vida em grupo, riscos corporativos)
@@ -93,6 +104,7 @@ Responda como um consultor comercial de seguros especializado no agronegócio br
             Analisar
           </Button>
         </div>
+        {error && <p className="text-xs text-destructive mt-2">{error}</p>}
       </div>
 
       {/* Loading */}
