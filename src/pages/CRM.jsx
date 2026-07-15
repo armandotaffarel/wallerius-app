@@ -1,51 +1,63 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, Search, LayoutGrid, List } from "lucide-react";
+import { Plus, Search, LayoutGrid, List, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import OpportunityModal from "../components/crm/OpportunityModal";
 import OpportunityCard from "../components/crm/OpportunityCard";
+import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
+import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
 
-const STAGES = [
-  { id: "lead", label: "Lead" },
-  { id: "contact", label: "Contato" },
-  { id: "proposal", label: "Proposta" },
-  { id: "negotiation", label: "Negociação" },
-  { id: "won", label: "✅ Ganho" },
-  { id: "lost", label: "❌ Perdido" },
+const BASE_STAGES = [
+  { id: "lead", label: "Lead", color: "hsl(215 20% 55%)" },
+  { id: "contact", label: "Contato", color: "hsl(225 72% 37%)" },
+  { id: "proposal", label: "Proposta", color: "hsl(38 92% 50%)" },
+  { id: "negotiation", label: "Negociação", color: "hsl(280 65% 60%)" },
 ];
-
-const STAGE_COLORS = {
-  lead: "hsl(215 20% 55%)",
-  contact: "hsl(225 72% 37%)",
-  proposal: "hsl(38 92% 50%)",
-  negotiation: "hsl(280 65% 60%)",
-  won: "hsl(116 47% 52%)",
-  lost: "hsl(0 72% 51%)",
-};
+const TERMINAL_STAGES = [
+  { id: "won", label: "✅ Ganho", color: "hsl(116 47% 52%)" },
+  { id: "lost", label: "❌ Perdido", color: "hsl(0 72% 51%)" },
+];
+const CUSTOM_COLOR = "hsl(210 10% 45%)";
 
 export default function CRM() {
   const { user } = useOutletContext();
+  const { toast } = useToast();
   const [opps, setOpps] = useState([]);
+  const [customStages, setCustomStages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [view, setView] = useState("kanban");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [columnDialogOpen, setColumnDialogOpen] = useState(false);
+  const [selectedSalesperson, setSelectedSalesperson] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.CRMOpportunity.list("-updated_date", 200);
+    const [data, stages] = await Promise.all([
+      base44.entities.CRMOpportunity.list("-updated_date", 200),
+      base44.entities.BoardStage.filter({ board_type: "crm", owner_email: user?.email }),
+    ]);
     setOpps(data);
+    setCustomStages(stages.sort((a, b) => (a.order || 0) - (b.order || 0)));
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
+  const STAGES = useMemo(() => [
+    ...BASE_STAGES,
+    ...customStages.map(cs => ({ id: cs.id, label: cs.label, color: CUSTOM_COLOR, custom: true })),
+    ...TERMINAL_STAGES,
+  ], [customStages]);
+
   const filtered = opps.filter(o =>
-    !search || o.client_name?.toLowerCase().includes(search.toLowerCase())
+    (!search || o.client_name?.toLowerCase().includes(search.toLowerCase())) &&
+    (!selectedSalesperson || o.salesperson_email === selectedSalesperson)
   );
 
   const byStage = (stageId) => filtered.filter(o => o.stage === stageId);
@@ -73,6 +85,27 @@ export default function CRM() {
     load();
   };
 
+  const handleCreateStage = async (label) => {
+    await base44.entities.BoardStage.create({
+      board_type: "crm",
+      label,
+      owner_email: user?.email,
+      owner_name: user?.full_name,
+      reseller_id: user?.reseller_id || "",
+      order: customStages.length,
+    });
+    load();
+  };
+
+  const handleDeleteStage = async (stage) => {
+    if (byStage(stage.id).length > 0) {
+      toast({ title: "Não é possível excluir", description: "Mova as oportunidades desta coluna antes de excluí-la.", variant: "destructive" });
+      return;
+    }
+    await base44.entities.BoardStage.delete(stage.id);
+    load();
+  };
+
   const totalEstimated = filtered.filter(o => o.stage !== "lost").reduce((s, o) => s + (o.estimated_premium || 0), 0);
 
   return (
@@ -89,6 +122,16 @@ export default function CRM() {
           <Plus className="h-4 w-4 mr-2" /> Nova Oportunidade
         </Button>
       </div>
+
+      {user?.role === "master" && (
+        <TeamActivityPanel
+          items={opps}
+          emailField="salesperson_email"
+          nameField="salesperson_name"
+          selected={selectedSalesperson}
+          onSelect={setSelectedSalesperson}
+        />
+      )}
 
       {/* Filtros */}
       <div className="flex items-center gap-3">
@@ -111,10 +154,17 @@ export default function CRM() {
           <div style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "16px", width: "100%" }}>
             {STAGES.map(stage => (
               <div key={stage.id} style={{ minWidth: "260px", width: "260px", flexShrink: 0 }}>
-                <div className="bg-card border border-border rounded-xl overflow-hidden" style={{ borderTop: `2px solid ${STAGE_COLORS[stage.id]}` }}>
+                <div className="bg-card border border-border rounded-xl overflow-hidden" style={{ borderTop: `2px solid ${stage.color}` }}>
                   <div className="px-3 py-2.5 flex items-center justify-between border-b border-border/50">
                     <span className="text-xs font-semibold text-foreground">{stage.label}</span>
-                    <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{byStage(stage.id).length}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{byStage(stage.id).length}</span>
+                      {stage.custom && (
+                        <button onClick={() => handleDeleteStage(stage)} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <Droppable droppableId={stage.id}>
                     {(provided, snapshot) => (
@@ -150,6 +200,15 @@ export default function CRM() {
                 </div>
               </div>
             ))}
+            <div style={{ minWidth: "140px", flexShrink: 0 }}>
+              <button
+                onClick={() => setColumnDialogOpen(true)}
+                className="w-full h-full min-h-[80px] border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="text-xs">Nova Coluna</span>
+              </button>
+            </div>
           </div>
         </DragDropContext>
       ) : (
@@ -158,7 +217,7 @@ export default function CRM() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Follow-up", ...(user?.role === "master" ? ["Criado por"] : []), ""].map(h => (
+                  {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Criado em", "Retorno", "Criado por", ""].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -171,9 +230,10 @@ export default function CRM() {
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{o.client_name}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{o.product || "-"}</td>
                       <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
-                      <td className="px-4 py-3 text-xs text-foreground">{stage?.label}</td>
+                      <td className="px-4 py-3 text-xs text-foreground">{stage?.label || o.stage}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{o.created_date ? new Date(o.created_date).toLocaleDateString("pt-BR") : "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{o.next_followup ? new Date(o.next_followup).toLocaleDateString("pt-BR") : "-"}</td>
-                      {user?.role === "master" && <td className="px-4 py-3 text-xs text-muted-foreground italic">{o.salesperson_name || "-"}</td>}
+                      <td className="px-4 py-3 text-xs text-muted-foreground italic">{o.salesperson_name || "-"}</td>
                       <td className="px-4 py-3" />
                     </tr>
                   );
@@ -186,6 +246,7 @@ export default function CRM() {
       )}
 
       <OpportunityModal open={modalOpen} onOpenChange={setModalOpen} opp={editing} onSave={handleSave} />
+      <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
     </div>
   );
 }

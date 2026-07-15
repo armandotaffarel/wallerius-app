@@ -1,4 +1,4 @@
-import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle } from "lucide-react";
+import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle, CalendarClock } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
@@ -14,7 +14,7 @@ const priorityColors = {
   high: "text-destructive",
 };
 
-export default function TaskCard({ task, onEdit, onDelete, userRole }) {
+export default function TaskCard({ task, onEdit, onDelete }) {
   const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
   const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
   const isDueSoon = task.due_date && isOpen && (new Date(task.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
@@ -58,6 +58,12 @@ export default function TaskCard({ task, onEdit, onDelete, userRole }) {
             {new Date(task.due_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
           </div>
         )}
+        {task.return_date && (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground" title="Data de retorno">
+            <CalendarClock className="h-2.5 w-2.5" />
+            {new Date(task.return_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+          </div>
+        )}
         {task.priority && (
           <div className={`flex items-center gap-1 text-[10px] ${priorityColors[task.priority]}`}>
             <Flag className="h-2.5 w-2.5" />
@@ -65,9 +71,15 @@ export default function TaskCard({ task, onEdit, onDelete, userRole }) {
           </div>
         )}
       </div>
-      {userRole === "master" && task.assignee_name && (
-        <p className="text-[10px] text-muted-foreground/70 mt-1.5 italic">Criado por: {task.assignee_name}</p>
-      )}
+      <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-border/40">
+        <p className="text-[10px] text-muted-foreground/70 italic">{task.assignee_name || "-"}</p>
+        {task.created_date && (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground/70">
+            <Calendar className="h-2.5 w-2.5" />
+            {new Date(task.created_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

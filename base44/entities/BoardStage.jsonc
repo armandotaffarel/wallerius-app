@@ -1,0 +1,102 @@
+{
+  "name": "BoardStage",
+  "type": "object",
+  "properties": {
+    "board_type": {
+      "type": "string",
+      "enum": [
+        "crm",
+        "task"
+      ],
+      "description": "Quadro ao qual a coluna pertence"
+    },
+    "label": {
+      "type": "string",
+      "description": "Nome da coluna personalizada"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Vendedor que criou a coluna"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "board_type",
+    "label",
+    "owner_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "data.owner_email": "{{user.email}}"
+        },
+        {
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "data.owner_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "data.owner_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

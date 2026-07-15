@@ -1,4 +1,4 @@
-import { Phone, Calendar, MoreVertical, Edit, Trash2 } from "lucide-react";
+import { Phone, Calendar, MoreVertical, Edit, Trash2, CalendarClock } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
@@ -7,7 +7,7 @@ const productLabels = {
   fleet: "Frota", life: "Vida", auto: "Auto", liability: "RC Geral", other: "Outros"
 };
 
-export default function OpportunityCard({ opp, onEdit, onDelete, userRole }) {
+export default function OpportunityCard({ opp, onEdit, onDelete }) {
   return (
     <div className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors">
       <div className="flex items-start justify-between gap-2">
@@ -28,18 +28,24 @@ export default function OpportunityCard({ opp, onEdit, onDelete, userRole }) {
       {opp.estimated_premium > 0 && (
         <p className="text-xs font-semibold text-secondary mt-1.5">R$ {opp.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
       )}
-      <div className="flex items-center gap-3 mt-2">
+      <div className="flex items-center gap-3 mt-2 flex-wrap">
         {opp.client_phone && <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Phone className="h-2.5 w-2.5" />{opp.client_phone}</div>}
         {opp.next_followup && (
-          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-            <Calendar className="h-2.5 w-2.5" />
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground" title="Data de retorno">
+            <CalendarClock className="h-2.5 w-2.5" />
             {new Date(opp.next_followup).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
           </div>
         )}
       </div>
-      {userRole === "master" && opp.salesperson_name && (
-        <p className="text-[10px] text-muted-foreground/70 mt-1.5 italic">Criado por: {opp.salesperson_name}</p>
-      )}
+      <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-border/40">
+        <p className="text-[10px] text-muted-foreground/70 italic">{opp.salesperson_name || "-"}</p>
+        {opp.created_date && (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground/70">
+            <Calendar className="h-2.5 w-2.5" />
+            {new Date(opp.created_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

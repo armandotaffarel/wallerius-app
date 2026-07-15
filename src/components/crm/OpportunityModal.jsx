@@ -86,7 +86,7 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
               <Input type="number" value={form.estimated_premium} onChange={e => set("estimated_premium", e.target.value)} className="bg-muted/50" />
             </div>
             <div>
-              <Label className="text-xs">Próximo Follow-up</Label>
+              <Label className="text-xs">Data de Retorno (opcional)</Label>
               <Input type="date" value={form.next_followup} onChange={e => set("next_followup", e.target.value)} className="bg-muted/50" />
             </div>
           </div>

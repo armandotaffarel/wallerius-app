@@ -12,16 +12,7 @@
     },
     "stage": {
       "type": "string",
-      "enum": [
-        "prospecting",
-        "contact",
-        "negotiating",
-        "proposal",
-        "closed_won",
-        "closed_lost"
-      ],
-      "default": "prospecting",
-      "description": "Coluna do Kanban"
+      "description": "Coluna do Kanban (padr\u00e3o ou personalizada)"
     },
     "client_name": {
       "type": "string",
@@ -59,6 +50,10 @@
     "due_date": {
       "type": "string",
       "description": "Data limite"
+    },
+    "return_date": {
+      "type": "string",
+      "description": "Data de retorno (opcional), definida pelo vendedor"
     },
     "assignee_email": {
       "type": "string"

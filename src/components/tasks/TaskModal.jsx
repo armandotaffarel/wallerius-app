@@ -23,7 +23,7 @@ const PRODUCTS = [
   { id: "other", label: "Outros" },
 ];
 
-const DEFAULT = { title: "", description: "", stage: "prospecting", client_name: "", client_phone: "", product: "", estimated_premium: "", priority: "medium", due_date: "", notes: "" };
+const DEFAULT = { title: "", description: "", stage: "prospecting", client_name: "", client_phone: "", product: "", estimated_premium: "", priority: "medium", due_date: "", return_date: "", notes: "" };
 
 export default function TaskModal({ open, onOpenChange, task, onSave }) {
   const [form, setForm] = useState(DEFAULT);
@@ -105,9 +105,15 @@ export default function TaskModal({ open, onOpenChange, task, onSave }) {
             </div>
           </div>
 
-          <div>
-            <Label>Data Limite</Label>
-            <Input type="date" value={form.due_date ? form.due_date.split("T")[0] : ""} onChange={e => set("due_date", e.target.value)} />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Data Limite</Label>
+              <Input type="date" value={form.due_date ? form.due_date.split("T")[0] : ""} onChange={e => set("due_date", e.target.value)} />
+            </div>
+            <div>
+              <Label>Data de Retorno (opcional)</Label>
+              <Input type="date" value={form.return_date ? form.return_date.split("T")[0] : ""} onChange={e => set("return_date", e.target.value)} />
+            </div>
           </div>
 
           <div>

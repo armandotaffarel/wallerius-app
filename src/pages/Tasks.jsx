@@ -1,47 +1,66 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, Search, LayoutGrid, List, Flag, CheckSquare } from "lucide-react";
+import { Plus, Search, LayoutGrid, List, Flag, CheckSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import TaskCard from "../components/tasks/TaskCard";
 import TaskModal from "../components/tasks/TaskModal";
 import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
+import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
+import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
 
-const STAGES = [
+const BASE_STAGES = [
   { id: "prospecting", label: "Prospecção", color: "hsl(215 20% 55%)" },
   { id: "contact", label: "Contato Realizado", color: "hsl(225 72% 37%)" },
   { id: "negotiating", label: "Em Negociação", color: "hsl(38 92% 50%)" },
   { id: "proposal", label: "Proposta Enviada", color: "hsl(280 65% 60%)" },
+];
+const TERMINAL_STAGES = [
   { id: "closed_won", label: "✅ Fechado", color: "hsl(116 47% 52%)" },
   { id: "closed_lost", label: "❌ Perdido", color: "hsl(0 72% 51%)" },
 ];
+const CUSTOM_COLOR = "hsl(210 10% 45%)";
 
 const priorityLabels = { low: "Baixa", medium: "Média", high: "Alta" };
 
 export default function Tasks() {
   const { user } = useOutletContext();
+  const { toast } = useToast();
   const [tasks, setTasks] = useState([]);
+  const [customStages, setCustomStages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [view, setView] = useState("kanban");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [columnDialogOpen, setColumnDialogOpen] = useState(false);
+  const [selectedAssignee, setSelectedAssignee] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Task.list("-updated_date", 300);
+    const [data, stages] = await Promise.all([
+      base44.entities.Task.list("-updated_date", 300),
+      base44.entities.BoardStage.filter({ board_type: "task", owner_email: user?.email }),
+    ]);
     setTasks(data);
+    setCustomStages(stages.sort((a, b) => (a.order || 0) - (b.order || 0)));
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
+  const STAGES = useMemo(() => [
+    ...BASE_STAGES,
+    ...customStages.map(cs => ({ id: cs.id, label: cs.label, color: CUSTOM_COLOR, custom: true })),
+    ...TERMINAL_STAGES,
+  ], [customStages]);
+
   const filtered = tasks.filter(t =>
-    !search ||
-    t.title?.toLowerCase().includes(search.toLowerCase()) ||
-    t.client_name?.toLowerCase().includes(search.toLowerCase())
+    (!search || t.title?.toLowerCase().includes(search.toLowerCase()) || t.client_name?.toLowerCase().includes(search.toLowerCase())) &&
+    (!selectedAssignee || t.assignee_email === selectedAssignee)
   );
 
   const byStage = (stageId) => filtered.filter(t => t.stage === stageId);
@@ -66,6 +85,27 @@ export default function Tasks() {
 
   const handleDelete = async (id) => {
     await base44.entities.Task.delete(id);
+    load();
+  };
+
+  const handleCreateStage = async (label) => {
+    await base44.entities.BoardStage.create({
+      board_type: "task",
+      label,
+      owner_email: user?.email,
+      owner_name: user?.full_name,
+      reseller_id: user?.reseller_id || "",
+      order: customStages.length,
+    });
+    load();
+  };
+
+  const handleDeleteStage = async (stage) => {
+    if (byStage(stage.id).length > 0) {
+      toast({ title: "Não é possível excluir", description: "Mova as tarefas desta coluna antes de excluí-la.", variant: "destructive" });
+      return;
+    }
+    await base44.entities.BoardStage.delete(stage.id);
     load();
   };
 
@@ -95,6 +135,16 @@ export default function Tasks() {
           </Button>
         </div>
       </div>
+
+      {user?.role === "master" && (
+        <TeamActivityPanel
+          items={tasks}
+          emailField="assignee_email"
+          nameField="assignee_name"
+          selected={selectedAssignee}
+          onSelect={setSelectedAssignee}
+        />
+      )}
 
       {/* Filtros */}
       <div className="flex items-center gap-3">
@@ -134,7 +184,14 @@ export default function Tasks() {
                     <div className="px-3 py-2.5 border-b border-border/50">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-foreground">{stage.label}</span>
-                        <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{stageTasks.length}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{stageTasks.length}</span>
+                          {stage.custom && (
+                            <button onClick={() => handleDeleteStage(stage)} className="text-muted-foreground hover:text-destructive">
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       {stageTotal > 0 && (
                         <p className="text-[10px] text-muted-foreground mt-0.5">R$ {stageTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
@@ -178,6 +235,15 @@ export default function Tasks() {
                 </div>
               );
             })}
+            <div style={{ minWidth: "140px", flexShrink: 0 }}>
+              <button
+                onClick={() => setColumnDialogOpen(true)}
+                className="w-full h-full min-h-[80px] border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="text-xs">Nova Coluna</span>
+              </button>
+            </div>
           </div>
         </DragDropContext>
       ) : (
@@ -186,7 +252,7 @@ export default function Tasks() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Título", "Cliente", "Produto", "Prêmio Est.", "Prioridade", "Coluna", "Data Limite", ...(user?.role === "master" ? ["Criado por"] : []), ""].map(h => (
+                  {["Título", "Cliente", "Produto", "Prêmio Est.", "Prioridade", "Coluna", "Data Limite", "Retorno", "Criado em", "Criado por", ""].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -211,11 +277,13 @@ export default function Tasks() {
                           <Flag className="h-3 w-3" /> {priorityLabels[t.priority] || "-"}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-foreground">{stage?.label || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-foreground">{stage?.label || t.stage || "-"}</td>
                       <td className={`px-4 py-3 text-xs ${isOverdue || isDueSoon ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
                         {t.due_date ? new Date(t.due_date).toLocaleDateString("pt-BR") : "-"}
                       </td>
-                      {user?.role === "master" && <td className="px-4 py-3 text-xs text-muted-foreground italic">{t.assignee_name || "-"}</td>}
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{t.return_date ? new Date(t.return_date).toLocaleDateString("pt-BR") : "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{t.created_date ? new Date(t.created_date).toLocaleDateString("pt-BR") : "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground italic">{t.assignee_name || "-"}</td>
                       <td className="px-4 py-3" />
                     </tr>
                   );
@@ -228,6 +296,7 @@ export default function Tasks() {
       )}
 
       <TaskModal open={modalOpen} onOpenChange={setModalOpen} task={editing} onSave={handleSave} />
+      <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
     </div>
   );
 }
