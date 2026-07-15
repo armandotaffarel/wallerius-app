@@ -84,14 +84,7 @@
           }
         },
         {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.user_email": "{{user.email}}"
         }
       ]
     },
@@ -103,14 +96,7 @@
           }
         },
         {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.user_email": "{{user.email}}"
         }
       ]
     }
