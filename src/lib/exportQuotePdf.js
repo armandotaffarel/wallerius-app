@@ -3,6 +3,118 @@ import { jsPDF } from "jspdf";
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR") : "-");
 const fmtMoney = (v) => (v || v === 0 ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-");
 
+const AGRO_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/5385dc238_generated_image.png";
+const SEGUROS_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/e832f8c85_generated_image.png";
+
+function loadImageAsDataUrl(url) {
+  return fetch(url)
+    .then((res) => res.blob())
+    .then((blob) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    }));
+}
+
+// PDF profissional, formatado para envio direto ao segurado, com as marcas Wallerius Agro e Wallerius Seguros.
+export async function exportQuoteClientPdf(quote, proposals = []) {
+  const [agroLogo, segurosLogo] = await Promise.all([
+    loadImageAsDataUrl(AGRO_LOGO_URL),
+    loadImageAsDataUrl(SEGUROS_LOGO_URL),
+  ]);
+
+  const doc = new jsPDF();
+  const d = quote.details || {};
+  const closing = quote.closing || {};
+  const accepted = proposals.find((p) => p.id === quote.accepted_proposal_id);
+  let y = 0;
+
+  // Cabeçalho com as duas marcas
+  doc.setFillColor(27, 63, 160);
+  doc.rect(0, 0, 210, 30, "F");
+  try { doc.addImage(agroLogo, "PNG", 14, 6, 42, 18); } catch (e) { /* ignore image errors */ }
+  try { doc.addImage(segurosLogo, "PNG", 154, 6, 42, 18); } catch (e) { /* ignore image errors */ }
+  y = 40;
+
+  doc.setTextColor(0, 0, 0);
+  doc.setFontSize(15);
+  doc.setFont(undefined, "bold");
+  doc.text("Resumo da Cotação de Seguro", 105, y, { align: "center" });
+  y += 6;
+  doc.setFontSize(9);
+  doc.setFont(undefined, "normal");
+  doc.setTextColor(90, 90, 90);
+  doc.text(`Processo Nº ${quote.process_number || "-"}  •  Emitido em ${new Date().toLocaleDateString("pt-BR")}`, 105, y, { align: "center" });
+  doc.setTextColor(0, 0, 0);
+  y += 12;
+
+  const addLine = (label, value) => {
+    doc.setFont(undefined, "bold");
+    doc.setFontSize(10);
+    doc.text(`${label}:`, 18, y);
+    doc.setFont(undefined, "normal");
+    doc.text(String(value ?? "-"), 70, y);
+    y += 7;
+  };
+
+  const addSectionTitle = (title) => {
+    y += 2;
+    doc.setFillColor(235, 239, 249);
+    doc.rect(14, y - 5, 182, 8, "F");
+    doc.setTextColor(27, 63, 160);
+    doc.setFont(undefined, "bold");
+    doc.setFontSize(11);
+    doc.text(title, 18, y);
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(10);
+    y += 10;
+  };
+
+  addSectionTitle("Dados do Segurado");
+  addLine("Nome / Razão Social", quote.client_name || closing.insured_name);
+  addLine("CPF/CNPJ", quote.client_cpf_cnpj || d.client_cpf_cnpj);
+  if (d.client_phone) addLine("Telefone", d.client_phone);
+  if (d.state || d.city) addLine("Localização", [d.city, d.state].filter(Boolean).join(" / "));
+  if (d.property_name) addLine("Propriedade", d.property_name);
+
+  addSectionTitle("Resumo do Seguro");
+  addLine("Ramo", quote.type);
+  addLine("Seguradora", quote.closed_insurer || quote.insurer || accepted?.insurer);
+  addLine("Prêmio Total", fmtMoney(quote.total_premium || quote.premium_estimate));
+  if (closing.start_date) addLine("Início de Vigência", fmtDate(closing.start_date));
+  if (closing.end_date) addLine("Fim de Vigência", fmtDate(closing.end_date));
+  if (quote.payment_method) addLine("Forma de Pagamento", quote.payment_method);
+  if (quote.due_day) addLine("Dia de Vencimento", quote.due_day);
+  if (accepted?.deductible) addLine("Franquia", accepted.deductible);
+  if (accepted?.coverages) addLine("Coberturas", accepted.coverages);
+  if (accepted?.assistances) addLine("Assistências", accepted.assistances);
+
+  if (d.culture || d.area_ha) {
+    addSectionTitle("Dados da Lavoura");
+    if (d.culture) addLine("Cultura", d.culture);
+    if (d.modality) addLine("Modalidade", d.modality);
+    if (d.area_ha) addLine("Área Segurada (ha)", d.area_ha);
+    if (d.productivity) addLine("Produtividade (sc/ha)", d.productivity);
+    if (d.harvest) addLine("Safra", d.harvest);
+    if (d.coverage_level) addLine("Nível de Cobertura", `${d.coverage_level}%`);
+  }
+
+  y += 10;
+  doc.setDrawColor(220, 220, 220);
+  doc.line(14, y, 196, y);
+  y += 8;
+  doc.setFontSize(8.5);
+  doc.setTextColor(110, 110, 110);
+  const footerLines = doc.splitTextToSize(
+    "Este documento é um resumo informativo da cotação/apólice contratada junto à Wallerius Seguros. Em caso de dúvidas sobre coberturas, vigência ou condições contratuais, entre em contato com seu corretor responsável.",
+    182
+  );
+  doc.text(footerLines, 14, y);
+
+  doc.save(`resumo_seguro_${quote.process_number || quote.id}.pdf`);
+}
+
 export function exportQuotePdf(quote, proposals = []) {
   const doc = new jsPDF();
   const d = quote.details || {};

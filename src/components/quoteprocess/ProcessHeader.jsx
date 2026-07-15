@@ -1,12 +1,21 @@
+import { useState } from "react";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Hash, Download } from "lucide-react";
-import { exportQuotePdf } from "@/lib/exportQuotePdf";
+import { Hash, Download, FileHeart } from "lucide-react";
+import { exportQuotePdf, exportQuoteClientPdf } from "@/lib/exportQuotePdf";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString("pt-BR") : "-");
 
 export default function ProcessHeader({ quote, proposals = [] }) {
+  const [exportingClientPdf, setExportingClientPdf] = useState(false);
   if (!quote) return null;
+
+  const handleClientPdf = async () => {
+    setExportingClientPdf(true);
+    await exportQuoteClientPdf(quote, proposals);
+    setExportingClientPdf(false);
+  };
+
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -20,6 +29,9 @@ export default function ProcessHeader({ quote, proposals = [] }) {
           <StatusBadge status={quote.status} />
           <Button size="sm" variant="outline" onClick={() => exportQuotePdf(quote, proposals)} className="gap-1.5">
             <Download className="h-3.5 w-3.5" /> Exportar PDF
+          </Button>
+          <Button size="sm" disabled={exportingClientPdf} onClick={handleClientPdf} className="gap-1.5 bg-primary text-primary-foreground">
+            <FileHeart className="h-3.5 w-3.5" /> {exportingClientPdf ? "Gerando..." : "PDF para o Segurado"}
           </Button>
         </div>
       </div>
