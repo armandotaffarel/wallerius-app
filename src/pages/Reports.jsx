@@ -10,8 +10,9 @@ import ClosedQuotesReportTab from "../components/reports/ClosedQuotesReportTab";
 import MonthlyResellerSummaryTab from "../components/reports/MonthlyResellerSummaryTab";
 import ImportedNegotiationsReportTab from "../components/reports/ImportedNegotiationsReportTab";
 import ProductivityReportTab from "../components/reports/ProductivityReportTab";
+import OverviewBySellerTab from "../components/reports/OverviewBySellerTab";
 
-const TABS = ["Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
+const TABS = ["Visão Geral", "Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
 
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -43,6 +44,8 @@ export default function Reports() {
   const [quotes, setQuotes] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
   const [resellers, setResellers] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [userMap, setUserMap] = useState({});
   const [closedSalesperson, setClosedSalesperson] = useState("todos");
   const [closedPeriod, setClosedPeriod] = useState("12");
 
@@ -52,6 +55,8 @@ export default function Reports() {
     base44.entities.Quote.list("-negotiation_closed_at", 500).then(list => setQuotes(list.filter(afterReset))).catch(() => {});
     base44.entities.CRMOpportunity.list("-created_date", 500).then(list => setOpportunities(list.filter(afterReset))).catch(() => {});
     base44.entities.Reseller.list().then(setResellers).catch(() => {});
+    base44.entities.Task.list("-updated_date", 500).then(setTasks).catch(() => {});
+    base44.entities.User.list().then(users => setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])))).catch(() => {});
   }, []);
 
   const upcomingRenewals = useMemo(() => {
@@ -192,6 +197,8 @@ export default function Reports() {
             )}
           </div>
         )}
+
+        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} />}
 
         {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
 
