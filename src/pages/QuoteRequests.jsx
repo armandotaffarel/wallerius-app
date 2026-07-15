@@ -9,7 +9,7 @@ import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const VENDOR_TABS = [
   { key: "cadastrando", label: "Cadastrando", statuses: ["cadastrando"] },
-  { key: "solicitadas", label: "Cotações Solicitadas", statuses: ["aguardando_atribuicao", "atribuida_operador", "em_cotacao", "pendencia_informacoes"] },
+  { key: "solicitadas", label: "Cotações Solicitadas", statuses: ["aguardando_atribuicao", "atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes"] },
   { key: "recebidas", label: "Cotações Recebidas", statuses: ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "revisao_solicitada"] },
   { key: "fechamento", label: "Fechamento / Transmissão", statuses: ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida", "apolice_emitida"] },
 ];
@@ -125,7 +125,7 @@ export default function QuoteRequests() {
   }
 
   const disponiveis = quotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email);
-  const minhas = quotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "pendencia_informacoes", "revisao_solicitada"].includes(q.status));
+  const minhas = quotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(q.status));
   const enviadas = quotes.filter((q) => q.operator_email === user?.email && ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(q.status));
   const transmDisponiveis = quotes.filter((q) => q.status === "aguardando_transmissao" && !q.transmission_operator_email);
   const transmMinhas = quotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status));
