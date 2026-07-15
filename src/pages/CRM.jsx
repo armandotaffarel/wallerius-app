@@ -4,6 +4,7 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Plus, Search, LayoutGrid, List, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import OpportunityModal from "../components/crm/OpportunityModal";
@@ -65,6 +66,13 @@ export default function CRM() {
   );
 
   const byStage = (stageId) => filtered.filter(o => o.stage === stageId);
+
+  const sellerOptions = useMemo(() => {
+    const emails = [...new Set(opps.map(o => o.salesperson_email).filter(Boolean))];
+    return emails
+      .map(email => ({ email, label: userMap[email] || email }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [opps, userMap]);
 
   const onDragEnd = async (result) => {
     if (!result.destination) return;
@@ -144,6 +152,15 @@ export default function CRM() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Buscar cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
         </div>
+        {user?.role === "master" && sellerOptions.length > 0 && (
+          <Select value={selectedSalesperson || "all"} onValueChange={v => setSelectedSalesperson(v === "all" ? null : v)}>
+            <SelectTrigger className="w-48 bg-muted/50 shrink-0"><SelectValue placeholder="Filtrar por vendedor" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os vendedores</SelectItem>
+              {sellerOptions.map(s => <SelectItem key={s.email} value={s.email}>{s.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Button variant="outline" size="icon" onClick={() => setView(v => v === "kanban" ? "list" : "kanban")} className="shrink-0">
           {view === "kanban" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
         </Button>

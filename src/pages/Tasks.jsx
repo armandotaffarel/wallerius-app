@@ -4,6 +4,7 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Plus, Search, LayoutGrid, List, Flag, CheckSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import TaskCard from "../components/tasks/TaskCard";
@@ -68,6 +69,13 @@ export default function Tasks() {
   );
 
   const byStage = (stageId) => filtered.filter(t => t.stage === stageId);
+
+  const assigneeOptions = useMemo(() => {
+    const emails = [...new Set(tasks.map(t => t.assignee_email).filter(Boolean))];
+    return emails
+      .map(email => ({ email, label: userMap[email] || email }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [tasks, userMap]);
 
   const onDragEnd = async (result) => {
     if (!result.destination) return;
@@ -162,6 +170,15 @@ export default function Tasks() {
             className="pl-9 bg-muted/50"
           />
         </div>
+        {user?.role === "master" && assigneeOptions.length > 0 && (
+          <Select value={selectedAssignee || "all"} onValueChange={v => setSelectedAssignee(v === "all" ? null : v)}>
+            <SelectTrigger className="w-48 bg-muted/50 shrink-0"><SelectValue placeholder="Filtrar por vendedor" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os vendedores</SelectItem>
+              {assigneeOptions.map(a => <SelectItem key={a.email} value={a.email}>{a.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Button
           variant="outline" size="icon"
           onClick={() => setView(v => v === "kanban" ? "list" : "kanban")}
