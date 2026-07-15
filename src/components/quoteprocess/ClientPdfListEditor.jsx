@@ -13,11 +13,20 @@ export default function ClientPdfListEditor({ label, placeholder, items, setItem
     setDraft("");
   };
 
+  const update = (i, value) => setItems(items.map((it, idx) => (idx === i ? value : it)));
   const remove = (i) => setItems(items.filter((_, idx) => idx !== i));
 
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      {items.map((item, i) => (
+        <div key={i} className="flex gap-2 items-center">
+          <Input value={item} onChange={(e) => update(i, e.target.value)} />
+          <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={() => remove(i)}>
+            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+          </Button>
+        </div>
+      ))}
       <div className="flex gap-2">
         <Input
           placeholder={placeholder}
@@ -29,18 +38,6 @@ export default function ClientPdfListEditor({ label, placeholder, items, setItem
           <Plus className="h-3.5 w-3.5" /> Adicionar
         </Button>
       </div>
-      {items.length > 0 && (
-        <ul className="space-y-1">
-          {items.map((item, i) => (
-            <li key={i} className="flex items-center justify-between gap-2 bg-muted/50 rounded-md px-3 py-1.5 text-sm">
-              <span className="text-foreground">{item}</span>
-              <Button type="button" size="icon" variant="ghost" className="h-6 w-6" onClick={() => remove(i)}>
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
