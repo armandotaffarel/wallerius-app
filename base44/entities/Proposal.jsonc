@@ -67,6 +67,14 @@
     },
     "created_by_email": {
       "type": "string"
+    },
+    "salesperson_email": {
+      "type": "string",
+      "description": "Vendedor dono da cota\u00e7\u00e3o vinculada (para permitir visualiza\u00e7\u00e3o da proposta)"
+    },
+    "preposto_email": {
+      "type": "string",
+      "description": "Preposto vinculado \u00e0 cota\u00e7\u00e3o (para permitir visualiza\u00e7\u00e3o da proposta)"
     }
   },
   "required": [
@@ -107,6 +115,12 @@
         },
         {
           "data.created_by_email": "{{user.email}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "data.preposto_email": "{{user.email}}"
         },
         {
           "created_by_id": "{{user.id}}"
