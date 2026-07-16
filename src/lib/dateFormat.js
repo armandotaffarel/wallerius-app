@@ -7,7 +7,7 @@
 // próprio navegador (em vez de UTC), o que fazia o horário exibido variar
 // conforme o fuso do computador do usuário. Por isso, forçamos aqui a
 // interpretação correta como UTC antes de converter para Brasília.
-function toUtcDate(date) {
+export function toUtcDate(date) {
   if (typeof date === "string" && !/[Zz]|[+-]\d{2}:?\d{2}$/.test(date)) {
     return new Date(date + "Z");
   }

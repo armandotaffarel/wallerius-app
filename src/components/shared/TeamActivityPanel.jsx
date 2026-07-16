@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toUtcDate } from "@/lib/dateFormat";
 
 export default function TeamActivityPanel({ items, emailField, nameField, selected, onSelect, userMap = {} }) {
   const groups = useMemo(() => {
@@ -12,7 +13,7 @@ export default function TeamActivityPanel({ items, emailField, nameField, select
         map[email] = { email, name: userMap[email] || item[nameField] || email, count: 0, lastUpdate: null };
       }
       map[email].count += 1;
-      const updated = new Date(item.updated_date || item.created_date);
+      const updated = toUtcDate(item.updated_date || item.created_date);
       if (!map[email].lastUpdate || updated > map[email].lastUpdate) {
         map[email].lastUpdate = updated;
       }
@@ -36,7 +37,7 @@ export default function TeamActivityPanel({ items, emailField, nameField, select
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {groups.map(g => {
-          const daysSince = g.lastUpdate ? Math.floor((Date.now() - g.lastUpdate.getTime()) / (24 * 60 * 60 * 1000)) : null;
+          const daysSince = g.lastUpdate ? Math.max(0, Math.floor((Date.now() - g.lastUpdate.getTime()) / (24 * 60 * 60 * 1000))) : null;
           const isStale = daysSince !== null && daysSince >= 7;
           const isWarning = daysSince !== null && daysSince >= 3 && daysSince < 7;
           const isActive = selected === g.email;

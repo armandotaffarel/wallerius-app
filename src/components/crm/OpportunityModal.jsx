@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import OpportunityDocumentsUpload from "./OpportunityDocumentsUpload";
 
-const empty = { client_name: "", client_phone: "", client_email: "", product: "rural", stage: "lead", estimated_premium: "", next_followup: "", origin: "prospecting", notes: "" };
+const empty = { client_name: "", client_phone: "", client_email: "", product: "rural", stage: "lead", estimated_premium: "", next_followup: "", origin: "prospecting", notes: "", documents: [] };
 
 const products = [
   { v: "rural", l: "Seguro Rural" }, { v: "equipment", l: "Equipamentos Agrícolas" },
@@ -101,6 +102,7 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
             <Label className="text-xs">Observações</Label>
             <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={2} className="bg-muted/50" />
           </div>
+          <OpportunityDocumentsUpload documents={form.documents} onChange={(docs) => set("documents", docs)} />
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar"}</Button>

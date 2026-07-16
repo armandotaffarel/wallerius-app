@@ -84,6 +84,21 @@
     },
     "salesperson_name": {
       "type": "string"
+    },
+    "documents": {
+      "type": "array",
+      "description": "Arquivos anexados (ap\u00f3lices em PDF, rela\u00e7\u00e3o de ve\u00edculos em Excel, etc.)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "required": [
