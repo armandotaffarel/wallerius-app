@@ -209,7 +209,10 @@ Deno.serve(async (req) => {
       case 'add_proposal': {
         if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const p = body.proposal || {};
-        const proposal = await svc.entities.Proposal.create({ ...p, quote_id, process_number: quote.process_number, created_by_email: user.email });
+        const proposal = await svc.entities.Proposal.create({
+          ...p, quote_id, process_number: quote.process_number, created_by_email: user.email,
+          salesperson_email: quote.salesperson_email || '', preposto_email: quote.preposto_email || '',
+        });
         await addTimeline(svc, quote, user, 'proposta_cadastrada', `Proposta adicionada: ${p.insurer || '-'}`, quote.status, quote.status);
         return Response.json({ success: true, proposal });
       }
