@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { MessageSquarePlus, Phone } from "lucide-react";
-import { format } from "date-fns";
 import { base44 } from "@/api/base44Client";
+import { formatDateTimeBR } from "@/lib/dateFormat";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,7 +80,7 @@ export default function QuoteInteractionsPanel({ quoteId, processNumber, reselle
                   </span>
                 </div>
                 <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                  {format(new Date(i.created_date), "dd/MM/yyyy HH:mm")}
+                  {formatDateTimeBR(i.created_date)}
                 </span>
               </div>
               <p className="text-sm text-foreground whitespace-pre-wrap">{i.note}</p>

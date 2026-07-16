@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { formatDateTimeBR } from "@/lib/dateFormat";
 
 const actionLabels = { create: "Criação", update: "Alteração", delete: "Exclusão" };
 
@@ -40,7 +41,7 @@ export default function QuoteAuditLogPanel({ quoteId }) {
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="font-medium text-foreground">{actionLabels[log.action] || log.action}</span>
                 <span className="text-[11px] text-muted-foreground">
-                  {log.created_date ? new Date(log.created_date).toLocaleString("pt-BR") : "-"}
+                  {formatDateTimeBR(log.created_date)}
                 </span>
               </div>
               <p className="text-muted-foreground mb-1">

@@ -1,4 +1,5 @@
 import { History } from "lucide-react";
+import { formatDateTimeBR } from "@/lib/dateFormat";
 
 export default function TimelineList({ events }) {
   return (
@@ -12,7 +13,7 @@ export default function TimelineList({ events }) {
         {events?.map((e) => (
           <div key={e.id} className="border-l-2 border-primary/30 pl-3 text-xs">
             <p className="text-foreground font-medium">{e.description}</p>
-            <p className="text-muted-foreground">{e.user_email} • {e.created_date ? new Date(e.created_date).toLocaleString("pt-BR") : "-"}</p>
+            <p className="text-muted-foreground">{e.user_email} • {formatDateTimeBR(e.created_date)}</p>
           </div>
         ))}
       </div>

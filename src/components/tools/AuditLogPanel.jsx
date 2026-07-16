@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { History, FileText, DollarSign } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { formatDateTimeBR } from "@/lib/dateFormat";
 
 const actionLabels = { create: "Criação", update: "Alteração", delete: "Exclusão" };
 const actionColors = {
@@ -48,7 +49,7 @@ export default function AuditLogPanel() {
                   </span>
                 </div>
                 <span className="text-[11px] text-muted-foreground shrink-0">
-                  {new Date(log.created_date).toLocaleString("pt-BR")}
+                  {formatDateTimeBR(log.created_date)}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">

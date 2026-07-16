@@ -3,8 +3,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Hash, Download, FileHeart } from "lucide-react";
 import { exportQuotePdf, exportQuoteClientPdf } from "@/lib/exportQuotePdf";
-
-const fmtDate = (d) => (d ? new Date(d).toLocaleString("pt-BR") : "-");
+import { formatDateTimeBR as fmtDate } from "@/lib/dateFormat";
 
 export default function ProcessHeader({ quote, proposals = [] }) {
   const [exportingClientPdf, setExportingClientPdf] = useState(false);
