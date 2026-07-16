@@ -371,7 +371,7 @@ Deno.serve(async (req) => {
 
       case 'mark_policy_issued': {
         if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        if (quote.status !== 'em_transmissao' && !isMaster) return Response.json({ error: 'Processo não está em transmissão.' }, { status: 400 });
+        if (quote.status !== 'transmitida' && !isMaster) return Response.json({ error: 'Processo ainda não foi marcado como transmitido.' }, { status: 400 });
         // Valores financeiros vêm sempre dos dados já aprovados no fechamento da negociação
         // (quote.net_premium / quote.worked_commission), nunca de entrada livre do operador,
         // para impedir a criação de comissões fraudulentas.
