@@ -118,9 +118,7 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   addSectionTitle("Dados do Segurado");
   addLine("Nome do Segurado", quote.client_name || closing.insured_name);
   addLine("Tipo de Seguro", quote.type);
-  addLine("Renovação", d.is_renewal === true ? "Sim" : d.is_renewal === false ? "Não" : "-");
   addLine("Seguradora", quote.closed_insurer || quote.insurer || accepted?.insurer);
-  addLine("Tipo do Veículo", d.vehicle_type);
   addLine("CPF/CNPJ", quote.client_cpf_cnpj || d.client_cpf_cnpj);
   if (d.client_phone) addLine("Telefone", d.client_phone);
   if (quote.insured_email) addLine("E-mail", quote.insured_email);
@@ -129,9 +127,6 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
 
   // 2) DADOS DO VEÍCULO E COBERTURAS
   addSectionTitle("Dados do Veículo e Coberturas");
-  if (d.vehicle_model) addLine("Modelo", d.vehicle_model);
-  if (d.vehicle_plate) addLine("Placa", d.vehicle_plate);
-  if (d.vehicle_year) addLine("Ano", d.vehicle_year);
   if (closing.start_date) addLine("Início de Vigência", fmtDate(closing.start_date));
   if (closing.end_date) addLine("Fim de Vigência", fmtDate(closing.end_date));
   if (accepted?.deductible) addLine("Franquia", accepted.deductible);
