@@ -43,12 +43,34 @@ function drawHeader(doc, agroLogo, segurosLogo, title, subtitle) {
   return y;
 }
 
-// PDF profissional, formatado para envio direto ao segurado, com as marcas Wallerius Agro e Wallerius Seguros.
+// Cabeçalho exclusivo da proposta ao segurado: apenas a marca Wallerius Seguros, centralizada.
+function drawSegurosHeader(doc, segurosLogo, title, subtitle) {
+  try { doc.addImage(segurosLogo, "PNG", 80, 8, 50, 18); } catch (e) { /* ignore image errors */ }
+  let y = 34;
+  doc.setDrawColor(220, 220, 220);
+  doc.line(14, y, 196, y);
+  y += 10;
+
+  doc.setFillColor(27, 63, 160);
+  doc.rect(0, y - 8, 210, 14, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15);
+  doc.setFont(undefined, "bold");
+  doc.text(title, 105, y, { align: "center" });
+  y += 14;
+  doc.setTextColor(90, 90, 90);
+  doc.setFontSize(9);
+  doc.setFont(undefined, "normal");
+  doc.text(subtitle, 105, y, { align: "center" });
+  doc.setTextColor(0, 0, 0);
+  y += 12;
+  return y;
+}
+
+// Proposta formatada para envio direto ao segurado, com a marca Wallerius Seguros,
+// organizada em: Dados do Segurado -> Dados do Veículo e Coberturas -> Parcelamento.
 export async function exportQuoteClientPdf(quote, proposals = []) {
-  const [agroLogo, segurosLogo] = await Promise.all([
-    loadImageAsDataUrl(AGRO_LOGO_URL),
-    loadImageAsDataUrl(SEGUROS_LOGO_URL),
-  ]);
+  const segurosLogo = await loadImageAsDataUrl(SEGUROS_LOGO_URL);
 
   const doc = new jsPDF();
   const d = quote.details || {};
@@ -59,12 +81,12 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   const assistances = pdfData.assistances?.length ? pdfData.assistances : (accepted?.assistances ? [accepted.assistances] : []);
   const items = pdfData.items?.length ? pdfData.items : [];
 
-  let y = drawHeader(doc, agroLogo, segurosLogo, "Resumo da Cotação de Seguro", `Processo Nº ${quote.process_number || "-"}  •  Emitido em ${new Date().toLocaleDateString("pt-BR")}`);
+  let y = drawSegurosHeader(doc, segurosLogo, "Proposta de Seguro", `Processo Nº ${quote.process_number || "-"}  •  Emitido em ${new Date().toLocaleDateString("pt-BR")}`);
 
   const checkPageBreak = (needed = 10) => {
     if (y + needed > 280) {
       doc.addPage();
-      y = drawHeader(doc, agroLogo, segurosLogo, "Resumo da Cotação de Seguro", `Processo Nº ${quote.process_number || "-"} (continuação)`);
+      y = drawSegurosHeader(doc, segurosLogo, "Proposta de Seguro", `Processo Nº ${quote.process_number || "-"} (continuação)`);
     }
   };
 
@@ -92,26 +114,34 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
     y += 10;
   };
 
+  // 1) DADOS DO SEGURADO
   addSectionTitle("Dados do Segurado");
-  addLine("Nome / Razão Social", quote.client_name || closing.insured_name);
+  addLine("Nome do Segurado", quote.client_name || closing.insured_name);
+  addLine("Tipo de Seguro", quote.type);
+  addLine("Renovação", d.is_renewal === true ? "Sim" : d.is_renewal === false ? "Não" : "-");
+  addLine("Seguradora", quote.closed_insurer || quote.insurer || accepted?.insurer);
+  addLine("Tipo do Veículo", d.vehicle_type);
   addLine("CPF/CNPJ", quote.client_cpf_cnpj || d.client_cpf_cnpj);
   if (d.client_phone) addLine("Telefone", d.client_phone);
   if (quote.insured_email) addLine("E-mail", quote.insured_email);
   if (d.state || d.city) addLine("Localização", [d.city, d.state].filter(Boolean).join(" / "));
   if (d.property_name) addLine("Propriedade", d.property_name);
 
-  addSectionTitle("Resumo do Seguro");
-  addLine("Ramo", quote.type);
-  addLine("Seguradora", quote.closed_insurer || quote.insurer || accepted?.insurer);
-  addLine("Prêmio Total", fmtMoney(quote.total_premium || quote.premium_estimate));
+  // 2) DADOS DO VEÍCULO E COBERTURAS
+  addSectionTitle("Dados do Veículo e Coberturas");
+  if (d.vehicle_model) addLine("Modelo", d.vehicle_model);
+  if (d.vehicle_plate) addLine("Placa", d.vehicle_plate);
+  if (d.vehicle_year) addLine("Ano", d.vehicle_year);
   if (closing.start_date) addLine("Início de Vigência", fmtDate(closing.start_date));
   if (closing.end_date) addLine("Fim de Vigência", fmtDate(closing.end_date));
-  if (quote.payment_method) addLine("Forma de Pagamento", quote.payment_method);
-  if (quote.due_day) addLine("Dia de Vencimento", quote.due_day);
   if (accepted?.deductible) addLine("Franquia", accepted.deductible);
 
   if (coverages.length) {
-    addSectionTitle("Coberturas");
+    checkPageBreak(10);
+    doc.setFont(undefined, "bold");
+    doc.setFontSize(10);
+    doc.text("Coberturas:", 18, y);
+    y += 7;
     coverages.forEach((c) => {
       checkPageBreak();
       doc.setFontSize(10);
@@ -122,7 +152,11 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   }
 
   if (assistances.length) {
-    addSectionTitle("Assistências");
+    checkPageBreak(10);
+    doc.setFont(undefined, "bold");
+    doc.setFontSize(10);
+    doc.text("Assistências:", 18, y);
+    y += 7;
     assistances.forEach((a) => {
       checkPageBreak();
       doc.setFontSize(10);
@@ -133,7 +167,11 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   }
 
   if (items.length) {
-    addSectionTitle("Itens Segurados");
+    checkPageBreak(10);
+    doc.setFont(undefined, "bold");
+    doc.setFontSize(10);
+    doc.text("Itens Segurados:", 18, y);
+    y += 7;
     items.forEach((it) => {
       checkPageBreak();
       doc.setFont(undefined, "bold");
@@ -147,6 +185,16 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
     });
   }
 
+  if (d.culture || d.area_ha) {
+    addSectionTitle("Dados da Lavoura");
+    if (d.culture) addLine("Cultura", d.culture);
+    if (d.modality) addLine("Modalidade", d.modality);
+    if (d.area_ha) addLine("Área Segurada (ha)", d.area_ha);
+    if (d.productivity) addLine("Produtividade (sc/ha)", d.productivity);
+    if (d.harvest) addLine("Safra", d.harvest);
+    if (d.coverage_level) addLine("Nível de Cobertura", `${d.coverage_level}%`);
+  }
+
   if (pdfData.notes) {
     addSectionTitle("Observações");
     checkPageBreak(16);
@@ -157,15 +205,13 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
     y += noteLines.length * 5.5;
   }
 
-  if (d.culture || d.area_ha) {
-    addSectionTitle("Dados da Lavoura");
-    if (d.culture) addLine("Cultura", d.culture);
-    if (d.modality) addLine("Modalidade", d.modality);
-    if (d.area_ha) addLine("Área Segurada (ha)", d.area_ha);
-    if (d.productivity) addLine("Produtividade (sc/ha)", d.productivity);
-    if (d.harvest) addLine("Safra", d.harvest);
-    if (d.coverage_level) addLine("Nível de Cobertura", `${d.coverage_level}%`);
-  }
+  // 3) PARCELAMENTO
+  addSectionTitle("Parcelamento");
+  addLine("Prêmio Total", fmtMoney(quote.total_premium || quote.premium_estimate));
+  addLine("Forma de Pagamento", quote.payment_method || "-");
+  if (quote.due_day) addLine("Dia de Vencimento", quote.due_day);
+  if (accepted?.installments_count) addLine("Nº de Parcelas", accepted.installments_count);
+  if (accepted?.installment_value) addLine("Valor da Parcela", fmtMoney(accepted.installment_value));
 
   checkPageBreak(20);
   y += 10;
@@ -180,7 +226,7 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   );
   doc.text(footerLines, 14, y);
 
-  doc.save(`resumo_seguro_${quote.process_number || quote.id}.pdf`);
+  doc.save(`proposta_seguro_${quote.process_number || quote.id}.pdf`);
 }
 
 // PDF interno com o detalhamento completo do processo, para uso da equipe Wallerius.
