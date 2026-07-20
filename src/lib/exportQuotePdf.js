@@ -43,9 +43,10 @@ function drawHeader(doc, agroLogo, segurosLogo, title, subtitle) {
   return y;
 }
 
-// Cabeçalho exclusivo da proposta ao segurado: apenas a marca Wallerius Seguros, centralizada.
-function drawSegurosHeader(doc, segurosLogo, title, subtitle) {
-  try { doc.addImage(segurosLogo, "PNG", 80, 8, 50, 18); } catch (e) { /* ignore image errors */ }
+// Cabeçalho da proposta ao segurado, com as marcas Wallerius Seguros e Wallerius Agro.
+function drawSegurosHeader(doc, segurosLogo, agroLogo, title, subtitle) {
+  try { doc.addImage(segurosLogo, "PNG", 14, 8, 46, 16); } catch (e) { /* ignore image errors */ }
+  try { doc.addImage(agroLogo, "PNG", 150, 8, 46, 16); } catch (e) { /* ignore image errors */ }
   let y = 34;
   doc.setDrawColor(220, 220, 220);
   doc.line(14, y, 196, y);
@@ -70,7 +71,10 @@ function drawSegurosHeader(doc, segurosLogo, title, subtitle) {
 // Proposta formatada para envio direto ao segurado, com a marca Wallerius Seguros,
 // organizada em: Dados do Segurado -> Dados do Veículo e Coberturas -> Parcelamento.
 export async function exportQuoteClientPdf(quote, proposals = []) {
-  const segurosLogo = await loadImageAsDataUrl(SEGUROS_LOGO_URL);
+  const [segurosLogo, agroLogo] = await Promise.all([
+    loadImageAsDataUrl(SEGUROS_LOGO_URL),
+    loadImageAsDataUrl(AGRO_LOGO_URL),
+  ]);
 
   const doc = new jsPDF();
   const d = quote.details || {};
@@ -81,12 +85,12 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
   const assistances = pdfData.assistances?.length ? pdfData.assistances : (accepted?.assistances ? [accepted.assistances] : []);
   const items = pdfData.items?.length ? pdfData.items : [];
 
-  let y = drawSegurosHeader(doc, segurosLogo, "Proposta de Seguro", `Processo Nº ${quote.process_number || "-"}  •  Emitido em ${new Date().toLocaleDateString("pt-BR")}`);
+  let y = drawSegurosHeader(doc, segurosLogo, agroLogo, "Proposta de Seguro", `Processo Nº ${quote.process_number || "-"}  •  Emitido em ${new Date().toLocaleDateString("pt-BR")}`);
 
   const checkPageBreak = (needed = 10) => {
     if (y + needed > 280) {
       doc.addPage();
-      y = drawSegurosHeader(doc, segurosLogo, "Proposta de Seguro", `Processo Nº ${quote.process_number || "-"} (continuação)`);
+      y = drawSegurosHeader(doc, segurosLogo, agroLogo, "Proposta de Seguro", `Processo Nº ${quote.process_number || "-"} (continuação)`);
     }
   };
 
