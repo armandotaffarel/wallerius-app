@@ -9,24 +9,24 @@
     --font-heading: 'Space Grotesk', sans-serif;
     --font-body: 'Inter', sans-serif;
 
-    --background: 220 20% 7%;
-    --foreground: 220 14% 92%;
-    --card: 220 18% 10%;
-    --card-foreground: 220 14% 92%;
-    --popover: 220 18% 12%;
-    --popover-foreground: 220 14% 92%;
+    --background: 0 0% 100%;
+    --foreground: 220 20% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 20% 15%;
     --primary: 218 90% 56%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 122 45% 48%;
+    --secondary: 122 45% 42%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 220 16% 14%;
-    --muted-foreground: 220 12% 50%;
-    --accent: 220 16% 16%;
-    --accent-foreground: 220 14% 85%;
+    --muted: 220 20% 96%;
+    --muted-foreground: 220 10% 45%;
+    --accent: 220 20% 95%;
+    --accent-foreground: 220 20% 20%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 16% 16%;
-    --input: 220 16% 14%;
+    --border: 220 15% 90%;
+    --input: 220 15% 92%;
     --ring: 218 90% 56%;
     --chart-1: 218 90% 56%;
     --chart-2: 122 45% 48%;
@@ -34,13 +34,13 @@
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
     --radius: 0.75rem;
-    --sidebar-background: 220 22% 5%;
-    --sidebar-foreground: 220 12% 60%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 15% 35%;
     --sidebar-primary: 218 90% 56%;
-    --sidebar-primary-foreground: 220 20% 7%;
-    --sidebar-accent: 220 18% 10%;
-    --sidebar-accent-foreground: 220 14% 88%;
-    --sidebar-border: 220 16% 12%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 20% 95%;
+    --sidebar-accent-foreground: 220 20% 20%;
+    --sidebar-border: 220 15% 90%;
     --sidebar-ring: 217 91% 60%;
   }
 
