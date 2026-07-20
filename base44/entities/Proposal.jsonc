@@ -61,6 +61,21 @@
     "pdf_url": {
       "type": "string"
     },
+    "pdf_urls": {
+      "type": "array",
+      "description": "PDFs da proposta anexados (envio ao vendedor)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "recommended": {
       "type": "boolean",
       "default": false

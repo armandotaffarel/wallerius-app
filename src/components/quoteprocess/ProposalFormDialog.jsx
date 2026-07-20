@@ -6,12 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
-import { Upload, Loader2 } from "lucide-react";
+import { Upload, Loader2, X } from "lucide-react";
 
 const empty = {
   insurer: "", product: "", net_premium: 0, total_premium: 0, commission_rate: "", passthrough_rate: "",
   deductible: "", installments_count: "", installment_value: "", coverages: "", assistances: "",
-  validity_date: "", notes: "", pdf_url: "", recommended: false,
+  validity_date: "", notes: "", pdf_urls: [], recommended: false,
 };
 
 export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
@@ -22,13 +22,20 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     setUploading(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    set("pdf_url", file_url);
+    const uploaded = [];
+    for (const file of files) {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      uploaded.push({ url: file_url, name: file.name });
+    }
+    set("pdf_urls", [...(form.pdf_urls || []), ...uploaded]);
     setUploading(false);
+    e.target.value = "";
   };
+
+  const removeDoc = (doc) => set("pdf_urls", (form.pdf_urls || []).filter((d) => d !== doc));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -76,12 +83,24 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
           <div><Label className="text-xs">Assistências</Label><Textarea value={form.assistances} onChange={(e) => set("assistances", e.target.value)} rows={2} className="bg-muted/50" /></div>
           <div><Label className="text-xs">Observações</Label><Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} className="bg-muted/50" /></div>
           <div>
-            <Label className="text-xs">PDF da Proposta</Label>
+            <Label className="text-xs">PDF(s) da Proposta</Label>
             <label className="mt-1 flex items-center gap-2 cursor-pointer border border-dashed border-border rounded-lg px-3 py-2.5 hover:bg-muted/20">
               {uploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Upload className="h-4 w-4 text-muted-foreground" />}
-              <span className="text-xs text-muted-foreground">{form.pdf_url ? "PDF anexado" : uploading ? "Enviando..." : "Anexar PDF"}</span>
-              <input type="file" accept=".pdf" className="hidden" onChange={handleUpload} disabled={uploading} />
+              <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar PDF(s)"}</span>
+              <input type="file" accept=".pdf" multiple className="hidden" onChange={handleUpload} disabled={uploading} />
             </label>
+            {(form.pdf_urls || []).length > 0 && (
+              <div className="mt-2 space-y-1">
+                {form.pdf_urls.map((d, i) => (
+                  <div key={i} className="flex items-center justify-between text-xs bg-muted/30 rounded-md px-2 py-1.5">
+                    <a href={d.url} target="_blank" rel="noreferrer" className="text-primary truncate" title={d.name}>{d.name}</a>
+                    <button type="button" onClick={() => removeDoc(d)} className="text-muted-foreground hover:text-destructive">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={form.recommended} onChange={(e) => set("recommended", e.target.checked)} />
