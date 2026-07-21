@@ -1,8 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 
+// Shared secret configured on the "Renovação via Google Calendar" automation (function_args.secret).
+// Blocks direct/unauthenticated calls to this endpoint from outside the automation.
+const AUTOMATION_SECRET = "gc_9f3d81ab2e6740c1a95df02b6e8c1734";
+
 Deno.serve(async (req) => {
   try {
     const body = await req.json();
+    if (body?.args?.secret !== AUTOMATION_SECRET) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const base44 = createClientFromRequest(req);
     const state = body?.data?._provider_meta?.['x-goog-resource-state'];
     if (state === 'sync') return Response.json({ status: 'sync_ack' });
