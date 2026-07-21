@@ -30,7 +30,7 @@ import Documents from './pages/Documents';
 import QuoteProcess from './pages/QuoteProcess';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -50,6 +50,19 @@ const AuthenticatedApp = () => {
       navigateToLogin();
       return null;
     }
+    // Any other error (e.g. transient network/server failure): never fall through
+    // to render the app with no user - show a retry screen instead.
+    return (
+      <div className="fixed inset-0 flex flex-col items-center justify-center gap-3 text-center px-4">
+        <p className="text-sm text-muted-foreground">Não foi possível conectar. Verifique sua internet e tente novamente.</p>
+        <button
+          onClick={() => checkAppState()}
+          className="text-sm font-medium text-primary underline underline-offset-4"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    );
   }
 
   // Render the main app

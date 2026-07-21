@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }) => {
     checkAppState();
   }, []);
 
-  const checkAppState = async () => {
+  const checkAppState = async (retriesLeft = 1) => {
     try {
       setIsLoadingPublicSettings(true);
       setAuthError(null);
@@ -47,6 +47,13 @@ export const AuthProvider = ({ children }) => {
         setIsLoadingPublicSettings(false);
       } catch (appError) {
         console.error('App state check failed:', appError);
+
+        // Transient network/server error (no explicit auth reason): retry once
+        // before giving up, so a brief hiccup doesn't look like the user got logged out.
+        if (!appError.status && retriesLeft > 0) {
+          setTimeout(() => checkAppState(retriesLeft - 1), 1000);
+          return;
+        }
         
         // Handle app-level errors
         if (appError.status === 403 && appError.data?.extra_data?.reason) {
@@ -87,7 +94,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const checkUserAuth = async () => {
+  const checkUserAuth = async (retriesLeft = 1) => {
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
@@ -97,6 +104,15 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(false);
     } catch (error) {
       console.error('User auth check failed:', error);
+
+      // Only a real 401/403 means the session is actually invalid.
+      // Any other (transient/network) error gets one retry before we
+      // treat it as an auth failure - avoids falsely logging the user out.
+      if (error.status !== 401 && error.status !== 403 && retriesLeft > 0) {
+        setTimeout(() => checkUserAuth(retriesLeft - 1), 1000);
+        return;
+      }
+
       setIsLoadingAuth(false);
       setIsAuthenticated(false);
       
@@ -105,6 +121,11 @@ export const AuthProvider = ({ children }) => {
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'
+        });
+      } else {
+        setAuthError({
+          type: 'unknown',
+          message: error.message || 'Failed to verify authentication'
         });
       }
     }
