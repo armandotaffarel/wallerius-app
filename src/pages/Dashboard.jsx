@@ -25,7 +25,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     const load = async () => {
-      const promises = [
+      const [policies, quotes, clients, resellers, goals, renewals, commissions, tasks] = await Promise.all([
         base44.entities.Policy.list("-created_date", 200),
         base44.entities.Quote.list("-created_date", 200),
         base44.entities.Client.list("-created_date", 200),
@@ -34,12 +34,20 @@ export default function Dashboard() {
         base44.entities.Renewal.list("-created_date", 200),
         base44.entities.Commission.list("-created_date", 200),
         base44.entities.Task.list("-created_date", 300),
-      ];
-      if (userRole === "master") promises.push(base44.entities.User.list());
-      const [policies, quotes, clients, resellers, goals, renewals, commissions, tasks, users] = await Promise.all(promises);
+      ]);
       setRawData({ policies, quotes, clients, resellers, goals, renewals, commissions, tasks });
-      if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
       setLoading(false);
+
+      // Best-effort only: nickname lookup must never block the dashboard from loading
+      // (User.list() can be permission-restricted for some roles).
+      if (userRole === "master") {
+        try {
+          const users = await base44.entities.User.list();
+          setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
+        } catch (e) {
+          // ignore
+        }
+      }
     };
     load();
   }, [userRole]);

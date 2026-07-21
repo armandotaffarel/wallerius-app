@@ -30,15 +30,25 @@ export default function Quotes() {
     setLoading(true);
     setLoadError(false);
     try {
-      const promises = [base44.entities.Quote.list("-created_date", 300)];
-      if (user?.role === "master" || user?.role === "backoffice") promises.push(base44.entities.User.list());
-      const [data, users] = await Promise.all(promises);
+      const data = await base44.entities.Quote.list("-created_date", 300);
       setQuotes(data);
-      if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
     } catch (e) {
       setLoadError(true);
+      setLoading(false);
+      return;
     }
     setLoading(false);
+
+    // Best-effort only: nickname lookup must never block the quotes list from loading
+    // (User.list() can be permission-restricted for some roles).
+    if (user?.role === "master" || user?.role === "backoffice") {
+      try {
+        const users = await base44.entities.User.list();
+        setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
+      } catch (e) {
+        // ignore - table falls back to salesperson_name/operator_name already stored on the quote
+      }
+    }
   };
 
   useEffect(() => { load(); }, [userRole, user?.email]);
