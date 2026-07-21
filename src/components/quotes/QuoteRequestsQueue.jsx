@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Hash, Clock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
@@ -133,46 +133,37 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   const transmMinhas = quotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status));
   const transmConcluidas = quotes.filter((q) => q.status === "apolice_emitida");
 
+  const Section = ({ title, rows, actionFor }) => (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <Table rows={rows} actionFor={actionFor} />
+    </div>
+  );
+
   return (
-    <Tabs defaultValue="disponiveis">
-      <TabsList className="flex-wrap h-auto">
-        <TabsTrigger value="disponiveis">Disponíveis</TabsTrigger>
-        <TabsTrigger value="minhas">Atribuídas a Mim</TabsTrigger>
-        <TabsTrigger value="enviadas">Enviadas ao Vendedor</TabsTrigger>
-        <TabsTrigger value="transm_disponiveis">Transmissão Disponível</TabsTrigger>
-        <TabsTrigger value="transm_minhas">Minhas Transmissões</TabsTrigger>
-        <TabsTrigger value="transm_concluidas">Apólices Emitidas</TabsTrigger>
-      </TabsList>
-      <TabsContent value="disponiveis" className="mt-4">
-        <Table rows={disponiveis} actionFor={(q) => (
-          <Button size="sm" disabled={busyId === q.id} onClick={() => assignToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
-            {busyId === q.id ? "Atribuindo..." : "ATRIBUIR PARA MIM"}
-          </Button>
-        )} />
-      </TabsContent>
-      <TabsContent value="minhas" className="mt-4">
-        <Table rows={minhas} actionFor={(q) => (
-          <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
-            Sem Retorno
-          </Button>
-        )} />
-      </TabsContent>
-      <TabsContent value="enviadas" className="mt-4">
-        <Table rows={enviadas} actionFor={(q) => (
-          <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
-            Sem Retorno
-          </Button>
-        )} />
-      </TabsContent>
-      <TabsContent value="transm_disponiveis" className="mt-4">
-        <Table rows={transmDisponiveis} actionFor={(q) => (
-          <Button size="sm" disabled={busyId === q.id} onClick={() => assignTransmissionToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
-            {busyId === q.id ? "Atribuindo..." : "ATRIBUIR TRANSMISSÃO"}
-          </Button>
-        )} />
-      </TabsContent>
-      <TabsContent value="transm_minhas" className="mt-4"><Table rows={transmMinhas} /></TabsContent>
-      <TabsContent value="transm_concluidas" className="mt-4"><Table rows={transmConcluidas} /></TabsContent>
-    </Tabs>
+    <div className="space-y-6">
+      <Section title="Disponíveis" rows={disponiveis} actionFor={(q) => (
+        <Button size="sm" disabled={busyId === q.id} onClick={() => assignToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
+          {busyId === q.id ? "Atribuindo..." : "ATRIBUIR PARA MIM"}
+        </Button>
+      )} />
+      <Section title="Atribuídas a Mim" rows={minhas} actionFor={(q) => (
+        <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
+          Sem Retorno
+        </Button>
+      )} />
+      <Section title="Enviadas ao Vendedor" rows={enviadas} actionFor={(q) => (
+        <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
+          Sem Retorno
+        </Button>
+      )} />
+      <Section title="Transmissão Disponível" rows={transmDisponiveis} actionFor={(q) => (
+        <Button size="sm" disabled={busyId === q.id} onClick={() => assignTransmissionToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
+          {busyId === q.id ? "Atribuindo..." : "ATRIBUIR TRANSMISSÃO"}
+        </Button>
+      )} />
+      <Section title="Minhas Transmissões" rows={transmMinhas} />
+      <Section title="Apólices Emitidas" rows={transmConcluidas} />
+    </div>
   );
 }
