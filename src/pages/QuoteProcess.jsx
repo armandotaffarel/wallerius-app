@@ -120,16 +120,15 @@ export default function QuoteProcess() {
         />
       )}
 
-      {quote.status === "cadastrando" && (
-        <CadastroForm quote={quote} canEdit={isOwner || isMaster} onSent={load} />
-      )}
-
-      {quote.status !== "cadastrando" && (
-        ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) ? (
-          <CadastroForm quote={quote} canEdit={true} showSendButton={false} onSent={load} />
-        ) : (
-          <RegistrationSummary quote={quote} />
-        )
+      {(isOwner || isOperator) ? (
+        <CadastroForm
+          quote={quote}
+          canEdit={true}
+          showSendButton={quote.status === "cadastrando" && (isOwner || isMaster)}
+          onSent={load}
+        />
+      ) : (
+        <RegistrationSummary quote={quote} />
       )}
 
       {quote.status === "aguardando_atribuicao" && (
