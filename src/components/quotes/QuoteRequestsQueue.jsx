@@ -7,12 +7,7 @@ import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
-const VENDOR_TABS = [
-  { key: "cadastrando", label: "Cadastrando", statuses: ["cadastrando"] },
-  { key: "solicitadas", label: "Cotações Solicitadas", statuses: ["aguardando_atribuicao", "atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes"] },
-  { key: "recebidas", label: "Cotações Recebidas", statuses: ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "revisao_solicitada"] },
-  { key: "fechamento", label: "Fechamento / Transmissão", statuses: ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida", "apolice_emitida"] },
-];
+const VENDOR_SOLICITADAS_STATUSES = ["aguardando_atribuicao", "atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes"];
 
 const timeSince = (date) => {
   if (!date) return "-";
@@ -128,16 +123,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   );
 
   if (!isOperator) {
-    return (
-      <Tabs defaultValue="cadastrando">
-        <TabsList>{VENDOR_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
-        {VENDOR_TABS.map((t) => (
-          <TabsContent key={t.key} value={t.key} className="mt-4">
-            <Table rows={quotes.filter((q) => t.statuses.includes(q.status))} />
-          </TabsContent>
-        ))}
-      </Tabs>
-    );
+    return <Table rows={quotes.filter((q) => VENDOR_SOLICITADAS_STATUSES.includes(q.status))} />;
   }
 
   const disponiveis = quotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email);
