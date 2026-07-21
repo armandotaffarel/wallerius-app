@@ -28,7 +28,7 @@ export default function Quotes() {
   const load = async () => {
     setLoading(true);
     const promises = [base44.entities.Quote.list("-created_date", 300)];
-    if (user?.role === "master") promises.push(base44.entities.User.list());
+    if (user?.role === "master" || user?.role === "backoffice") promises.push(base44.entities.User.list());
     const [data, users] = await Promise.all(promises);
     setQuotes(data);
     if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
