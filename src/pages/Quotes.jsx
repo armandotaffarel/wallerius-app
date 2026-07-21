@@ -21,11 +21,13 @@ export default function Quotes() {
   const [userMap, setUserMap] = useState({});
   const [loadError, setLoadError] = useState(false);
 
+  const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
+
   const QUICK_FILTERS = [
     { key: "solicitadas", label: "Cotações Solicitadas" },
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
-    { key: "finalizadas", label: "Finalizadas", statuses: ["apolice_emitida", "negocio_perdido", "cancelada"] },
+    { key: "finalizadas", label: "Finalizadas", statuses: FINALIZADAS_STATUSES },
   ];
 
   const load = async () => {
@@ -75,6 +77,7 @@ export default function Quotes() {
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
+    if (!activeQuickFilter && quickFilter === null && FINALIZADAS_STATUSES.includes(q.status)) return false;
     if (!term) return true;
     return (
       q.process_number?.includes(numericTerm) ||
