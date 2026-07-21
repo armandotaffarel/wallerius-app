@@ -21,7 +21,30 @@
         "role": "master"
       }
     },
-    "read": null,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        }
+      ]
+    },
     "update": {
       "user_condition": {
         "role": "master"

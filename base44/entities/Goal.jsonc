@@ -75,9 +75,18 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "master"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
@@ -116,34 +125,21 @@
     "update": {
       "$or": [
         {
-          "$and": [
-            {
-              "data.target_id": "{{user.data.reseller_id}}"
-            },
-            {
-              "data.level": "reseller"
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
-              "data.target_id": "{{user.email}}"
-            },
-            {
-              "data.level": "salesperson"
-            }
-          ]
-        },
-        {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        },
-        {
           "user_condition": {
             "role": "master"
           }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         }
       ]
     },

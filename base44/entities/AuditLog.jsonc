@@ -96,14 +96,7 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
+          "data.user_email": "{{user.email}}"
         }
       ]
     },

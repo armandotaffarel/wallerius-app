@@ -84,35 +84,14 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.user_email": "{{user.email}}"
         }
       ]
     },
     "delete": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     }
   }
 }
