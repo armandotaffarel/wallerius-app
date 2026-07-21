@@ -152,8 +152,8 @@ export default function Quotes() {
                     <td className="px-4 py-3"><div className="flex items-center gap-1.5 text-sm font-semibold"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number || "-"}</div></td>
                     <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.type}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.salesperson_email || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.operator_email || "-"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.salesperson_name || q.salesperson_email || "-"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.operator_name || q.operator_email || "-"}</td>
                     <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
                     <td className="px-4 py-3">
