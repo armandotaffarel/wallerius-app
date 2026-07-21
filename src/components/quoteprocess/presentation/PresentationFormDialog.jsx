@@ -44,7 +44,7 @@ function buildInitialForm(quote, base, settings) {
   return {
     insured_name: quote.client_name || "", insured_document: quote.client_cpf_cnpj || "",
     insurance_type: quote.type || "", branch: quote.type || "", insurer: quote.closed_insurer || quote.insurer || "",
-    product: "", proposal_number: "", validity_date: "", presentation_date: new Date().toISOString().slice(0, 10),
+    product: "", proposal_number: "", premium_value: "", payment_method: "", validity_date: "", presentation_date: new Date().toISOString().slice(0, 10),
     salesperson_name: quote.salesperson_name || "", reseller_name: quote.preposto_revenda_name || "",
     general_notes: "", technical_notice: settings?.technical_notice || DEFAULT_TECHNICAL_NOTICE,
     items: [], options: [], coverages: [], assistances: [], clauses: [], additional_infos: [],

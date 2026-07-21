@@ -44,9 +44,10 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   const doc = new jsPDF();
 
   // ===== CAPA =====
-  let cy = 55;
-  try { doc.addImage(segurosLogo, "PNG", 60, cy, 90, 30); } catch (e) { /* ignore */ }
-  cy += 45;
+  let cy = 42;
+  try { doc.addImage(segurosLogo, "PNG", 20, cy, 78, 26); } catch (e) { /* ignore */ }
+  try { doc.addImage(agroLogo, "PNG", 112, cy, 78, 26); } catch (e) { /* ignore */ }
+  cy += 42;
   doc.setFillColor(27, 63, 160);
   doc.rect(0, cy - 10, 210, 16, "F");
   doc.setTextColor(255, 255, 255);
@@ -129,6 +130,8 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   addLine("Seguradora", p.insurer);
   addLine("Produto", p.product);
   addLine("Nº da Proposta", p.proposal_number);
+  addLine("Valor do Seguro", p.premium_value);
+  addLine("Forma de Pagamento", p.payment_method);
   addLine("Validade da Cotação", p.validity_date ? fmtDate(p.validity_date) : null);
   addLine("Data da Apresentação", p.presentation_date ? fmtDate(p.presentation_date) : null);
   addLine("Vendedor Responsável", p.salesperson_name);

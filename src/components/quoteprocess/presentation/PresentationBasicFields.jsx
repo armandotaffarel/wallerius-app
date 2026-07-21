@@ -22,6 +22,10 @@ export default function PresentationBasicFields({ form, set }) {
         <div><Label className="text-xs">Validade da Cotação</Label><Input type="date" value={form.validity_date} onChange={(e) => set("validity_date", e.target.value)} className="bg-muted/50" /></div>
       </div>
       <div className="grid grid-cols-2 gap-3">
+        <div><Label className="text-xs">Valor do Seguro</Label><Input value={form.premium_value} onChange={(e) => set("premium_value", e.target.value)} className="bg-muted/50" placeholder="Ex: R$ 12.500,00" /></div>
+        <div><Label className="text-xs">Forma de Pagamento</Label><Input value={form.payment_method} onChange={(e) => set("payment_method", e.target.value)} className="bg-muted/50" placeholder="Ex: Boleto em 4x" /></div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <div><Label className="text-xs">Data da Apresentação</Label><Input type="date" value={form.presentation_date} onChange={(e) => set("presentation_date", e.target.value)} className="bg-muted/50" /></div>
         <div><Label className="text-xs">Vendedor Responsável</Label><Input value={form.salesperson_name} onChange={(e) => set("salesperson_name", e.target.value)} className="bg-muted/50" /></div>
       </div>

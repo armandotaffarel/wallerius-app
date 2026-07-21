@@ -45,6 +45,14 @@
     "proposal_number": {
       "type": "string"
     },
+    "premium_value": {
+      "type": "string",
+      "description": "Valor do seguro (pr\u00eamio) apresentado"
+    },
+    "payment_method": {
+      "type": "string",
+      "description": "Forma de pagamento apresentada"
+    },
     "validity_date": {
       "type": "string"
     },
