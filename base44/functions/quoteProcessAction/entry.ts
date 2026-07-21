@@ -444,6 +444,9 @@ Deno.serve(async (req) => {
           preposto_revenda_id: preposto_revenda_id || '',
           preposto_revenda_name: preposto_revenda_name || '',
         });
+        // Propostas já cadastradas guardam seu próprio preposto_email para fins de RLS;
+        // atualiza também os registros existentes para que o novo preposto enxergue os PDFs anexados.
+        await svc.entities.Proposal.updateMany({ quote_id }, { $set: { preposto_email: preposto_email || '' } });
         const label = [preposto_name || preposto_email, preposto_revenda_name].filter(Boolean).join(' / '); // preposto_name já vem com nome de exibição correto do frontend
         await addTimeline(svc, quote, user, 'preposto_vinculado', label ? `Prepostos vinculados: ${label}` : 'Prepostos removidos do processo', quote.status, quote.status);
         if (preposto_email) await notify(svc, preposto_email, 'Processo vinculado a você', `Você foi vinculado como preposto vendedor do processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
@@ -455,6 +458,9 @@ Deno.serve(async (req) => {
         const { salesperson_email, salesperson_name } = body;
         if (!salesperson_email) return Response.json({ error: 'Selecione um vendedor.' }, { status: 400 });
         await updateQuote(svc, quote, user, { salesperson_email, salesperson_name: salesperson_name || salesperson_email });
+        // Propostas já cadastradas guardam seu próprio salesperson_email para fins de RLS;
+        // sem isso, o novo vendedor não consegue visualizar PDFs de propostas anexadas antes da troca.
+        await svc.entities.Proposal.updateMany({ quote_id }, { $set: { salesperson_email } });
         await addTimeline(svc, quote, user, 'vendedor_alterado', `${displayName(user)} alterou o vendedor responsável para ${salesperson_name || salesperson_email}`, quote.status, quote.status);
         if (salesperson_email !== user.email) {
           await notify(svc, salesperson_email, 'Processo atribuído a você', `Você foi definido como vendedor responsável pelo processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
