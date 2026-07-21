@@ -22,10 +22,10 @@ export default function Quotes() {
   const [loadError, setLoadError] = useState(false);
 
   const QUICK_FILTERS = [
+    { key: "solicitadas", label: "Cotações Solicitadas" },
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
     { key: "finalizadas", label: "Finalizadas", statuses: ["apolice_emitida", "negocio_perdido", "cancelada"] },
-    { key: "solicitadas", label: "Cotações Solicitadas" },
   ];
 
   const load = async () => {
