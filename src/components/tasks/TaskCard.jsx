@@ -1,4 +1,4 @@
-import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle, CalendarClock } from "lucide-react";
+import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle, CalendarClock, CheckCircle2, Circle } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
@@ -14,17 +14,26 @@ const priorityColors = {
   high: "text-destructive",
 };
 
-export default function TaskCard({ task, onEdit, onDelete }) {
+export default function TaskCard({ task, onEdit, onDelete, onToggleComplete }) {
   const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
   const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
   const isDueSoon = task.due_date && isOpen && (new Date(task.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
 
   return (
-    <div className={`bg-background border rounded-lg p-3 transition-colors ${isDueSoon ? "border-destructive/50 bg-destructive/5" : "border-border hover:border-primary/30"}`}>
+    <div className={`bg-background border rounded-lg p-3 transition-colors ${task.completed ? "border-secondary/40 bg-secondary/5" : isDueSoon ? "border-destructive/50 bg-destructive/5" : "border-border hover:border-primary/30"}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          {isDueSoon && <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" />}
-          <p className="text-sm font-semibold text-foreground leading-tight truncate">{task.title}</p>
+          <button
+            onClick={e => { e.stopPropagation(); onToggleComplete?.(); }}
+            title={task.completed ? "Marcar como não realizado" : "Marcar compromisso como realizado"}
+            className="shrink-0"
+          >
+            {task.completed
+              ? <CheckCircle2 className="h-3.5 w-3.5 text-secondary" />
+              : <Circle className="h-3.5 w-3.5 text-muted-foreground/50" />}
+          </button>
+          {isDueSoon && !task.completed && <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+          <p className={`text-sm font-semibold leading-tight truncate ${task.completed ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

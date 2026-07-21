@@ -100,6 +100,12 @@ export default function Tasks() {
     load();
   };
 
+  const handleToggleComplete = async (task) => {
+    const completed = !task.completed;
+    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, completed, completed_at: completed ? new Date().toISOString() : "" } : t));
+    await base44.entities.Task.update(task.id, { completed, completed_at: completed ? new Date().toISOString() : "" });
+  };
+
   const handleCreateStage = async (label) => {
     await base44.entities.BoardStage.create({
       board_type: "task",
@@ -241,6 +247,7 @@ export default function Tasks() {
                                     userRole={user?.role}
                                     onEdit={() => { setEditing(task); setModalOpen(true); }}
                                     onDelete={() => handleDelete(task.id)}
+                                    onToggleComplete={() => handleToggleComplete(task)}
                                   />
                                 </div>
                               )}

@@ -70,6 +70,15 @@
     "google_event_id": {
       "type": "string",
       "description": "ID do evento correspondente no Google Calendar do respons\u00e1vel"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica se o compromisso/tarefa foi realizado"
+    },
+    "completed_at": {
+      "type": "string",
+      "description": "Data/hora em que o compromisso foi marcado como realizado"
     }
   },
   "required": [
