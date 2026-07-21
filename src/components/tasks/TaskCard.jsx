@@ -14,6 +14,13 @@ const priorityColors = {
   high: "text-destructive",
 };
 
+const nextStepLabels = {
+  nova_reuniao: "Nova reunião agendada",
+  aguardando_retorno_cliente: "Aguardando retorno do cliente",
+  sem_novo_contato: "Sem novo contato",
+  outro: "Outro",
+};
+
 export default function TaskCard({ task, onEdit, onDelete, onToggleComplete }) {
   const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
   const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
@@ -80,6 +87,16 @@ export default function TaskCard({ task, onEdit, onDelete, onToggleComplete }) {
           </div>
         )}
       </div>
+      {task.completed && task.next_step && (
+        <div className="mt-1.5 pt-1.5 border-t border-border/40 text-[10px] text-secondary flex items-center gap-1">
+          <CheckCircle2 className="h-2.5 w-2.5" />
+          {nextStepLabels[task.next_step] || task.next_step}
+          {task.next_step === "nova_reuniao" && task.next_step_date && (
+            <span>· {new Date(task.next_step_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</span>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-border/40">
         <p className="text-[10px] text-muted-foreground/70 italic">{task.assignee_name || "-"}</p>
         {task.created_date && (

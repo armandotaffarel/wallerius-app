@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import TaskCard from "../components/tasks/TaskCard";
 import TaskModal from "../components/tasks/TaskModal";
+import TaskCompletionDialog from "../components/tasks/TaskCompletionDialog";
 import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
 import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
 import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
@@ -38,6 +39,7 @@ export default function Tasks() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
+  const [completionTask, setCompletionTask] = useState(null);
   const [selectedAssignee, setSelectedAssignee] = useState(null);
   const [userMap, setUserMap] = useState({});
 
@@ -101,9 +103,20 @@ export default function Tasks() {
   };
 
   const handleToggleComplete = async (task) => {
-    const completed = !task.completed;
-    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, completed, completed_at: completed ? new Date().toISOString() : "" } : t));
-    await base44.entities.Task.update(task.id, { completed, completed_at: completed ? new Date().toISOString() : "" });
+    if (!task.completed) {
+      setCompletionTask(task);
+      return;
+    }
+    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, completed: false, completed_at: "", next_step: "", next_step_date: "", next_step_notes: "" } : t));
+    await base44.entities.Task.update(task.id, { completed: false, completed_at: "", next_step: "", next_step_date: "", next_step_notes: "" });
+  };
+
+  const handleConfirmCompletion = async ({ next_step, next_step_date, next_step_notes }) => {
+    const task = completionTask;
+    const updates = { completed: true, completed_at: new Date().toISOString(), next_step, next_step_date, next_step_notes };
+    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, ...updates } : t));
+    await base44.entities.Task.update(task.id, updates);
+    setCompletionTask(null);
   };
 
   const handleCreateStage = async (label) => {
@@ -326,6 +339,7 @@ export default function Tasks() {
 
       <TaskModal open={modalOpen} onOpenChange={setModalOpen} task={editing} onSave={handleSave} />
       <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
+      <TaskCompletionDialog open={!!completionTask} onOpenChange={(v) => !v && setCompletionTask(null)} onConfirm={handleConfirmCompletion} />
     </div>
   );
 }

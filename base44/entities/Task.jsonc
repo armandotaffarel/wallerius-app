@@ -79,6 +79,24 @@
     "completed_at": {
       "type": "string",
       "description": "Data/hora em que o compromisso foi marcado como realizado"
+    },
+    "next_step": {
+      "type": "string",
+      "enum": [
+        "nova_reuniao",
+        "aguardando_retorno_cliente",
+        "sem_novo_contato",
+        "outro"
+      ],
+      "description": "Pr\u00f3ximo passo definido ao marcar o compromisso como realizado"
+    },
+    "next_step_date": {
+      "type": "string",
+      "description": "Data da nova reuni\u00e3o/contato, quando o pr\u00f3ximo passo envolver agendamento"
+    },
+    "next_step_notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es sobre o pr\u00f3ximo passo"
     }
   },
   "required": [
