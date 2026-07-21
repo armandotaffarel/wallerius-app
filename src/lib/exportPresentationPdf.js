@@ -44,18 +44,8 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   const doc = new jsPDF();
 
   // ===== CAPA =====
-  let cy = 42;
-  try { doc.addImage(segurosLogo, "PNG", 20, cy, 78, 26); } catch (e) { /* ignore */ }
-  try { doc.addImage(agroLogo, "PNG", 112, cy, 78, 26); } catch (e) { /* ignore */ }
-  cy += 42;
-  doc.setFillColor(27, 63, 160);
-  doc.rect(0, cy - 10, 210, 16, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(19);
-  doc.setFont(undefined, "bold");
-  doc.text("APRESENTAÇÃO DE COTAÇÃO", 105, cy, { align: "center" });
-  cy += 22;
-  doc.setTextColor(0, 0, 0);
+  let cy = drawHeader(doc, segurosLogo, agroLogo, `Processo Nº ${p.process_number || quote?.process_number || "-"}  •  Gerado em ${new Date().toLocaleString("pt-BR")}`);
+  cy += 6;
   doc.setFontSize(11);
   const coverLine = (label, value) => {
     if (!value) return;
