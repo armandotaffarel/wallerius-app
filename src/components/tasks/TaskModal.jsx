@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import TaskCommentsPanel from "./TaskCommentsPanel";
 
 const STAGES = [
   { id: "prospecting", label: "Prospecção" },
@@ -25,7 +26,7 @@ const PRODUCTS = [
 
 const DEFAULT = { title: "", description: "", stage: "prospecting", client_name: "", client_phone: "", product: "", estimated_premium: "", priority: "medium", due_date: "", return_date: "", notes: "" };
 
-export default function TaskModal({ open, onOpenChange, task, onSave }) {
+export default function TaskModal({ open, onOpenChange, task, onSave, user }) {
   const [form, setForm] = useState(DEFAULT);
   const [saving, setSaving] = useState(false);
 
@@ -120,6 +121,8 @@ export default function TaskModal({ open, onOpenChange, task, onSave }) {
             <Label>Descrição / Observações</Label>
             <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} placeholder="Detalhes da oportunidade..." rows={3} />
           </div>
+
+          {task && <TaskCommentsPanel taskId={task.id} user={user} />}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>

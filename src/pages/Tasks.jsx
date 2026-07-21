@@ -338,7 +338,7 @@ export default function Tasks() {
         </div>
       )}
 
-      <TaskModal open={modalOpen} onOpenChange={setModalOpen} task={editing} onSave={handleSave} />
+      <TaskModal open={modalOpen} onOpenChange={setModalOpen} task={editing} onSave={handleSave} user={user} />
       <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
       <TaskCompletionDialog open={!!completionTask} onOpenChange={(v) => !v && setCompletionTask(null)} onConfirm={handleConfirmCompletion} />
     </div>
