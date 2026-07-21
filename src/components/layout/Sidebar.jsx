@@ -19,7 +19,6 @@ const navGroups = [
   { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", roles: ["master", "admin_revenda", "vendedor"] },
   { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
   { path: "/quotes", icon: Calculator, label: "Cotações", roles: ["master", "admin_revenda", "vendedor", "backoffice", "preposto"] },
-  { path: "/quote-requests", icon: ClipboardList, label: "Solicitações de Cotação", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
   { path: "/policies", icon: FileText, label: "Apólices", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
   { path: "/renewals", icon: RefreshCw, label: "Renovações", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
   { path: "/documents", icon: Folder, label: "Documentos", roles: ["master", "admin_revenda", "vendedor", "backoffice"] }]

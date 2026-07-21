@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
+import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
@@ -24,6 +25,7 @@ export default function Quotes() {
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
     { key: "finalizadas", label: "Finalizadas", statuses: ["apolice_emitida", "negocio_perdido", "cancelada"] },
+    { key: "solicitadas", label: "Cotações Solicitadas" },
   ];
 
   const load = async () => {
@@ -72,7 +74,7 @@ export default function Quotes() {
   const term = search.trim().toLowerCase();
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
-    if (activeQuickFilter && !activeQuickFilter.statuses.includes(q.status)) return false;
+    if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!term) return true;
     return (
       q.process_number?.includes(numericTerm) ||
@@ -114,22 +116,26 @@ export default function Quotes() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Cotações</h1>
-          <p className="text-sm text-muted-foreground mt-1">{filtered.length} processos</p>
+          <p className="text-sm text-muted-foreground mt-1">{quickFilter === "solicitadas" ? "Fila de atribuição, cotação e transmissão" : `${filtered.length} processos`}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
-            <Download className="h-4 w-4 mr-2" /> Exportar
-          </Button>
+          {quickFilter !== "solicitadas" && (
+            <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+              <Download className="h-4 w-4 mr-2" /> Exportar
+            </Button>
+          )}
           <Button onClick={handleCreate} disabled={creating} className="bg-primary text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" /> {creating ? "Criando..." : "Nova Cotação"}
           </Button>
         </div>
       </div>
 
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Pesquisar processo (número, cliente, CPF/CNPJ, vendedor, ramo...)" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
-      </div>
+      {quickFilter !== "solicitadas" && (
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Pesquisar processo (número, cliente, CPF/CNPJ, vendedor, ramo...)" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -153,7 +159,9 @@ export default function Quotes() {
         ))}
       </div>
 
-      {loading ? (
+      {quickFilter === "solicitadas" ? (
+        <QuoteRequestsQueue user={user} userRole={userRole} />
+      ) : loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : loadError ? (
         <div className="flex flex-col items-center gap-3 py-20 text-sm text-muted-foreground">

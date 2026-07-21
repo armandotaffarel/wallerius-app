@@ -24,7 +24,6 @@ import Tools from './pages/Tools';
 import Reports from './pages/Reports';
 import Tasks from './pages/Tasks';
 import ClientPortal from './pages/ClientPortal';
-import QuoteRequests from './pages/QuoteRequests';
 import InsuranceLines from './pages/InsuranceLines';
 import Documents from './pages/Documents';
 import QuoteProcess from './pages/QuoteProcess';
@@ -87,7 +86,6 @@ const AuthenticatedApp = () => {
         <Route path="/reports" element={<Reports />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/client-portal" element={<ClientPortal />} />
-        <Route path="/quote-requests" element={<QuoteRequests />} />
         <Route path="/insurance-lines" element={<InsuranceLines />} />
         <Route path="/documents" element={<Documents />} />
         <Route path="/quote-process" element={<QuoteProcess />} />

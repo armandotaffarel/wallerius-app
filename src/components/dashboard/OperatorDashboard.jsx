@@ -43,7 +43,7 @@ export default function OperatorDashboard({ data, user }) {
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
           <h3 className="text-sm font-semibold text-foreground">Cotações Solicitadas Recentes</h3>
-          <Link to="/quote-requests" className="text-xs text-primary hover:underline">Ver fila completa</Link>
+          <Link to="/quotes" className="text-xs text-primary hover:underline">Ver fila completa</Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
