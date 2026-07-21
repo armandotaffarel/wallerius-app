@@ -450,6 +450,18 @@ Deno.serve(async (req) => {
         return Response.json({ success: true });
       }
 
+      case 'reassign_salesperson': {
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { salesperson_email, salesperson_name } = body;
+        if (!salesperson_email) return Response.json({ error: 'Selecione um vendedor.' }, { status: 400 });
+        await updateQuote(svc, quote, user, { salesperson_email, salesperson_name: salesperson_name || salesperson_email });
+        await addTimeline(svc, quote, user, 'vendedor_alterado', `${displayName(user)} alterou o vendedor responsável para ${salesperson_name || salesperson_email}`, quote.status, quote.status);
+        if (salesperson_email !== user.email) {
+          await notify(svc, salesperson_email, 'Processo atribuído a você', `Você foi definido como vendedor responsável pelo processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        }
+        return Response.json({ success: true });
+      }
+
       case 'cancel': {
         if (!isMaster && !isOwner && !isAssignedOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         await updateQuote(svc, quote, user, { status: 'cancelada', lost_reason: body.reason || '' });
