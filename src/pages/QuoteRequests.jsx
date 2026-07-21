@@ -64,6 +64,16 @@ export default function QuoteRequests() {
     load();
   };
 
+  const closeQuote = async (quoteId) => {
+    const reason = prompt("Motivo do encerramento (processo sem retorno):");
+    if (reason === null) return;
+    setBusyId(quoteId);
+    const res = await base44.functions.invoke("quoteProcessAction", { action: "cancel", quote_id: quoteId, reason });
+    setBusyId(null);
+    if (res.data?.error) { alert(res.data.error); return; }
+    load();
+  };
+
   const handleDelete = (quote) => {
     requestDeleteConfirmation(async () => {
       await base44.entities.Quote.delete(quote.id);
@@ -166,8 +176,20 @@ export default function QuoteRequests() {
             </Button>
           )} />
         </TabsContent>
-        <TabsContent value="minhas" className="mt-4"><Table rows={minhas} /></TabsContent>
-        <TabsContent value="enviadas" className="mt-4"><Table rows={enviadas} /></TabsContent>
+        <TabsContent value="minhas" className="mt-4">
+          <Table rows={minhas} actionFor={(q) => (
+            <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
+              Sem Retorno
+            </Button>
+          )} />
+        </TabsContent>
+        <TabsContent value="enviadas" className="mt-4">
+          <Table rows={enviadas} actionFor={(q) => (
+            <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
+              Sem Retorno
+            </Button>
+          )} />
+        </TabsContent>
         <TabsContent value="transm_disponiveis" className="mt-4">
           <Table rows={transmDisponiveis} actionFor={(q) => (
             <Button size="sm" disabled={busyId === q.id} onClick={() => assignTransmissionToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">

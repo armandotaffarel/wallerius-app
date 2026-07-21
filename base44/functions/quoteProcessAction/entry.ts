@@ -444,9 +444,9 @@ Deno.serve(async (req) => {
       }
 
       case 'cancel': {
-        if (!isMaster && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isMaster && !isOwner && !isAssignedOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         await updateQuote(svc, quote, user, { status: 'cancelada', lost_reason: body.reason || '' });
-        await addTimeline(svc, quote, user, 'processo_cancelado', `Processo cancelado: ${body.reason || '-'}`, quote.status, 'cancelada');
+        await addTimeline(svc, quote, user, 'processo_cancelado', `Processo encerrado (sem retorno): ${body.reason || '-'}`, quote.status, 'cancelada');
         return Response.json({ success: true });
       }
 
