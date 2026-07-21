@@ -8,6 +8,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
+import SelectSalespersonDialog from "@/components/quotes/SelectSalespersonDialog";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
@@ -20,6 +21,9 @@ export default function Quotes() {
   const [quickFilter, setQuickFilter] = useState(null);
   const [userMap, setUserMap] = useState({});
   const [loadError, setLoadError] = useState(false);
+  const [salespersonDialogOpen, setSalespersonDialogOpen] = useState(false);
+
+  const isOperator = userRole === "backoffice" || userRole === "master";
 
   const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
 
@@ -57,11 +61,24 @@ export default function Quotes() {
 
   useEffect(() => { load(); }, [userRole, user?.email]);
 
-  const handleCreate = async () => {
+  const handleCreate = async (salesperson_email, salesperson_name) => {
     setCreating(true);
-    const res = await base44.functions.invoke("quoteProcessAction", { action: "create", type: "A definir" });
+    const res = await base44.functions.invoke("quoteProcessAction", {
+      action: "create",
+      type: "A definir",
+      ...(salesperson_email ? { salesperson_email, salesperson_name } : {}),
+    });
     setCreating(false);
+    setSalespersonDialogOpen(false);
     if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
+  };
+
+  const handleNewQuoteClick = () => {
+    if (isOperator) {
+      setSalespersonDialogOpen(true);
+    } else {
+      handleCreate();
+    }
   };
 
   const handleDelete = (quote) => {
@@ -127,11 +144,18 @@ export default function Quotes() {
               <Download className="h-4 w-4 mr-2" /> Exportar
             </Button>
           )}
-          <Button onClick={handleCreate} disabled={creating} className="bg-primary text-primary-foreground">
+          <Button onClick={handleNewQuoteClick} disabled={creating} className="bg-primary text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" /> {creating ? "Criando..." : "Nova Cotação"}
           </Button>
         </div>
       </div>
+
+      <SelectSalespersonDialog
+        open={salespersonDialogOpen}
+        onOpenChange={setSalespersonDialogOpen}
+        creating={creating}
+        onConfirm={handleCreate}
+      />
 
       {quickFilter !== "solicitadas" && (
         <div className="relative max-w-md">

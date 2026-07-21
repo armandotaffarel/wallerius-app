@@ -100,22 +100,29 @@ Deno.serve(async (req) => {
       // vendedores só podem criar processos na própria revenda; apenas master/backoffice
       // podem informar reseller_id explicitamente no corpo da requisição.
       const reseller_id = isOperator ? (body.reseller_id || user.reseller_id || '') : (user.reseller_id || '');
+      // Operadores podem selecionar o vendedor responsável pela cotação; caso contrário, o próprio criador é o vendedor.
+      const salesperson_email = isOperator && body.salesperson_email ? body.salesperson_email : user.email;
+      const salesperson_name = isOperator && body.salesperson_email ? (body.salesperson_name || body.salesperson_email) : displayName(user);
       const quote = await svc.entities.Quote.create({
         process_number,
         type: body.type || 'A definir',
         status: 'cadastrando',
         priority: 'media',
-        salesperson_email: user.email,
-        salesperson_name: displayName(user),
+        salesperson_email,
+        salesperson_name,
         reseller_id,
         details: {},
       });
-      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}`, null, 'cadastrando');
+      const createdForOther = salesperson_email !== user.email;
+      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}${createdForOther ? ` para ${salesperson_name}` : ''}`, null, 'cadastrando');
       await svc.entities.AuditLog.create({
         entity_type: 'quote', entity_id: quote.id, record_label: `Processo nº ${process_number}`,
-        action: 'create', new_values: { status: 'cadastrando', salesperson_email: user.email },
+        action: 'create', new_values: { status: 'cadastrando', salesperson_email },
         user_email: user.email, user_name: displayName(user),
       });
+      if (createdForOther) {
+        await notify(svc, salesperson_email, 'Novo processo criado para você', `${displayName(user)} criou o processo nº ${process_number} e atribuiu você como vendedor responsável.`, `/quote-process?id=${quote.id}`, reseller_id);
+      }
       return Response.json({ success: true, quote });
     }
 
