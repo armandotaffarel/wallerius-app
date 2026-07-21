@@ -22,7 +22,7 @@ export default function ProcessHeader({ quote, proposals = [], onFinalize, onReo
 
   useEffect(() => {
     if (!editingSalesperson) return;
-    base44.entities.User.filter({ role: "vendedor" }).then(setVendedores);
+    base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
   }, [editingSalesperson]);
 
   const handleSalespersonChange = (email) => {

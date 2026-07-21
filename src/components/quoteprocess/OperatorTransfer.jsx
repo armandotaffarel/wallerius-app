@@ -10,7 +10,7 @@ export default function OperatorTransfer({ quote, canEdit, onTransfer }) {
 
   useEffect(() => {
     if (!canEdit) return;
-    base44.entities.User.filter({ role: "backoffice" }).then(setOperators);
+    base44.functions.invoke("listUsersByRole", { role: "backoffice" }).then((res) => setOperators(res.data?.users || []));
   }, [canEdit]);
 
   if (!canEdit) return null;

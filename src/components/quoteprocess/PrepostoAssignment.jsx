@@ -11,7 +11,7 @@ export default function PrepostoAssignment({ quote, canEdit, onAssign }) {
 
   useEffect(() => {
     if (!canEdit) return;
-    base44.entities.User.filter({ role: "vendedor" }).then(setVendedores);
+    base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
     base44.entities.Reseller.list("name").then(setRevendas);
   }, [canEdit]);
 

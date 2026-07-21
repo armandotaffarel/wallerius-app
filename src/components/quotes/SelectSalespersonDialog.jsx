@@ -12,7 +12,7 @@ export default function SelectSalespersonDialog({ open, onOpenChange, onConfirm,
   useEffect(() => {
     if (!open) return;
     setSelected("");
-    base44.entities.User.filter({ role: "vendedor" }).then(setVendedores);
+    base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
   }, [open]);
 
   const handleConfirm = () => {
