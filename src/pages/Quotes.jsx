@@ -17,6 +17,7 @@ export default function Quotes() {
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [quickFilter, setQuickFilter] = useState(null);
+  const [userMap, setUserMap] = useState({});
 
   const QUICK_FILTERS = [
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
@@ -26,8 +27,11 @@ export default function Quotes() {
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Quote.list("-created_date", 300);
+    const promises = [base44.entities.Quote.list("-created_date", 300)];
+    if (user?.role === "master") promises.push(base44.entities.User.list());
+    const [data, users] = await Promise.all(promises);
     setQuotes(data);
+    if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
     setLoading(false);
   };
 
@@ -152,8 +156,8 @@ export default function Quotes() {
                     <td className="px-4 py-3"><div className="flex items-center gap-1.5 text-sm font-semibold"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number || "-"}</div></td>
                     <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.type}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.salesperson_name || q.salesperson_email || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.operator_name || q.operator_email || "-"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.operator_email] || q.operator_name || q.operator_email || "-"}</td>
                     <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
                     <td className="px-4 py-3">
