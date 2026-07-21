@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import { getUserDisplayName } from "@/lib/userDisplay";
 import OpportunityModal from "../components/crm/OpportunityModal";
 import OpportunityCard from "../components/crm/OpportunityCard";
 import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
@@ -86,7 +87,7 @@ export default function CRM() {
     if (editing) {
       await base44.entities.CRMOpportunity.update(editing.id, form);
     } else {
-      await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: user?.email, salesperson_name: user?.full_name, reseller_id: user?.reseller_id || "" });
+      await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: user?.email, salesperson_name: getUserDisplayName(user), reseller_id: user?.reseller_id || "" });
     }
     load();
     setEditing(null);
@@ -102,7 +103,7 @@ export default function CRM() {
       board_type: "crm",
       label,
       owner_email: user?.email,
-      owner_name: user?.full_name,
+      owner_name: getUserDisplayName(user),
       reseller_id: user?.reseller_id || "",
       order: customStages.length,
     });

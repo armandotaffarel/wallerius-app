@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 // Records a change to Policy/Commission for the master audit trail.
 export async function logChange({ user, entityType, entityId, recordLabel, action, oldData, newData }) {
@@ -19,6 +20,6 @@ export async function logChange({ user, entityType, entityId, recordLabel, actio
     previous_values: action === "update" ? oldData : undefined,
     new_values: action !== "delete" ? newData : undefined,
     user_email: user?.email || "",
-    user_name: user?.full_name || "",
+    user_name: user ? getUserDisplayName(user) : "",
   });
 }

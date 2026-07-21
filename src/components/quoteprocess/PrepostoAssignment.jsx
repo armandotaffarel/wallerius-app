@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { UserCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 export default function PrepostoAssignment({ quote, canEdit, onAssign }) {
   const [vendedores, setVendedores] = useState([]);
@@ -19,7 +20,7 @@ export default function PrepostoAssignment({ quote, canEdit, onAssign }) {
     const v = vendedores.find((u) => u.email === email);
     await onAssign({
       preposto_email: email === "none" ? "" : email,
-      preposto_name: email === "none" ? "" : v?.full_name || "",
+      preposto_name: email === "none" ? "" : (v ? getUserDisplayName(v) : ""),
       preposto_revenda_id: quote.preposto_revenda_id || "",
       preposto_revenda_name: quote.preposto_revenda_name || "",
     });
@@ -54,7 +55,7 @@ export default function PrepostoAssignment({ quote, canEdit, onAssign }) {
               <SelectTrigger className="bg-muted/50 h-8 text-xs"><SelectValue placeholder="Vincular vendedor..." /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Nenhum</SelectItem>
-                {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{v.full_name || v.email}</SelectItem>)}
+                {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
               </SelectContent>
             </Select>
           ) : (

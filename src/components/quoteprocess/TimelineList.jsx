@@ -13,7 +13,7 @@ export default function TimelineList({ events }) {
         {events?.map((e) => (
           <div key={e.id} className="border-l-2 border-primary/30 pl-3 text-xs">
             <p className="text-foreground font-medium">{e.description}</p>
-            <p className="text-muted-foreground">{e.user_email} • {formatDateTimeBR(e.created_date)}</p>
+            <p className="text-muted-foreground">{e.user_name || e.user_email} • {formatDateTimeBR(e.created_date)}</p>
           </div>
         ))}
       </div>

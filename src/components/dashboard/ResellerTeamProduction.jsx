@@ -6,7 +6,7 @@ export default function ResellerTeamProduction({ policies, commissions, salespeo
     const spCommissions = commissions.filter((c) => c.salesperson_email === sp.email);
     return {
       email: sp.email,
-      name: sp.full_name || sp.email,
+      name: sp.nickname || sp.display_name || sp.full_name || sp.email,
       policiesCount: spPolicies.length,
       premiumTotal: spPolicies.reduce((s, p) => s + (p.premium || 0), 0),
       commissionTotal: spCommissions.reduce((s, c) => s + (c.commission_value || 0), 0),

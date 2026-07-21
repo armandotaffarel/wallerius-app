@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 export default function OperatorTransfer({ quote, canEdit, onTransfer }) {
   const [operators, setOperators] = useState([]);
@@ -18,7 +19,7 @@ export default function OperatorTransfer({ quote, canEdit, onTransfer }) {
     if (email === (quote.operator_email || "")) return;
     const op = operators.find((u) => u.email === email);
     setSaving(true);
-    await onTransfer({ operator_email: email, operator_name: op?.full_name || "" });
+    await onTransfer({ operator_email: email, operator_name: op ? getUserDisplayName(op) : "" });
     setSaving(false);
   };
 
@@ -31,7 +32,7 @@ export default function OperatorTransfer({ quote, canEdit, onTransfer }) {
       <Select value={quote.operator_email || ""} onValueChange={handleChange} disabled={saving}>
         <SelectTrigger className="bg-muted/50 h-8 text-xs max-w-xs"><SelectValue placeholder="Selecionar operador..." /></SelectTrigger>
         <SelectContent>
-          {operators.map((o) => <SelectItem key={o.id} value={o.email}>{o.full_name || o.email}</SelectItem>)}
+          {operators.map((o) => <SelectItem key={o.id} value={o.email}>{getUserDisplayName(o)}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>

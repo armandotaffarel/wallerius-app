@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import { getUserDisplayName } from "@/lib/userDisplay";
 import TaskCard from "../components/tasks/TaskCard";
 import TaskModal from "../components/tasks/TaskModal";
 import TaskCompletionDialog from "../components/tasks/TaskCompletionDialog";
@@ -91,7 +92,7 @@ export default function Tasks() {
     if (editing) {
       await base44.entities.Task.update(editing.id, form);
     } else {
-      await base44.entities.Task.create({ ...form, assignee_email: user?.email, assignee_name: user?.full_name, reseller_id: user?.reseller_id || "" });
+      await base44.entities.Task.create({ ...form, assignee_email: user?.email, assignee_name: getUserDisplayName(user), reseller_id: user?.reseller_id || "" });
     }
     load();
     setEditing(null);
@@ -124,7 +125,7 @@ export default function Tasks() {
       board_type: "task",
       label,
       owner_email: user?.email,
-      owner_name: user?.full_name,
+      owner_name: getUserDisplayName(user),
       reseller_id: user?.reseller_id || "",
       order: customStages.length,
     });

@@ -7,6 +7,7 @@ import {
 import { base44 } from "@/api/base44Client";
 import NotificationsPanel from "./NotificationsPanel";
 import GlobalSearch from "./GlobalSearch";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 const roleLabels = {
   master: { label: "Master", icon: Shield, color: "text-amber-400" },
@@ -19,6 +20,7 @@ const roleLabels = {
 export default function Header({ user }) {
   const roleInfo = roleLabels[user?.role] || roleLabels.vendedor;
   const RoleIcon = roleInfo.icon;
+  const displayName = getUserDisplayName(user);
 
   return (
     <header className="h-14 border-b border-border bg-background/80 backdrop-blur-sm flex items-center gap-4 px-5 sticky top-0 z-30">
@@ -31,12 +33,12 @@ export default function Header({ user }) {
             <Button variant="ghost" className="flex items-center gap-2 h-9 px-2.5 hover:bg-accent rounded-lg">
               <div className="h-7 w-7 rounded-lg bg-primary/15 flex items-center justify-center">
                 <span className="text-xs font-semibold text-primary">
-                  {user?.full_name?.charAt(0)?.toUpperCase() || "U"}
+                  {displayName.charAt(0)?.toUpperCase() || "U"}
                 </span>
               </div>
               <div className="hidden md:flex flex-col items-start">
                 <span className="text-xs font-medium text-foreground leading-tight">
-                  {user?.full_name || "Usuário"}
+                  {displayName}
                 </span>
                 <span className={`text-[10px] leading-tight flex items-center gap-1 ${roleInfo.color}`}>
                   <RoleIcon className="h-2.5 w-2.5" />

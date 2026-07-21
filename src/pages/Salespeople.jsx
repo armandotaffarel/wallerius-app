@@ -21,7 +21,7 @@ export default function Salespeople() {
     load();
   }, []);
 
-  const displayName = (s) => s.full_name || s.display_name || "-";
+  const displayName = (s) => s.nickname || s.display_name || s.full_name || "-";
 
   const filtered = salespeople.filter(s => !search || displayName(s).toLowerCase().includes(search.toLowerCase()) || s.email?.toLowerCase().includes(search.toLowerCase()));
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { MessageSquarePlus, Phone } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { formatDateTimeBR } from "@/lib/dateFormat";
+import { getUserDisplayName } from "@/lib/userDisplay";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -31,7 +32,7 @@ export default function QuoteInteractionsPanel({ quoteId, processNumber, reselle
       contact_type: contactType,
       note: note.trim(),
       user_email: user?.email,
-      user_name: user?.full_name,
+      user_name: getUserDisplayName(user),
       reseller_id: resellerId,
     });
     setNote("");

@@ -2,6 +2,13 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 
 const now = () => new Date().toISOString();
 
+// Nome de exibição do usuário: apelido > nome cadastrado > nome da conta > e-mail.
+// Evita mostrar o nome derivado automaticamente do e-mail em timelines, auditoria e atribuições.
+function displayName(user) {
+  if (!user) return 'Usuário';
+  return user.nickname || user.display_name || user.full_name || user.email || 'Usuário';
+}
+
 async function nextProcessNumber(svc) {
   for (let i = 0; i < 10; i++) {
     let counters = await svc.entities.Counter.filter({ name: 'quote_process_number' });
@@ -31,6 +38,7 @@ async function addTimeline(svc, quote, user, event_type, description, previous_s
     quote_id: quote.id,
     process_number: quote.process_number,
     user_email: user?.email || 'sistema',
+    user_name: user ? displayName(user) : 'Sistema',
     user_role: user?.role || '-',
     event_type,
     previous_status: previous_status || null,
@@ -70,7 +78,7 @@ async function updateQuote(svc, quote, user, changes) {
       previous_values,
       new_values: changes,
       user_email: user?.email || '',
-      user_name: user?.full_name || '',
+      user_name: user ? displayName(user) : '',
     });
   }
 }
@@ -98,15 +106,15 @@ Deno.serve(async (req) => {
         status: 'cadastrando',
         priority: 'media',
         salesperson_email: user.email,
-        salesperson_name: user.full_name,
+        salesperson_name: displayName(user),
         reseller_id,
         details: {},
       });
-      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${user.full_name}`, null, 'cadastrando');
+      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}`, null, 'cadastrando');
       await svc.entities.AuditLog.create({
         entity_type: 'quote', entity_id: quote.id, record_label: `Processo nº ${process_number}`,
         action: 'create', new_values: { status: 'cadastrando', salesperson_email: user.email },
-        user_email: user.email, user_name: user.full_name,
+        user_email: user.email, user_name: displayName(user),
       });
       return Response.json({ success: true, quote });
     }
@@ -137,7 +145,7 @@ Deno.serve(async (req) => {
         }
         await svc.entities.Quote.updateMany(
           { id: quote_id, status: 'aguardando_atribuicao' },
-          { $set: { operator_email: user.email, operator_name: user.full_name, status: 'atribuida_operador', assigned_at: now() } }
+          { $set: { operator_email: user.email, operator_name: displayName(user), status: 'atribuida_operador', assigned_at: now() } }
         );
         const check = await svc.entities.Quote.get(quote_id);
         if (check.operator_email !== user.email) {
@@ -148,10 +156,10 @@ Deno.serve(async (req) => {
           action: 'update', changed_fields: ['operator_email', 'status'],
           previous_values: { operator_email: quote.operator_email || null, status: quote.status },
           new_values: { operator_email: user.email, status: 'atribuida_operador' },
-          user_email: user.email, user_name: user.full_name,
+          user_email: user.email, user_name: displayName(user),
         });
-        await addTimeline(svc, quote, user, 'operador_atribuido', `${user.full_name} assumiu o processo`, 'aguardando_atribuicao', 'atribuida_operador');
-        await notify(svc, quote.salesperson_email, 'Operador atribuído', `O processo nº ${quote.process_number} foi atribuído a ${user.full_name}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        await addTimeline(svc, quote, user, 'operador_atribuido', `${displayName(user)} assumiu o processo`, 'aguardando_atribuicao', 'atribuida_operador');
+        await notify(svc, quote.salesperson_email, 'Operador atribuído', `O processo nº ${quote.process_number} foi atribuído a ${displayName(user)}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
       }
 
@@ -165,8 +173,8 @@ Deno.serve(async (req) => {
           sla_hours: sla_hours || quote.sla_hours,
           assigned_at: now(),
         });
-        await addTimeline(svc, quote, user, 'atribuicao_manual', `${user.full_name} transferiu o processo para ${operator_name}`, quote.status, quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status);
-        if (operator_email) await notify(svc, operator_email, 'Processo transferido para você', `${user.full_name} transferiu o processo nº ${quote.process_number} para você.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        await addTimeline(svc, quote, user, 'atribuicao_manual', `${displayName(user)} transferiu o processo para ${operator_name}`, quote.status, quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status);
+        if (operator_email) await notify(svc, operator_email, 'Processo transferido para você', `${displayName(user)} transferiu o processo nº ${quote.process_number} para você.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
       }
 
@@ -329,7 +337,7 @@ Deno.serve(async (req) => {
         }
         await svc.entities.Quote.updateMany(
           { id: quote_id, status: 'aguardando_transmissao' },
-          { $set: { transmission_operator_email: user.email, transmission_operator_name: user.full_name, status: 'atribuida_transmissao', transmission_assigned_at: now() } }
+          { $set: { transmission_operator_email: user.email, transmission_operator_name: displayName(user), status: 'atribuida_transmissao', transmission_assigned_at: now() } }
         );
         const check = await svc.entities.Quote.get(quote_id);
         if (check.transmission_operator_email !== user.email) {
@@ -340,9 +348,9 @@ Deno.serve(async (req) => {
           action: 'update', changed_fields: ['transmission_operator_email', 'status'],
           previous_values: { transmission_operator_email: quote.transmission_operator_email || null, status: quote.status },
           new_values: { transmission_operator_email: user.email, status: 'atribuida_transmissao' },
-          user_email: user.email, user_name: user.full_name,
+          user_email: user.email, user_name: displayName(user),
         });
-        await addTimeline(svc, quote, user, 'transmissao_atribuida', `${user.full_name} assumiu a transmissão`, 'aguardando_transmissao', 'atribuida_transmissao');
+        await addTimeline(svc, quote, user, 'transmissao_atribuida', `${displayName(user)} assumiu a transmissão`, 'aguardando_transmissao', 'atribuida_transmissao');
         return Response.json({ success: true });
       }
 
@@ -350,7 +358,7 @@ Deno.serve(async (req) => {
         if (!isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { operator_email, operator_name } = body;
         await updateQuote(svc, quote, user, { transmission_operator_email: operator_email, transmission_operator_name: operator_name, status: 'atribuida_transmissao', transmission_assigned_at: now() });
-        await addTimeline(svc, quote, user, 'atribuicao_manual_transmissao', `${user.full_name} atribuiu manualmente a transmissão a ${operator_name}`, quote.status, 'atribuida_transmissao');
+        await addTimeline(svc, quote, user, 'atribuicao_manual_transmissao', `${displayName(user)} atribuiu manualmente a transmissão a ${operator_name}`, quote.status, 'atribuida_transmissao');
         return Response.json({ success: true });
       }
 
@@ -429,7 +437,7 @@ Deno.serve(async (req) => {
           preposto_revenda_id: preposto_revenda_id || '',
           preposto_revenda_name: preposto_revenda_name || '',
         });
-        const label = [preposto_name || preposto_email, preposto_revenda_name].filter(Boolean).join(' / ');
+        const label = [preposto_name || preposto_email, preposto_revenda_name].filter(Boolean).join(' / '); // preposto_name já vem com nome de exibição correto do frontend
         await addTimeline(svc, quote, user, 'preposto_vinculado', label ? `Prepostos vinculados: ${label}` : 'Prepostos removidos do processo', quote.status, quote.status);
         if (preposto_email) await notify(svc, preposto_email, 'Processo vinculado a você', `Você foi vinculado como preposto vendedor do processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
