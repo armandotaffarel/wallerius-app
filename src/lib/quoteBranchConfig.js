@@ -4,5 +4,6 @@
 export function getCategory(ramoName = "") {
   const n = (ramoName || "").toUpperCase();
   if (n.includes("RURAL")) return "rural";
+  if (n.includes("EQUIPAMENTO")) return "equipamento";
   return "generico";
 }
