@@ -31,6 +31,7 @@ export default function QuoteProcess() {
   const [loading, setLoading] = useState(true);
   const [pendencyDialogOpen, setPendencyDialogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   const isMaster = userRole === "master";
   const isOperator = userRole === "backoffice" || isMaster;
@@ -38,16 +39,21 @@ export default function QuoteProcess() {
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
-    const [q, props, tl, pend] = await Promise.all([
-      base44.entities.Quote.get(id),
-      base44.entities.Proposal.filter({ quote_id: id }, "-created_date"),
-      base44.entities.QuoteTimeline.filter({ quote_id: id }, "-created_date"),
-      base44.entities.QuotePendency.filter({ quote_id: id, status: "aberta" }, "-created_date", 1),
-    ]);
-    setQuote(q);
-    setProposals(props);
-    setTimeline(tl);
-    setPendency(pend[0] || null);
+    setNotFound(false);
+    try {
+      const [q, props, tl, pend] = await Promise.all([
+        base44.entities.Quote.get(id),
+        base44.entities.Proposal.filter({ quote_id: id }, "-created_date"),
+        base44.entities.QuoteTimeline.filter({ quote_id: id }, "-created_date"),
+        base44.entities.QuotePendency.filter({ quote_id: id, status: "aberta" }, "-created_date", 1),
+      ]);
+      setQuote(q);
+      setProposals(props);
+      setTimeline(tl);
+      setPendency(pend[0] || null);
+    } catch (e) {
+      setNotFound(true);
+    }
     setLoading(false);
   }, [id]);
 
@@ -63,6 +69,14 @@ export default function QuoteProcess() {
   };
 
   if (!id) return <div className="text-sm text-muted-foreground">Processo não informado.</div>;
+  if (notFound) {
+    return (
+      <div className="space-y-4">
+        <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
+        <div className="text-sm text-muted-foreground">Este processo não foi encontrado. Ele pode ter sido excluído.</div>
+      </div>
+    );
+  }
   if (loading || !quote) return <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>;
 
   const isOwner = quote.salesperson_email === user?.email;
