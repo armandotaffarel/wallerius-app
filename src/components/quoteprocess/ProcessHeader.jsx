@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Hash, Download, FileHeart } from "lucide-react";
@@ -8,6 +9,13 @@ import { formatDateTimeBR as fmtDate } from "@/lib/dateFormat";
 export default function ProcessHeader({ quote, proposals = [] }) {
   const [exportingClientPdf, setExportingClientPdf] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [resellerName, setResellerName] = useState("");
+
+  useEffect(() => {
+    if (!quote?.reseller_id) { setResellerName(""); return; }
+    base44.entities.Reseller.get(quote.reseller_id).then((r) => setResellerName(r?.name || "")).catch(() => setResellerName(""));
+  }, [quote?.reseller_id]);
+
   if (!quote) return null;
 
   const handleClientPdf = async () => {
@@ -43,7 +51,7 @@ export default function ProcessHeader({ quote, proposals = [] }) {
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
         <div><p className="text-muted-foreground">Vendedor</p><p className="font-medium text-foreground truncate">{quote.salesperson_name || quote.salesperson_email || "-"}</p></div>
-        <div><p className="text-muted-foreground">Revenda/Canal</p><p className="font-medium text-foreground truncate">{quote.reseller_id || "-"}</p></div>
+        <div><p className="text-muted-foreground">Revenda/Canal</p><p className="font-medium text-foreground truncate">{resellerName || (quote.reseller_id ? "-" : "-")}</p></div>
         <div><p className="text-muted-foreground">Operador</p><p className="font-medium text-foreground truncate">{quote.operator_name || quote.operator_email || "-"}</p></div>
         <div><p className="text-muted-foreground">Prioridade</p><p className="font-medium text-foreground capitalize">{quote.priority || "-"}</p></div>
         <div><p className="text-muted-foreground">Criado em</p><p className="font-medium text-foreground">{fmtDate(quote.created_date)}</p></div>
