@@ -1,19 +1,15 @@
-import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { DeleteGuardProvider } from "@/lib/DeleteGuardContext";
 import NewQuoteAlertListener from "./NewQuoteAlertListener";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function AppLayout() {
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    base44.auth.me().then(setUser).catch(() => {
-      setUser({ role: "vendedor", full_name: "Usuário" });
-    });
-  }, []);
+  // O usuário autenticado já foi resolvido pelo AuthProvider antes desta rota ser renderizada.
+  // Evita uma segunda checagem de auth.me() que, ao falhar de forma transitória, antes
+  // "rebaixava" o usuário para um vendedor fictício e derrubava a fila do operador.
+  const { user } = useAuth();
 
   const userRole = user?.role || "vendedor";
 
