@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
 import AuditLogPanel from "@/components/tools/AuditLogPanel";
+import PresentationTemplateSettings from "@/components/tools/PresentationTemplateSettings";
 
 const TABS = [
   { id: "scripts", label: "Biblioteca de Scripts", icon: BookOpen },
@@ -182,7 +183,7 @@ export default function Tools() {
   const { userRole } = useOutletContext();
   const [activeTab, setActiveTab] = useState("scripts");
   const tabs = userRole === "master"
-    ? [...TABS, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
+    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
     : TABS;
 
   return (
@@ -203,9 +204,10 @@ export default function Tools() {
         })}
       </div>
 
-      <div className={activeTab === "security" || activeTab === "audit" ? "" : "bg-card border border-border rounded-xl p-6"}>
+      <div className={["security", "audit", "presentation"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
+        {activeTab === "presentation" && <PresentationTemplateSettings />}
         {activeTab === "security" && <MasterPasswordSettings />}
         {activeTab === "audit" && <AuditLogPanel />}
       </div>

@@ -16,6 +16,7 @@ import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
 import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
 import ClientPdfDataPanel from "@/components/quoteprocess/ClientPdfDataPanel";
+import PresentationsTab from "@/components/quoteprocess/presentation/PresentationsTab";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export default function QuoteProcess() {
@@ -79,6 +80,7 @@ export default function QuoteProcess() {
         <TabsList>
           <TabsTrigger value="processo">Processo</TabsTrigger>
           <TabsTrigger value="dados-pdf">Dados do PDF</TabsTrigger>
+          <TabsTrigger value="apresentacoes">Apresentações</TabsTrigger>
           <TabsTrigger value="interacoes">Histórico de Interações</TabsTrigger>
           <TabsTrigger value="auditoria">Auditoria</TabsTrigger>
         </TabsList>
@@ -234,6 +236,15 @@ export default function QuoteProcess() {
             quote={quote}
             canEdit={isOwner || isOperator || isMaster}
             onSaved={load}
+          />
+        </TabsContent>
+
+        <TabsContent value="apresentacoes">
+          <PresentationsTab
+            quote={quote}
+            user={user}
+            canEdit={isAssignedOperator || isMaster}
+            canSend={isAssignedOperator || isMaster}
           />
         </TabsContent>
 

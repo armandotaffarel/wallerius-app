@@ -1,0 +1,313 @@
+{
+  "name": "QuotePresentation",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string"
+    },
+    "process_number": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "default": 1
+    },
+    "is_current": {
+      "type": "boolean",
+      "default": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "generated"
+      ],
+      "default": "draft"
+    },
+    "insured_name": {
+      "type": "string"
+    },
+    "insured_document": {
+      "type": "string"
+    },
+    "insurance_type": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "insurer": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string"
+    },
+    "proposal_number": {
+      "type": "string"
+    },
+    "validity_date": {
+      "type": "string"
+    },
+    "presentation_date": {
+      "type": "string"
+    },
+    "salesperson_name": {
+      "type": "string"
+    },
+    "salesperson_email": {
+      "type": "string",
+      "description": "Usado para permitir visualiza\u00e7\u00e3o pelo vendedor"
+    },
+    "reseller_name": {
+      "type": "string"
+    },
+    "general_notes": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "description": "Objeto do seguro (ve\u00edculos, equipamentos, im\u00f3veis, etc.)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "year": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "insured_value": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "options": {
+      "type": "array",
+      "description": "Op\u00e7\u00f5es de cota\u00e7\u00e3o apresentadas",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "insurer": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "net_premium": {
+            "type": "string"
+          },
+          "total_premium": {
+            "type": "string"
+          },
+          "payment_method": {
+            "type": "string"
+          },
+          "installments_count": {
+            "type": "string"
+          },
+          "installment_value": {
+            "type": "string"
+          },
+          "deductible": {
+            "type": "string"
+          },
+          "commission_rate": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "recommended": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "coverages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "assistances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "clauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "additional_infos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "technical_notice": {
+      "type": "string"
+    },
+    "version_note": {
+      "type": "string"
+    },
+    "pdf_url": {
+      "type": "string"
+    },
+    "created_by_email": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "sent_to_salesperson": {
+      "type": "boolean",
+      "default": false
+    },
+    "sent_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "process_number"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

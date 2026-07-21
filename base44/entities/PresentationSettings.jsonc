@@ -1,0 +1,37 @@
+{
+  "name": "PresentationSettings",
+  "type": "object",
+  "properties": {
+    "broker_name": {
+      "type": "string",
+      "description": "Nome da corretora exibido na apresenta\u00e7\u00e3o"
+    },
+    "contact_text": {
+      "type": "string",
+      "description": "Texto de contato exibido no rodap\u00e9"
+    },
+    "technical_notice": {
+      "type": "string",
+      "description": "Aviso t\u00e9cnico padr\u00e3o exibido no fim do PDF"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": null,
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

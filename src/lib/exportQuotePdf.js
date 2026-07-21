@@ -7,7 +7,7 @@ const fmtMoney = (v) => (v || v === 0 ? `R$ ${Number(v).toLocaleString("pt-BR", 
 const AGRO_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/a8cccdb53_image-removebg-preview.png";
 const SEGUROS_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png";
 
-function loadImageAsDataUrl(url) {
+export function loadImageAsDataUrl(url) {
   return fetch(url)
     .then((res) => res.blob())
     .then((blob) => new Promise((resolve, reject) => {
