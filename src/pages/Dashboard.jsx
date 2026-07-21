@@ -100,7 +100,7 @@ export default function Dashboard() {
 
       {userRole !== "admin_revenda" && (
         <>
-          <MonthlyPremiumComparisonChart policies={data.policies} />
+          {userRole === "master" && <MonthlyPremiumComparisonChart policies={data.policies} />}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <RenewalsSummaryCard renewals={data.renewals} />
