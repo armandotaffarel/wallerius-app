@@ -177,6 +177,10 @@
       "type": "string",
       "description": "Status do processo antes de entrar em negocia\u00e7\u00e3o com a seguradora, usado para retomar a cota\u00e7\u00e3o"
     },
+    "status_before_finalize": {
+      "type": "string",
+      "description": "Status do processo antes de ser finalizado manualmente, usado para reabrir o processo"
+    },
     "details": {
       "type": "object",
       "description": "Dados de cadastro/detalhes espec\u00edficos da cota\u00e7\u00e3o"

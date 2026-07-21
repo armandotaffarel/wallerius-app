@@ -6,7 +6,7 @@ import { Hash, Download, FileHeart } from "lucide-react";
 import { exportQuotePdf, exportQuoteClientPdf } from "@/lib/exportQuotePdf";
 import { formatDateTimeBR as fmtDate } from "@/lib/dateFormat";
 
-export default function ProcessHeader({ quote, proposals = [] }) {
+export default function ProcessHeader({ quote, proposals = [], onFinalize, onReopen, busy }) {
   const [exportingClientPdf, setExportingClientPdf] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [resellerName, setResellerName] = useState("");
@@ -47,6 +47,15 @@ export default function ProcessHeader({ quote, proposals = [] }) {
           <Button size="sm" disabled={exportingClientPdf} onClick={handleClientPdf} className="gap-1.5 bg-primary text-primary-foreground">
             <FileHeart className="h-3.5 w-3.5" /> {exportingClientPdf ? "Gerando..." : "PDF para o Segurado"}
           </Button>
+          {quote.status === "cancelada" ? (
+            <Button size="sm" variant="outline" disabled={busy} onClick={onReopen} className="gap-1.5">
+              Reabrir Processo
+            </Button>
+          ) : (
+            <Button size="sm" variant="destructive" disabled={busy} onClick={onFinalize} className="gap-1.5">
+              Finalizar Processo
+            </Button>
+          )}
         </div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">

@@ -450,8 +450,24 @@ Deno.serve(async (req) => {
         return Response.json({ success: true });
       }
 
-      default:
+      case 'force_finalize': {
+        if (quote.status === 'cancelada') return Response.json({ error: 'Processo já está finalizado.' }, { status: 400 });
+        await updateQuote(svc, quote, user, { status: 'cancelada', status_before_finalize: quote.status, lost_reason: body.reason || 'Processo finalizado manualmente (criado de forma errada)' });
+        await addTimeline(svc, quote, user, 'processo_finalizado_manual', `${displayName(user)} finalizou manualmente o processo${body.reason ? `: ${body.reason}` : ''}`, quote.status, 'cancelada');
+        return Response.json({ success: true });
+      }
+
+      case 'reopen': {
+        if (quote.status !== 'cancelada') return Response.json({ error: 'Processo não está finalizado.' }, { status: 400 });
+        const backStatus = quote.status_before_finalize || 'cadastrando';
+        await updateQuote(svc, quote, user, { status: backStatus, status_before_finalize: '', lost_reason: '' });
+        await addTimeline(svc, quote, user, 'processo_reaberto', `${displayName(user)} reabriu o processo`, 'cancelada', backStatus);
+        return Response.json({ success: true });
+      }
+
+      default: {
         return Response.json({ error: 'Ação desconhecida.' }, { status: 400 });
+      }
     }
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

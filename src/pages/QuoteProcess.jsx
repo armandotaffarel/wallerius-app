@@ -73,7 +73,13 @@ export default function QuoteProcess() {
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button>
 
-      <ProcessHeader quote={quote} proposals={proposals} />
+      <ProcessHeader
+        quote={quote}
+        proposals={proposals}
+        busy={busy}
+        onFinalize={() => { const reason = prompt("Motivo da finalização (opcional):"); if (reason !== null) invoke("force_finalize", { reason }); }}
+        onReopen={() => { if (confirm("Reabrir este processo? Ele voltará ao status anterior à finalização.")) invoke("reopen"); }}
+      />
 
       <Tabs defaultValue="processo" className="w-full">
         <TabsList>
