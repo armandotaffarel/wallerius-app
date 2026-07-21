@@ -32,11 +32,17 @@ export default function QuoteRequests() {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Quote.list("-created_date", 300);
-    setQuotes(data);
+    setLoadError(false);
+    try {
+      const data = await base44.entities.Quote.list("-created_date", 300);
+      setQuotes(data);
+    } catch (e) {
+      setLoadError(true);
+    }
     setLoading(false);
   };
 
@@ -104,6 +110,13 @@ export default function QuoteRequests() {
   );
 
   if (loading) return <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>;
+
+  if (loadError) return (
+    <div className="flex flex-col items-center gap-3 py-20 text-sm text-muted-foreground">
+      <p>Não foi possível carregar a fila de processos.</p>
+      <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
+    </div>
+  );
 
   if (!isOperator) {
     return (

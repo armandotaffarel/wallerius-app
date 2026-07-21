@@ -18,6 +18,7 @@ export default function Quotes() {
   const [creating, setCreating] = useState(false);
   const [quickFilter, setQuickFilter] = useState(null);
   const [userMap, setUserMap] = useState({});
+  const [loadError, setLoadError] = useState(false);
 
   const QUICK_FILTERS = [
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
@@ -27,11 +28,16 @@ export default function Quotes() {
 
   const load = async () => {
     setLoading(true);
-    const promises = [base44.entities.Quote.list("-created_date", 300)];
-    if (user?.role === "master" || user?.role === "backoffice") promises.push(base44.entities.User.list());
-    const [data, users] = await Promise.all(promises);
-    setQuotes(data);
-    if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
+    setLoadError(false);
+    try {
+      const promises = [base44.entities.Quote.list("-created_date", 300)];
+      if (user?.role === "master" || user?.role === "backoffice") promises.push(base44.entities.User.list());
+      const [data, users] = await Promise.all(promises);
+      setQuotes(data);
+      if (users) setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
+    } catch (e) {
+      setLoadError(true);
+    }
     setLoading(false);
   };
 
@@ -139,6 +145,11 @@ export default function Quotes() {
 
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+      ) : loadError ? (
+        <div className="flex flex-col items-center gap-3 py-20 text-sm text-muted-foreground">
+          <p>Não foi possível carregar os processos.</p>
+          <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
+        </div>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
