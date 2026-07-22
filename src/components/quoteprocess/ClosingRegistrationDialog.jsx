@@ -38,14 +38,14 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     const uploaded = [];
     for (const file of files) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      uploaded.push(file_url);
+      uploaded.push({ name: file.name, url: file_url });
     }
     setDocs((d) => [...d, ...uploaded]);
     setUploading(false);
     e.target.value = "";
   };
 
-  const removeDoc = (url) => setDocs((d) => d.filter((x) => x !== url));
+  const removeDoc = (url) => setDocs((d) => d.filter((x) => x.url !== url));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -139,12 +139,12 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
           <div>
             <p className="text-xs font-semibold text-foreground mb-2">Documentos da Cotação Fechada</p>
             <div className="space-y-1.5">
-              {docs.map((url, i) => (
+              {docs.map((doc, i) => (
                 <div key={i} className="flex items-center justify-between gap-2 bg-muted/30 rounded-lg px-3 py-2 border border-border/50 text-xs">
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline truncate">
-                    <FileText className="h-3.5 w-3.5 shrink-0" /> Documento {i + 1}
+                  <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline truncate">
+                    <FileText className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{doc.name || `Documento ${i + 1}`}</span>
                   </a>
-                  <button type="button" onClick={() => removeDoc(url)} className="text-muted-foreground hover:text-destructive shrink-0">
+                  <button type="button" onClick={() => removeDoc(doc.url)} className="text-muted-foreground hover:text-destructive shrink-0">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
