@@ -164,37 +164,49 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-2">
                 <p className="text-[11px] text-muted-foreground">Preposto 1</p>
-                <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Nenhum</SelectItem>
-                    {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select value={preposto1RevendaId || "none"} onValueChange={(v) => setPreposto1RevendaId(v === "none" ? "" : v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Revenda..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Nenhuma</SelectItem>
-                    {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div>
+                  <Label className="text-xs">Preposto</Label>
+                  <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhum</SelectItem>
+                      {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Revenda</Label>
+                  <Select value={preposto1RevendaId || "none"} onValueChange={(v) => setPreposto1RevendaId(v === "none" ? "" : v)}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhuma</SelectItem>
+                      {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="space-y-2">
                 <p className="text-[11px] text-muted-foreground">Preposto 2</p>
-                <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Nenhum</SelectItem>
-                    {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select value={preposto2RevendaId || "none"} onValueChange={(v) => setPreposto2RevendaId(v === "none" ? "" : v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Revenda..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Nenhuma</SelectItem>
-                    {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div>
+                  <Label className="text-xs">Preposto</Label>
+                  <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhum</SelectItem>
+                      {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Revenda</Label>
+                  <Select value={preposto2RevendaId || "none"} onValueChange={(v) => setPreposto2RevendaId(v === "none" ? "" : v)}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhuma</SelectItem>
+                      {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
           </div>
