@@ -234,6 +234,10 @@
       "type": "number",
       "description": "N\u00famero de parcelas do pagamento (fechamento)"
     },
+    "closing_coverage_start": {
+      "type": "string",
+      "description": "Data de in\u00edcio de vig\u00eancia do fechamento (dia/m\u00eas/ano do neg\u00f3cio efetivado)"
+    },
     "closed_insurer": {
       "type": "string"
     },

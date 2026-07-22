@@ -1,0 +1,48 @@
+import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
+
+const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
+
+export default function ClosingsTable({ quotes, onEdit }) {
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-x-auto">
+      <table className="w-full text-sm whitespace-nowrap">
+        <thead>
+          <tr className="border-b border-border text-xs text-muted-foreground">
+            <th className="text-left px-4 py-3 font-medium">Processo</th>
+            <th className="text-left px-4 py-3 font-medium">Cliente</th>
+            <th className="text-left px-4 py-3 font-medium">Seguradora</th>
+            <th className="text-left px-4 py-3 font-medium">Ramo</th>
+            <th className="text-left px-4 py-3 font-medium">Vendedor</th>
+            <th className="text-right px-4 py-3 font-medium">Prêmio Líquido</th>
+            <th className="text-right px-4 py-3 font-medium">Comissão</th>
+            <th className="text-center px-4 py-3 font-medium">Parcelas</th>
+            <th className="text-left px-4 py-3 font-medium">Vigência Início</th>
+            <th className="text-right px-4 py-3 font-medium">Ações</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/50">
+          {quotes.map((q) => (
+            <tr key={q.id} className="hover:bg-muted/20">
+              <td className="px-4 py-3 font-medium text-foreground">{q.process_number}</td>
+              <td className="px-4 py-3">{q.client_name}</td>
+              <td className="px-4 py-3">{q.closed_insurer || "-"}</td>
+              <td className="px-4 py-3">{q.type}</td>
+              <td className="px-4 py-3">{q.salesperson_name}</td>
+              <td className="px-4 py-3 text-right">{fmtCurrency(q.net_premium)}</td>
+              <td className="px-4 py-3 text-right">{q.commission_rate_worked || 0}% ({fmtCurrency(q.worked_commission)})</td>
+              <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>
+              <td className="px-4 py-3">{fmtDate(q.closing_coverage_start)}</td>
+              <td className="px-4 py-3 text-right">
+                <Button size="sm" variant="outline" onClick={() => onEdit(q)}>
+                  <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

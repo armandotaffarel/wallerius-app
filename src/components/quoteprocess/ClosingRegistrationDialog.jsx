@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
+import { Upload, FileText, Loader2, X } from "lucide-react";
 
 export default function ClosingRegistrationDialog({ quote, open, onOpenChange, onSubmit }) {
   const [clientName, setClientName] = useState(quote?.client_name || "");
@@ -13,11 +14,14 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [insuredPhone, setInsuredPhone] = useState(quote?.insured_phone || "");
   const [paymentMethod, setPaymentMethod] = useState(quote?.payment_method || "");
   const [installmentsCount, setInstallmentsCount] = useState(quote?.installments_count || "");
+  const [coverageStart, setCoverageStart] = useState(quote?.closing_coverage_start || "");
   const [type, setType] = useState(quote?.type || "");
   const [insurer, setInsurer] = useState(quote?.closed_insurer || quote?.insurer || "");
   const [netPremium, setNetPremium] = useState(quote?.net_premium || 0);
   const [totalPremium, setTotalPremium] = useState(quote?.total_premium || 0);
   const [commissionRate, setCommissionRate] = useState(quote?.commission_rate_worked || "");
+  const [docs, setDocs] = useState(quote?.closed_documents || []);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [insuranceLines, setInsuranceLines] = useState([]);
   const [insurers, setInsurers] = useState([]);
@@ -26,6 +30,22 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
   }, []);
+
+  const handleUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploading(true);
+    const uploaded = [];
+    for (const file of files) {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      uploaded.push(file_url);
+    }
+    setDocs((d) => [...d, ...uploaded]);
+    setUploading(false);
+    e.target.value = "";
+  };
+
+  const removeDoc = (url) => setDocs((d) => d.filter((x) => x !== url));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,6 +61,8 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       insured_phone: insuredPhone,
       payment_method: paymentMethod,
       installments_count: installmentsCount ? parseInt(installmentsCount, 10) : null,
+      closing_coverage_start: coverageStart,
+      closed_documents: docs,
       type,
       insurer,
       net_premium: netPremium,
@@ -52,71 +74,92 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Registrar Fechamento — Processo nº {quote?.process_number}</DialogTitle>
+          <DialogTitle className="font-heading">Registrar Fechamento — Processo nº {quote?.process_number}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <Label className="text-xs">Nome Completo do Segurado *</Label>
-            <Input value={clientName} onChange={(e) => setClientName(e.target.value)} required />
+            <p className="text-xs font-semibold text-foreground mb-2">Dados do Segurado</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <Label className="text-xs">Nome Completo do Segurado *</Label>
+                <Input value={clientName} onChange={(e) => setClientName(e.target.value)} className="bg-muted/50" required />
+              </div>
+              <div><Label className="text-xs">E-mail do Segurado</Label><Input type="email" value={insuredEmail} onChange={(e) => setInsuredEmail(e.target.value)} className="bg-muted/50" /></div>
+              <div><Label className="text-xs">Telefone</Label><Input value={insuredPhone} onChange={(e) => setInsuredPhone(e.target.value)} className="bg-muted/50" /></div>
+            </div>
           </div>
+
           <div>
-            <Label className="text-xs">E-mail do Segurado</Label>
-            <Input type="email" value={insuredEmail} onChange={(e) => setInsuredEmail(e.target.value)} />
+            <p className="text-xs font-semibold text-foreground mb-2">Dados do Seguro</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Ramo do Seguro</Label>
+                <Select value={type} onValueChange={setType}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar ramo" /></SelectTrigger>
+                  <SelectContent>{insuranceLines.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Seguradora</Label>
+                <Select value={insurer} onValueChange={setInsurer}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar seguradora" /></SelectTrigger>
+                  <SelectContent>{insurers.map((i) => <SelectItem key={i.id} value={i.name}>{i.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Data de Início de Vigência</Label>
+                <Input type="date" value={coverageStart} onChange={(e) => setCoverageStart(e.target.value)} className="bg-muted/50" />
+              </div>
+              <div>
+                <Label className="text-xs">Forma de Pagamento</Label>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cartao">Cartão</SelectItem>
+                    <SelectItem value="boleto">Boleto</SelectItem>
+                    <SelectItem value="debito">Débito em Conta</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label className="text-xs">Parcelamento (nº de vezes)</Label><Input type="number" min="1" value={installmentsCount} onChange={(e) => setInstallmentsCount(e.target.value)} className="bg-muted/50" /></div>
+            </div>
           </div>
+
           <div>
-            <Label className="text-xs">Telefone</Label>
-            <Input value={insuredPhone} onChange={(e) => setInsuredPhone(e.target.value)} />
+            <p className="text-xs font-semibold text-foreground mb-2">Financeiro</p>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div><Label className="text-xs">Prêmio Líquido (R$) *</Label><CurrencyInput value={netPremium} onChange={setNetPremium} /></div>
+              <div><Label className="text-xs">Prêmio Total (R$) *</Label><CurrencyInput value={totalPremium} onChange={setTotalPremium} /></div>
+              <div><Label className="text-xs">Comissão (%) *</Label><Input type="number" step="0.01" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} placeholder="Ex: 10" className="bg-muted/50" /></div>
+            </div>
           </div>
+
           <div>
-            <Label className="text-xs">Forma de Pagamento</Label>
-            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-              <SelectTrigger><SelectValue placeholder="Selecionar" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cartao">Cartão</SelectItem>
-                <SelectItem value="boleto">Boleto</SelectItem>
-                <SelectItem value="debito">Débito em Conta</SelectItem>
-              </SelectContent>
-            </Select>
+            <p className="text-xs font-semibold text-foreground mb-2">Documentos da Cotação Fechada</p>
+            <div className="space-y-1.5">
+              {docs.map((url, i) => (
+                <div key={i} className="flex items-center justify-between gap-2 bg-muted/30 rounded-lg px-3 py-2 border border-border/50 text-xs">
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline truncate">
+                    <FileText className="h-3.5 w-3.5 shrink-0" /> Documento {i + 1}
+                  </a>
+                  <button type="button" onClick={() => removeDoc(url)} className="text-muted-foreground hover:text-destructive shrink-0">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              <label className="flex items-center gap-2 cursor-pointer border border-dashed border-border rounded-lg px-3 py-2.5 hover:bg-muted/20">
+                {uploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Upload className="h-4 w-4 text-muted-foreground" />}
+                <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar PDF(s)"}</span>
+                <input type="file" accept=".pdf" multiple className="hidden" onChange={handleUpload} disabled={uploading} />
+              </label>
+            </div>
           </div>
-          <div>
-            <Label className="text-xs">Parcelamento (nº de vezes)</Label>
-            <Input type="number" min="1" value={installmentsCount} onChange={(e) => setInstallmentsCount(e.target.value)} />
-          </div>
-          <div>
-            <Label className="text-xs">Ramo do Seguro</Label>
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger><SelectValue placeholder="Selecionar ramo" /></SelectTrigger>
-              <SelectContent>
-                {insuranceLines.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs">Seguradora</Label>
-            <Select value={insurer} onValueChange={setInsurer}>
-              <SelectTrigger><SelectValue placeholder="Selecionar seguradora" /></SelectTrigger>
-              <SelectContent>
-                {insurers.map((i) => <SelectItem key={i.id} value={i.name}>{i.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs">Prêmio Líquido (R$) *</Label>
-            <CurrencyInput value={netPremium} onChange={setNetPremium} />
-          </div>
-          <div>
-            <Label className="text-xs">Prêmio Total (R$) *</Label>
-            <CurrencyInput value={totalPremium} onChange={setTotalPremium} />
-          </div>
-          <div>
-            <Label className="text-xs">Comissão (%) *</Label>
-            <Input type="number" step="0.01" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} placeholder="Ex: 10" />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">
+            <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">
               {saving ? "Salvando..." : "Registrar Fechamento"}
             </Button>
           </div>

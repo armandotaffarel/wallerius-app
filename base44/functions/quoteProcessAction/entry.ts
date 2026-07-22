@@ -486,7 +486,7 @@ Deno.serve(async (req) => {
       case 'mark_effectuated': {
         if (!isOwner && !isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (['cancelada', 'negocio_perdido'].includes(quote.status)) return Response.json({ error: 'Processo encerrado não pode ser efetivado.' }, { status: 400 });
-        const { client_name, insured_email, insured_phone, payment_method, installments_count, type, insurer, net_premium, total_premium, commission_rate, policy_number } = body;
+        const { client_name, insured_email, insured_phone, payment_method, installments_count, closing_coverage_start, closed_documents, type, insurer, net_premium, total_premium, commission_rate, policy_number } = body;
         if (!client_name || !net_premium || !total_premium || !commission_rate) {
           return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%).' }, { status: 400 });
         }
@@ -497,6 +497,8 @@ Deno.serve(async (req) => {
           client_name, insured_email: insured_email || '', insured_phone: insured_phone || '',
           payment_method: payment_method || quote.payment_method,
           installments_count: installments_count || quote.installments_count,
+          closing_coverage_start: closing_coverage_start || quote.closing_coverage_start || '',
+          closed_documents: closed_documents || quote.closed_documents || [],
           type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer,
           net_premium, total_premium, commission_rate_worked: commission_rate, worked_commission,
           transmission_data: policy_number ? { ...(quote.transmission_data || {}), policy_number } : quote.transmission_data,
