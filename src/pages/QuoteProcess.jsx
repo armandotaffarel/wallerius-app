@@ -221,7 +221,7 @@ export default function QuoteProcess() {
           onAdd={(proposal) => invoke("add_proposal", { proposal })}
           canChoose={(isOwner || isMaster) && ["enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status)}
           onChoose={(p) => { if (confirm(`Confirmar negociação fechada com ${p.insurer}?`)) invoke("close_negotiation", { proposal_id: p.id }); }}
-          hideCommission={userRole === "vendedor"}
+          hideCommission={!isMaster}
         />
       )}
 
