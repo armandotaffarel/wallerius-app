@@ -11,15 +11,12 @@ import { base44 } from "@/api/base44Client";
 import StatusBadge from "../components/shared/StatusBadge";
 import { logChange } from "@/lib/auditLog";
 
-const TAX_RATE = 0.19;
 const RESELLER_RATE = 0.30;
 
 function calcCommission(premium, commissionPct) {
   const base = premium * (commissionPct / 100);
-  const tax = base * TAX_RATE;
-  const net = base - tax;
-  const reseller = net * RESELLER_RATE;
-  return { base, tax, net, reseller };
+  const reseller = base * RESELLER_RATE;
+  return { base, net: base, reseller };
 }
 
 const empty = { policy_number: "", client_name: "", insurer: "", insurance_line: "", premium: "", commission_rate: "20", status: "expected", payment_date: "", month_reference: "" };
@@ -57,15 +54,15 @@ export default function Commissions() {
     setSaving(true);
     const premium = parseFloat(form.premium) || 0;
     const rate = parseFloat(form.commission_rate) || 0;
-    const { base, tax, net, reseller } = calcCommission(premium, rate);
+    const { base, reseller } = calcCommission(premium, rate);
     const newCommission = await base44.entities.Commission.create({
       ...form,
       premium,
       commission_rate: rate,
-      commission_value: net,
+      commission_value: base,
       reseller_commission: reseller,
       gross_commission: base,
-      tax_value: tax,
+      tax_value: 0,
       status: form.status,
     });
     await logChange({ user, entityType: "commission", entityId: newCommission.id, recordLabel: form.client_name || form.policy_number, action: "create", newData: form });
@@ -152,7 +149,7 @@ export default function Commissions() {
         <div>
           <p className="text-xs font-semibold text-foreground mb-1">Como calculamos a comissão da revenda</p>
           <p className="text-xs text-muted-foreground">
-            <span className="text-foreground font-mono">Prêmio × %Comissão</span> − <span className="text-destructive font-mono">19% impostos</span> = Comissão Líquida →
+            <span className="text-foreground font-mono">Prêmio Líquido × %Comissão</span> = Comissão Líquida →
             <span className="text-secondary font-mono"> × 30%</span> = Valor que fica com a Revenda
           </p>
         </div>
@@ -231,9 +228,7 @@ export default function Commissions() {
             {calcPreview && (
               <div className="bg-muted/30 rounded-lg p-3 space-y-1 border border-border text-xs">
                 <p className="font-semibold text-foreground mb-2 flex items-center gap-1.5"><Calculator className="h-3.5 w-3.5 text-primary" />Cálculo automático</p>
-                <div className="flex justify-between"><span className="text-muted-foreground">Comissão base ({form.commission_rate}%)</span><span>{fmt(calcPreview.base)}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Impostos (19%)</span><span className="text-destructive">- {fmt(calcPreview.tax)}</span></div>
-                <div className="flex justify-between font-semibold"><span>Comissão líquida</span><span>{fmt(calcPreview.net)}</span></div>
+                <div className="flex justify-between font-semibold"><span>Comissão líquida ({form.commission_rate}%)</span><span>{fmt(calcPreview.net)}</span></div>
                 <div className="flex justify-between font-bold text-secondary border-t border-border pt-1"><span>Revenda recebe (30%)</span><span>{fmt(calcPreview.reseller)}</span></div>
               </div>
             )}
