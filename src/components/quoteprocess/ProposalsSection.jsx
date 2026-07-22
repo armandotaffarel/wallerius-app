@@ -5,7 +5,7 @@ import ProposalFormDialog from "./ProposalFormDialog";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
-export default function ProposalsSection({ proposals, canEdit, onAdd, canChoose, onChoose }) {
+export default function ProposalsSection({ proposals, canEdit, onAdd, canChoose, onChoose, hideCommission }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -30,7 +30,9 @@ export default function ProposalsSection({ proposals, canEdit, onAdd, canChoose,
             </div>
             <p className="text-xs text-muted-foreground">Prêmio líquido: <span className="text-foreground font-medium">{fmt(p.net_premium)}</span></p>
             <p className="text-xs text-muted-foreground">Prêmio total: <span className="text-foreground font-medium">{fmt(p.total_premium)}</span></p>
-            <p className="text-xs text-muted-foreground">Comissão: <span className="text-foreground font-medium">{p.commission_rate}% ({fmt(p.commission_value)})</span></p>
+            {!hideCommission && (
+              <p className="text-xs text-muted-foreground">Comissão: <span className="text-foreground font-medium">{p.commission_rate}% ({fmt(p.commission_value)})</span></p>
+            )}
             {(p.pdf_urls || []).map((d, i) => (
               <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline"><FileText className="h-3.5 w-3.5" /> {d.name || `Ver PDF ${i + 1}`}</a>
             ))}
