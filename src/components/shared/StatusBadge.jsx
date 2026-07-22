@@ -49,6 +49,7 @@ const statusStyles = {
   pendencia_transmissao: "bg-destructive/10 text-destructive border-destructive/20",
   transmitida: "bg-primary/10 text-primary border-primary/20",
   apolice_emitida: "bg-primary/10 text-primary border-primary/20",
+  negocio_efetivado: "bg-primary/10 text-primary border-primary/20",
   negocio_perdido: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
@@ -81,6 +82,7 @@ const statusLabels = {
   pendencia_transmissao: "Pendência de Transmissão",
   transmitida: "Transmitida",
   apolice_emitida: "Apólice Emitida",
+  negocio_efetivado: "Negócio Efetivado",
   negocio_perdido: "Negócio Perdido",
 };
 

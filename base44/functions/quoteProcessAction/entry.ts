@@ -483,6 +483,26 @@ Deno.serve(async (req) => {
         return Response.json({ success: true });
       }
 
+      case 'mark_effectuated': {
+        if (!isOwner && !isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (['cancelada', 'negocio_perdido'].includes(quote.status)) return Response.json({ error: 'Processo encerrado não pode ser efetivado.' }, { status: 400 });
+        const { client_name, insured_email, insured_phone, payment_method, type, insurer, net_premium, total_premium, worked_commission, policy_number } = body;
+        if (!client_name || !net_premium || !total_premium || !worked_commission) {
+          return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão.' }, { status: 400 });
+        }
+        const wasEffectuated = quote.status === 'negocio_efetivado';
+        await updateQuote(svc, quote, user, {
+          status: 'negocio_efetivado',
+          client_name, insured_email: insured_email || '', insured_phone: insured_phone || '',
+          payment_method: payment_method || quote.payment_method,
+          type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer,
+          net_premium, total_premium, worked_commission,
+          transmission_data: policy_number ? { ...(quote.transmission_data || {}), policy_number } : quote.transmission_data,
+        });
+        await addTimeline(svc, quote, user, wasEffectuated ? 'fechamento_atualizado' : 'negocio_efetivado', wasEffectuated ? `${displayName(user)} atualizou os dados de fechamento` : `${displayName(user)} registrou o fechamento do negócio`, quote.status, 'negocio_efetivado');
+        return Response.json({ success: true });
+      }
+
       case 'reopen': {
         if (quote.status !== 'cancelada') return Response.json({ error: 'Processo não está finalizado.' }, { status: 400 });
         const backStatus = quote.status_before_finalize || 'cadastrando';

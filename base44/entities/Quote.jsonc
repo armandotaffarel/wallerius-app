@@ -64,6 +64,7 @@
         "pendencia_transmissao",
         "transmitida",
         "apolice_emitida",
+        "negocio_efetivado",
         "negocio_perdido",
         "cancelada"
       ],
@@ -207,6 +208,10 @@
     },
     "insured_email": {
       "type": "string"
+    },
+    "insured_phone": {
+      "type": "string",
+      "description": "Telefone do segurado"
     },
     "vehicle_document": {
       "type": "string"

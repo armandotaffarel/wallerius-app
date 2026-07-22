@@ -16,7 +16,9 @@ import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
 import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
 import PresentationsTab from "@/components/quoteprocess/presentation/PresentationsTab";
+import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { CheckCircle2 } from "lucide-react";
 
 export default function QuoteProcess() {
   const { user, userRole } = useOutletContext();
@@ -30,6 +32,7 @@ export default function QuoteProcess() {
   const [pendency, setPendency] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pendencyDialogOpen, setPendencyDialogOpen] = useState(false);
+  const [closingDialogOpen, setClosingDialogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
 
@@ -111,6 +114,30 @@ export default function QuoteProcess() {
         canEdit={isOperator}
         onAssign={(data) => invoke("assign_preposto", data)}
       />
+
+      {(isOwner || isOperator) && !["cancelada", "negocio_perdido"].includes(quote.status) && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          {quote.status === "negocio_efetivado" ? (
+            <>
+              <div className="flex items-center gap-2 text-primary">
+                <CheckCircle2 className="h-4 w-4" />
+                <h3 className="text-sm font-heading font-semibold">Negócio Efetivado</h3>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div><p className="text-muted-foreground">Seguradora</p><p className="font-medium text-foreground">{quote.closed_insurer || "-"}</p></div>
+                <div><p className="text-muted-foreground">Prêmio Líquido</p><p className="font-medium text-foreground">R$ {Number(quote.net_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+                <div><p className="text-muted-foreground">Prêmio Total</p><p className="font-medium text-foreground">R$ {Number(quote.total_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+                <div><p className="text-muted-foreground">Comissão</p><p className="font-medium text-foreground">R$ {Number(quote.worked_commission || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => setClosingDialogOpen(true)}>Editar Fechamento</Button>
+            </>
+          ) : (
+            <Button size="sm" onClick={() => setClosingDialogOpen(true)} className="bg-primary text-primary-foreground">
+              Registrar Fechamento
+            </Button>
+          )}
+        </div>
+      )}
 
       {["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (
         <OperatorTransfer
@@ -247,6 +274,13 @@ export default function QuoteProcess() {
         open={pendencyDialogOpen}
         onOpenChange={setPendencyDialogOpen}
         onSubmit={(data) => invoke("request_pendency", { ...data, target_email: quote.salesperson_email })}
+      />
+
+      <ClosingRegistrationDialog
+        quote={quote}
+        open={closingDialogOpen}
+        onOpenChange={setClosingDialogOpen}
+        onSubmit={async (data) => { const ok = await invoke("mark_effectuated", data); if (ok) setClosingDialogOpen(false); }}
       />
         </TabsContent>
 
