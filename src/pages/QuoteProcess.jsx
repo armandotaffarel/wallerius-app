@@ -123,11 +123,12 @@ export default function QuoteProcess() {
                 <CheckCircle2 className="h-4 w-4" />
                 <h3 className="text-sm font-heading font-semibold">Negócio Efetivado</h3>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                 <div><p className="text-muted-foreground">Seguradora</p><p className="font-medium text-foreground">{quote.closed_insurer || "-"}</p></div>
                 <div><p className="text-muted-foreground">Prêmio Líquido</p><p className="font-medium text-foreground">R$ {Number(quote.net_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
                 <div><p className="text-muted-foreground">Prêmio Total</p><p className="font-medium text-foreground">R$ {Number(quote.total_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
-                <div><p className="text-muted-foreground">Comissão</p><p className="font-medium text-foreground">R$ {Number(quote.worked_commission || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+                <div><p className="text-muted-foreground">Comissão</p><p className="font-medium text-foreground">{Number(quote.commission_rate_worked || 0)}% (R$ {Number(quote.worked_commission || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })})</p></div>
+                <div><p className="text-muted-foreground">Parcelamento</p><p className="font-medium text-foreground">{quote.installments_count ? `${quote.installments_count}x` : "-"}</p></div>
               </div>
               <Button size="sm" variant="outline" onClick={() => setClosingDialogOpen(true)}>Editar Fechamento</Button>
             </>

@@ -31,7 +31,8 @@ const navGroups = [
   { path: "/users", icon: UserCog, label: "Usuários", roles: ["master", "admin_revenda"] },
   { path: "/salespeople", icon: Users, label: "Vendedores", roles: ["master", "admin_revenda"] },
   { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda"] },
-  { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", roles: ["master", "admin_revenda"] }]
+  { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", roles: ["master", "admin_revenda"] },
+  { path: "/insurers", icon: Shield, label: "Seguradoras", roles: ["master", "admin_revenda"] }]
 },
 {
   label: "Financeiro",

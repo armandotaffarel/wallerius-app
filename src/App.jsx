@@ -25,6 +25,7 @@ import Reports from './pages/Reports';
 import Tasks from './pages/Tasks';
 import ClientPortal from './pages/ClientPortal';
 import InsuranceLines from './pages/InsuranceLines';
+import Insurers from './pages/Insurers';
 import Documents from './pages/Documents';
 import QuoteProcess from './pages/QuoteProcess';
 
@@ -87,6 +88,7 @@ const AuthenticatedApp = () => {
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/client-portal" element={<ClientPortal />} />
         <Route path="/insurance-lines" element={<InsuranceLines />} />
+        <Route path="/insurers" element={<Insurers />} />
         <Route path="/documents" element={<Documents />} />
         <Route path="/quote-process" element={<QuoteProcess />} />
         <Route path="*" element={<PageNotFound />} />

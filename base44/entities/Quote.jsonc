@@ -230,6 +230,10 @@
     "due_day": {
       "type": "number"
     },
+    "installments_count": {
+      "type": "number",
+      "description": "N\u00famero de parcelas do pagamento (fechamento)"
+    },
     "closed_insurer": {
       "type": "string"
     },

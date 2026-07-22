@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { Upload, Loader2, X } from "lucide-react";
@@ -18,6 +19,11 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [insurers, setInsurers] = useState([]);
+
+  useEffect(() => {
+    base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
+  }, []);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -39,6 +45,10 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.insurer) {
+      alert("Selecione a seguradora.");
+      return;
+    }
     setSaving(true);
     const rate = parseFloat(form.commission_rate) || 0;
     const passRate = parseFloat(form.passthrough_rate) || 0;
@@ -62,7 +72,15 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
         <DialogHeader><DialogTitle className="font-heading">Adicionar Proposta</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <div><Label className="text-xs">Seguradora *</Label><Input required value={form.insurer} onChange={(e) => set("insurer", e.target.value)} className="bg-muted/50" /></div>
+            <div>
+              <Label className="text-xs">Seguradora *</Label>
+              <Select value={form.insurer} onValueChange={(v) => set("insurer", v)}>
+                <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                <SelectContent>
+                  {insurers.map((i) => <SelectItem key={i.id} value={i.name}>{i.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
             <div><Label className="text-xs">Produto</Label><Input value={form.product} onChange={(e) => set("product", e.target.value)} className="bg-muted/50" /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
