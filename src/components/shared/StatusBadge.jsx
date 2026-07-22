@@ -34,7 +34,7 @@ const statusStyles = {
   aguardando_atribuicao: "bg-chart-3/10 text-chart-3 border-chart-3/20",
   atribuida_operador: "bg-secondary/10 text-secondary border-secondary/20",
   em_cotacao: "bg-secondary/10 text-secondary border-secondary/20",
-  em_negociacao_seguradora: "bg-chart-4/10 text-chart-4 border-chart-4/20",
+  em_negociacao_seguradora: "bg-destructive/10 text-destructive border-destructive/20",
   pendencia_informacoes: "bg-destructive/10 text-destructive border-destructive/20",
   pronta_enviar_vendedor: "bg-chart-4/10 text-chart-4 border-chart-4/20",
   enviada_vendedor: "bg-primary/10 text-primary border-primary/20",
