@@ -119,6 +119,38 @@
       "type": "string",
       "description": "Nome da revenda preposta vinculada"
     },
+    "preposto1_vendedor_email": {
+      "type": "string",
+      "description": "E-mail do vendedor Preposto 1 vinculado ao fechamento"
+    },
+    "preposto1_vendedor_name": {
+      "type": "string",
+      "description": "Nome do vendedor Preposto 1 vinculado ao fechamento"
+    },
+    "preposto1_revenda_id": {
+      "type": "string",
+      "description": "Revenda vinculada ao Preposto 1 do fechamento"
+    },
+    "preposto1_revenda_name": {
+      "type": "string",
+      "description": "Nome da revenda vinculada ao Preposto 1 do fechamento"
+    },
+    "preposto2_vendedor_email": {
+      "type": "string",
+      "description": "E-mail do vendedor Preposto 2 vinculado ao fechamento"
+    },
+    "preposto2_vendedor_name": {
+      "type": "string",
+      "description": "Nome do vendedor Preposto 2 vinculado ao fechamento"
+    },
+    "preposto2_revenda_id": {
+      "type": "string",
+      "description": "Revenda vinculada ao Preposto 2 do fechamento"
+    },
+    "preposto2_revenda_name": {
+      "type": "string",
+      "description": "Nome da revenda vinculada ao Preposto 2 do fechamento"
+    },
     "sla_hours": {
       "type": "number",
       "description": "Prazo de SLA em horas para a etapa atual"
@@ -347,6 +379,12 @@
         },
         {
           "data.preposto_email": "{{user.email}}"
+        },
+        {
+          "data.preposto1_vendedor_email": "{{user.email}}"
+        },
+        {
+          "data.preposto2_vendedor_email": "{{user.email}}"
         },
         {
           "created_by_id": "{{user.id}}"
