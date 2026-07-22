@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { Upload, FileText, Loader2, X } from "lucide-react";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
-export default function ClosingRegistrationDialog({ quote, open, onOpenChange, onSubmit }) {
+export default function ClosingRegistrationDialog({ quote, open, onOpenChange, onSubmit, hideCommission }) {
   const [clientName, setClientName] = useState(quote?.client_name || "");
   const [insuredEmail, setInsuredEmail] = useState(quote?.insured_email || "");
   const [insuredPhone, setInsuredPhone] = useState(quote?.insured_phone || "");
@@ -25,10 +26,18 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [saving, setSaving] = useState(false);
   const [insuranceLines, setInsuranceLines] = useState([]);
   const [insurers, setInsurers] = useState([]);
+  const [vendedores, setVendedores] = useState([]);
+  const [revendas, setRevendas] = useState([]);
+  const [preposto1Email, setPreposto1Email] = useState(quote?.preposto1_vendedor_email || "");
+  const [preposto1RevendaId, setPreposto1RevendaId] = useState(quote?.preposto1_revenda_id || "");
+  const [preposto2Email, setPreposto2Email] = useState(quote?.preposto2_vendedor_email || "");
+  const [preposto2RevendaId, setPreposto2RevendaId] = useState(quote?.preposto2_revenda_id || "");
 
   useEffect(() => {
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
+    base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
+    base44.entities.Reseller.list("name").then(setRevendas);
   }, []);
 
   const handleUpload = async (e) => {
@@ -50,11 +59,15 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const handleSubmit = async (e) => {
     e.preventDefault();
     const rate = parseFloat(commissionRate);
-    if (!clientName || !netPremium || !totalPremium || !rate) {
+    if (!clientName || !netPremium || !totalPremium || (!hideCommission && !rate)) {
       alert("Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%).");
       return;
     }
     setSaving(true);
+    const preposto1 = vendedores.find((v) => v.email === preposto1Email);
+    const preposto1Revenda = revendas.find((r) => r.id === preposto1RevendaId);
+    const preposto2 = vendedores.find((v) => v.email === preposto2Email);
+    const preposto2Revenda = revendas.find((r) => r.id === preposto2RevendaId);
     await onSubmit({
       client_name: clientName,
       insured_email: insuredEmail,
@@ -67,7 +80,15 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       insurer,
       net_premium: netPremium,
       total_premium: totalPremium,
-      commission_rate: rate,
+      commission_rate: rate || undefined,
+      preposto1_vendedor_email: preposto1Email,
+      preposto1_vendedor_name: preposto1 ? getUserDisplayName(preposto1) : "",
+      preposto1_revenda_id: preposto1RevendaId,
+      preposto1_revenda_name: preposto1Revenda?.name || "",
+      preposto2_vendedor_email: preposto2Email,
+      preposto2_vendedor_name: preposto2 ? getUserDisplayName(preposto2) : "",
+      preposto2_revenda_id: preposto2RevendaId,
+      preposto2_revenda_name: preposto2Revenda?.name || "",
     });
     setSaving(false);
   };
@@ -132,7 +153,49 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
             <div className="grid sm:grid-cols-3 gap-3">
               <div><Label className="text-xs">Prêmio Líquido (R$) *</Label><CurrencyInput value={netPremium} onChange={setNetPremium} /></div>
               <div><Label className="text-xs">Prêmio Total (R$) *</Label><CurrencyInput value={totalPremium} onChange={setTotalPremium} /></div>
-              <div><Label className="text-xs">Comissão (%) *</Label><Input type="number" step="0.01" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} placeholder="Ex: 10" className="bg-muted/50" /></div>
+              {!hideCommission && (
+                <div><Label className="text-xs">Comissão (%) *</Label><Input type="number" step="0.01" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} placeholder="Ex: 10" className="bg-muted/50" /></div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-foreground mb-2">Prepostos do Fechamento</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <p className="text-[11px] text-muted-foreground">Preposto 1</p>
+                <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhum</SelectItem>
+                    {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={preposto1RevendaId || "none"} onValueChange={(v) => setPreposto1RevendaId(v === "none" ? "" : v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Revenda..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhuma</SelectItem>
+                    {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <p className="text-[11px] text-muted-foreground">Preposto 2</p>
+                <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhum</SelectItem>
+                    {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={preposto2RevendaId || "none"} onValueChange={(v) => setPreposto2RevendaId(v === "none" ? "" : v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Revenda..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhuma</SelectItem>
+                    {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
 

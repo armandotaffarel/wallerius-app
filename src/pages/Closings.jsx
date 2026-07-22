@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Search, DollarSign } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
@@ -6,6 +7,7 @@ import ClosingsTable from "@/components/closings/ClosingsTable";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
 
 export default function Closings() {
+  const { userRole } = useOutletContext();
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -35,7 +37,7 @@ export default function Closings() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-heading font-bold text-foreground">Fechamentos</h1>
-        <p className="text-sm text-muted-foreground mt-1">Acompanhe e edite os negócios efetivados</p>
+        <p className="text-sm text-muted-foreground mt-1">{userRole === "vendedor" ? "Acompanhe seus negócios efetivados" : "Acompanhe e edite os negócios efetivados"}</p>
       </div>
 
       <div className="relative max-w-sm">
@@ -51,7 +53,7 @@ export default function Closings() {
           <p className="text-sm text-muted-foreground">Nenhum fechamento registrado ainda</p>
         </div>
       ) : (
-        <ClosingsTable quotes={filtered} onEdit={setEditQuote} />
+        <ClosingsTable quotes={filtered} onEdit={setEditQuote} userRole={userRole} />
       )}
 
       {editQuote && (
@@ -59,6 +61,7 @@ export default function Closings() {
           quote={editQuote}
           open={!!editQuote}
           onOpenChange={(v) => !v && setEditQuote(null)}
+          hideCommission={userRole === "vendedor"}
           onSubmit={handleEditSubmit}
         />
       )}

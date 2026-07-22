@@ -486,11 +486,16 @@ Deno.serve(async (req) => {
       case 'mark_effectuated': {
         if (!isOwner && !isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (['cancelada', 'negocio_perdido'].includes(quote.status)) return Response.json({ error: 'Processo encerrado não pode ser efetivado.' }, { status: 400 });
-        const { client_name, insured_email, insured_phone, payment_method, installments_count, closing_coverage_start, closed_documents, type, insurer, net_premium, total_premium, commission_rate, policy_number } = body;
-        if (!client_name || !net_premium || !total_premium || !commission_rate) {
-          return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%).' }, { status: 400 });
+        const {
+          client_name, insured_email, insured_phone, payment_method, installments_count, closing_coverage_start, closed_documents, type, insurer, net_premium, total_premium, commission_rate, policy_number,
+          preposto1_vendedor_email, preposto1_vendedor_name, preposto1_revenda_id, preposto1_revenda_name,
+          preposto2_vendedor_email, preposto2_vendedor_name, preposto2_revenda_id, preposto2_revenda_name,
+        } = body;
+        const rate = (commission_rate !== undefined && commission_rate !== null && commission_rate !== '') ? commission_rate : quote.commission_rate_worked;
+        if (!client_name || !net_premium || !total_premium || !rate) {
+          return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%). A comissão deve ser definida por um operador.' }, { status: 400 });
         }
-        const worked_commission = net_premium * (commission_rate / 100);
+        const worked_commission = net_premium * (rate / 100);
         const wasEffectuated = quote.status === 'negocio_efetivado';
         await updateQuote(svc, quote, user, {
           status: 'negocio_efetivado',
@@ -500,7 +505,11 @@ Deno.serve(async (req) => {
           closing_coverage_start: closing_coverage_start || quote.closing_coverage_start || '',
           closed_documents: closed_documents || quote.closed_documents || [],
           type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer,
-          net_premium, total_premium, commission_rate_worked: commission_rate, worked_commission,
+          net_premium, total_premium, commission_rate_worked: rate, worked_commission,
+          preposto1_vendedor_email: preposto1_vendedor_email || '', preposto1_vendedor_name: preposto1_vendedor_name || '',
+          preposto1_revenda_id: preposto1_revenda_id || '', preposto1_revenda_name: preposto1_revenda_name || '',
+          preposto2_vendedor_email: preposto2_vendedor_email || '', preposto2_vendedor_name: preposto2_vendedor_name || '',
+          preposto2_revenda_id: preposto2_revenda_id || '', preposto2_revenda_name: preposto2_revenda_name || '',
           transmission_data: policy_number ? { ...(quote.transmission_data || {}), policy_number } : quote.transmission_data,
         });
         await addTimeline(svc, quote, user, wasEffectuated ? 'fechamento_atualizado' : 'negocio_efetivado', wasEffectuated ? `${displayName(user)} atualizou os dados de fechamento` : `${displayName(user)} registrou o fechamento do negócio`, quote.status, 'negocio_efetivado');
