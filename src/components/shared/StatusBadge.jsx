@@ -66,7 +66,7 @@ const statusLabels = {
   aguardando_atribuicao: "Aguardando Atribuição",
   atribuida_operador: "Atribuída ao Operador",
   em_cotacao: "Em Cotação",
-  em_negociacao_seguradora: "EM NEGOCIAÇÃO",
+  em_negociacao_seguradora: "Em Negociação c/ Seguradora",
   pendencia_informacoes: "Pendência de Informações",
   pronta_enviar_vendedor: "Pronta para Enviar",
   enviada_vendedor: "Enviada para o Vendedor",
