@@ -143,7 +143,7 @@ export default function QuoteProcess() {
         </div>
       )}
 
-      {quote.status === "atribuida_operador" && (isAssignedOperator || isMaster) && (
+      {quote.status === "atribuida_operador" && isOperator && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">
           <h3 className="text-sm font-heading font-semibold">Processo Atribuído</h3>
           <Button disabled={busy} onClick={() => invoke("start_quotation")} className="bg-primary text-primary-foreground">
@@ -156,7 +156,7 @@ export default function QuoteProcess() {
         <PendencyPanel pendency={pendency} canRespond={isOwner || isMaster} onRespond={(pid, response, attachmentUrl) => invoke("respond_pendency", { pendency_id: pid, response, response_attachment_url: attachmentUrl })} />
       )}
 
-      {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (isAssignedOperator || isMaster) && (
+      {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && isOperator && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">
           {quote.status === "em_negociacao_seguradora" ? (
             <div className="flex items-start justify-between gap-3 bg-chart-4/5 border border-chart-4/20 rounded-lg p-3">
@@ -187,7 +187,7 @@ export default function QuoteProcess() {
       {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada", "enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status) && (
         <ProposalsSection
           proposals={proposals}
-          canEdit={(isAssignedOperator || isMaster) && ["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status)}
+          canEdit={isOperator && ["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status)}
           onAdd={(proposal) => invoke("add_proposal", { proposal })}
           canChoose={(isOwner || isMaster) && ["enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status)}
           onChoose={(p) => { if (confirm(`Confirmar negociação fechada com ${p.insurer}?`)) invoke("close_negotiation", { proposal_id: p.id }); }}

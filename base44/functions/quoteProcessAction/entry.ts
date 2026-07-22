@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
       }
 
       case 'start_quotation': {
-        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (quote.status !== 'atribuida_operador') return Response.json({ error: 'Processo não está pronto para iniciar cotação.' }, { status: 400 });
         await updateQuote(svc, quote, user, { status: 'em_cotacao', quotation_started_at: now() });
         await addTimeline(svc, quote, user, 'cotacao_iniciada', 'Operador iniciou a cotação', 'atribuida_operador', 'em_cotacao');
@@ -195,8 +195,9 @@ Deno.serve(async (req) => {
 
       case 'request_pendency': {
         const { target_email, pendency_type, description, documents_needed, priority, due_date, attachment_url, stage } = body;
-        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const isTransmission = stage === 'transmissao';
+        if (!isOperator && !isTransmission) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         await svc.entities.QuotePendency.create({
           quote_id, process_number: quote.process_number, requested_by_email: user.email, target_email,
           pendency_type, description, documents_needed, priority: priority || 'media', due_date, attachment_url, stage: isTransmission ? 'transmissao' : 'cotacao',
@@ -222,7 +223,7 @@ Deno.serve(async (req) => {
       }
 
       case 'add_proposal': {
-        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const p = body.proposal || {};
         const proposal = await svc.entities.Proposal.create({
           ...p, quote_id, process_number: quote.process_number, created_by_email: user.email,
@@ -233,7 +234,7 @@ Deno.serve(async (req) => {
       }
 
       case 'set_insurer_negotiation': {
-        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { active, note } = body;
         if (active) {
           if (!['em_cotacao', 'pendencia_informacoes', 'revisao_solicitada'].includes(quote.status)) {
@@ -263,7 +264,7 @@ Deno.serve(async (req) => {
       }
 
       case 'send_to_vendor': {
-        if (!isAssignedOperator && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const proposals = await svc.entities.Proposal.filter({ quote_id });
         if (proposals.length === 0) return Response.json({ error: 'Adicione ao menos uma proposta antes de enviar.' }, { status: 400 });
         await updateQuote(svc, quote, user, { status: 'enviada_vendedor', sent_to_vendor_at: now(), insurer_negotiation_note: '', insurer_negotiation_since: '' });
