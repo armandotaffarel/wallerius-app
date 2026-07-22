@@ -6,14 +6,9 @@ import MasterDashboard from "../components/dashboard/MasterDashboard";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import OperatorDashboard from "../components/dashboard/OperatorDashboard";
-import RenewalsSummaryCard from "../components/dashboard/RenewalsSummaryCard";
-import UrgentRenewalsAlert from "../components/dashboard/UrgentRenewalsAlert";
+import RenewalsPanel from "../components/dashboard/RenewalsPanel";
 import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
-import MonthlyPremiumComparisonChart from "../components/dashboard/MonthlyPremiumComparisonChart";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
-import CommissionsBySalespersonPanel from "../components/dashboard/CommissionsBySalespersonPanel";
-import MonthlyRevenueCommissionChart from "../components/dashboard/MonthlyRevenueCommissionChart";
-import SalespersonProductivityPanel from "../components/dashboard/SalespersonProductivityPanel";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 
 export default function Dashboard() {
@@ -90,7 +85,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <UrgentRenewalsAlert renewals={data.renewals} />
+      <RenewalsPanel renewals={data.renewals} />
       <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} />
 
       {userRole === "master" && <MasterDashboard data={data} user={user} />}
@@ -100,22 +95,10 @@ export default function Dashboard() {
 
       {userRole !== "admin_revenda" && (
         <>
-          {userRole === "master" && <MonthlyPremiumComparisonChart policies={data.policies} />}
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <RenewalsSummaryCard renewals={data.renewals} />
-            <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
-          </div>
-
+          <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
           <RenewalTaskAssistantChat user={user} />
         </>
       )}
-
-      {userRole === "master" && <MonthlyRevenueCommissionChart policies={data.policies} commissions={data.commissions} />}
-
-      {userRole === "master" && <SalespersonProductivityPanel quotes={data.quotes} />}
-
-      {userRole === "master" && <CommissionsBySalespersonPanel commissions={data.commissions} />}
     </div>
   );
 }
