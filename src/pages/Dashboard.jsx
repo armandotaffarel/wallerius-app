@@ -33,11 +33,13 @@ export default function Dashboard() {
       setRawData({ policies, quotes, clients, resellers, goals, renewals, commissions, tasks });
       setLoading(false);
 
-      // Best-effort only: nickname lookup must never block the dashboard from loading
-      // (User.list() can be permission-restricted for some roles).
+      // Best-effort only: nickname lookup must never block the dashboard from loading.
+      // base44.entities.User.list() is permission-restricted for the "master" app role
+      // (it's not the platform's built-in "admin" role), so we use a service-role function instead.
       if (userRole === "master") {
         try {
-          const users = await base44.entities.User.list();
+          const res = await base44.functions.invoke("listAllUsersBasic", {});
+          const users = res?.data?.users || [];
           setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
         } catch (e) {
           // ignore

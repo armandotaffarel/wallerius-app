@@ -46,10 +46,11 @@ export default function CRM() {
         base44.entities.CRMOpportunity.list("-updated_date", 200),
         base44.entities.BoardStage.filter({ board_type: "crm", owner_email: user?.email }),
       ];
-      if (user?.role === "master") promises.push(base44.entities.User.list());
-      const [data, stages, users] = await Promise.all(promises);
+      if (user?.role === "master") promises.push(base44.functions.invoke("listAllUsersBasic", {}));
+      const [data, stages, usersRes] = await Promise.all(promises);
       setOpps(data);
       setCustomStages(stages.sort((a, b) => (a.order || 0) - (b.order || 0)));
+      const users = usersRes?.data?.users;
       if (users) setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])));
     } catch (err) {
       console.error("Erro ao carregar CRM:", err);
