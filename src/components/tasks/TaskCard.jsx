@@ -1,4 +1,4 @@
-import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle, CalendarClock, CheckCircle2, Circle } from "lucide-react";
+import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle, CalendarClock, CheckCircle2, Circle, ListChecks } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
@@ -21,10 +21,12 @@ const nextStepLabels = {
   outro: "Outro",
 };
 
-export default function TaskCard({ task, onEdit, onDelete, onToggleComplete }) {
+export default function TaskCard({ task, onEdit, onDelete, onToggleComplete, onToggleChecklistItem }) {
   const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
   const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
   const isDueSoon = task.due_date && isOpen && (new Date(task.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
+  const checklist = task.checklist || [];
+  const checklistDone = checklist.filter(i => i.done).length;
 
   return (
     <div className={`bg-background border rounded-lg p-3 transition-colors ${task.completed ? "border-secondary/40 bg-secondary/5" : isDueSoon ? "border-destructive/50 bg-destructive/5" : "border-border hover:border-primary/30"}`}>
@@ -87,6 +89,28 @@ export default function TaskCard({ task, onEdit, onDelete, onToggleComplete }) {
           </div>
         )}
       </div>
+      {checklist.length > 0 && (
+        <div className="mt-2 pt-1.5 border-t border-border/40">
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-1">
+            <ListChecks className="h-2.5 w-2.5" />
+            Checklist {checklistDone}/{checklist.length}
+          </div>
+          <div className="space-y-0.5">
+            {checklist.map((item, index) => (
+              <button
+                key={index}
+                onClick={e => { e.stopPropagation(); onToggleChecklistItem?.(index); }}
+                className="flex items-center gap-1.5 w-full text-left"
+              >
+                {item.done
+                  ? <CheckCircle2 className="h-2.5 w-2.5 text-secondary shrink-0" />
+                  : <Circle className="h-2.5 w-2.5 text-muted-foreground/50 shrink-0" />}
+                <span className={`text-[10px] truncate ${item.done ? "text-muted-foreground line-through" : "text-foreground"}`}>{item.text}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {task.completed && task.next_step && (
         <div className="mt-1.5 pt-1.5 border-t border-border/40 text-[10px] text-secondary flex items-center gap-1">
           <CheckCircle2 className="h-2.5 w-2.5" />

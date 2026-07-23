@@ -71,6 +71,22 @@
       "type": "string",
       "description": "ID do evento correspondente no Google Calendar do respons\u00e1vel"
     },
+    "checklist": {
+      "type": "array",
+      "description": "Passos obrigat\u00f3rios do fluxo que devem ser conclu\u00eddos antes de finalizar a tarefa",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
     "completed": {
       "type": "boolean",
       "default": false,

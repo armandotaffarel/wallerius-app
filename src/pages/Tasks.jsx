@@ -112,11 +112,23 @@ export default function Tasks() {
 
   const handleToggleComplete = async (task) => {
     if (!task.completed) {
+      const checklist = task.checklist || [];
+      const pending = checklist.filter(i => !i.done).length;
+      if (pending > 0) {
+        toast({ title: "Checklist incompleto", description: `Conclua os ${pending} passo(s) obrigatório(s) restante(s) antes de finalizar esta tarefa.`, variant: "destructive" });
+        return;
+      }
       setCompletionTask(task);
       return;
     }
     setTasks(prev => prev.map(t => t.id === task.id ? { ...t, completed: false, completed_at: "", next_step: "", next_step_date: "", next_step_notes: "" } : t));
     await base44.entities.Task.update(task.id, { completed: false, completed_at: "", next_step: "", next_step_date: "", next_step_notes: "" });
+  };
+
+  const handleToggleChecklistItem = async (task, index) => {
+    const updatedChecklist = (task.checklist || []).map((item, i) => i === index ? { ...item, done: !item.done } : item);
+    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, checklist: updatedChecklist } : t));
+    await base44.entities.Task.update(task.id, { checklist: updatedChecklist });
   };
 
   const handleConfirmCompletion = async ({ next_step, next_step_date, next_step_notes }) => {
@@ -269,6 +281,7 @@ export default function Tasks() {
                                     onEdit={() => { setEditing(task); setModalOpen(true); }}
                                     onDelete={() => handleDelete(task.id)}
                                     onToggleComplete={() => handleToggleComplete(task)}
+                                    onToggleChecklistItem={(index) => handleToggleChecklistItem(task, index)}
                                   />
                                 </div>
                               )}

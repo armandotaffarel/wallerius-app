@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Plus, X } from "lucide-react";
 import TaskCommentsPanel from "./TaskCommentsPanel";
 
 const STAGES = [
@@ -24,17 +25,29 @@ const PRODUCTS = [
   { id: "other", label: "Outros" },
 ];
 
-const DEFAULT = { title: "", description: "", stage: "prospecting", client_name: "", client_phone: "", product: "", estimated_premium: "", priority: "medium", due_date: "", return_date: "", notes: "" };
+const DEFAULT = { title: "", description: "", stage: "prospecting", client_name: "", client_phone: "", product: "", estimated_premium: "", priority: "medium", due_date: "", return_date: "", notes: "", checklist: [] };
 
 export default function TaskModal({ open, onOpenChange, task, onSave, user }) {
   const [form, setForm] = useState(DEFAULT);
   const [saving, setSaving] = useState(false);
+  const [newChecklistItem, setNewChecklistItem] = useState("");
 
   useEffect(() => {
-    setForm(task ? { ...DEFAULT, ...task, estimated_premium: task.estimated_premium || "" } : DEFAULT);
+    setForm(task ? { ...DEFAULT, ...task, estimated_premium: task.estimated_premium || "", checklist: task.checklist || [] } : DEFAULT);
+    setNewChecklistItem("");
   }, [task, open]);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const addChecklistItem = () => {
+    if (!newChecklistItem.trim()) return;
+    set("checklist", [...(form.checklist || []), { text: newChecklistItem.trim(), done: false }]);
+    setNewChecklistItem("");
+  };
+
+  const removeChecklistItem = (index) => {
+    set("checklist", form.checklist.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -120,6 +133,36 @@ export default function TaskModal({ open, onOpenChange, task, onSave, user }) {
           <div>
             <Label>Descrição / Observações</Label>
             <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} placeholder="Detalhes da oportunidade..." rows={3} />
+          </div>
+
+          <div>
+            <Label>Checklist de Passos Obrigatórios</Label>
+            <div className="space-y-1.5 mt-1">
+              {(form.checklist || []).map((item, index) => (
+                <div key={index} className="flex items-center gap-2 bg-muted/40 rounded-md px-2 py-1.5">
+                  <input
+                    type="checkbox"
+                    checked={!!item.done}
+                    onChange={e => set("checklist", form.checklist.map((it, i) => i === index ? { ...it, done: e.target.checked } : it))}
+                    className="h-3.5 w-3.5"
+                  />
+                  <span className={`text-xs flex-1 ${item.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{item.text}</span>
+                  <button type="button" onClick={() => removeChecklistItem(index)} className="text-muted-foreground hover:text-destructive">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 mt-2">
+              <Input
+                value={newChecklistItem}
+                onChange={e => setNewChecklistItem(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addChecklistItem(); } }}
+                placeholder="Adicionar passo obrigatório..."
+                className="text-xs"
+              />
+              <Button type="button" size="icon" variant="outline" onClick={addChecklistItem}><Plus className="h-4 w-4" /></Button>
+            </div>
           </div>
 
           {task && <TaskCommentsPanel taskId={task.id} user={user} />}
