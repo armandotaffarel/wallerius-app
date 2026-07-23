@@ -53,7 +53,7 @@ export default function CRM() {
       if (users) setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])));
     } catch (err) {
       console.error("Erro ao carregar CRM:", err);
-      toast({ title: "Erro ao carregar o CRM", description: "Não foi possível carregar os dados. Tente recarregar a página.", variant: "destructive" });
+      toast({ title: "Erro ao carregar o CRM", description: `Não foi possível carregar os dados. ${err?.message || ""} Tente recarregar a página.`, variant: "destructive" });
     } finally {
       setLoading(false);
     }
