@@ -3,6 +3,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { TrendingUp, FileText, Building2, ClipboardList, AlertTriangle } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import StatCard from "@/components/shared/StatCard";
 import PremiumCommissionTrendChart from "./PremiumCommissionTrendChart";
 import SalespersonProductivityPanel from "./SalespersonProductivityPanel";
 import CommissionsBySalespersonPanel from "./CommissionsBySalespersonPanel";
@@ -11,21 +12,6 @@ import InsurerPremiumSummary from "./InsurerPremiumSummary";
 
 const LINE_COLORS = ["#1B3FA0", "#4DB848", "#F59E0B", "#8B5CF6", "#64748B", "#EC4899"];
 const TERMINAL_QUOTE_STATUSES = ["apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
-
-function StatCard({ icon: Icon, label, value, sub, color = "primary" }) {
-  const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
-  return (
-    <div className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
-      <div className={`h-11 w-11 rounded-xl flex items-center justify-center ${colors[color]}`}>
-        {Icon && <Icon className="h-5 w-5" />}
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-xl font-heading font-bold text-foreground">{value}</p>
-        {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
-      </div>
-    </div>);
-}
 
 export default function MasterDashboard({ data, user }) {
   const [tab, setTab] = useState("geral");

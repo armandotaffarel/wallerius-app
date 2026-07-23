@@ -1,25 +1,10 @@
 import { useState, useEffect } from "react";
 import { TrendingUp, FileText, DollarSign, ClipboardList } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import StatCard from "@/components/shared/StatCard";
 import ResellerTeamProduction from "./ResellerTeamProduction";
 import ResellerPoliciesTable from "./ResellerPoliciesTable";
 import ResellerCommissionsTable from "./ResellerCommissionsTable";
-
-function StatCard({ icon: Icon, label, value, sub, color = "primary" }) {
-  const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
-  return (
-    <div className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
-      <div className={`h-11 w-11 rounded-xl flex items-center justify-center ${colors[color]}`}>
-        {Icon && <Icon className="h-5 w-5" />}
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-xl font-heading font-bold text-foreground">{value}</p>
-        {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
-      </div>
-    </div>
-  );
-}
 
 export default function ResellerDashboard({ data, user }) {
   const [salespeople, setSalespeople] = useState([]);

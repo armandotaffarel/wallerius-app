@@ -1,21 +1,7 @@
 import { Link } from "react-router-dom";
 import { Inbox, ClipboardCheck, Send, Hash } from "lucide-react";
 import StatusBadge from "@/components/shared/StatusBadge";
-
-function StatCard({ icon: Icon, label, value, color = "primary" }) {
-  const colors = { primary: "text-primary bg-primary/10", secondary: "text-secondary bg-secondary/10", chart3: "text-chart-3 bg-chart-3/10" };
-  return (
-    <div className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
-      <div className={`h-11 w-11 rounded-xl flex items-center justify-center ${colors[color]}`}>
-        {Icon && <Icon className="h-5 w-5" />}
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-xl font-heading font-bold text-foreground">{value}</p>
-      </div>
-    </div>
-  );
-}
+import StatCard from "@/components/shared/StatCard";
 
 export default function OperatorDashboard({ data, user }) {
   const quotes = data.quotes || [];
