@@ -4,9 +4,7 @@ import { DollarSign, ShieldAlert } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ClosingsTable from "@/components/closings/ClosingsTable";
 import ClosingsFilters from "@/components/closings/ClosingsFilters";
-import ClosingsSummaryCards from "@/components/closings/ClosingsSummaryCards";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
-import { policyCommissionValue } from "@/lib/commissionCalc";
 
 export default function Closings() {
   const { userRole } = useOutletContext();
@@ -45,8 +43,6 @@ export default function Closings() {
       salesperson_name: p.salesperson_name || p.salesperson_email || "Não atribuído",
       net_premium: p.net_premium || p.premium || 0,
       total_premium: p.premium || p.net_premium || 0,
-      commission_rate_worked: p.commission_rate || 0,
-      worked_commission: policyCommissionValue(p),
       installments_count: null,
       closing_coverage_start: p.start_date,
     }));
@@ -82,12 +78,12 @@ export default function Closings() {
       return sortDir === "asc" ? diff : -diff;
     });
 
-  if (userRole !== "master") {
+  if (!["master", "backoffice"].includes(userRole)) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
         <h2 className="text-lg font-heading font-semibold text-foreground">Acesso restrito</h2>
-        <p className="text-sm text-muted-foreground mt-1">A aba de Fechamentos é exclusiva para o gerente master.</p>
+        <p className="text-sm text-muted-foreground mt-1">A aba de Fechamentos é exclusiva para master e operadores.</p>
       </div>
     );
   }
@@ -110,8 +106,6 @@ export default function Closings() {
         onInsurerFilter={setInsurerFilter}
       />
 
-      {!loading && <ClosingsSummaryCards quotes={filtered} showCommission={userRole !== "vendedor"} />}
-
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : filtered.length === 0 ? (
@@ -128,7 +122,7 @@ export default function Closings() {
           quote={editQuote}
           open={!!editQuote}
           onOpenChange={(v) => !v && setEditQuote(null)}
-          hideCommission={userRole === "vendedor"}
+          hideCommission={true}
           onSubmit={handleEditSubmit}
         />
       )}
