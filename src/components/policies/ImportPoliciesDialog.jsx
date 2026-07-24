@@ -16,9 +16,9 @@ export default function ImportPoliciesDialog({ open, onOpenChange, onImported })
     setImporting(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const res = await base44.functions.invoke("importPoliciesExcel", { file_url });
-      const { imported, failed } = res.data;
-      toast({ title: "Importação concluída", description: `${imported} apólice(s) importada(s)${failed ? `, ${failed} com erro` : ""}.` });
+      const res = await base44.functions.invoke("importFechamentosExcel", { file_url });
+      const { imported, deleted } = res.data;
+      toast({ title: "Importação concluída", description: `${imported} fechamento(s) importado(s), substituindo ${deleted} registro(s) anterior(es).` });
       onImported?.();
       onOpenChange(false);
       setFile(null);
@@ -32,11 +32,11 @@ export default function ImportPoliciesDialog({ open, onOpenChange, onImported })
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-card border-border max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-heading">Importar Negociações (Excel)</DialogTitle>
+          <DialogTitle className="font-heading">Importar Fechamentos (Excel)</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground">
-            Envie uma planilha com as colunas: Início da Vigência, Segurado, CPF/CNPJ, Ramo, Descrição, Seguradora, Prêmio Fechado, Comissão, Status, Vendedor.
+            Envie a planilha de fechamentos (pode conter várias abas, uma por revenda). Esta importação <strong>substitui</strong> todos os fechamentos importados anteriormente pelos dados atualizados.
           </p>
           <div>
             <Label className="text-xs">Arquivo Excel</Label>
