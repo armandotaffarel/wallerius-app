@@ -12,6 +12,17 @@ export default function Closings() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [editQuote, setEditQuote] = useState(null);
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("desc");
+
+  const handleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir(d => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -29,9 +40,13 @@ export default function Closings() {
   };
 
   const term = search.trim().toLowerCase();
-  const filtered = quotes.filter((q) =>
-    !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term)
-  );
+  const filtered = quotes
+    .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
+    .sort((a, b) => {
+      if (!sortKey) return 0;
+      const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
+      return sortDir === "asc" ? diff : -diff;
+    });
 
   return (
     <div className="space-y-6">
@@ -53,7 +68,7 @@ export default function Closings() {
           <p className="text-sm text-muted-foreground">Nenhum fechamento registrado ainda</p>
         </div>
       ) : (
-        <ClosingsTable quotes={filtered} onEdit={setEditQuote} userRole={userRole} />
+        <ClosingsTable quotes={filtered} onEdit={setEditQuote} userRole={userRole} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
       )}
 
       {editQuote && (

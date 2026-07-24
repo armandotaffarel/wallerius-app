@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "../components/shared/StatusBadge";
+import SortableTh from "../components/shared/SortableTh";
 import { logChange } from "@/lib/auditLog";
 
 const RESELLER_RATE = 0.30;
@@ -29,6 +30,17 @@ export default function Commissions() {
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [calcPreview, setCalcPreview] = useState(null);
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("desc");
+
+  const handleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir(d => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -91,6 +103,14 @@ export default function Commissions() {
     });
     exportToCsv(`comissoes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
+
+  const sortedComms = [...comms]
+    .map(c => ({ ...c, ...calcCommission(c.premium || 0, c.commission_rate || 20) }))
+    .sort((a, b) => {
+      if (!sortKey) return 0;
+      const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
+      return sortDir === "asc" ? diff : -diff;
+    });
 
   const totalExpected = comms.filter(c => c.status === "expected").reduce((s, c) => s + (c.commission_value || 0), 0);
   const totalReceived = comms.filter(c => c.status === "received").reduce((s, c) => s + (c.commission_value || 0), 0);
@@ -163,27 +183,29 @@ export default function Commissions() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Apólice", "Cliente", "Seguradora", "Prêmio", "% Comis.", "Comis. Líquida", "Revenda (30%)", "Status"].map(h => (
-                    <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
-                  ))}
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Apólice</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Cliente</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Seguradora</th>
+                  <SortableTh label="Prêmio" sortKey="premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
+                  <SortableTh label="Comis. Líquida" sortKey="net" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  <SortableTh label="Revenda (30%)" sortKey="reseller" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Status</th>
                 </tr>
               </thead>
               <tbody>
-                {comms.map(c => {
-                  const { net, reseller } = calcCommission(c.premium || 0, c.commission_rate || 20);
-                  return (
-                    <tr key={c.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                      <td className="px-4 py-3 text-xs font-mono text-foreground">{c.policy_number || "-"}</td>
-                      <td className="px-4 py-3 text-sm text-foreground">{c.client_name || "-"}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{c.insurer || "-"}</td>
-                      <td className="px-4 py-3 text-sm font-medium">{fmt(c.premium || 0)}</td>
-                      <td className="px-4 py-3 text-sm text-center">{c.commission_rate || 20}%</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(net)}</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-secondary">{fmt(reseller)}</td>
-                      <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
-                    </tr>
-                  );
-                })}
+                {sortedComms.map(c => (
+                  <tr key={c.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                    <td className="px-4 py-3 text-xs font-mono text-foreground">{c.policy_number || "-"}</td>
+                    <td className="px-4 py-3 text-sm text-foreground">{c.client_name || "-"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{c.insurer || "-"}</td>
+                    <td className="px-4 py-3 text-sm font-medium">{fmt(c.premium || 0)}</td>
+                    <td className="px-4 py-3 text-sm text-center">{c.commission_rate || 20}%</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(c.net)}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-secondary">{fmt(c.reseller)}</td>
+                    <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

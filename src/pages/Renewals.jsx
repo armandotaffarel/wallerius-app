@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StatusBadge from "../components/shared/StatusBadge";
+import SortableTh from "../components/shared/SortableTh";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
 import { exportToCsv } from "@/lib/exportCsv";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const PRIORITY_LABELS = { critical: "Crítico", high: "Alta", medium: "Média", low: "Baixa" };
@@ -41,6 +43,24 @@ export default function Renewals() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterPriority, setFilterPriority] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
+  const [salespeople, setSalespeople] = useState([]);
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("desc");
+
+  const handleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir(d => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+  };
+
+  const loadSalespeople = async () => {
+    if (userRole !== "master" && userRole !== "backoffice") return;
+    const res = await base44.functions.invoke("listUsersByRole", { role: "vendedor" });
+    setSalespeople(res.data?.users || []);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -63,13 +83,26 @@ export default function Renewals() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); loadSalespeople(); }, []);
 
   const handleStatusChange = async (renewal, newStatus) => {
     setUpdatingId(renewal.id);
     await base44.entities.Renewal.update(renewal.id, { status: newStatus });
     setRenewals(prev => prev.map(r => r.id === renewal.id ? { ...r, status: newStatus } : r));
     setUpdatingId(null);
+  };
+
+  const handleResponsibleChange = async (renewal, email) => {
+    setUpdatingId(renewal.id);
+    await base44.entities.Renewal.update(renewal.id, { responsible_email: email });
+    setRenewals(prev => prev.map(r => r.id === renewal.id ? { ...r, responsible_email: email } : r));
+    setUpdatingId(null);
+  };
+
+  const responsibleLabel = (email) => {
+    if (!email) return "Não atribuído";
+    const found = salespeople.find(s => s.email === email);
+    return found ? getUserDisplayName(found) : email;
   };
 
   const handleDelete = (renewal) => {
@@ -89,7 +122,13 @@ export default function Renewals() {
       const matchPriority = filterPriority === "all" || r.priority === filterPriority;
       return matchSearch && matchStatus && matchPriority;
     })
-    .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9));
+    .sort((a, b) => {
+      if (sortKey) {
+        const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
+        return sortDir === "asc" ? diff : -diff;
+      }
+      return (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9);
+    });
 
   // This month renewals
   const now = new Date();
@@ -243,7 +282,11 @@ export default function Renewals() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Apólice", "Cliente", "Seguradora", "Prêmio", "Vencimento", "Dias", "Prioridade", "Status", ""].map(h => (
+                  {["Apólice", "Cliente", "Seguradora"].map(h => (
+                    <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
+                  ))}
+                  <SortableTh label="Prêmio" sortKey="premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
+                  {["Vencimento", "Dias", "Prioridade", "Corretor/Vendedor", "Status", ""].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -266,6 +309,26 @@ export default function Renewals() {
                         </span>
                       </td>
                       <td className="px-4 py-3"><PriorityBadge priority={r.priority} /></td>
+                      <td className="px-4 py-3">
+                        {(userRole === "master" || userRole === "backoffice") ? (
+                          <Select
+                            value={r.responsible_email || ""}
+                            onValueChange={(v) => handleResponsibleChange(r, v)}
+                            disabled={updatingId === r.id}
+                          >
+                            <SelectTrigger className="bg-muted/30 h-7 text-xs w-40 border-border/50">
+                              <SelectValue placeholder="Não atribuído">{responsibleLabel(r.responsible_email)}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {salespeople.map(s => (
+                                <SelectItem key={s.email} value={s.email} className="text-xs">{getUserDisplayName(s)}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="text-xs font-medium text-foreground">{responsibleLabel(r.responsible_email)}</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <Select
                           value={r.status}

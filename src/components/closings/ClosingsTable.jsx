@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
+import SortableTh from "@/components/shared/SortableTh";
 
 const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
 
-export default function ClosingsTable({ quotes, onEdit, userRole }) {
+export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortDir, onSort }) {
   const showCommission = userRole !== "vendedor";
   return (
     <div className="bg-card border border-border rounded-xl overflow-x-auto">
@@ -16,8 +17,8 @@ export default function ClosingsTable({ quotes, onEdit, userRole }) {
             <th className="text-left px-4 py-3 font-medium">Seguradora</th>
             <th className="text-left px-4 py-3 font-medium">Ramo</th>
             <th className="text-left px-4 py-3 font-medium">Vendedor</th>
-            <th className="text-right px-4 py-3 font-medium">Prêmio Líquido</th>
-            {showCommission && <th className="text-right px-4 py-3 font-medium">Comissão</th>}
+            <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
+            {showCommission && <SortableTh label="Comissão" sortKey="worked_commission" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />}
             <th className="text-center px-4 py-3 font-medium">Parcelas</th>
             <th className="text-left px-4 py-3 font-medium">Vigência Início</th>
             <th className="text-right px-4 py-3 font-medium">Ações</th>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Plus, Search, FileText, Download, Upload, ArrowUpDown } from "lucide-react";
+import { Plus, Search, FileText, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
 import ImportPoliciesDialog from "../components/policies/ImportPoliciesDialog";
 import StatusBadge from "../components/shared/StatusBadge";
+import SortableTh from "../components/shared/SortableTh";
 import { exportToCsv } from "@/lib/exportCsv";
 import { logChange } from "@/lib/auditLog";
 
@@ -61,8 +62,18 @@ export default function Policies() {
   const [dueTo, setDueTo] = useState("");
   const [vigenciaFrom, setVigenciaFrom] = useState("");
   const [vigenciaTo, setVigenciaTo] = useState("");
-  const [premiumSort, setPremiumSort] = useState("none");
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("desc");
   const canSeeValues = userRole === "master";
+
+  const handleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir(d => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -108,9 +119,9 @@ export default function Policies() {
     .filter(p => !vigenciaFrom || (p.start_date && p.start_date >= vigenciaFrom))
     .filter(p => !vigenciaTo || (p.start_date && p.start_date <= vigenciaTo))
     .sort((a, b) => {
-      if (premiumSort === "desc") return (b.premium || 0) - (a.premium || 0);
-      if (premiumSort === "asc") return (a.premium || 0) - (b.premium || 0);
-      return 0;
+      if (!sortKey) return 0;
+      const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
+      return sortDir === "asc" ? diff : -diff;
     });
 
   const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-";
@@ -218,18 +229,6 @@ export default function Policies() {
           <span className="text-xs text-muted-foreground">até</span>
           <Input type="date" value={dueTo} onChange={e => setDueTo(e.target.value)} className="w-36 bg-muted/50 text-sm" />
         </div>
-
-        <Select value={premiumSort} onValueChange={setPremiumSort}>
-          <SelectTrigger className="w-56 bg-muted/50 text-sm">
-            <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
-            <SelectValue placeholder="Ordenar por prêmio" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Ordenar por prêmio</SelectItem>
-            <SelectItem value="desc">Prêmio: Maior para Menor</SelectItem>
-            <SelectItem value="asc">Prêmio: Menor para Maior</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
       {loading ? (
@@ -248,7 +247,18 @@ export default function Policies() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", ...(canSeeValues ? ["Prêmio Líquido", "Prêmio Total", "% Comis.", "Comissão"] : []), "Vencimento", "PDF", "Status"].map(h => (
+                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo"].map(h => (
+                    <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
+                  ))}
+                  {canSeeValues && (
+                    <>
+                      <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                      <SortableTh label="Prêmio Total" sortKey="premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                      <th className="text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
+                      <SortableTh label="Comissão" sortKey="commission_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                    </>
+                  )}
+                  {["Vencimento", "PDF", "Status"].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
