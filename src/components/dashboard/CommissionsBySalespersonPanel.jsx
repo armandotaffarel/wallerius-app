@@ -1,28 +1,29 @@
 import { useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { policyCommissionValue, policyMonthKey } from "@/lib/commissionCalc";
 
-export default function CommissionsBySalespersonPanel({ commissions = [] }) {
+export default function CommissionsBySalespersonPanel({ policies = [] }) {
   const salespeople = useMemo(() => {
-    const set = new Set(commissions.map(c => c.salesperson_email).filter(Boolean));
+    const set = new Set(policies.map(p => p.salesperson_email).filter(Boolean));
     return Array.from(set).sort();
-  }, [commissions]);
+  }, [policies]);
 
   const [selected, setSelected] = useState("all");
 
   const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const rows = useMemo(() => {
-    const filtered = selected === "all" ? commissions : commissions.filter(c => c.salesperson_email === selected);
+    const filtered = selected === "all" ? policies : policies.filter(p => p.salesperson_email === selected);
     const byMonth = {};
-    filtered.forEach(c => {
-      const key = c.month_reference || "Sem mês";
-      byMonth[key] = (byMonth[key] || 0) + (c.commission_value || 0);
+    filtered.forEach(p => {
+      const key = policyMonthKey(p) || "Sem mês";
+      byMonth[key] = (byMonth[key] || 0) + policyCommissionValue(p);
     });
     return Object.entries(byMonth)
       .map(([month, total]) => ({ month, total }))
       .sort((a, b) => a.month.localeCompare(b.month));
-  }, [commissions, selected]);
+  }, [policies, selected]);
 
   const grandTotal = rows.reduce((s, r) => s + r.total, 0);
 

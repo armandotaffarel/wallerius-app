@@ -13,24 +13,23 @@ import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssista
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
-  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], commissions: [], tasks: [] });
+  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], tasks: [] });
   const [userMap, setUserMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [selectedReseller, setSelectedReseller] = useState("todos");
 
   useEffect(() => {
     const load = async () => {
-      const [policies, quotes, clients, resellers, goals, renewals, commissions, tasks] = await Promise.all([
+      const [policies, quotes, clients, resellers, goals, renewals, tasks] = await Promise.all([
         base44.entities.Policy.list("-created_date", 200),
         base44.entities.Quote.list("-created_date", 200),
         base44.entities.Client.list("-created_date", 200),
         base44.entities.Reseller.list("-created_date", 50),
         base44.entities.Goal.list("-created_date", 50),
         base44.entities.Renewal.list("-created_date", 200),
-        base44.entities.Commission.list("-created_date", 200),
         base44.entities.Task.list("-created_date", 300),
       ]);
-      setRawData({ policies, quotes, clients, resellers, goals, renewals, commissions, tasks });
+      setRawData({ policies, quotes, clients, resellers, goals, renewals, tasks });
       setLoading(false);
 
       // Best-effort only: nickname lookup must never block the dashboard from loading.
@@ -59,7 +58,6 @@ export default function Dashboard() {
       quotes: rawData.quotes.filter((q) => q.reseller_id === selectedReseller),
       clients: rawData.clients.filter((c) => c.reseller_id === selectedReseller),
       renewals: rawData.renewals.filter((r) => r.reseller_id === selectedReseller),
-      commissions: rawData.commissions.filter((c) => c.reseller_id === selectedReseller),
       tasks: rawData.tasks.filter((t) => t.reseller_id === selectedReseller),
     };
   }, [rawData, selectedReseller, showResellerFilter]);
@@ -97,7 +95,7 @@ export default function Dashboard() {
 
       {userRole !== "admin_revenda" && (
         <>
-          <GoalsVsCommissionsChart goals={data.goals} commissions={data.commissions} />
+          <GoalsVsCommissionsChart goals={data.goals} policies={data.policies} />
           <RenewalTaskAssistantChat user={user} />
         </>
       )}

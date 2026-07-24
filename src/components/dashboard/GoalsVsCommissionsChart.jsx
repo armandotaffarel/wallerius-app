@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { policyCommissionValue, policyMonthKey } from "@/lib/commissionCalc";
 
-export default function GoalsVsCommissionsChart({ goals = [], commissions = [] }) {
+export default function GoalsVsCommissionsChart({ goals = [], policies = [] }) {
   const chartData = useMemo(() => {
     const byMonth = {};
     goals.filter(g => g.type === "monthly").forEach(g => {
@@ -10,14 +11,14 @@ export default function GoalsVsCommissionsChart({ goals = [], commissions = [] }
       byMonth[key] = byMonth[key] || { month: key, meta: 0, comissao: 0 };
       byMonth[key].meta += g.value || 0;
     });
-    commissions.forEach(c => {
-      const key = c.month_reference;
+    policies.forEach(p => {
+      const key = policyMonthKey(p);
       if (!key) return;
       byMonth[key] = byMonth[key] || { month: key, meta: 0, comissao: 0 };
-      byMonth[key].comissao += c.commission_value || 0;
+      byMonth[key].comissao += policyCommissionValue(p);
     });
     return Object.values(byMonth).sort((a, b) => a.month.localeCompare(b.month)).slice(-6);
-  }, [goals, commissions]);
+  }, [goals, policies]);
 
   const fmt = v => `R$ ${(v / 1000).toFixed(0)}k`;
 

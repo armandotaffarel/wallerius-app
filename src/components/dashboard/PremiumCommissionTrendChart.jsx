@@ -1,33 +1,30 @@
 import { useState, useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Button } from "@/components/ui/button";
+import { policyCommissionValue, policyMonthKey } from "@/lib/commissionCalc";
 
 const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const fmt = (v) => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function PremiumCommissionTrendChart({ policies = [], commissions = [] }) {
+export default function PremiumCommissionTrendChart({ policies = [] }) {
   const [months, setMonths] = useState(6);
 
   const chartData = useMemo(() => {
     const premiumByMonth = {};
-    policies.forEach((p) => {
-      if (!p.start_date) return;
-      const key = p.start_date.slice(0, 7);
-      premiumByMonth[key] = (premiumByMonth[key] || 0) + (p.premium || 0);
-    });
     const commissionByMonth = {};
-    commissions.forEach((c) => {
-      const key = c.month_reference || (c.created_date ? c.created_date.slice(0, 7) : null);
+    policies.forEach((p) => {
+      const key = policyMonthKey(p);
       if (!key) return;
-      commissionByMonth[key] = (commissionByMonth[key] || 0) + (c.commission_value || 0);
+      premiumByMonth[key] = (premiumByMonth[key] || 0) + (p.premium || 0);
+      commissionByMonth[key] = (commissionByMonth[key] || 0) + policyCommissionValue(p);
     });
-    const keys = Array.from(new Set([...Object.keys(premiumByMonth), ...Object.keys(commissionByMonth)])).sort();
+    const keys = Object.keys(premiumByMonth).sort();
     const slice = keys.slice(-months);
     return slice.map((key) => {
       const [year, month] = key.split("-");
       return { key, m: `${MONTH_LABELS[parseInt(month, 10) - 1]}/${year.slice(2)}`, premio: premiumByMonth[key] || 0, comissao: commissionByMonth[key] || 0 };
     });
-  }, [policies, commissions, months]);
+  }, [policies, months]);
 
   const totalPremium = chartData.reduce((s, d) => s + d.premio, 0);
   const totalCommission = chartData.reduce((s, d) => s + d.comissao, 0);

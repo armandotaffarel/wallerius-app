@@ -73,7 +73,7 @@ export default function MasterDashboard({ data, user }) {
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
-          <PremiumCommissionTrendChart policies={data.policies} commissions={data.commissions} />
+          <PremiumCommissionTrendChart policies={data.policies} />
 
           <div className="bg-card border border-border rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
@@ -118,7 +118,7 @@ export default function MasterDashboard({ data, user }) {
           </div>
 
           <SalespersonProductivityPanel quotes={data.quotes} />
-          <CommissionsBySalespersonPanel commissions={data.commissions} />
+          <CommissionsBySalespersonPanel policies={data.policies} />
         </TabsContent>
 
         <TabsContent value="seguradoras" className="space-y-6 mt-4">

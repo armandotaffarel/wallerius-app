@@ -1,15 +1,15 @@
 import { Users } from "lucide-react";
+import { policyCommissionValue } from "@/lib/commissionCalc";
 
-export default function ResellerTeamProduction({ policies, commissions, salespeople }) {
+export default function ResellerTeamProduction({ policies, salespeople }) {
   const rows = salespeople.map((sp) => {
     const spPolicies = policies.filter((p) => p.salesperson_email === sp.email);
-    const spCommissions = commissions.filter((c) => c.salesperson_email === sp.email);
     return {
       email: sp.email,
       name: sp.nickname || sp.display_name || sp.full_name || sp.email,
       policiesCount: spPolicies.length,
       premiumTotal: spPolicies.reduce((s, p) => s + (p.premium || 0), 0),
-      commissionTotal: spCommissions.reduce((s, c) => s + (c.commission_value || 0), 0),
+      commissionTotal: spPolicies.reduce((s, p) => s + policyCommissionValue(p), 0),
     };
   }).sort((a, b) => b.premiumTotal - a.premiumTotal);
 

@@ -5,6 +5,7 @@ import StatCard from "@/components/shared/StatCard";
 import ResellerTeamProduction from "./ResellerTeamProduction";
 import ResellerPoliciesTable from "./ResellerPoliciesTable";
 import ResellerCommissionsTable from "./ResellerCommissionsTable";
+import { policyCommissionValue } from "@/lib/commissionCalc";
 
 export default function ResellerDashboard({ data, user }) {
   const [salespeople, setSalespeople] = useState([]);
@@ -17,9 +18,9 @@ export default function ResellerDashboard({ data, user }) {
     if (user?.reseller_id) loadTeam();
   }, [user?.reseller_id]);
 
-  // data.policies / quotes / commissions already come RLS-scoped to this reseller's own records
+  // data.policies / quotes already come RLS-scoped to this reseller's own records
   const totalPremium = data.policies.reduce((s, p) => s + (p.premium || 0), 0);
-  const totalCommission = data.commissions.reduce((s, c) => s + (c.commission_value || 0), 0);
+  const totalCommission = data.policies.reduce((s, p) => s + policyCommissionValue(p), 0);
   const openQuotes = data.quotes.filter((q) => !["apolice_emitida", "negocio_perdido", "cancelada"].includes(q.status)).length;
 
   return (
@@ -36,11 +37,11 @@ export default function ResellerDashboard({ data, user }) {
         <StatCard icon={ClipboardList} label="Cotações Abertas" value={openQuotes} sub="em andamento" color="primary" />
       </div>
 
-      <ResellerTeamProduction policies={data.policies} commissions={data.commissions} salespeople={salespeople} />
+      <ResellerTeamProduction policies={data.policies} salespeople={salespeople} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ResellerPoliciesTable policies={data.policies} />
-        <ResellerCommissionsTable commissions={data.commissions} />
+        <ResellerCommissionsTable policies={data.policies} />
       </div>
     </div>
   );
