@@ -26,8 +26,26 @@ export default function Closings() {
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500);
-    setQuotes(data);
+    const [quoteData, policyData] = await Promise.all([
+      base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
+      base44.entities.Policy.list("-start_date", 1000),
+    ]);
+    // Apólices registradas pelo fluxo do sistema ou importadas via Excel também são negócios fechados
+    const policiesAsClosings = policyData.map((p) => ({
+      id: `policy-${p.id}`,
+      _isPolicy: true,
+      process_number: p.policy_number,
+      client_name: p.client_name,
+      closed_insurer: p.insurer,
+      type: p.insurance_line,
+      salesperson_name: p.salesperson_name || p.salesperson_email || "Não atribuído",
+      net_premium: p.net_premium || p.premium || 0,
+      commission_rate_worked: p.commission_rate || 0,
+      worked_commission: (p.net_premium || p.premium || 0) * ((p.commission_rate || 0) / 100),
+      installments_count: null,
+      closing_coverage_start: p.start_date,
+    }));
+    setQuotes([...quoteData, ...policiesAsClosings]);
     setLoading(false);
   };
 

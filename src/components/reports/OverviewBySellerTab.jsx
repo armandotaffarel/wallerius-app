@@ -3,12 +3,12 @@ import { useMemo } from "react";
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const CLOSED_STAGES = ["closed_won", "closed_lost"];
 
-export default function OverviewBySellerTab({ quotes, tasks, userMap }) {
+export default function OverviewBySellerTab({ quotes, tasks, userMap, policies = [] }) {
   const rows = useMemo(() => {
     const map = {};
     const ensure = (email) => {
       if (!email) return null;
-      if (!map[email]) map[email] = { email, name: userMap[email] || email, quoteCount: 0, quoteVolume: 0, openTasks: 0, closedTasks: 0, taskTotal: 0 };
+      if (!map[email]) map[email] = { email, name: userMap[email] || email, quoteCount: 0, quoteVolume: 0, openTasks: 0, closedTasks: 0, taskTotal: 0, dealsCount: 0, dealsVolume: 0, dealsCommission: 0 };
       return map[email];
     };
 
@@ -27,8 +27,18 @@ export default function OverviewBySellerTab({ quotes, tasks, userMap }) {
       else entry.openTasks += 1;
     });
 
-    return Object.values(map).sort((a, b) => b.quoteVolume - a.quoteVolume);
-  }, [quotes, tasks, userMap]);
+    // Negócios fechados: apólices registradas (fluxo do sistema + importações via Excel)
+    policies.forEach((p) => {
+      const entry = ensure(p.salesperson_email);
+      if (!entry) return;
+      const netPremium = p.net_premium || p.premium || 0;
+      entry.dealsCount += 1;
+      entry.dealsVolume += netPremium;
+      entry.dealsCommission += netPremium * ((p.commission_rate || 0) / 100);
+    });
+
+    return Object.values(map).sort((a, b) => b.dealsVolume - a.dealsVolume);
+  }, [quotes, tasks, userMap, policies]);
 
   return (
     <div>
@@ -42,7 +52,9 @@ export default function OverviewBySellerTab({ quotes, tasks, userMap }) {
               <tr className="border-b border-border text-xs text-muted-foreground uppercase tracking-wider">
                 <th className="text-left py-2 px-3">Vendedor</th>
                 <th className="text-right py-2 px-3">Cotações</th>
-                <th className="text-right py-2 px-3">Volume Total</th>
+                <th className="text-right py-2 px-3">Negócios Fechados</th>
+                <th className="text-right py-2 px-3">Volume Fechado</th>
+                <th className="text-right py-2 px-3">Comissão Calculada</th>
                 <th className="text-right py-2 px-3">Tarefas Abertas</th>
                 <th className="text-right py-2 px-3">Tarefas Concluídas</th>
               </tr>
@@ -52,7 +64,9 @@ export default function OverviewBySellerTab({ quotes, tasks, userMap }) {
                 <tr key={r.email} className="border-b border-border/50">
                   <td className="py-2.5 px-3 font-medium text-foreground">{r.name}</td>
                   <td className="py-2.5 px-3 text-right">{r.quoteCount}</td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-foreground">{fmt(r.quoteVolume)}</td>
+                  <td className="py-2.5 px-3 text-right">{r.dealsCount}</td>
+                  <td className="py-2.5 px-3 text-right font-semibold text-foreground">{fmt(r.dealsVolume)}</td>
+                  <td className="py-2.5 px-3 text-right text-secondary">{fmt(r.dealsCommission)}</td>
                   <td className="py-2.5 px-3 text-right">{r.openTasks}</td>
                   <td className="py-2.5 px-3 text-right text-secondary">{r.closedTasks}</td>
                 </tr>

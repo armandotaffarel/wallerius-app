@@ -2,13 +2,18 @@ import { useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
 import { Download, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { exportToCsv } from "@/lib/exportCsv";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 export default function MonthlyResellerSummaryTab({ policies, commissions, resellers }) {
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const now = new Date();
+  const [year, setYear] = useState(String(now.getFullYear()));
+  const [monthNum, setMonthNum] = useState(String(now.getMonth() + 1).padStart(2, "0"));
+  const month = `${year}-${monthNum}`;
+  const yearOptions = Array.from({ length: 5 }, (_, i) => String(now.getFullYear() - 3 + i));
 
   const resellerName = (id) => resellers.find((r) => r.id === id)?.name || "Sem revenda";
 
@@ -74,7 +79,20 @@ export default function MonthlyResellerSummaryTab({ policies, commissions, resel
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 bg-muted/50 text-sm" />
+        <Select value={monthNum} onValueChange={setMonthNum}>
+          <SelectTrigger className="w-36 bg-muted/50 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {MONTH_NAMES.map((name, i) => (
+              <SelectItem key={name} value={String(i + 1).padStart(2, "0")}>{name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={year} onValueChange={setYear}>
+          <SelectTrigger className="w-24 bg-muted/50 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {yearOptions.map((y) => <SelectItem key={y} value={y}>{y}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Button variant="outline" size="sm" onClick={handleExportExcel} disabled={rows.length === 0}>
           <Download className="h-4 w-4 mr-2" />Excel
         </Button>

@@ -37,9 +37,13 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
               <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>
               <td className="px-4 py-3">{fmtDate(q.closing_coverage_start)}</td>
               <td className="px-4 py-3 text-right">
-                <Button size="sm" variant="outline" onClick={() => onEdit(q)}>
-                  <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
-                </Button>
+                {q._isPolicy ? (
+                  <span className="text-xs text-muted-foreground">Importado</span>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => onEdit(q)}>
+                    <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
+                  </Button>
+                )}
               </td>
             </tr>
           ))}

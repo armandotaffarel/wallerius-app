@@ -198,11 +198,11 @@ export default function Reports() {
           </div>
         )}
 
-        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} />}
+        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} policies={policies} />}
 
         {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
 
-        {tab === "Comissões" && <CommissionsReportTab commissions={commissions} resellers={resellers} />}
+        {tab === "Comissões" && <CommissionsReportTab policies={policies} resellers={resellers} />}
 
         {tab === "Cotações Fechadas" && (
           <ClosedQuotesReportTab
