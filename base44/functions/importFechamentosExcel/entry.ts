@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
         else if (key === 'seguradora') idx.insurer = j;
         else if (key.includes('premio') && key.includes('liquido')) idx.net_premium = j;
         else if (key.includes('premio') && (key.includes('fechado') || key.includes('total'))) idx.total_premium = j;
-        else if (key === 'comissao') idx.commission_rate = j;
+        else if (key.includes('comissao')) idx.commission_rate = j;
         else if (key === 'status') idx.status = j;
         else if (key === 'vendedor') idx.salesperson_name = j;
       });
@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
         const totalPremium = idx.total_premium !== undefined ? (Number(row[idx.total_premium]) || 0) : netPremium;
         const finalNet = netPremium || totalPremium;
         const rawRate = Number(row[idx.commission_rate]) || 0;
-        const commissionRate = rawRate <= 1 ? rawRate * 100 : rawRate;
+        const commissionRate = Math.round((rawRate <= 1 ? rawRate * 100 : rawRate) * 100) / 100;
         const statusUpper = String(row[idx.status] || '').toUpperCase();
         const policyStatus = ['EMITIDO', 'TRANSMITIDO'].includes(statusUpper) ? 'active' : 'pending';
         const salespersonRaw = idx.salesperson_name !== undefined ? String(row[idx.salesperson_name] || '').trim() : '';

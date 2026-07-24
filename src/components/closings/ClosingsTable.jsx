@@ -4,6 +4,7 @@ import SortableTh from "@/components/shared/SortableTh";
 
 const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
+const fmtRate = (v) => Number((v || 0).toFixed(2));
 
 export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortDir, onSort }) {
   const showCommission = userRole !== "vendedor";
@@ -33,7 +34,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
               <td className="px-4 py-3">{q.type}</td>
               <td className="px-4 py-3">{q.salesperson_name}</td>
               <td className="px-4 py-3 text-right">{fmtCurrency(q.net_premium)}</td>
-              {showCommission && <td className="px-4 py-3 text-right">{q.commission_rate_worked || 0}% ({fmtCurrency(q.worked_commission)})</td>}
+              {showCommission && <td className="px-4 py-3 text-right">{fmtRate(q.commission_rate_worked)}% ({fmtCurrency(q.worked_commission)})</td>}
               <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>
               <td className="px-4 py-3">{fmtDate(q.closing_coverage_start)}</td>
               <td className="px-4 py-3 text-right">
