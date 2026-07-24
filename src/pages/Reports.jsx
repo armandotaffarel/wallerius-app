@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
+import { useOutletContext } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { Download } from "lucide-react";
+import { Download, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
@@ -37,6 +38,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function Reports() {
+  const { userRole } = useOutletContext();
   const [tab, setTab] = useState(TABS[0]);
   const [period, setPeriod] = useState("12");
   const [policies, setPolicies] = useState([]);
@@ -133,6 +135,16 @@ export default function Reports() {
       .sort((a, b) => b.premium - a.premium)
       .slice(0, 8);
   }, [policies, resellers]);
+
+  if (userRole !== "master") {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
+        <h2 className="text-lg font-heading font-semibold text-foreground">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mt-1">A aba de Relatórios é exclusiva para o gerente master.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

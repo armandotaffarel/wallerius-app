@@ -93,12 +93,8 @@ export default function Dashboard() {
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
       {!["master", "admin_revenda", "backoffice"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}
 
-      {userRole !== "admin_revenda" && (
-        <>
-          <GoalsVsCommissionsChart goals={data.goals} policies={data.policies} />
-          <RenewalTaskAssistantChat user={user} />
-        </>
-      )}
+      {userRole === "master" && <GoalsVsCommissionsChart goals={data.goals} policies={data.policies} />}
+      {userRole !== "admin_revenda" && <RenewalTaskAssistantChat user={user} />}
     </div>
   );
 }

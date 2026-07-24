@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
-import { DollarSign } from "lucide-react";
+import { DollarSign, ShieldAlert } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ClosingsTable from "@/components/closings/ClosingsTable";
 import ClosingsFilters from "@/components/closings/ClosingsFilters";
@@ -82,11 +82,21 @@ export default function Closings() {
       return sortDir === "asc" ? diff : -diff;
     });
 
+  if (userRole !== "master") {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
+        <h2 className="text-lg font-heading font-semibold text-foreground">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mt-1">A aba de Fechamentos é exclusiva para o gerente master.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-heading font-bold text-foreground">Fechamentos</h1>
-        <p className="text-sm text-muted-foreground mt-1">{userRole === "vendedor" ? "Acompanhe seus negócios efetivados" : "Acompanhe e edite os negócios efetivados"}</p>
+        <p className="text-sm text-muted-foreground mt-1">Acompanhe e edite os negócios efetivados</p>
       </div>
 
       <ClosingsFilters

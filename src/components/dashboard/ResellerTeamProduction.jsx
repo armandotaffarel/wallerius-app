@@ -1,5 +1,4 @@
 import { Users } from "lucide-react";
-import { policyCommissionValue } from "@/lib/commissionCalc";
 
 export default function ResellerTeamProduction({ policies, salespeople }) {
   const rows = salespeople.map((sp) => {
@@ -9,7 +8,6 @@ export default function ResellerTeamProduction({ policies, salespeople }) {
       name: sp.nickname || sp.display_name || sp.full_name || sp.email,
       policiesCount: spPolicies.length,
       premiumTotal: spPolicies.reduce((s, p) => s + (p.premium || 0), 0),
-      commissionTotal: spPolicies.reduce((s, p) => s + policyCommissionValue(p), 0),
     };
   }).sort((a, b) => b.premiumTotal - a.premiumTotal);
 
@@ -26,7 +24,7 @@ export default function ResellerTeamProduction({ policies, salespeople }) {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                {["Vendedor", "Apólices", "Prêmio Total", "Comissão Total"].map((h) => (
+                {["Vendedor", "Apólices", "Prêmio Total"].map((h) => (
                   <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-3 py-2">{h}</th>
                 ))}
               </tr>
@@ -37,7 +35,6 @@ export default function ResellerTeamProduction({ policies, salespeople }) {
                   <td className="px-3 py-2 text-sm text-foreground">{r.name}</td>
                   <td className="px-3 py-2 text-sm text-foreground">{r.policiesCount}</td>
                   <td className="px-3 py-2 text-sm text-foreground">R$ {r.premiumTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</td>
-                  <td className="px-3 py-2 text-sm text-secondary font-semibold">R$ {r.commissionTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</td>
                 </tr>
               ))}
             </tbody>
