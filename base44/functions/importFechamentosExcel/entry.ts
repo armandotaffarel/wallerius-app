@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'master') return Response.json({ error: 'Apenas o Master pode importar fechamentos.' }, { status: 403 });
 
-    const { file_url } = await req.json();
+    const { file_url, dry_run } = await req.json();
     if (!file_url) return Response.json({ error: 'file_url é obrigatório' }, { status: 400 });
 
     const svc = base44.asServiceRole;
@@ -174,6 +174,10 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Nenhum fechamento válido foi encontrado na planilha.' }, { status: 400 });
     }
 
+    if (dry_run) {
+      return Response.json({ dry_run: true, count: newPolicies.length, sample: newPolicies.slice(0, 15) });
+    }
+
     // 2) Cria clientes novos necessários
     if (clientsToCreate.size > 0) {
       const created = await svc.entities.Client.bulkCreate(Array.from(clientsToCreate.values()));
@@ -184,7 +188,7 @@ Deno.serve(async (req) => {
 
     // 3) Apaga todos os fechamentos importados anteriormente (prefixos de importação em lote)
     const allPolicies = await svc.entities.Policy.list('-created_date', 2000);
-    const toDelete = allPolicies.filter(p => p.policy_number?.startsWith('LEG-') || p.policy_number?.startsWith('FCH-'));
+    const toDelete = allPolicies.filter(p => p.policy_number?.startsWith('LEG-') || p.policy_number?.startsWith('FCH-') || p.policy_number?.startsWith('HIST-'));
     const chunkSize = 20;
     for (let i = 0; i < toDelete.length; i += chunkSize) {
       const chunk = toDelete.slice(i, i + chunkSize);
