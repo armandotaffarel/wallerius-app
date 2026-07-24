@@ -39,6 +39,13 @@ function toIsoDate(v) {
   const d = new Date(s);
   return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
 }
+function addOneYear(isoDate) {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (isNaN(d.getTime())) return '';
+  d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
 
 Deno.serve(async (req) => {
   try {
@@ -152,12 +159,14 @@ Deno.serve(async (req) => {
           clientsToCreate.set(cpfCnpj, { name: clientName, cpf_cnpj: cpfCnpj, type: isPJ ? 'PJ' : 'PF', lead_status: 'client' });
         }
 
+        const startDate = toIsoDate(row[idx.start_date]);
         newPolicies.push({
           insurer: (row[idx.insurer] || 'Não informado').toString().trim(),
           insurance_line: normalizeRamo(row[idx.ramo]),
           premium: totalPremium,
           net_premium: finalNet,
-          start_date: toIsoDate(row[idx.start_date]),
+          start_date: startDate,
+          end_date: addOneYear(startDate),
           client_name: clientName,
           cpf_cnpj: cpfCnpj,
           reseller_id: reseller.id,
@@ -189,10 +198,21 @@ Deno.serve(async (req) => {
     // 3) Apaga todos os fechamentos importados anteriormente (prefixos de importação em lote)
     const allPolicies = await svc.entities.Policy.list('-created_date', 2000);
     const toDelete = allPolicies.filter(p => p.policy_number?.startsWith('LEG-') || p.policy_number?.startsWith('FCH-') || p.policy_number?.startsWith('HIST-'));
+    const toDeleteIds = new Set(toDelete.map(p => p.id));
     const chunkSize = 20;
     for (let i = 0; i < toDelete.length; i += chunkSize) {
       const chunk = toDelete.slice(i, i + chunkSize);
       await Promise.all(chunk.map(p => svc.entities.Policy.delete(p.id)));
+    }
+
+    // 3b) Apaga renovações vinculadas às apólices removidas, para evitar registros órfãos
+    if (toDeleteIds.size > 0) {
+      const allRenewals = await svc.entities.Renewal.list('-created_date', 2000);
+      const renewalsToDelete = allRenewals.filter(r => toDeleteIds.has(r.policy_id));
+      for (let i = 0; i < renewalsToDelete.length; i += chunkSize) {
+        const chunk = renewalsToDelete.slice(i, i + chunkSize);
+        await Promise.all(chunk.map(r => svc.entities.Renewal.delete(r.id)));
+      }
     }
 
     // 4) Cria os novos fechamentos com número único e vínculo de cliente
@@ -207,13 +227,48 @@ Deno.serve(async (req) => {
     });
 
     let imported = 0;
+    const createdPolicies = [];
     for (let i = 0; i < finalRecords.length; i += 100) {
       const chunk = finalRecords.slice(i, i + 100);
-      await svc.entities.Policy.bulkCreate(chunk);
+      const created = await svc.entities.Policy.bulkCreate(chunk);
+      createdPolicies.push(...created);
       imported += chunk.length;
     }
 
-    return Response.json({ imported, deleted: toDelete.length, clientsCreated: clientsToCreate.size });
+    // 5) Cria os controles de renovação com base na data de vigência + 1 ano, atribuídos ao vendedor do fechamento
+    const today = new Date();
+    const renewalRecords = createdPolicies
+      .filter(p => p.end_date)
+      .map(p => {
+        const daysToExpiry = Math.ceil((new Date(p.end_date) - today) / (1000 * 60 * 60 * 24));
+        let priority = 'low';
+        if (daysToExpiry <= 7) priority = 'critical';
+        else if (daysToExpiry <= 30) priority = 'high';
+        else if (daysToExpiry <= 60) priority = 'medium';
+        return {
+          policy_id: p.id,
+          policy_number: p.policy_number,
+          client_name: p.client_name,
+          insurer: p.insurer,
+          insurance_line: p.insurance_line,
+          premium: p.premium || 0,
+          expiry_date: p.end_date,
+          days_to_expiry: daysToExpiry,
+          priority,
+          status: 'pending',
+          responsible_email: p.salesperson_email || '',
+          reseller_id: p.reseller_id || '',
+        };
+      });
+
+    let renewalsCreated = 0;
+    for (let i = 0; i < renewalRecords.length; i += 100) {
+      const chunk = renewalRecords.slice(i, i + 100);
+      await svc.entities.Renewal.bulkCreate(chunk);
+      renewalsCreated += chunk.length;
+    }
+
+    return Response.json({ imported, deleted: toDelete.length, clientsCreated: clientsToCreate.size, renewalsCreated });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
