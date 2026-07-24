@@ -128,8 +128,9 @@ Deno.serve(async (req) => {
         else if (key.includes('cpf')) idx.cpf_cnpj = j;
         else if (key === 'ramo') idx.ramo = j;
         else if (key === 'seguradora') idx.insurer = j;
-        else if (key.includes('premio') && key.includes('liquido')) idx.net_premium = j;
+        else if (key.includes('liquido')) idx.net_premium = j;
         else if (key.includes('premio') && (key.includes('fechado') || key.includes('total'))) idx.total_premium = j;
+        else if (idx.total_premium === undefined && key.trim() === 'total') idx.total_premium = j;
         else if (key.includes('comissao')) idx.commission_rate = j;
         else if (key === 'status') idx.status = j;
         else if (key === 'vendedor') idx.salesperson_name = j;
