@@ -294,8 +294,14 @@ export default function Renewals() {
               <tbody>
                 {filtered.map(r => {
                   const overdue = r.days_to_expiry !== null && r.days_to_expiry < 0;
+                  const dueSoon = !overdue && r.days_to_expiry !== null && r.days_to_expiry <= 7 && !["renewed", "lost", "cancelled"].includes(r.status);
+                  const rowHighlight = overdue && !["renewed", "lost", "cancelled"].includes(r.status)
+                    ? "bg-destructive/10 hover:bg-destructive/15"
+                    : dueSoon
+                      ? "bg-chart-3/10 hover:bg-chart-3/15"
+                      : "hover:bg-muted/20";
                   return (
-                    <tr key={r.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                    <tr key={r.id} className={`border-b border-border/50 transition-colors ${rowHighlight}`}>
                       <td className="px-4 py-3 text-xs font-mono text-foreground">{r.policy_number || "-"}</td>
                       <td className="px-4 py-3 text-sm text-foreground">{r.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground hidden md:table-cell">{r.insurer || "-"}</td>

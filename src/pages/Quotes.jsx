@@ -26,6 +26,7 @@ export default function Quotes() {
   const isOperator = userRole === "backoffice" || userRole === "master";
 
   const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
+  const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
   const QUICK_FILTERS = [
     { key: "solicitadas", label: "Cotações Solicitadas" },
@@ -201,20 +202,29 @@ export default function Quotes() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Atualizado", ""].map((h) => (
+                  {["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", ""].map((h) => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((q) => (
-                  <tr key={q.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                {filtered.map((q) => {
+                  const isFinalized = FINALIZADAS_STATUSES.includes(q.status);
+                  const isOverdue = q.sla_deadline && !isFinalized && new Date(q.sla_deadline) < new Date();
+                  const isDueSoon = q.sla_deadline && !isFinalized && !isOverdue && (new Date(q.sla_deadline) - new Date()) <= DUE_SOON_MS;
+                  return (
+                  <tr key={q.id} className={`border-b border-border/50 transition-colors ${isOverdue ? "bg-destructive/10 hover:bg-destructive/15" : isDueSoon ? "bg-chart-3/10 hover:bg-chart-3/15" : "hover:bg-muted/20"}`}>
                     <td className="px-4 py-3"><div className="flex items-center gap-1.5 text-sm font-semibold"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number || "-"}</div></td>
                     <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.type}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.operator_email] || q.operator_name || q.operator_email || "-"}</td>
                     <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
+                    <td className={`px-4 py-3 text-xs whitespace-nowrap ${isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground"}`}>
+                      {q.sla_deadline ? new Date(q.sla_deadline).toLocaleDateString("pt-BR") : "-"}
+                      {isOverdue && " · Vencido"}
+                      {isDueSoon && " · Vence em breve"}
+                    </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1.5">
@@ -225,7 +235,8 @@ export default function Quotes() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
