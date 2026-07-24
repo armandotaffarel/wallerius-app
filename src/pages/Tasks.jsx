@@ -28,6 +28,7 @@ const TERMINAL_STAGES = [
 const CUSTOM_COLOR = "hsl(210 10% 45%)";
 
 const priorityLabels = { low: "Baixa", medium: "Média", high: "Alta" };
+const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
 export default function Tasks() {
   const { user } = useOutletContext();
@@ -324,12 +325,13 @@ export default function Tasks() {
                 {filtered.map(t => {
                   const stage = STAGES.find(s => s.id === t.stage);
                   const isOpen = !["closed_won", "closed_lost"].includes(t.stage);
-                  const isOverdue = t.due_date && new Date(t.due_date) < new Date() && isOpen;
-                  const isDueSoon = t.due_date && isOpen && (new Date(t.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
+                  const isOverdue = t.due_date && new Date(t.due_date) < new Date() && isOpen && !t.completed;
+                  const isDueSoon = t.due_date && isOpen && !t.completed && !isOverdue && (new Date(t.due_date) - new Date()) <= DUE_SOON_MS;
                   return (
-                    <tr key={t.id} className={`border-b border-border/50 cursor-pointer ${isDueSoon ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-muted/20"}`} onClick={() => { setEditing(t); setModalOpen(true); }}>
+                    <tr key={t.id} className={`border-b border-border/50 cursor-pointer ${isOverdue ? "bg-destructive/10 hover:bg-destructive/15" : isDueSoon ? "bg-chart-3/10 hover:bg-chart-3/15" : "hover:bg-muted/20"}`} onClick={() => { setEditing(t); setModalOpen(true); }}>
                       <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-1.5">
-                        {isDueSoon && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                        {isOverdue && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                        {isDueSoon && <Flag className="h-3.5 w-3.5 text-chart-3 shrink-0" />}
                         {t.title}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{t.client_name || "-"}</td>
@@ -341,8 +343,10 @@ export default function Tasks() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-foreground">{stage?.label || t.stage || "-"}</td>
-                      <td className={`px-4 py-3 text-xs ${isOverdue || isDueSoon ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+                      <td className={`px-4 py-3 text-xs ${isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground"}`}>
                         {t.due_date ? new Date(t.due_date).toLocaleDateString("pt-BR") : "-"}
+                        {isOverdue && " · Vencida"}
+                        {isDueSoon && " · Vence em breve"}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{t.return_date ? new Date(t.return_date).toLocaleDateString("pt-BR") : "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{t.created_date ? new Date(t.created_date).toLocaleDateString("pt-BR") : "-"}</td>

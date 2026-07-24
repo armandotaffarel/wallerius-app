@@ -21,15 +21,25 @@ const nextStepLabels = {
   outro: "Outro",
 };
 
+const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
+
 export default function TaskCard({ task, onEdit, onDelete, onToggleComplete, onToggleChecklistItem }) {
   const isOpen = task.stage !== "closed_won" && task.stage !== "closed_lost";
-  const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen;
-  const isDueSoon = task.due_date && isOpen && (new Date(task.due_date) - new Date()) <= 24 * 60 * 60 * 1000;
+  const isOverdue = task.due_date && new Date(task.due_date) < new Date() && isOpen && !task.completed;
+  const isDueSoon = task.due_date && isOpen && !task.completed && !isOverdue && (new Date(task.due_date) - new Date()) <= DUE_SOON_MS;
   const checklist = task.checklist || [];
   const checklistDone = checklist.filter(i => i.done).length;
 
+  const cardStateClass = task.completed
+    ? "border-secondary/40 bg-secondary/5"
+    : isOverdue
+      ? "border-destructive/60 bg-destructive/10 ring-1 ring-destructive/20"
+      : isDueSoon
+        ? "border-chart-3/60 bg-chart-3/10 ring-1 ring-chart-3/20"
+        : "border-border hover:border-primary/30";
+
   return (
-    <div className={`bg-background border rounded-lg p-3 transition-colors ${task.completed ? "border-secondary/40 bg-secondary/5" : isDueSoon ? "border-destructive/50 bg-destructive/5" : "border-border hover:border-primary/30"}`}>
+    <div className={`bg-background border rounded-lg p-3 transition-colors ${cardStateClass}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
@@ -41,7 +51,8 @@ export default function TaskCard({ task, onEdit, onDelete, onToggleComplete, onT
               ? <CheckCircle2 className="h-3.5 w-3.5 text-secondary" />
               : <Circle className="h-3.5 w-3.5 text-muted-foreground/50" />}
           </button>
-          {isDueSoon && !task.completed && <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+          {isOverdue && <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+          {isDueSoon && <AlertTriangle className="h-3.5 w-3.5 text-chart-3 shrink-0" />}
           <p className={`text-sm font-semibold leading-tight truncate ${task.completed ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
         </div>
         <DropdownMenu>
@@ -71,9 +82,11 @@ export default function TaskCard({ task, onEdit, onDelete, onToggleComplete, onT
           </div>
         )}
         {task.due_date && (
-          <div className={`flex items-center gap-1 text-[10px] ${isOverdue || isDueSoon ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+          <div className={`flex items-center gap-1 text-[10px] ${isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground"}`}>
             <Calendar className="h-2.5 w-2.5" />
             {new Date(task.due_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+            {isOverdue && " · Vencida"}
+            {isDueSoon && " · Vence em breve"}
           </div>
         )}
         {task.return_date && (
