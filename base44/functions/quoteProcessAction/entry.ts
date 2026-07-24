@@ -495,7 +495,7 @@ Deno.serve(async (req) => {
         if (!client_name || !net_premium || !total_premium || !rate) {
           return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%). A comissão deve ser definida por um operador.' }, { status: 400 });
         }
-        const worked_commission = net_premium * (rate / 100);
+        const worked_commission = Math.round(net_premium * rate) / 100;
         const wasEffectuated = quote.status === 'negocio_efetivado';
         await updateQuote(svc, quote, user, {
           status: 'negocio_efetivado',

@@ -6,6 +6,7 @@ import ClosingsTable from "@/components/closings/ClosingsTable";
 import ClosingsFilters from "@/components/closings/ClosingsFilters";
 import ClosingsSummaryCards from "@/components/closings/ClosingsSummaryCards";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
+import { policyCommissionValue } from "@/lib/commissionCalc";
 
 export default function Closings() {
   const { userRole } = useOutletContext();
@@ -45,7 +46,7 @@ export default function Closings() {
       net_premium: p.net_premium || p.premium || 0,
       total_premium: p.premium || p.net_premium || 0,
       commission_rate_worked: p.commission_rate || 0,
-      worked_commission: (p.net_premium || p.premium || 0) * ((p.commission_rate || 0) / 100),
+      worked_commission: policyCommissionValue(p),
       installments_count: null,
       closing_coverage_start: p.start_date,
     }));

@@ -55,9 +55,9 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
     await onSave({
       ...form,
       commission_rate: rate,
-      commission_value: (form.net_premium || 0) * (rate / 100),
+      commission_value: Math.round((form.net_premium || 0) * rate) / 100,
       passthrough_rate: passRate,
-      passthrough_value: (form.net_premium || 0) * (passRate / 100),
+      passthrough_value: Math.round((form.net_premium || 0) * passRate) / 100,
       installments_count: form.installments_count ? parseInt(form.installments_count, 10) : null,
       installment_value: form.installment_value ? parseFloat(form.installment_value) : null,
     });
