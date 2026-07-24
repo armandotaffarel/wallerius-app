@@ -19,6 +19,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
             <th className="text-left px-4 py-3 font-medium">Ramo</th>
             <th className="text-left px-4 py-3 font-medium">Vendedor</th>
             <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
+            <SortableTh label="Prêmio Total" sortKey="total_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
             {showCommission && <SortableTh label="Comissão" sortKey="worked_commission" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />}
             <th className="text-center px-4 py-3 font-medium">Parcelas</th>
             <th className="text-left px-4 py-3 font-medium">Vigência Início</th>
@@ -34,6 +35,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
               <td className="px-4 py-3">{q.type}</td>
               <td className="px-4 py-3">{q.salesperson_name}</td>
               <td className="px-4 py-3 text-right">{fmtCurrency(q.net_premium)}</td>
+              <td className="px-4 py-3 text-right">{fmtCurrency(q.total_premium || q.net_premium)}</td>
               {showCommission && <td className="px-4 py-3 text-right">{fmtRate(q.commission_rate_worked)}% ({fmtCurrency(q.worked_commission)})</td>}
               <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>
               <td className="px-4 py-3">{fmtDate(q.closing_coverage_start)}</td>

@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Search, DollarSign } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { DollarSign } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ClosingsTable from "@/components/closings/ClosingsTable";
+import ClosingsFilters from "@/components/closings/ClosingsFilters";
+import ClosingsSummaryCards from "@/components/closings/ClosingsSummaryCards";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
 
 export default function Closings() {
@@ -11,6 +12,8 @@ export default function Closings() {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [salespersonFilter, setSalespersonFilter] = useState("all");
+  const [insurerFilter, setInsurerFilter] = useState("all");
   const [editQuote, setEditQuote] = useState(null);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
@@ -40,6 +43,7 @@ export default function Closings() {
       type: p.insurance_line,
       salesperson_name: p.salesperson_name || p.salesperson_email || "Não atribuído",
       net_premium: p.net_premium || p.premium || 0,
+      total_premium: p.premium || p.net_premium || 0,
       commission_rate_worked: p.commission_rate || 0,
       worked_commission: (p.net_premium || p.premium || 0) * ((p.commission_rate || 0) / 100),
       installments_count: null,
@@ -57,9 +61,20 @@ export default function Closings() {
     await load();
   };
 
+  const salespeople = useMemo(
+    () => [...new Set(quotes.map((q) => q.salesperson_name).filter(Boolean))].sort(),
+    [quotes]
+  );
+  const insurers = useMemo(
+    () => [...new Set(quotes.map((q) => q.closed_insurer).filter(Boolean))].sort(),
+    [quotes]
+  );
+
   const term = search.trim().toLowerCase();
   const filtered = quotes
     .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
+    .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
+    .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
     .sort((a, b) => {
       if (!sortKey) return 0;
       const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
@@ -73,10 +88,18 @@ export default function Closings() {
         <p className="text-sm text-muted-foreground mt-1">{userRole === "vendedor" ? "Acompanhe seus negócios efetivados" : "Acompanhe e edite os negócios efetivados"}</p>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Buscar cliente ou nº processo..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
-      </div>
+      <ClosingsFilters
+        search={search}
+        onSearch={setSearch}
+        salespeople={salespeople}
+        salespersonFilter={salespersonFilter}
+        onSalespersonFilter={setSalespersonFilter}
+        insurers={insurers}
+        insurerFilter={insurerFilter}
+        onInsurerFilter={setInsurerFilter}
+      />
+
+      {!loading && <ClosingsSummaryCards quotes={filtered} showCommission={userRole !== "vendedor"} />}
 
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
