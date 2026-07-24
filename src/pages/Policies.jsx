@@ -115,6 +115,10 @@ export default function Policies() {
 
   const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-";
 
+  const totalNetPremium = filtered.reduce((s, p) => s + (p.net_premium || 0), 0);
+  const totalGrossPremium = filtered.reduce((s, p) => s + (p.premium || 0), 0);
+  const totalCommission = filtered.reduce((s, p) => s + (p.commission_value || 0), 0);
+
   const daysToExpiry = (end_date) => {
     if (!end_date) return null;
     return Math.ceil((new Date(end_date) - new Date()) / (1000 * 60 * 60 * 24));
@@ -126,7 +130,8 @@ export default function Policies() {
       "Cliente": p.client_name || "",
       "Seguradora": p.insurer || "",
       "Ramo": p.insurance_line || "",
-      "Prêmio": p.premium || 0,
+      "Prêmio Líquido": p.net_premium || 0,
+      "Prêmio Total": p.premium || 0,
       "Início Vigência": p.start_date || "",
       "Fim Vigência": p.end_date || "",
       "Status": p.status || "",
@@ -156,6 +161,23 @@ export default function Policies() {
           </Button>
         </div>
       </div>
+
+      {canSeeValues && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-card border border-border rounded-xl p-4">
+            <p className="text-xs text-muted-foreground">Prêmio Líquido Total</p>
+            <p className="text-lg font-heading font-bold text-foreground mt-1">{fmt(totalNetPremium)}</p>
+          </div>
+          <div className="bg-card border border-border rounded-xl p-4">
+            <p className="text-xs text-muted-foreground">Prêmio Total (Bruto)</p>
+            <p className="text-lg font-heading font-bold text-foreground mt-1">{fmt(totalGrossPremium)}</p>
+          </div>
+          <div className="bg-card border border-border rounded-xl p-4">
+            <p className="text-xs text-muted-foreground">Comissão Calculada</p>
+            <p className="text-lg font-heading font-bold text-secondary mt-1">{fmt(totalCommission)}</p>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm">
@@ -226,7 +248,7 @@ export default function Policies() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", ...(canSeeValues ? ["Prêmio"] : []), "Vencimento", "PDF", "Status"].map(h => (
+                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", ...(canSeeValues ? ["Prêmio Líquido", "Prêmio Total", "% Comis.", "Comissão"] : []), "Vencimento", "PDF", "Status"].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                 </tr>
@@ -241,7 +263,14 @@ export default function Policies() {
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{p.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurance_line}</td>
-                      {canSeeValues && <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(p.premium)}</td>}
+                      {canSeeValues && (
+                        <>
+                          <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(p.net_premium)}</td>
+                          <td className="px-4 py-3 text-sm text-muted-foreground">{fmt(p.premium)}</td>
+                          <td className="px-4 py-3 text-xs text-center text-muted-foreground">{p.commission_rate ? `${p.commission_rate}%` : "-"}</td>
+                          <td className="px-4 py-3 text-sm font-semibold text-secondary">{fmt(p.commission_value)}</td>
+                        </>
+                      )}
                       <td className="px-4 py-3 text-xs">
                         <span className={urgent ? "text-destructive font-bold" : "text-muted-foreground"}>
                           {p.end_date ? new Date(p.end_date).toLocaleDateString("pt-BR") : "-"}
