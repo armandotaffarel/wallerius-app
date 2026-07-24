@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
 import SortableTh from "@/components/shared/SortableTh";
 
-const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
 
 export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortDir, onSort }) {

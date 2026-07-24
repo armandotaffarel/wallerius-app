@@ -83,13 +83,14 @@ export default function Reports() {
       premiumByMonth[key] = (premiumByMonth[key] || 0) + (p.premium || 0);
     });
     const commissionByMonth = {};
-    commissions.forEach(c => {
-      const key = c.month_reference;
-      if (!key) return;
-      commissionByMonth[key] = (commissionByMonth[key] || 0) + (c.commission_value || 0);
+    policies.forEach(p => {
+      if (!p.start_date) return;
+      const key = p.start_date.slice(0, 7);
+      const net = p.net_premium || p.premium || 0;
+      commissionByMonth[key] = (commissionByMonth[key] || 0) + net * ((p.commission_rate || 0) / 100);
     });
     return list.map(({ key, m }) => ({ m, premium: premiumByMonth[key] || 0, commission: commissionByMonth[key] || 0 }));
-  }, [policies, commissions, period]);
+  }, [policies, period]);
 
   const totalPremium = monthlyData.reduce((s, d) => s + d.premium, 0);
   const totalCommission = monthlyData.reduce((s, d) => s + d.commission, 0);
