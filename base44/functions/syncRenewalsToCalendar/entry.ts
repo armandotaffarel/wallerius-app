@@ -11,7 +11,12 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const checkOnly = !!body.checkOnly;
 
-    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection(CONNECTOR_ID);
+    let accessToken;
+    try {
+      ({ accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection(CONNECTOR_ID));
+    } catch {
+      return Response.json({ error: 'not_connected' }, { status: 401 });
+    }
     const authHeader = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
 
     if (checkOnly) {
