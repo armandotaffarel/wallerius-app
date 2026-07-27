@@ -103,6 +103,9 @@ Deno.serve(async (req) => {
       // Operadores podem selecionar o vendedor responsável pela cotação; caso contrário, o próprio criador é o vendedor.
       const salesperson_email = isOperator && body.salesperson_email ? body.salesperson_email : user.email;
       const salesperson_name = isOperator && body.salesperson_email ? (body.salesperson_name || body.salesperson_email) : displayName(user);
+      // Operador pode se atribuir como responsável já na criação, para pular a fila de atribuição
+      // assim que o vendedor enviar o processo para cotação.
+      const selfOperator = isOperator && body.self_operator;
       const quote = await svc.entities.Quote.create({
         process_number,
         type: body.type || 'A definir',
@@ -112,9 +115,10 @@ Deno.serve(async (req) => {
         salesperson_name,
         reseller_id,
         details: {},
+        ...(selfOperator ? { operator_email: user.email, operator_name: displayName(user) } : {}),
       });
       const createdForOther = salesperson_email !== user.email;
-      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}${createdForOther ? ` para ${salesperson_name}` : ''}`, null, 'cadastrando');
+      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}${createdForOther ? ` para ${salesperson_name}` : ''}${selfOperator ? ` (${displayName(user)} como operador responsável)` : ''}`, null, 'cadastrando');
       await svc.entities.AuditLog.create({
         entity_type: 'quote', entity_id: quote.id, record_label: `Processo nº ${process_number}`,
         action: 'create', new_values: { status: 'cadastrando', salesperson_email },
@@ -140,8 +144,14 @@ Deno.serve(async (req) => {
         if (quote.status !== 'cadastrando') return Response.json({ error: 'Processo não está em cadastro.' }, { status: 400 });
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (!quote.client_name || !quote.type) return Response.json({ error: 'Preencha cliente e ramo antes de enviar.' }, { status: 400 });
-        await updateQuote(svc, quote, user, { status: 'aguardando_atribuicao', sent_to_operator_at: now() });
-        await addTimeline(svc, quote, user, 'cotacao_enviada', 'Vendedor enviou o processo para atribuição', 'cadastrando', 'aguardando_atribuicao');
+        // Se o processo já tem um operador pré-atribuído (indicado na criação), pula a fila de atribuição.
+        if (quote.operator_email) {
+          await updateQuote(svc, quote, user, { status: 'atribuida_operador', sent_to_operator_at: now(), assigned_at: now() });
+          await addTimeline(svc, quote, user, 'cotacao_enviada', `Vendedor enviou o processo, já atribuído a ${quote.operator_name || quote.operator_email}`, 'cadastrando', 'atribuida_operador');
+        } else {
+          await updateQuote(svc, quote, user, { status: 'aguardando_atribuicao', sent_to_operator_at: now() });
+          await addTimeline(svc, quote, user, 'cotacao_enviada', 'Vendedor enviou o processo para atribuição', 'cadastrando', 'aguardando_atribuicao');
+        }
         return Response.json({ success: true });
       }
 

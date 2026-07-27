@@ -66,12 +66,13 @@ export default function Quotes() {
 
   useEffect(() => { load(); }, [userRole, user?.email]);
 
-  const handleCreate = async (salesperson_email, salesperson_name) => {
+  const handleCreate = async (salesperson_email, salesperson_name, assignSelf) => {
     setCreating(true);
     const res = await base44.functions.invoke("quoteProcessAction", {
       action: "create",
       type: "A definir",
       ...(salesperson_email ? { salesperson_email, salesperson_name } : {}),
+      ...(assignSelf ? { self_operator: true } : {}),
     });
     setCreating(false);
     setSalespersonDialogOpen(false);
