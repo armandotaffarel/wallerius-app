@@ -127,7 +127,7 @@ export default function Closings() {
           quote={editQuote}
           open={!!editQuote}
           onOpenChange={(v) => !v && setEditQuote(null)}
-          hideCommission={true}
+          hideCommission={userRole !== "master"}
           onSubmit={handleEditSubmit}
         />
       )}
