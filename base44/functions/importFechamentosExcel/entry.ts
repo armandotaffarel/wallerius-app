@@ -196,27 +196,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 3) Apaga todos os fechamentos importados anteriormente (prefixos de importação em lote)
-    const allPolicies = await svc.entities.Policy.list('-created_date', 2000);
-    const toDelete = allPolicies.filter(p => p.policy_number?.startsWith('LEG-') || p.policy_number?.startsWith('FCH-') || p.policy_number?.startsWith('HIST-'));
-    const toDeleteIds = new Set(toDelete.map(p => p.id));
-    const chunkSize = 20;
-    for (let i = 0; i < toDelete.length; i += chunkSize) {
-      const chunk = toDelete.slice(i, i + chunkSize);
-      await Promise.all(chunk.map(p => svc.entities.Policy.delete(p.id)));
-    }
-
-    // 3b) Apaga renovações vinculadas às apólices removidas, para evitar registros órfãos
-    if (toDeleteIds.size > 0) {
-      const allRenewals = await svc.entities.Renewal.list('-created_date', 2000);
-      const renewalsToDelete = allRenewals.filter(r => toDeleteIds.has(r.policy_id));
-      for (let i = 0; i < renewalsToDelete.length; i += chunkSize) {
-        const chunk = renewalsToDelete.slice(i, i + chunkSize);
-        await Promise.all(chunk.map(r => svc.entities.Renewal.delete(r.id)));
-      }
-    }
-
-    // 4) Cria os novos fechamentos com número único e vínculo de cliente
+    // 3) Cria os novos fechamentos com número único e vínculo de cliente (soma-se aos já importados, sem apagar nada)
     const finalRecords = newPolicies.map((p, i) => {
       const client = p.cpf_cnpj ? clientByDoc.get(p.cpf_cnpj) : null;
       const { cpf_cnpj, ...rest } = p;
@@ -236,7 +216,7 @@ Deno.serve(async (req) => {
       imported += chunk.length;
     }
 
-    // 5) Cria os controles de renovação com base na data de vigência + 1 ano, atribuídos ao vendedor do fechamento
+    // 4) Cria os controles de renovação com base na data de vigência + 1 ano, atribuídos ao vendedor do fechamento
     const today = new Date();
     const renewalRecords = createdPolicies
       .filter(p => p.end_date)
@@ -269,7 +249,7 @@ Deno.serve(async (req) => {
       renewalsCreated += chunk.length;
     }
 
-    return Response.json({ imported, deleted: toDelete.length, clientsCreated: clientsToCreate.size, renewalsCreated });
+    return Response.json({ imported, clientsCreated: clientsToCreate.size, renewalsCreated });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
