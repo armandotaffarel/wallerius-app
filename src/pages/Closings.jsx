@@ -5,6 +5,8 @@ import { base44 } from "@/api/base44Client";
 import ClosingsTable from "@/components/closings/ClosingsTable";
 import ClosingsFilters from "@/components/closings/ClosingsFilters";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
+import PeriodFilter from "@/components/shared/PeriodFilter";
+import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 export default function Closings() {
   const { userRole } = useOutletContext();
@@ -16,6 +18,8 @@ export default function Closings() {
   const [editQuote, setEditQuote] = useState(null);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
+  const [periodKey, setPeriodKey] = useState("all");
+  const [customRange, setCustomRange] = useState({ start: "", end: "" });
 
   const handleSort = (key) => {
     if (sortKey === key) {
@@ -77,11 +81,13 @@ export default function Closings() {
     [quotes]
   );
 
+  const periodRange = getPeriodRange(periodKey, customRange);
   const term = search.trim().toLowerCase();
   const filtered = quotes
     .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
     .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
+    .filter((q) => isDateInRange(q.closing_coverage_start, periodRange))
     .sort((a, b) => {
       if (!sortKey) return 0;
       const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
@@ -120,6 +126,8 @@ export default function Closings() {
         insurerFilter={insurerFilter}
         onInsurerFilter={setInsurerFilter}
       />
+
+      <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
 
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>

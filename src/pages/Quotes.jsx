@@ -9,6 +9,8 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
 import SelectSalespersonDialog from "@/components/quotes/SelectSalespersonDialog";
+import PeriodFilter from "@/components/shared/PeriodFilter";
+import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
@@ -22,6 +24,8 @@ export default function Quotes() {
   const [userMap, setUserMap] = useState({});
   const [loadError, setLoadError] = useState(false);
   const [salespersonDialogOpen, setSalespersonDialogOpen] = useState(false);
+  const [periodKey, setPeriodKey] = useState("all");
+  const [customRange, setCustomRange] = useState({ start: "", end: "" });
 
   const isOperator = userRole === "backoffice" || userRole === "master";
 
@@ -90,12 +94,14 @@ export default function Quotes() {
   };
 
   const activeQuickFilter = QUICK_FILTERS.find((f) => f.key === quickFilter);
+  const periodRange = getPeriodRange(periodKey, customRange);
 
   const term = search.trim().toLowerCase();
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && FINALIZADAS_STATUSES.includes(q.status)) return false;
+    if (!isDateInRange(q.created_date, periodRange)) return false;
     if (!term) return true;
     return (
       q.process_number?.includes(numericTerm) ||
@@ -186,6 +192,10 @@ export default function Quotes() {
           </Button>
         ))}
       </div>
+
+      {quickFilter !== "solicitadas" && (
+        <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
+      )}
 
       {quickFilter === "solicitadas" ? (
         <QuoteRequestsQueue user={user} userRole={userRole} />

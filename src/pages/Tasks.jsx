@@ -14,6 +14,8 @@ import TaskCompletionDialog from "../components/tasks/TaskCompletionDialog";
 import GoogleCalendarSyncButton from "@/components/renewals/GoogleCalendarSyncButton";
 import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
 import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
+import PeriodFilter from "@/components/shared/PeriodFilter";
+import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 const BASE_STAGES = [
   { id: "prospecting", label: "Prospecção", color: "hsl(215 20% 55%)" },
@@ -44,6 +46,8 @@ export default function Tasks() {
   const [completionTask, setCompletionTask] = useState(null);
   const [selectedAssignee, setSelectedAssignee] = useState(null);
   const [userMap, setUserMap] = useState({});
+  const [periodKey, setPeriodKey] = useState("all");
+  const [customRange, setCustomRange] = useState({ start: "", end: "" });
 
   const load = async () => {
     setLoading(true);
@@ -74,9 +78,11 @@ export default function Tasks() {
     ...TERMINAL_STAGES,
   ], [customStages]);
 
+  const periodRange = getPeriodRange(periodKey, customRange);
   const filtered = tasks.filter(t =>
     (!search || t.title?.toLowerCase().includes(search.toLowerCase()) || t.client_name?.toLowerCase().includes(search.toLowerCase())) &&
-    (!selectedAssignee || t.assignee_email === selectedAssignee)
+    (!selectedAssignee || t.assignee_email === selectedAssignee) &&
+    isDateInRange(t.created_date, periodRange)
   );
 
   const byStage = (stageId) => filtered.filter(t => t.stage === stageId);
@@ -228,6 +234,8 @@ export default function Tasks() {
           {view === "kanban" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
         </Button>
       </div>
+
+      <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
 
       {/* Conteúdo */}
       {loading ? (

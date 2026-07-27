@@ -12,6 +12,8 @@ import OpportunityModal from "../components/crm/OpportunityModal";
 import OpportunityCard from "../components/crm/OpportunityCard";
 import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
 import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
+import PeriodFilter from "@/components/shared/PeriodFilter";
+import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 const BASE_STAGES = [
   { id: "lead", label: "Lead", color: "hsl(215 20% 55%)" },
@@ -38,6 +40,8 @@ export default function CRM() {
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [selectedSalesperson, setSelectedSalesperson] = useState(null);
   const [userMap, setUserMap] = useState({});
+  const [periodKey, setPeriodKey] = useState("all");
+  const [customRange, setCustomRange] = useState({ start: "", end: "" });
 
   const load = async () => {
     setLoading(true);
@@ -68,9 +72,11 @@ export default function CRM() {
     ...TERMINAL_STAGES,
   ], [customStages]);
 
+  const periodRange = getPeriodRange(periodKey, customRange);
   const filtered = opps.filter(o =>
     (!search || o.client_name?.toLowerCase().includes(search.toLowerCase())) &&
-    (!selectedSalesperson || o.salesperson_email === selectedSalesperson)
+    (!selectedSalesperson || o.salesperson_email === selectedSalesperson) &&
+    isDateInRange(o.created_date, periodRange)
   );
 
   const byStage = (stageId) => filtered.filter(o => o.stage === stageId);
@@ -173,6 +179,8 @@ export default function CRM() {
           {view === "kanban" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
         </Button>
       </div>
+
+      <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
 
       {/* Conteúdo */}
       {loading ? (
