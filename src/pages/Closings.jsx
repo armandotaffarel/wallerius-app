@@ -90,9 +90,14 @@ export default function Closings() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-heading font-bold text-foreground">Fechamentos</h1>
-        <p className="text-sm text-muted-foreground mt-1">Acompanhe e edite os negócios efetivados</p>
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-foreground">Fechamentos</h1>
+          <p className="text-sm text-muted-foreground mt-1">Acompanhe e edite os negócios efetivados</p>
+        </div>
+        <span className="text-xs font-medium text-muted-foreground bg-muted/50 border border-border rounded-full px-3 py-1">
+          {filtered.length} fechamento{filtered.length === 1 ? "" : "s"}
+        </span>
       </div>
 
       <ClosingsFilters
