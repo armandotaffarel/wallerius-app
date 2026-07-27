@@ -28,10 +28,19 @@ export default function Closings() {
 
   const load = async () => {
     setLoading(true);
-    const [quoteData, policyData] = await Promise.all([
+    const [quoteData, policyData, usersRes] = await Promise.all([
       base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
       base44.entities.Policy.list("-start_date", 1000),
+      base44.functions.invoke("listAllUsersBasic", {}),
     ]);
+    // Mapa e-mail -> nome de exibição atual (apelido > nome cadastrado > nome da conta), para não depender
+    // do texto de vendedor gravado no momento do fechamento (que pode estar desatualizado ou divergente).
+    const userMap = {};
+    (usersRes?.data?.users || []).forEach((u) => {
+      userMap[u.email] = u.nickname || u.display_name || u.full_name;
+    });
+    const resolveName = (email, fallbackName) => (email && userMap[email]) || fallbackName || email || "Não atribuído";
+
     // Apólices registradas pelo fluxo do sistema ou importadas via Excel também são negócios fechados
     const policiesAsClosings = policyData.map((p) => ({
       id: `policy-${p.id}`,
@@ -40,13 +49,14 @@ export default function Closings() {
       client_name: p.client_name,
       closed_insurer: p.insurer,
       type: p.insurance_line,
-      salesperson_name: p.salesperson_name || p.salesperson_email || "Não atribuído",
+      salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
       net_premium: p.net_premium || p.premium || 0,
       total_premium: p.premium || p.net_premium || 0,
       installments_count: null,
       closing_coverage_start: p.start_date,
     }));
-    setQuotes([...quoteData, ...policiesAsClosings]);
+    const quotesResolved = quoteData.map((q) => ({ ...q, salesperson_name: resolveName(q.salesperson_email, q.salesperson_name) }));
+    setQuotes([...quotesResolved, ...policiesAsClosings]);
     setLoading(false);
   };
 
