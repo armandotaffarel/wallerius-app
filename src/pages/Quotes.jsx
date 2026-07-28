@@ -30,12 +30,17 @@ export default function Quotes() {
   const isOperator = userRole === "backoffice" || userRole === "master";
 
   const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
+  const FECHADAS_STATUSES = ["negocio_efetivado"];
+  // Cotações com fechamento registrado (negocio_efetivado) saem da lista "Todas" e ficam
+  // disponíveis apenas na aba "Cotações Fechadas", tanto para registros antigos quanto novos.
+  const HIDDEN_FROM_ALL_STATUSES = [...FINALIZADAS_STATUSES, ...FECHADAS_STATUSES];
   const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
   const QUICK_FILTERS = [
     { key: "solicitadas", label: "Cotações Solicitadas" },
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
+    { key: "fechadas", label: "Cotações Fechadas", statuses: FECHADAS_STATUSES },
     { key: "finalizadas", label: "Finalizadas", statuses: FINALIZADAS_STATUSES },
   ];
 
@@ -101,7 +106,7 @@ export default function Quotes() {
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
-    if (!activeQuickFilter && quickFilter === null && FINALIZADAS_STATUSES.includes(q.status)) return false;
+    if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
     if (!isDateInRange(q.created_date, periodRange)) return false;
     if (!term) return true;
     return (
