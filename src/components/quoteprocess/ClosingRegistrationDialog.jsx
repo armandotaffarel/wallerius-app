@@ -45,15 +45,13 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     return r?.name === "Venda Interna";
   };
 
-  // Venda Interna é um preposto único (só a revenda, sem vendedor externo). Quando um dos
-  // dois slots é marcado como Venda Interna, o outro slot passa a representar automaticamente
-  // o vendedor responsável pela conta (o "segundo preposto").
+  // Quando a revenda escolhida para um preposto é "Venda Interna", o vendedor desse mesmo
+  // preposto é preenchido automaticamente com o vendedor da própria cotação, sem seleção manual.
   const handlePreposto1RevendaChange = (v) => {
     const id = v === "none" ? "" : v;
     setPreposto1RevendaId(id);
     if (isVendaInterna(id)) {
-      setPreposto1Email("");
-      setPreposto2Email(quote?.salesperson_email || "");
+      setPreposto1Email(quote?.salesperson_email || "");
     }
   };
 
@@ -61,8 +59,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     const id = v === "none" ? "" : v;
     setPreposto2RevendaId(id);
     if (isVendaInterna(id)) {
-      setPreposto2Email("");
-      setPreposto1Email(quote?.salesperson_email || "");
+      setPreposto2Email(quote?.salesperson_email || "");
     }
   };
 
@@ -193,12 +190,8 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
                 <div>
                   <Label className="text-xs">Preposto</Label>
                   {isVendaInterna(preposto1RevendaId) ? (
-                    <p className="text-sm text-muted-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
-                      Sem preposto vendedor (Venda Interna)
-                    </p>
-                  ) : isVendaInterna(preposto2RevendaId) ? (
                     <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
-                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático)</span>
+                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático - Venda Interna)</span>
                     </p>
                   ) : (
                     <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
@@ -226,12 +219,8 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
                 <div>
                   <Label className="text-xs">Preposto</Label>
                   {isVendaInterna(preposto2RevendaId) ? (
-                    <p className="text-sm text-muted-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
-                      Sem preposto vendedor (Venda Interna)
-                    </p>
-                  ) : isVendaInterna(preposto1RevendaId) ? (
                     <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
-                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático)</span>
+                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático - Venda Interna)</span>
                     </p>
                   ) : (
                     <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
