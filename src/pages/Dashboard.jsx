@@ -66,6 +66,13 @@ export default function Dashboard() {
     return { ...scoped, policies: [...scoped.policies, ...effectuatedAsPolicies] };
   }, [rawData, selectedReseller, showResellerFilter]);
 
+  // Dados sem o recorte do filtro de revenda, usados para comparações entre todas as revendas
+  // (ex: Ranking Geral), que não fazem sentido quando calculadas a partir de uma única revenda selecionada.
+  const allResellersData = useMemo(() => {
+    const effectuatedAsPolicies = rawData.quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
+    return { ...rawData, policies: [...rawData.policies, ...effectuatedAsPolicies] };
+  }, [rawData]);
+
   if (loading) return (
     <div className="flex items-center justify-center h-64">
       <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -92,7 +99,7 @@ export default function Dashboard() {
       <RenewalsPanel renewals={data.renewals} />
       <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} />
 
-      {userRole === "master" && <MasterDashboard data={data} user={user} />}
+      {userRole === "master" && <MasterDashboard data={data} allResellersData={allResellersData} user={user} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
       {!["master", "admin_revenda", "backoffice"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}

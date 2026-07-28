@@ -13,7 +13,7 @@ import InsurerPremiumSummary from "./InsurerPremiumSummary";
 const LINE_COLORS = ["#1B3FA0", "#4DB848", "#F59E0B", "#8B5CF6", "#64748B", "#EC4899"];
 const TERMINAL_QUOTE_STATUSES = ["apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
 
-export default function MasterDashboard({ data, user }) {
+export default function MasterDashboard({ data, allResellersData, user }) {
   const [tab, setTab] = useState("geral");
 
   const totalPortfolioPremium = data.policies.reduce((s, p) => s + (p.premium || 0), 0);
@@ -23,9 +23,12 @@ export default function MasterDashboard({ data, user }) {
 
   const fmt = (v) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  // Ranking real de revendas, calculado a partir dos dados de apólices — visível somente para o Gestor Master
-  const resellerRanking = data.resellers.map((r) => {
-    const realized = data.policies.filter((p) => p.reseller_id === r.id).reduce((s, p) => s + (p.premium || 0), 0);
+  // Ranking real de revendas, calculado sempre a partir de TODAS as revendas (ignora o filtro de
+  // revenda selecionado no topo do Dashboard), já que comparar revendas entre si não faz sentido
+  // quando os dados já estão recortados para uma única revenda.
+  const rankingSource = allResellersData || data;
+  const resellerRanking = rankingSource.resellers.map((r) => {
+    const realized = rankingSource.policies.filter((p) => p.reseller_id === r.id).reduce((s, p) => s + (p.premium || 0), 0);
     return { name: r.name, city: [r.city, r.state].filter(Boolean).join("/"), target: r.monthly_target || 0, realized };
   }).sort((a, b) => b.realized - a.realized);
 
