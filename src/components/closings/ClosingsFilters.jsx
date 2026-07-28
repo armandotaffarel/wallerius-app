@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export default function ClosingsFilters({ search, onSearch, salespeople, salespersonFilter, onSalespersonFilter, insurers, insurerFilter, onInsurerFilter }) {
+export default function ClosingsFilters({ search, onSearch, salespeople, salespersonFilter, onSalespersonFilter, insurers, insurerFilter, onInsurerFilter, prepostos, prepostoFilter, onPrepostoFilter }) {
   return (
     <div className="flex flex-col sm:flex-row gap-3">
       <div className="relative flex-1 max-w-sm">
@@ -23,6 +23,15 @@ export default function ClosingsFilters({ search, onSearch, salespeople, salespe
         <SelectContent>
           <SelectItem value="all">Todas as seguradoras</SelectItem>
           {insurers.map((s) => (
+            <SelectItem key={s} value={s}>{s}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={prepostoFilter} onValueChange={onPrepostoFilter}>
+        <SelectTrigger className="w-full sm:w-52 bg-muted/50"><SelectValue placeholder="Preposto" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Todos os prepostos</SelectItem>
+          {prepostos.map((s) => (
             <SelectItem key={s} value={s}>{s}</SelectItem>
           ))}
         </SelectContent>

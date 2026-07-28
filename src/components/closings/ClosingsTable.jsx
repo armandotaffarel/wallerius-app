@@ -22,6 +22,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
             <th className="text-left px-4 py-3 font-medium">Seguradora</th>
             <th className="text-left px-4 py-3 font-medium">Ramo</th>
             <th className="text-left px-4 py-3 font-medium">Vendedor</th>
+            <th className="text-left px-4 py-3 font-medium">Preposto</th>
             <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
             <SortableTh label="Prêmio Total" sortKey="total_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
             <th className="text-center px-4 py-3 font-medium">Parcelas</th>
@@ -38,6 +39,10 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
               <td className="px-4 py-3">{q.closed_insurer || "-"}</td>
               <td className="px-4 py-3">{q.type}</td>
               <td className="px-4 py-3">{q.salesperson_name}</td>
+              <td className="px-4 py-3">
+                {q.preposto1_vendedor_name || "-"}
+                {q.preposto2_vendedor_name ? ` / ${q.preposto2_vendedor_name}` : ""}
+              </td>
               <td className="px-4 py-3 text-right">{fmtCurrency(q.net_premium)}</td>
               <td className="px-4 py-3 text-right">{fmtCurrency(q.total_premium || q.net_premium)}</td>
               <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>

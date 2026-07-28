@@ -15,6 +15,7 @@ export default function Closings() {
   const [search, setSearch] = useState("");
   const [salespersonFilter, setSalespersonFilter] = useState("all");
   const [insurerFilter, setInsurerFilter] = useState("all");
+  const [prepostoFilter, setPrepostoFilter] = useState("all");
   const [editQuote, setEditQuote] = useState(null);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
@@ -89,6 +90,10 @@ export default function Closings() {
     () => [...new Set(quotes.map((q) => q.closed_insurer).filter(Boolean))].sort(),
     [quotes]
   );
+  const prepostos = useMemo(
+    () => [...new Set(quotes.flatMap((q) => [q.preposto1_vendedor_name, q.preposto2_vendedor_name]).filter(Boolean))].sort(),
+    [quotes]
+  );
 
   const periodRange = getPeriodRange(periodKey, customRange);
   const term = search.trim().toLowerCase();
@@ -96,6 +101,7 @@ export default function Closings() {
     .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
     .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
+    .filter((q) => prepostoFilter === "all" || q.preposto1_vendedor_name === prepostoFilter || q.preposto2_vendedor_name === prepostoFilter)
     .filter((q) => isDateInRange(q.effectuated_at, periodRange))
     .sort((a, b) => {
       if (!sortKey) return 0;
@@ -134,6 +140,9 @@ export default function Closings() {
         insurers={insurers}
         insurerFilter={insurerFilter}
         onInsurerFilter={setInsurerFilter}
+        prepostos={prepostos}
+        prepostoFilter={prepostoFilter}
+        onPrepostoFilter={setPrepostoFilter}
       />
 
       <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
