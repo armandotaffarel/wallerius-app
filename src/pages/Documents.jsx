@@ -58,12 +58,12 @@ export default function Documents() {
             sourceField: "documents",
           });
         });
-        (q.closed_documents || []).forEach((url, i) => {
+        (q.closed_documents || []).forEach((doc, i) => {
           list.push({
             id: `quote-closed-${q.id}-${i}`,
             docType: "Proposta Fechada",
-            title: `Proposta Fechada — ${q.client_name || q.type}`,
-            url,
+            title: doc?.name || `Proposta Fechada — ${q.client_name || q.type}`,
+            url: doc?.url || doc,
             client_name: q.client_name,
             insurer: q.closed_insurer || q.insurer,
             insurance_line: q.closed_type || q.type,
