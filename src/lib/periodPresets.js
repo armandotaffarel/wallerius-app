@@ -40,7 +40,11 @@ export function getPeriodRange(key, customRange) {
 export function isDateInRange(dateStr, range) {
   if (!range) return true;
   if (!dateStr) return false;
-  const d = new Date(dateStr);
+  // Plain "YYYY-MM-DD" strings must be parsed as local midnight, not UTC midnight —
+  // otherwise records shift to the previous day in timezones behind UTC (e.g. Brasil),
+  // causing closings to appear to fall outside the selected period.
+  const hasTime = typeof dateStr === "string" && dateStr.includes("T");
+  const d = new Date(hasTime ? dateStr : `${dateStr}T00:00:00`);
   if (isNaN(d.getTime())) return false;
   return d >= range.start && d <= range.end;
 }

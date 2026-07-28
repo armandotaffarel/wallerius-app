@@ -11,6 +11,32 @@ import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 
+// Processos de cotação fechados diretamente (status "negocio_efetivado") não passam pela
+// emissão formal de apólice, então nunca geram um registro em Policy — sem isso, esses negócios
+// fechados nunca eram contabilizados nos dashboards. Aqui eles são convertidos para o mesmo
+// formato usado pelas apólices para entrar nos mesmos totais e gráficos.
+function quoteToPolicyLike(q) {
+  return {
+    id: `quote-${q.id}`,
+    policy_number: q.process_number,
+    insurer: q.closed_insurer || q.insurer,
+    insurance_line: q.type,
+    premium: q.net_premium || q.total_premium || 0,
+    net_premium: q.net_premium || 0,
+    start_date: q.closing_coverage_start || q.updated_date,
+    end_date: "",
+    client_id: q.client_id || "",
+    client_name: q.client_name,
+    reseller_id: q.reseller_id,
+    salesperson_email: q.salesperson_email,
+    salesperson_name: q.salesperson_name,
+    status: "active",
+    commission_rate: q.commission_rate_worked || 0,
+    commission_value: q.worked_commission || 0,
+    documents: [],
+  };
+}
+
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
   const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], tasks: [] });
@@ -51,15 +77,18 @@ export default function Dashboard() {
   const showResellerFilter = ["master", "backoffice"].includes(userRole);
 
   const data = useMemo(() => {
-    if (!showResellerFilter || selectedReseller === "todos") return rawData;
-    return {
-      ...rawData,
-      policies: rawData.policies.filter((p) => p.reseller_id === selectedReseller),
-      quotes: rawData.quotes.filter((q) => q.reseller_id === selectedReseller),
-      clients: rawData.clients.filter((c) => c.reseller_id === selectedReseller),
-      renewals: rawData.renewals.filter((r) => r.reseller_id === selectedReseller),
-      tasks: rawData.tasks.filter((t) => t.reseller_id === selectedReseller),
-    };
+    const scoped = (!showResellerFilter || selectedReseller === "todos")
+      ? rawData
+      : {
+          ...rawData,
+          policies: rawData.policies.filter((p) => p.reseller_id === selectedReseller),
+          quotes: rawData.quotes.filter((q) => q.reseller_id === selectedReseller),
+          clients: rawData.clients.filter((c) => c.reseller_id === selectedReseller),
+          renewals: rawData.renewals.filter((r) => r.reseller_id === selectedReseller),
+          tasks: rawData.tasks.filter((t) => t.reseller_id === selectedReseller),
+        };
+    const effectuatedAsPolicies = scoped.quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
+    return { ...scoped, policies: [...scoped.policies, ...effectuatedAsPolicies] };
   }, [rawData, selectedReseller, showResellerFilter]);
 
   if (loading) return (
