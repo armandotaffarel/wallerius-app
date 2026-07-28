@@ -270,6 +270,10 @@
       "type": "string",
       "description": "Data de in\u00edcio de vig\u00eancia do fechamento (dia/m\u00eas/ano do neg\u00f3cio efetivado)"
     },
+    "effectuated_at": {
+      "type": "string",
+      "description": "Data/hora em que o neg\u00f3cio foi efetivado pela primeira vez (usada para relat\u00f3rios e filtros de per\u00edodo, distinta da vig\u00eancia)"
+    },
     "closed_insurer": {
       "type": "string"
     },

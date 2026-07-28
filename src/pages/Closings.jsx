@@ -45,7 +45,9 @@ export default function Closings() {
     });
     const resolveName = (email, fallbackName) => (email && userMap[email]) || fallbackName || email || "Não atribuído";
 
-    // Apólices registradas pelo fluxo do sistema ou importadas via Excel também são negócios fechados
+    // Apólices registradas pelo fluxo do sistema ou importadas via Excel também são negócios fechados.
+    // Usamos a data de criação do registro como "data de fechamento", já que apólices não têm um campo
+    // separado para isso (start_date é a vigência, que pode divergir da data real do fechamento).
     const policiesAsClosings = policyData.map((p) => ({
       id: `policy-${p.id}`,
       _isPolicy: true,
@@ -58,8 +60,15 @@ export default function Closings() {
       total_premium: p.premium || p.net_premium || 0,
       installments_count: null,
       closing_coverage_start: p.start_date,
+      effectuated_at: p.created_date,
     }));
-    const quotesResolved = quoteData.map((q) => ({ ...q, salesperson_name: resolveName(q.salesperson_email, q.salesperson_name) }));
+    // effectuated_at só existe em processos fechados após a introdução do campo; para registros
+    // antigos, usamos updated_date como melhor aproximação da data real do fechamento.
+    const quotesResolved = quoteData.map((q) => ({
+      ...q,
+      salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
+      effectuated_at: q.effectuated_at || q.updated_date,
+    }));
     setQuotes([...quotesResolved, ...policiesAsClosings]);
     setLoading(false);
   };
@@ -87,7 +96,7 @@ export default function Closings() {
     .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
     .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
-    .filter((q) => isDateInRange(q.closing_coverage_start, periodRange))
+    .filter((q) => isDateInRange(q.effectuated_at, periodRange))
     .sort((a, b) => {
       if (!sortKey) return 0;
       const diff = (a[sortKey] || 0) - (b[sortKey] || 0);

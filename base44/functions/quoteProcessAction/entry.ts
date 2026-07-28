@@ -513,6 +513,9 @@ Deno.serve(async (req) => {
           payment_method: payment_method || quote.payment_method,
           installments_count: installments_count || quote.installments_count,
           closing_coverage_start: closing_coverage_start || quote.closing_coverage_start || '',
+          // Data em que o negócio foi efetivado pela primeira vez, preservada em edições posteriores —
+          // distinta da vigência (closing_coverage_start), usada para filtros de período em Fechamentos/Relatórios.
+          effectuated_at: quote.effectuated_at || now(),
           closed_documents: closed_documents || quote.closed_documents || [],
           type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer,
           net_premium, total_premium, commission_rate_worked: rate, worked_commission,
@@ -523,6 +526,32 @@ Deno.serve(async (req) => {
           transmission_data: policy_number ? { ...(quote.transmission_data || {}), policy_number } : quote.transmission_data,
         });
         await addTimeline(svc, quote, user, wasEffectuated ? 'fechamento_atualizado' : 'negocio_efetivado', wasEffectuated ? `${displayName(user)} atualizou os dados de fechamento` : `${displayName(user)} registrou o fechamento do negócio`, quote.status, 'negocio_efetivado');
+
+        // Negócios efetivados diretamente (sem passar pela transmissão formal) também devem gerar
+        // um registro de Comissão, para que a aba Comissões e os relatórios financeiros os contabilizem.
+        const existingCommissions = await svc.entities.Commission.filter({ policy_number: quote.process_number });
+        const commissionData = {
+          policy_id: quote.id,
+          policy_number: quote.process_number,
+          client_name,
+          insurer: insurer || quote.closed_insurer || quote.insurer,
+          insurance_line: type || quote.type,
+          premium: net_premium,
+          commission_rate: rate,
+          gross_commission: worked_commission,
+          tax_value: 0,
+          commission_value: worked_commission,
+          reseller_commission: 0,
+          status: 'expected',
+          reseller_id: quote.reseller_id,
+          salesperson_email: quote.salesperson_email,
+          month_reference: new Date().toISOString().slice(0, 7),
+        };
+        if (existingCommissions[0]) {
+          await svc.entities.Commission.update(existingCommissions[0].id, commissionData);
+        } else {
+          await svc.entities.Commission.create(commissionData);
+        }
         return Response.json({ success: true });
       }
 

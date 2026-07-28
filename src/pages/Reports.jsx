@@ -12,6 +12,7 @@ import MonthlyResellerSummaryTab from "../components/reports/MonthlyResellerSumm
 import ImportedNegotiationsReportTab from "../components/reports/ImportedNegotiationsReportTab";
 import ProductivityReportTab from "../components/reports/ProductivityReportTab";
 import OverviewBySellerTab from "../components/reports/OverviewBySellerTab";
+import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 
 const TABS = ["Visão Geral", "Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
 
@@ -61,6 +62,13 @@ export default function Reports() {
     base44.entities.User.list().then(users => setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])))).catch(() => {});
   }, []);
 
+  // Negócios fechados diretamente (status "negocio_efetivado") nunca geram um registro em Policy —
+  // sem isso, ficariam de fora de todos os relatórios financeiros baseados em apólices.
+  const allPolicies = useMemo(() => {
+    const effectuated = quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
+    return [...policies, ...effectuated];
+  }, [policies, quotes]);
+
   const upcomingRenewals = useMemo(() => {
     const now = new Date();
     return policies.filter(p => {
@@ -79,20 +87,20 @@ export default function Reports() {
       list.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, m: `${MONTH_NAMES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}` });
     }
     const premiumByMonth = {};
-    policies.forEach(p => {
+    allPolicies.forEach(p => {
       if (!p.start_date) return;
       const key = p.start_date.slice(0, 7);
       premiumByMonth[key] = (premiumByMonth[key] || 0) + (p.premium || 0);
     });
     const commissionByMonth = {};
-    policies.forEach(p => {
+    allPolicies.forEach(p => {
       if (!p.start_date) return;
       const key = p.start_date.slice(0, 7);
       const net = p.net_premium || p.premium || 0;
       commissionByMonth[key] = (commissionByMonth[key] || 0) + net * ((p.commission_rate || 0) / 100);
     });
     return list.map(({ key, m }) => ({ m, premium: premiumByMonth[key] || 0, commission: commissionByMonth[key] || 0 }));
-  }, [policies, period]);
+  }, [allPolicies, period]);
 
   const totalPremium = monthlyData.reduce((s, d) => s + d.premium, 0);
   const totalCommission = monthlyData.reduce((s, d) => s + d.commission, 0);
@@ -126,7 +134,7 @@ export default function Reports() {
 
   const resellerData = useMemo(() => {
     const totals = {};
-    policies.forEach(p => {
+    allPolicies.forEach(p => {
       if (!p.reseller_id) return;
       totals[p.reseller_id] = (totals[p.reseller_id] || 0) + (p.premium || 0);
     });
@@ -134,7 +142,7 @@ export default function Reports() {
       .map(([id, premium]) => ({ name: resellers.find(r => r.id === id)?.name || "Revenda", premium }))
       .sort((a, b) => b.premium - a.premium)
       .slice(0, 8);
-  }, [policies, resellers]);
+  }, [allPolicies, resellers]);
 
   if (userRole !== "master") {
     return (
@@ -215,7 +223,7 @@ export default function Reports() {
 
         {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
 
-        {tab === "Comissões" && <CommissionsReportTab policies={policies} resellers={resellers} />}
+        {tab === "Comissões" && <CommissionsReportTab policies={allPolicies} resellers={resellers} />}
 
         {tab === "Cotações Fechadas" && (
           <ClosedQuotesReportTab
@@ -277,7 +285,7 @@ export default function Reports() {
         )}
 
         {tab === "Resumo Mensal" && (
-          <MonthlyResellerSummaryTab policies={policies} commissions={commissions} resellers={resellers} />
+          <MonthlyResellerSummaryTab policies={allPolicies} commissions={commissions} resellers={resellers} />
         )}
 
         {tab === "Negociações Importadas" && (

@@ -3,7 +3,13 @@ import { Pencil } from "lucide-react";
 import SortableTh from "@/components/shared/SortableTh";
 
 const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
+// Aceita tanto datas simples ("YYYY-MM-DD") quanto datas/horas completas em ISO (com "T"),
+// evitando quebrar ao formatar o novo campo effectuated_at (que já inclui hora).
+const fmtDate = (d) => {
+  if (!d) return "-";
+  const iso = typeof d === "string" && d.includes("T") ? d : `${d}T00:00:00`;
+  return new Date(iso).toLocaleDateString("pt-BR");
+};
 
 export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortDir, onSort }) {
   return (
@@ -19,6 +25,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
             <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
             <SortableTh label="Prêmio Total" sortKey="total_premium" activeKey={sortKey} direction={sortDir} onSort={onSort} align="right" />
             <th className="text-center px-4 py-3 font-medium">Parcelas</th>
+            <th className="text-left px-4 py-3 font-medium">Data Fechamento</th>
             <th className="text-left px-4 py-3 font-medium">Vigência Início</th>
             <th className="text-right px-4 py-3 font-medium">Ações</th>
           </tr>
@@ -34,6 +41,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
               <td className="px-4 py-3 text-right">{fmtCurrency(q.net_premium)}</td>
               <td className="px-4 py-3 text-right">{fmtCurrency(q.total_premium || q.net_premium)}</td>
               <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>
+              <td className="px-4 py-3">{fmtDate(q.effectuated_at)}</td>
               <td className="px-4 py-3">{fmtDate(q.closing_coverage_start)}</td>
               <td className="px-4 py-3 text-right">
                 {q._isPolicy ? (
