@@ -40,6 +40,27 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     base44.entities.Reseller.list("name").then(setRevendas);
   }, []);
 
+  const isVendaInterna = (revendaId) => {
+    const r = revendas.find((x) => x.id === revendaId);
+    return r?.name === "Venda Interna";
+  };
+
+  const handlePreposto1RevendaChange = (v) => {
+    const id = v === "none" ? "" : v;
+    setPreposto1RevendaId(id);
+    if (isVendaInterna(id)) {
+      setPreposto1Email(quote?.salesperson_email || "");
+    }
+  };
+
+  const handlePreposto2RevendaChange = (v) => {
+    const id = v === "none" ? "" : v;
+    setPreposto2RevendaId(id);
+    if (isVendaInterna(id)) {
+      setPreposto2Email(quote?.salesperson_email || "");
+    }
+  };
+
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -166,17 +187,23 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
                 <p className="text-[11px] text-muted-foreground">Preposto 1</p>
                 <div>
                   <Label className="text-xs">Preposto</Label>
-                  <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
-                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum</SelectItem>
-                      {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  {isVendaInterna(preposto1RevendaId) ? (
+                    <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
+                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático - Venda Interna)</span>
+                    </p>
+                  ) : (
+                    <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
+                      <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Nenhum</SelectItem>
+                        {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
                 <div>
                   <Label className="text-xs">Revenda</Label>
-                  <Select value={preposto1RevendaId || "none"} onValueChange={(v) => setPreposto1RevendaId(v === "none" ? "" : v)}>
+                  <Select value={preposto1RevendaId || "none"} onValueChange={handlePreposto1RevendaChange}>
                     <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Nenhuma</SelectItem>
@@ -189,17 +216,23 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
                 <p className="text-[11px] text-muted-foreground">Preposto 2</p>
                 <div>
                   <Label className="text-xs">Preposto</Label>
-                  <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
-                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum</SelectItem>
-                      {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  {isVendaInterna(preposto2RevendaId) ? (
+                    <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
+                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático - Venda Interna)</span>
+                    </p>
+                  ) : (
+                    <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
+                      <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Nenhum</SelectItem>
+                        {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
                 <div>
                   <Label className="text-xs">Revenda</Label>
-                  <Select value={preposto2RevendaId || "none"} onValueChange={(v) => setPreposto2RevendaId(v === "none" ? "" : v)}>
+                  <Select value={preposto2RevendaId || "none"} onValueChange={handlePreposto2RevendaChange}>
                     <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Nenhuma</SelectItem>
