@@ -13,6 +13,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { logChange } from "@/lib/auditLog";
 import { policyCommissionValue } from "@/lib/commissionCalc";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { afterReset } from "@/lib/reportsDataFilters";
 
 // Auto-creates or updates a Renewal when a policy is saved
 async function upsertRenewal(policy, salespersonEmail) {
@@ -88,6 +89,7 @@ export default function Policies() {
       base44.entities.Reseller.list("-created_date", 100),
     ]);
     const merged = [...data, ...effectuatedQuotes.map(quoteToPolicyLike)]
+      .filter(afterReset)
       .map(p => ({ ...p, commission_value: policyCommissionValue(p) }))
       .sort((a, b) => (b.created_date || "").localeCompare(a.created_date || ""));
     setPolicies(merged);

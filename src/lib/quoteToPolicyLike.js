@@ -8,7 +8,7 @@ export function quoteToPolicyLike(q) {
     policy_number: q.process_number,
     insurer: q.closed_insurer || q.insurer,
     insurance_line: q.type,
-    premium: q.net_premium || q.total_premium || 0,
+    premium: q.total_premium || q.net_premium || 0,
     net_premium: q.net_premium || 0,
     start_date: q.closing_coverage_start || q.updated_date,
     end_date: "",

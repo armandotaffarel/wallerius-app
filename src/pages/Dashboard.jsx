@@ -11,6 +11,7 @@ import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { afterReset } from "@/lib/reportsDataFilters";
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
@@ -21,15 +22,17 @@ export default function Dashboard() {
 
   useEffect(() => {
     const load = async () => {
-      const [policies, quotes, clients, resellers, goals, renewals, tasks] = await Promise.all([
-        base44.entities.Policy.list("-created_date", 200),
-        base44.entities.Quote.list("-created_date", 200),
+      const [policiesRaw, quotesRaw, clients, resellers, goals, renewals, tasks] = await Promise.all([
+        base44.entities.Policy.list("-created_date", 500),
+        base44.entities.Quote.list("-created_date", 500),
         base44.entities.Client.list("-created_date", 200),
         base44.entities.Reseller.list("-created_date", 50),
         base44.entities.Goal.list("-created_date", 50),
         base44.entities.Renewal.list("-created_date", 200),
         base44.entities.Task.list("-created_date", 300),
       ]);
+      const policies = policiesRaw.filter(afterReset);
+      const quotes = quotesRaw.filter(afterReset);
       setRawData({ policies, quotes, clients, resellers, goals, renewals, tasks });
       setLoading(false);
 
