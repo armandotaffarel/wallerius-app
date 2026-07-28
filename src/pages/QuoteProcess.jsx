@@ -127,7 +127,7 @@ export default function QuoteProcess() {
                 <div><p className="text-muted-foreground">Seguradora</p><p className="font-medium text-foreground">{quote.closed_insurer || "-"}</p></div>
                 <div><p className="text-muted-foreground">Prêmio Líquido</p><p className="font-medium text-foreground">R$ {Number(quote.net_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
                 <div><p className="text-muted-foreground">Prêmio Total</p><p className="font-medium text-foreground">R$ {Number(quote.total_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
-                {userRole !== "vendedor" && (
+                {isMaster && (
                   <div><p className="text-muted-foreground">Comissão</p><p className="font-medium text-foreground">{Number(quote.commission_rate_worked || 0)}% (R$ {Number(quote.worked_commission || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })})</p></div>
                 )}
                 <div><p className="text-muted-foreground">Parcelamento</p><p className="font-medium text-foreground">{quote.installments_count ? `${quote.installments_count}x` : "-"}</p></div>
@@ -284,7 +284,7 @@ export default function QuoteProcess() {
         quote={quote}
         open={closingDialogOpen}
         onOpenChange={setClosingDialogOpen}
-        hideCommission={userRole === "vendedor"}
+        hideCommission={!isMaster}
         onSubmit={async (data) => { const ok = await invoke("mark_effectuated", data); if (ok) setClosingDialogOpen(false); }}
       />
         </TabsContent>

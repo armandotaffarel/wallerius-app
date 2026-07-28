@@ -89,7 +89,9 @@ export default function TransmissionPanel({ quote, isAssigned, isMaster, onAssig
           <div><Label className="text-xs">Fim da Vigência</Label><Input type="date" value={form.coverage_end} onChange={(e) => set("coverage_end", e.target.value)} className="bg-muted/50" /></div>
           <div><Label className="text-xs">Prêmio Líquido Emitido (R$)</Label><Input type="number" step="0.01" value={form.final_net_premium} onChange={(e) => set("final_net_premium", e.target.value)} className="bg-muted/50" /></div>
           <div><Label className="text-xs">Prêmio Total Emitido (R$)</Label><Input type="number" step="0.01" value={form.final_total_premium} onChange={(e) => set("final_total_premium", e.target.value)} className="bg-muted/50" /></div>
-          <div><Label className="text-xs">Comissão Definitiva (R$)</Label><Input type="number" step="0.01" value={form.final_commission} onChange={(e) => set("final_commission", e.target.value)} className="bg-muted/50" /></div>
+          {isMaster && (
+            <div><Label className="text-xs">Comissão Definitiva (R$)</Label><Input type="number" step="0.01" value={form.final_commission} onChange={(e) => set("final_commission", e.target.value)} className="bg-muted/50" /></div>
+          )}
           <div>
             <Label className="text-xs">PDF da Apólice</Label>
             <label className="mt-1 flex items-center gap-2 cursor-pointer border border-dashed border-border rounded-lg px-3 py-2 hover:bg-muted/20">
