@@ -54,6 +54,9 @@ export default function Commissions() {
   // como Prêmio Líquido x % de Comissão, nunca lida de um valor armazenado separadamente.
   const deals = useMemo(() => {
     const resolveName = (email, fallback) => (email && userMap[email]) || fallback || email || "Não atribuído";
+    // Evita contar o mesmo negócio duas vezes: se já existe uma apólice com este número de
+    // processo, a cotação efetivada correspondente não entra novamente na soma.
+    const policyNumbers = new Set(policies.map((p) => p.policy_number));
 
     const fromPolicies = policies.map((p) => ({
       id: `policy-${p.id}`,
@@ -63,24 +66,28 @@ export default function Commissions() {
       insurance_line: p.insurance_line,
       salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
       net_premium: p.net_premium || p.premium || 0,
+      total_premium: p.premium || p.net_premium || 0,
       commission_rate: p.commission_rate || 0,
       closing_date: p.created_date,
     }));
 
-    const fromQuotes = quotes.map((q) => {
-      const pl = quoteToPolicyLike(q);
-      return {
-        id: pl.id,
-        process_number: q.process_number,
-        client_name: pl.client_name,
-        insurer: pl.insurer,
-        insurance_line: pl.insurance_line,
-        salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
-        net_premium: pl.net_premium,
-        commission_rate: pl.commission_rate,
-        closing_date: q.effectuated_at || q.updated_date,
-      };
-    });
+    const fromQuotes = quotes
+      .filter((q) => !policyNumbers.has(q.process_number))
+      .map((q) => {
+        const pl = quoteToPolicyLike(q);
+        return {
+          id: pl.id,
+          process_number: q.process_number,
+          client_name: pl.client_name,
+          insurer: pl.insurer,
+          insurance_line: pl.insurance_line,
+          salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
+          net_premium: pl.net_premium,
+          total_premium: q.total_premium || q.net_premium || 0,
+          commission_rate: pl.commission_rate,
+          closing_date: q.effectuated_at || q.updated_date,
+        };
+      });
 
     return [...fromPolicies, ...fromQuotes].map((d) => {
       const commission_value = policyCommissionValue(d);
@@ -95,6 +102,7 @@ export default function Commissions() {
   });
 
   const totalPremium = deals.reduce((s, d) => s + d.net_premium, 0);
+  const totalPremiumGross = deals.reduce((s, d) => s + d.total_premium, 0);
   const totalCommission = deals.reduce((s, d) => s + d.commission_value, 0);
   const totalReseller = deals.reduce((s, d) => s + d.reseller_value, 0);
 
@@ -107,6 +115,7 @@ export default function Commissions() {
       "Vendedor": d.salesperson_name || "",
       "Data Fechamento": fmtDate(d.closing_date),
       "Prêmio Líquido": d.net_premium,
+      "Prêmio Total": d.total_premium,
       "% Comissão": d.commission_rate,
       "Comissão Líquida": d.commission_value,
       "Revenda (30%)": d.reseller_value,
@@ -137,9 +146,10 @@ export default function Commissions() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {[
           { icon: TrendingUp, label: "Prêmio Líquido Total", value: fmt(totalPremium), color: "text-chart-3 bg-chart-3/10" },
+          { icon: TrendingUp, label: "Prêmio Total (Bruto)", value: fmt(totalPremiumGross), color: "text-chart-4 bg-chart-4/10" },
           { icon: DollarSign, label: "Comissão Total", value: fmt(totalCommission), color: "text-secondary bg-secondary/10" },
           { icon: Calculator, label: "Negócios Fechados", value: deals.length, color: "text-primary bg-primary/10" },
           { icon: Building2, label: "Revenda Recebe (30%)", value: fmt(totalReseller), color: "text-muted-foreground bg-muted" },
@@ -183,6 +193,7 @@ export default function Commissions() {
                   <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Vendedor</th>
                   <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Data Fechamento</th>
                   <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
+                  <SortableTh label="Prêmio Total" sortKey="total_premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
                   <th className="text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
                   <SortableTh label="Comis. Líquida" sortKey="commission_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
                   <SortableTh label="Revenda (30%)" sortKey="reseller_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
@@ -197,6 +208,7 @@ export default function Commissions() {
                     <td className="px-4 py-3 text-sm">{d.salesperson_name}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(d.closing_date)}</td>
                     <td className="px-4 py-3 text-sm font-medium text-right">{fmt(d.net_premium)}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-right">{fmt(d.total_premium)}</td>
                     <td className="px-4 py-3 text-sm text-center">{d.commission_rate}%</td>
                     <td className="px-4 py-3 text-sm font-semibold text-foreground text-right">{fmt(d.commission_value)}</td>
                     <td className="px-4 py-3 text-sm font-semibold text-secondary text-right">{fmt(d.reseller_value)}</td>
