@@ -4,11 +4,12 @@ import { Download, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { exportToCsv } from "@/lib/exportCsv";
+import { policyCommissionValue } from "@/lib/commissionCalc";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
-export default function MonthlyResellerSummaryTab({ policies, commissions, resellers }) {
+export default function MonthlyResellerSummaryTab({ policies, resellers }) {
   const now = new Date();
   const [year, setYear] = useState(String(now.getFullYear()));
   const [monthNum, setMonthNum] = useState(String(now.getMonth() + 1).padStart(2, "0"));
@@ -17,6 +18,8 @@ export default function MonthlyResellerSummaryTab({ policies, commissions, resel
 
   const resellerName = (id) => resellers.find((r) => r.id === id)?.name || "Sem revenda";
 
+  // Comissão sempre recalculada a partir do próprio negócio fechado (Prêmio Líquido x % Comissão),
+  // para garantir que os valores batam exatamente com os registros de fechamento.
   const rows = useMemo(() => {
     const totals = {};
     policies.forEach((p) => {
@@ -25,17 +28,12 @@ export default function MonthlyResellerSummaryTab({ policies, commissions, resel
       if (!totals[key]) totals[key] = { policiesCount: 0, premium: 0, commission: 0 };
       totals[key].policiesCount += 1;
       totals[key].premium += p.premium || 0;
-    });
-    commissions.forEach((c) => {
-      if (c.month_reference !== month) return;
-      const key = c.reseller_id || "sem_revenda";
-      if (!totals[key]) totals[key] = { policiesCount: 0, premium: 0, commission: 0 };
-      totals[key].commission += c.commission_value || 0;
+      totals[key].commission += policyCommissionValue(p);
     });
     return Object.entries(totals)
       .map(([id, t]) => ({ id, name: id === "sem_revenda" ? "Sem revenda" : resellerName(id), ...t }))
       .sort((a, b) => b.premium - a.premium);
-  }, [policies, commissions, resellers, month]);
+  }, [policies, resellers, month]);
 
   const totalPolicies = rows.reduce((s, r) => s + r.policiesCount, 0);
   const totalPremium = rows.reduce((s, r) => s + r.premium, 0);

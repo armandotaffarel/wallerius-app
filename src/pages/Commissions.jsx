@@ -1,35 +1,28 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
-import { DollarSign, TrendingUp, Clock, AlertCircle, Plus, Calculator, Download, ShieldAlert } from "lucide-react";
-import { exportToCsv } from "@/lib/exportCsv";
+import { DollarSign, TrendingUp, Building2, Download, ShieldAlert, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
-import StatusBadge from "../components/shared/StatusBadge";
+import { exportToCsv } from "@/lib/exportCsv";
+import { policyCommissionValue } from "@/lib/commissionCalc";
+import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { afterReset } from "@/lib/reportsDataFilters";
 import SortableTh from "../components/shared/SortableTh";
-import { logChange } from "@/lib/auditLog";
 
 const RESELLER_RATE = 0.30;
-
-function calcCommission(premium, commissionPct) {
-  const base = premium * (commissionPct / 100);
-  const reseller = base * RESELLER_RATE;
-  return { base, net: base, reseller };
-}
-
-const empty = { policy_number: "", client_name: "", insurer: "", insurance_line: "", premium: "", commission_rate: "20", status: "expected", payment_date: "", month_reference: "" };
+const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtDate = (d) => {
+  if (!d) return "-";
+  const iso = typeof d === "string" && d.includes("T") ? d : `${d}T00:00:00`;
+  return new Date(iso).toLocaleDateString("pt-BR");
+};
 
 export default function Commissions() {
-  const { userRole, user } = useOutletContext();
-  const [comms, setComms] = useState([]);
+  const { userRole } = useOutletContext();
+  const [policies, setPolicies] = useState([]);
+  const [quotes, setQuotes] = useState([]);
+  const [userMap, setUserMap] = useState({});
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(empty);
-  const [saving, setSaving] = useState(false);
-  const [calcPreview, setCalcPreview] = useState(null);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
 
@@ -42,80 +35,84 @@ export default function Commissions() {
     }
   };
 
-  const load = async () => {
+  useEffect(() => {
     setLoading(true);
-    const data = await base44.entities.Commission.list("-created_date", 100);
-    setComms(data);
-    setLoading(false);
-  };
+    Promise.all([
+      base44.entities.Policy.list("-created_date", 1000),
+      base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
+      base44.entities.User.list(),
+    ]).then(([policyData, quoteData, users]) => {
+      setPolicies(policyData.filter(afterReset));
+      setQuotes(quoteData.filter(afterReset));
+      setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])));
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  // Negócios fechados: apólices emitidas pelo sistema/importadas + processos efetivados diretamente,
+  // exatamente o mesmo conjunto de dados exibido na aba Fechamentos. A comissão é sempre recalculada
+  // como Prêmio Líquido x % de Comissão, nunca lida de um valor armazenado separadamente.
+  const deals = useMemo(() => {
+    const resolveName = (email, fallback) => (email && userMap[email]) || fallback || email || "Não atribuído";
 
-  const set = (k, v) => {
-    setForm(f => {
-      const next = { ...f, [k]: v };
-      if ((k === "premium" || k === "commission_rate") && next.premium && next.commission_rate) {
-        setCalcPreview(calcCommission(parseFloat(next.premium) || 0, parseFloat(next.commission_rate) || 0));
-      }
-      return next;
-    });
-  };
+    const fromPolicies = policies.map((p) => ({
+      id: `policy-${p.id}`,
+      process_number: p.policy_number,
+      client_name: p.client_name,
+      insurer: p.insurer,
+      insurance_line: p.insurance_line,
+      salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
+      net_premium: p.net_premium || p.premium || 0,
+      commission_rate: p.commission_rate || 0,
+      closing_date: p.created_date,
+    }));
 
-  const handleSave = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    const premium = parseFloat(form.premium) || 0;
-    const rate = parseFloat(form.commission_rate) || 0;
-    const { base, reseller } = calcCommission(premium, rate);
-    const newCommission = await base44.entities.Commission.create({
-      ...form,
-      premium,
-      commission_rate: rate,
-      commission_value: base,
-      reseller_commission: reseller,
-      gross_commission: base,
-      tax_value: 0,
-      status: form.status,
-    });
-    await logChange({ user, entityType: "commission", entityId: newCommission.id, recordLabel: form.client_name || form.policy_number, action: "create", newData: form });
-    await load();
-    setSaving(false);
-    setOpen(false);
-  };
-
-  const handleExport = () => {
-    const rows = comms.map(c => {
-      const { net, reseller } = calcCommission(c.premium || 0, c.commission_rate || 20);
+    const fromQuotes = quotes.map((q) => {
+      const pl = quoteToPolicyLike(q);
       return {
-        "Apólice": c.policy_number || "",
-        "Cliente": c.client_name || "",
-        "Seguradora": c.insurer || "",
-        "Ramo": c.insurance_line || "",
-        "Prêmio": c.premium || 0,
-        "% Comissão": c.commission_rate || 20,
-        "Comissão Bruta": c.gross_commission || 0,
-        "Impostos": c.tax_value || 0,
-        "Comissão Líquida": net,
-        "Revenda (30%)": reseller,
-        "Status": c.status || "",
-        "Mês Referência": c.month_reference || "",
+        id: pl.id,
+        process_number: q.process_number,
+        client_name: pl.client_name,
+        insurer: pl.insurer,
+        insurance_line: pl.insurance_line,
+        salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
+        net_premium: pl.net_premium,
+        commission_rate: pl.commission_rate,
+        closing_date: q.effectuated_at || q.updated_date,
       };
     });
+
+    return [...fromPolicies, ...fromQuotes].map((d) => {
+      const commission_value = policyCommissionValue(d);
+      return { ...d, commission_value, reseller_value: commission_value * RESELLER_RATE };
+    });
+  }, [policies, quotes, userMap]);
+
+  const sortedDeals = [...deals].sort((a, b) => {
+    if (!sortKey) return (b.closing_date || "").localeCompare(a.closing_date || "");
+    const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
+    return sortDir === "asc" ? diff : -diff;
+  });
+
+  const totalPremium = deals.reduce((s, d) => s + d.net_premium, 0);
+  const totalCommission = deals.reduce((s, d) => s + d.commission_value, 0);
+  const totalReseller = deals.reduce((s, d) => s + d.reseller_value, 0);
+
+  const handleExport = () => {
+    const rows = sortedDeals.map((d) => ({
+      "Processo/Apólice": d.process_number || "",
+      "Cliente": d.client_name || "",
+      "Seguradora": d.insurer || "",
+      "Ramo": d.insurance_line || "",
+      "Vendedor": d.salesperson_name || "",
+      "Data Fechamento": fmtDate(d.closing_date),
+      "Prêmio Líquido": d.net_premium,
+      "% Comissão": d.commission_rate,
+      "Comissão Líquida": d.commission_value,
+      "Revenda (30%)": d.reseller_value,
+    }));
     exportToCsv(`comissoes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
-
-  const sortedComms = [...comms]
-    .map(c => ({ ...c, ...calcCommission(c.premium || 0, c.commission_rate || 20) }))
-    .sort((a, b) => {
-      if (!sortKey) return 0;
-      const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
-      return sortDir === "asc" ? diff : -diff;
-    });
-
-  const totalExpected = comms.filter(c => c.status === "expected").reduce((s, c) => s + (c.commission_value || 0), 0);
-  const totalReceived = comms.filter(c => c.status === "received").reduce((s, c) => s + (c.commission_value || 0), 0);
-  const totalPending = comms.filter(c => c.status === "pending").reduce((s, c) => s + (c.commission_value || 0), 0);
-  const fmt = v => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   if (userRole !== "master") {
     return (
@@ -132,27 +129,23 @@ export default function Commissions() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Comissões</h1>
-          <p className="text-sm text-muted-foreground mt-1">{comms.length} registros de comissão</p>
+          <p className="text-sm text-muted-foreground mt-1">{deals.length} negócio{deals.length === 1 ? "" : "s"} fechado{deals.length === 1 ? "" : "s"}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleExport} disabled={comms.length === 0}>
-            <Download className="h-4 w-4 mr-2" /> Exportar
-          </Button>
-          <Button onClick={() => { setForm(empty); setCalcPreview(null); setOpen(true); }} className="bg-primary text-primary-foreground">
-            <Plus className="h-4 w-4 mr-2" /> Nova Comissão
-          </Button>
-        </div>
+        <Button variant="outline" onClick={handleExport} disabled={deals.length === 0}>
+          <Download className="h-4 w-4 mr-2" /> Exportar
+        </Button>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { icon: TrendingUp, label: "Previstas", value: fmt(totalExpected), color: "text-chart-3 bg-chart-3/10" },
-          { icon: DollarSign, label: "Recebidas", value: fmt(totalReceived), color: "text-secondary bg-secondary/10" },
-          { icon: Clock, label: "Pendentes", value: fmt(totalPending), color: "text-muted-foreground bg-muted" },
+          { icon: TrendingUp, label: "Prêmio Líquido Total", value: fmt(totalPremium), color: "text-chart-3 bg-chart-3/10" },
+          { icon: DollarSign, label: "Comissão Total", value: fmt(totalCommission), color: "text-secondary bg-secondary/10" },
+          { icon: Calculator, label: "Negócios Fechados", value: deals.length, color: "text-primary bg-primary/10" },
+          { icon: Building2, label: "Revenda Recebe (30%)", value: fmt(totalReseller), color: "text-muted-foreground bg-muted" },
         ].map(k => (
           <div key={k.label} className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
-            <div className={`h-11 w-11 rounded-xl flex items-center justify-center ${k.color}`}>
+            <div className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
               <k.icon className="h-5 w-5" />
             </div>
             <div>
@@ -167,9 +160,10 @@ export default function Commissions() {
       <div className="bg-card border border-border rounded-xl p-4 flex items-start gap-3">
         <Calculator className="h-4 w-4 text-primary mt-0.5 shrink-0" />
         <div>
-          <p className="text-xs font-semibold text-foreground mb-1">Como calculamos a comissão da revenda</p>
+          <p className="text-xs font-semibold text-foreground mb-1">Como calculamos a comissão</p>
           <p className="text-xs text-muted-foreground">
-            <span className="text-foreground font-mono">Prêmio Líquido × %Comissão</span> = Comissão Líquida →
+            Os valores abaixo são calculados diretamente a partir dos negócios fechados (mesmos registros da aba Fechamentos):
+            <span className="text-foreground font-mono"> Prêmio Líquido × %Comissão</span> = Comissão Líquida →
             <span className="text-secondary font-mono"> × 30%</span> = Valor que fica com a Revenda
           </p>
         </div>
@@ -180,105 +174,40 @@ export default function Commissions() {
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full whitespace-nowrap">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Apólice</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Processo/Apólice</th>
                   <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Cliente</th>
                   <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Seguradora</th>
-                  <SortableTh label="Prêmio" sortKey="premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
-                  <SortableTh label="Comis. Líquida" sortKey="net" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                  <SortableTh label="Revenda (30%)" sortKey="reseller" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Status</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Vendedor</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Data Fechamento</th>
+                  <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
+                  <th className="text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
+                  <SortableTh label="Comis. Líquida" sortKey="commission_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
+                  <SortableTh label="Revenda (30%)" sortKey="reseller_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="right" />
                 </tr>
               </thead>
               <tbody>
-                {sortedComms.map(c => (
-                  <tr key={c.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                    <td className="px-4 py-3 text-xs font-mono text-foreground">{c.policy_number || "-"}</td>
-                    <td className="px-4 py-3 text-sm text-foreground">{c.client_name || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{c.insurer || "-"}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{fmt(c.premium || 0)}</td>
-                    <td className="px-4 py-3 text-sm text-center">{c.commission_rate || 20}%</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(c.net)}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-secondary">{fmt(c.reseller)}</td>
-                    <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
+                {sortedDeals.map(d => (
+                  <tr key={d.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                    <td className="px-4 py-3 text-xs font-mono text-foreground">{d.process_number || "-"}</td>
+                    <td className="px-4 py-3 text-sm text-foreground">{d.client_name || "-"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{d.insurer || "-"}</td>
+                    <td className="px-4 py-3 text-sm">{d.salesperson_name}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(d.closing_date)}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-right">{fmt(d.net_premium)}</td>
+                    <td className="px-4 py-3 text-sm text-center">{d.commission_rate}%</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-foreground text-right">{fmt(d.commission_value)}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-secondary text-right">{fmt(d.reseller_value)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {comms.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">Nenhuma comissão cadastrada</div>}
+          {deals.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">Nenhum negócio fechado registrado ainda</div>}
         </div>
       )}
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="font-heading">Nova Comissão</DialogTitle></DialogHeader>
-          <form onSubmit={handleSave} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Nº Apólice</Label>
-                <Input value={form.policy_number} onChange={e => set("policy_number", e.target.value)} className="bg-muted/50" />
-              </div>
-              <div>
-                <Label className="text-xs">Cliente</Label>
-                <Input value={form.client_name} onChange={e => set("client_name", e.target.value)} className="bg-muted/50" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Seguradora</Label>
-                <Input value={form.insurer} onChange={e => set("insurer", e.target.value)} className="bg-muted/50" />
-              </div>
-              <div>
-                <Label className="text-xs">Ramo</Label>
-                <Input value={form.insurance_line} onChange={e => set("insurance_line", e.target.value)} className="bg-muted/50" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Prêmio Líquido (R$) *</Label>
-                <Input required type="number" step="0.01" value={form.premium} onChange={e => set("premium", e.target.value)} className="bg-muted/50" />
-              </div>
-              <div>
-                <Label className="text-xs">% Comissão</Label>
-                <Input type="number" step="0.1" value={form.commission_rate} onChange={e => set("commission_rate", e.target.value)} className="bg-muted/50" />
-              </div>
-            </div>
-            {calcPreview && (
-              <div className="bg-muted/30 rounded-lg p-3 space-y-1 border border-border text-xs">
-                <p className="font-semibold text-foreground mb-2 flex items-center gap-1.5"><Calculator className="h-3.5 w-3.5 text-primary" />Cálculo automático</p>
-                <div className="flex justify-between font-semibold"><span>Comissão líquida ({form.commission_rate}%)</span><span>{fmt(calcPreview.net)}</span></div>
-                <div className="flex justify-between font-bold text-secondary border-t border-border pt-1"><span>Revenda recebe (30%)</span><span>{fmt(calcPreview.reseller)}</span></div>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Status</Label>
-                <Select value={form.status} onValueChange={v => set("status", v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="expected">Prevista</SelectItem>
-                    <SelectItem value="received">Recebida</SelectItem>
-                    <SelectItem value="pending">Aguardando</SelectItem>
-                    <SelectItem value="overdue">Em atraso</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs">Mês de Referência</Label>
-                <Input type="month" value={form.month_reference} onChange={e => set("month_reference", e.target.value)} className="bg-muted/50" />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar"}</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

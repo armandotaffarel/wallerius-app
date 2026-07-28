@@ -13,16 +13,13 @@ import ImportedNegotiationsReportTab from "../components/reports/ImportedNegotia
 import ProductivityReportTab from "../components/reports/ProductivityReportTab";
 import OverviewBySellerTab from "../components/reports/OverviewBySellerTab";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { afterReset } from "@/lib/reportsDataFilters";
 
 const TABS = ["Visão Geral", "Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
 
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-// Data de referência do último reset do banco — registros anteriores a esta data são ignorados nos relatórios financeiros
-const DATA_RESET_DATE = "2026-07-13T00:00:00.000Z";
-const afterReset = (record) => !record.created_date || record.created_date >= DATA_RESET_DATE;
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -43,7 +40,6 @@ export default function Reports() {
   const [tab, setTab] = useState(TABS[0]);
   const [period, setPeriod] = useState("12");
   const [policies, setPolicies] = useState([]);
-  const [commissions, setCommissions] = useState([]);
   const [quotes, setQuotes] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
   const [resellers, setResellers] = useState([]);
@@ -54,7 +50,6 @@ export default function Reports() {
 
   useEffect(() => {
     base44.entities.Policy.list("-created_date", 1000).then(list => setPolicies(list.filter(afterReset))).catch(() => {});
-    base44.entities.Commission.list("-created_date", 500).then(list => setCommissions(list.filter(afterReset))).catch(() => {});
     base44.entities.Quote.list("-negotiation_closed_at", 500).then(list => setQuotes(list.filter(afterReset))).catch(() => {});
     base44.entities.CRMOpportunity.list("-created_date", 500).then(list => setOpportunities(list.filter(afterReset))).catch(() => {});
     base44.entities.Reseller.list().then(setResellers).catch(() => {});
@@ -285,7 +280,7 @@ export default function Reports() {
         )}
 
         {tab === "Resumo Mensal" && (
-          <MonthlyResellerSummaryTab policies={allPolicies} commissions={commissions} resellers={resellers} />
+          <MonthlyResellerSummaryTab policies={allPolicies} resellers={resellers} />
         )}
 
         {tab === "Negociações Importadas" && (
