@@ -11,6 +11,8 @@ import StatusBadge from "../components/shared/StatusBadge";
 import SortableTh from "../components/shared/SortableTh";
 import { exportToCsv } from "@/lib/exportCsv";
 import { logChange } from "@/lib/auditLog";
+import { policyCommissionValue } from "@/lib/commissionCalc";
+import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 
 // Auto-creates or updates a Renewal when a policy is saved
 async function upsertRenewal(policy, salespersonEmail) {
@@ -77,11 +79,18 @@ export default function Policies() {
 
   const load = async () => {
     setLoading(true);
-    const [data, resellersData] = await Promise.all([
+    // Negócios fechados diretamente na aba Cotações (status "negocio_efetivado") não geram uma Apólice
+    // formal, então são convertidos para o mesmo formato aqui para que prêmio, comissão e demais totais
+    // desta página fiquem sempre batendo com Fechamentos e Comissões.
+    const [data, effectuatedQuotes, resellersData] = await Promise.all([
       base44.entities.Policy.list("-created_date", 200),
+      base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
       base44.entities.Reseller.list("-created_date", 100),
     ]);
-    setPolicies(data);
+    const merged = [...data, ...effectuatedQuotes.map(quoteToPolicyLike)]
+      .map(p => ({ ...p, commission_value: policyCommissionValue(p) }))
+      .sort((a, b) => (b.created_date || "").localeCompare(a.created_date || ""));
+    setPolicies(merged);
     setResellers(resellersData);
     setLoading(false);
   };
@@ -267,8 +276,14 @@ export default function Policies() {
                 {filtered.map(p => {
                   const days = daysToExpiry(p.end_date);
                   const urgent = days !== null && days <= 30 && days >= 0;
+                  const fromQuote = typeof p.id === "string" && p.id.startsWith("quote-");
                   return (
-                    <tr key={p.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(p); setOpen(true); }}>
+                    <tr
+                      key={p.id}
+                      className={`border-b border-border/50 hover:bg-muted/20 ${fromQuote ? "" : "cursor-pointer"}`}
+                      onClick={() => { if (!fromQuote) { setEditing(p); setOpen(true); } }}
+                      title={fromQuote ? "Negócio fechado direto na cotação (somente leitura aqui)" : undefined}
+                    >
                       <td className="px-4 py-3 font-mono text-xs text-foreground">{p.policy_number}</td>
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{p.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer}</td>
