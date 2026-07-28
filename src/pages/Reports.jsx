@@ -219,7 +219,7 @@ export default function Reports() {
           </div>
         )}
 
-        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} policies={policies} />}
+        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} policies={allPolicies} />}
 
         {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
 
