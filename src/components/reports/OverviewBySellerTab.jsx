@@ -3,7 +3,7 @@ import { useMemo } from "react";
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const CLOSED_STAGES = ["closed_won", "closed_lost"];
 
-export default function OverviewBySellerTab({ quotes, tasks, userMap, policies = [] }) {
+export default function OverviewBySellerTab({ quotes, tasks, userMap, policies = [], periodLabel }) {
   const rows = useMemo(() => {
     const map = {};
     const ensure = (email) => {
@@ -42,9 +42,12 @@ export default function OverviewBySellerTab({ quotes, tasks, userMap, policies =
 
   return (
     <div>
-      <h3 className="text-sm font-semibold mb-4">Visão Geral por Vendedor</h3>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold">Visão Geral por Vendedor</h3>
+        {periodLabel && <span className="text-xs text-muted-foreground">Fechamentos e comissões: {periodLabel}</span>}
+      </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">Nenhum dado registrado ainda</p>
+        <p className="text-sm text-muted-foreground text-center py-8">Nenhum dado registrado no período</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

@@ -13,7 +13,7 @@ const dealCommission = (p) => {
   return netPremium * ((p.commission_rate || 0) / 100);
 };
 
-export default function CommissionsReportTab({ policies = [], resellers = [] }) {
+export default function CommissionsReportTab({ policies = [], resellers = [], periodLabel }) {
   const resellerName = (id) => resellers.find((r) => r.id === id)?.name || "Não atribuído";
 
   const deals = useMemo(() => policies.map((p) => ({
@@ -66,6 +66,7 @@ export default function CommissionsReportTab({ policies = [], resellers = [] }) 
 
   return (
     <div className="space-y-8">
+      {periodLabel && <p className="text-xs text-muted-foreground -mb-4">Filtrado pelo período: {periodLabel}</p>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Prêmio Líquido Total", value: fmt(totalPremium) },

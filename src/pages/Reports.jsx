@@ -100,6 +100,14 @@ export default function Reports() {
   const totalPremium = monthlyData.reduce((s, d) => s + d.premium, 0);
   const totalCommission = monthlyData.reduce((s, d) => s + d.commission, 0);
 
+  // Restringe comissões e fechamentos ao mesmo período selecionado no topo da página,
+  // para que "Visão Geral" e "Comissões" mostrem a produção real de cada vendedor no período.
+  const periodMonthKeys = useMemo(() => new Set(monthlyData.map(d => d.key)), [monthlyData]);
+  const periodPolicies = useMemo(
+    () => allPolicies.filter(p => p.start_date && periodMonthKeys.has(p.start_date.slice(0, 7))),
+    [allPolicies, periodMonthKeys]
+  );
+
   const funnelData = useMemo(() => {
     const stages = [
       { stage: "Leads", key: "lead", color: "hsl(225 72% 37%)" },
@@ -214,11 +222,11 @@ export default function Reports() {
           </div>
         )}
 
-        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} policies={allPolicies} />}
+        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} policies={periodPolicies} periodLabel={`Últimos ${period} meses`} />}
 
         {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
 
-        {tab === "Comissões" && <CommissionsReportTab policies={allPolicies} resellers={resellers} />}
+        {tab === "Comissões" && <CommissionsReportTab policies={periodPolicies} resellers={resellers} periodLabel={`Últimos ${period} meses`} />}
 
         {tab === "Cotações Fechadas" && (
           <ClosedQuotesReportTab
