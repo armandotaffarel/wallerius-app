@@ -6,21 +6,25 @@ const CLOSED_STAGES = ["closed_won", "closed_lost"];
 export default function OverviewBySellerTab({ quotes, tasks, userMap, policies = [], periodLabel }) {
   const rows = useMemo(() => {
     const map = {};
-    const ensure = (email) => {
-      if (!email) return null;
-      if (!map[email]) map[email] = { email, name: userMap[email] || email, quoteCount: 0, quoteVolume: 0, openTasks: 0, closedTasks: 0, taskTotal: 0, dealsCount: 0, dealsVolume: 0, dealsCommission: 0 };
-      return map[email];
+    // Agrupa por nome individual do vendedor quando disponível (fallback para o e-mail),
+    // pois algumas apólices importadas usam um e-mail genérico de revenda mas guardam o
+    // nome real do vendedor em salesperson_name/assignee_name.
+    const ensure = (email, name) => {
+      const key = (name && name.trim()) ? name.trim().toLowerCase() : email;
+      if (!key) return null;
+      if (!map[key]) map[key] = { email, name: (email && userMap[email]) || name || email, quoteCount: 0, quoteVolume: 0, openTasks: 0, closedTasks: 0, taskTotal: 0, dealsCount: 0, dealsVolume: 0, dealsCommission: 0 };
+      return map[key];
     };
 
     quotes.forEach((q) => {
-      const entry = ensure(q.salesperson_email);
+      const entry = ensure(q.salesperson_email, q.salesperson_name);
       if (!entry) return;
       entry.quoteCount += 1;
       entry.quoteVolume += q.total_premium || q.premium_estimate || q.net_premium || 0;
     });
 
     tasks.forEach((t) => {
-      const entry = ensure(t.assignee_email);
+      const entry = ensure(t.assignee_email, t.assignee_name);
       if (!entry) return;
       entry.taskTotal += 1;
       if (CLOSED_STAGES.includes(t.stage)) entry.closedTasks += 1;
@@ -29,7 +33,7 @@ export default function OverviewBySellerTab({ quotes, tasks, userMap, policies =
 
     // Negócios fechados: apólices registradas (fluxo do sistema + importações via Excel)
     policies.forEach((p) => {
-      const entry = ensure(p.salesperson_email);
+      const entry = ensure(p.salesperson_email, p.salesperson_name);
       if (!entry) return;
       const netPremium = p.net_premium || p.premium || 0;
       entry.dealsCount += 1;
