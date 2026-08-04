@@ -31,6 +31,7 @@ import QuoteProcess from './pages/QuoteProcess';
 import Closings from './pages/Closings';
 import GestaoApolices from './pages/GestaoApolices';
 import ApoliceDetail from './pages/ApoliceDetail';
+import Vinculacoes from './pages/Vinculacoes';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -97,6 +98,7 @@ const AuthenticatedApp = () => {
         <Route path="/closings" element={<Closings />} />
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
+        <Route path="/vinculacoes" element={<Vinculacoes />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

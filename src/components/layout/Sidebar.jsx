@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, FileText, Calculator, Building2, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, UserCog } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, UserCog, Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navGroups = [
@@ -28,6 +28,7 @@ const navGroups = [
   items: [
   { path: "/goals", icon: Target, label: "Metas", roles: ["master", "admin_revenda"] },
   { path: "/resellers", icon: Building2, label: "Revendas", roles: ["master"] },
+  { path: "/vinculacoes", icon: Network, label: "Gestão de Vinculações", roles: ["master"] },
   { path: "/users", icon: UserCog, label: "Usuários", roles: ["master", "admin_revenda"] },
   { path: "/salespeople", icon: Users, label: "Vendedores", roles: ["master", "admin_revenda"] },
   { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda"] },

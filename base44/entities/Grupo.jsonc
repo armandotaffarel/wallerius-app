@@ -1,0 +1,68 @@
+{
+  "name": "Grupo",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome do grupo/parceiro (ex.: Ativa Agro)"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "industria",
+        "parceiro_comercial",
+        "interno"
+      ],
+      "default": "parceiro_comercial",
+      "description": "Tipo do grupo: Ind\u00fastria, Parceiro Comercial ou Interno"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "inativo"
+      ],
+      "default": "ativo"
+    },
+    "observacoes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es internas sobre o grupo"
+    }
+  },
+  "required": [
+    "name",
+    "tipo",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor_grupo"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

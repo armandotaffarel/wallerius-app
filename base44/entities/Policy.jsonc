@@ -46,13 +46,21 @@
       "type": "string",
       "description": "Nome do cliente"
     },
+    "vendedor_id": {
+      "type": "string",
+      "description": "ID do Usu\u00e1rio vendedor respons\u00e1vel (carimbado no ato do registro; n\u00e3o recalcula se o vendedor trocar de revenda)"
+    },
     "reseller_id": {
       "type": "string",
-      "description": "Revenda respons\u00e1vel"
+      "description": "Revenda respons\u00e1vel (carimbado no ato do registro)"
+    },
+    "grupo_id": {
+      "type": "string",
+      "description": "Grupo/parceiro respons\u00e1vel (carimbado no ato do registro, derivado da revenda)"
     },
     "salesperson_email": {
       "type": "string",
-      "description": "Vendedor respons\u00e1vel"
+      "description": "Vendedor respons\u00e1vel (e-mail, mantido por compatibilidade)"
     },
     "salesperson_name": {
       "type": "string",

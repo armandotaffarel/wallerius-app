@@ -46,6 +46,10 @@
     "commission_rate": {
       "type": "number",
       "description": "Taxa de comiss\u00e3o padr\u00e3o (%)"
+    },
+    "grupo_id": {
+      "type": "string",
+      "description": "Grupo/parceiro ao qual a revenda pertence (pode ser nulo quando a revenda n\u00e3o faz parte de nenhum grupo)"
     }
   },
   "required": [
