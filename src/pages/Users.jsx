@@ -22,8 +22,13 @@ const NEEDS_RESELLER_ROLES = ["vendedor", "admin_revenda"];
 const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto" }[role] || role);
 const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10" }[role] || "text-muted-foreground bg-muted");
 
+// Apenas o Mateus (Gestor Master) pode criar e promover outros usuários ao cargo master.
+// Qualquer outro usuário, inclusive outros masters, jamais terá esse poder.
+const MASTER_ADMIN_EMAIL = "mateusalvessalles@gmail.com";
+
 export default function Users() {
-  const { userRole } = useOutletContext();
+  const { user, userRole } = useOutletContext();
+  const canManageMaster = user?.email === MASTER_ADMIN_EMAIL;
   const [users, setUsers] = useState([]);
   const [resellers, setResellers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,9 +62,8 @@ export default function Users() {
     try {
       // A plataforma só aceita "admin" ou "user" como cargo de convite; o cargo
       // específico (vendedor, operador, etc.) é aplicado no registro do usuário depois.
-      // Apenas um usuário master (que é admin da plataforma) pode convidar outro master.
-      const isMaster = userRole === "master";
-      const platformRole = isMaster && inviteRole === "master" ? "admin" : "user";
+      // Apenas o Mateus pode ser admin da plataforma e portanto convidar outro master.
+      const platformRole = canManageMaster && inviteRole === "master" ? "admin" : "user";
       await base44.users.inviteUser(inviteEmail, platformRole);
       const created = await base44.entities.User.filter({ email: inviteEmail });
       if (created[0]) {
@@ -181,10 +185,10 @@ export default function Users() {
                     <td className="px-4 py-3">
                       {userRole === "master" ? (
                         <Select value={u.role} onValueChange={(v) => updateUserField(u.id, "role", v)} disabled={savingId === u.id}>
-                          <SelectTrigger className="bg-muted/50 h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {CARGO_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                          </SelectContent>
+                        <SelectTrigger className="bg-muted/50 h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {CARGO_OPTIONS.filter((o) => o.value !== "master" || canManageMaster).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                        </SelectContent>
                         </Select>
                       ) : (
                         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${roleColor(u.role)}`}>{roleLabel(u.role)}</span>
@@ -249,7 +253,7 @@ export default function Users() {
               <Select value={inviteRole} onValueChange={setInviteRole}>
                 <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {CARGO_OPTIONS.filter((o) => o.value !== "master" || userRole === "master").map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  {CARGO_OPTIONS.filter((o) => o.value !== "master" || canManageMaster).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
