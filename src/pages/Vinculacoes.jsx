@@ -3,7 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import {
   Plus, Building2, Edit, Trash2, Network, UserCircle, Users as UsersIcon,
-  ShieldCheck, Settings2, Crown
+  ShieldCheck, Settings2, Crown, UserPlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import GrupoFormDialog from "@/components/vinculacoes/GrupoFormDialog";
 import ResellerFormDialog from "@/components/vinculacoes/ResellerFormDialog";
 import UserPermissionsDialog from "@/components/vinculacoes/UserPermissionsDialog";
+import InviteUserDialog from "@/components/vinculacoes/InviteUserDialog";
 import ArvoreVinculos from "@/components/vinculacoes/ArvoreVinculos";
 import StatusBadge from "@/components/shared/StatusBadge";
 
@@ -23,7 +24,7 @@ const ROLE_LABEL = {
 };
 
 export default function Vinculacoes() {
-  const { userRole } = useOutletContext();
+  const { userRole, user: currentUser } = useOutletContext();
   const [loading, setLoading] = useState(true);
   const [grupos, setGrupos] = useState([]);
   const [resellers, setResellers] = useState([]);
@@ -41,6 +42,7 @@ export default function Vinculacoes() {
   const [editingRevenda, setEditingRevenda] = useState(null);
   const [userDialog, setUserDialog] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [inviteDialog, setInviteDialog] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -179,10 +181,13 @@ export default function Vinculacoes() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button onClick={() => setInviteDialog(true)}>
+            <UserPlus className="h-4 w-4 mr-2" /> Novo Usuário
+          </Button>
           <Button variant="outline" onClick={() => { setEditingRevenda(null); setRevendaDialog(true); }}>
             <Building2 className="h-4 w-4 mr-2" /> Nova Revenda
           </Button>
-          <Button onClick={() => { setEditingGrupo(null); setGrupoDialog(true); }}>
+          <Button variant="outline" onClick={() => { setEditingGrupo(null); setGrupoDialog(true); }}>
             <Plus className="h-4 w-4 mr-2" /> Novo Grupo
           </Button>
         </div>
@@ -427,6 +432,12 @@ export default function Vinculacoes() {
         resellers={resellers}
         grupos={grupos}
         onSave={saveUserPermissions}
+      />
+      <InviteUserDialog
+        open={inviteDialog}
+        onOpenChange={setInviteDialog}
+        currentUser={currentUser}
+        onInvited={load}
       />
     </div>
   );
