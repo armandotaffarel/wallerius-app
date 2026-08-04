@@ -400,6 +400,30 @@
         },
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "gestor_grupo"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
         }
       ]
     },
