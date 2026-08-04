@@ -146,16 +146,21 @@ export default function GestaoApolices() {
   const safePage = Math.min(Math.max(1, page), totalPages);
   const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const totals = filtered.reduce((acc, r) => {
+  // Totais dos KPIs refletem SOMENTE as apólices exibidas na página atual,
+  // para que os números dos cartões correspondam exatamente ao somatório
+  // visível na coluna da tabela (e ao rodapé de totais por coluna).
+  const pageTotals = paginated.reduce((acc, r) => {
     acc.premio_original += r.summary.premio_original;
     acc.premio_vigente += r.summary.premio_vigente;
     acc.comissao_original += r.summary.comissao_original;
     acc.comissao_atualizada += r.summary.comissao_prevista_atualizada;
     acc.comissao_recebida += r.summary.comissao_recebida;
+    acc.comissao_estornada += r.summary.comissao_estornada;
     acc.repasse_liberado += r.summary.repasse_liberado;
     acc.repasse_pago += r.summary.repasse_pago;
+    acc.saldo_a_receber += r.summary.saldo_a_receber;
     return acc;
-  }, { premio_original: 0, premio_vigente: 0, comissao_original: 0, comissao_atualizada: 0, comissao_recebida: 0, repasse_liberado: 0, repasse_pago: 0 });
+  }, { premio_original: 0, premio_vigente: 0, comissao_original: 0, comissao_atualizada: 0, comissao_recebida: 0, comissao_estornada: 0, repasse_liberado: 0, repasse_pago: 0, saldo_a_receber: 0 });
 
   return (
     <div className="space-y-5">
@@ -164,15 +169,20 @@ export default function GestaoApolices() {
         <p className="text-sm text-muted-foreground mt-1">Central de Produção e Gestão de Apólices — valores originais preservados, ajustes por movimentações.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <KPI label="Prêmio original" value={fmtBRL(totals.premio_original)} />
-        <KPI label="Prêmio vigente atualizado" value={fmtBRL(totals.premio_vigente)} />
-        <KPI label="Comissão original" value={fmtBRL(totals.comissao_original)} />
-        <KPI label="Comissão atualizada" value={fmtBRL(totals.comissao_atualizada)} />
-        <KPI label="Comissão recebida" value={fmtBRL(totals.comissao_recebida)} />
-        <KPI label="Saldo a receber (geral)" value={fmtBRL(filtered.reduce((s, r) => s + r.summary.saldo_a_receber, 0))} />
-        <KPI label="Repasse liberado" value={fmtBRL(totals.repasse_liberado)} />
-        <KPI label="Repasse pago" value={fmtBRL(totals.repasse_pago)} />
+      <div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          <KPI label="Prêmio original" value={fmtBRL(pageTotals.premio_original)} />
+          <KPI label="Prêmio vigente atualizado" value={fmtBRL(pageTotals.premio_vigente)} />
+          <KPI label="Comissão original" value={fmtBRL(pageTotals.comissao_original)} />
+          <KPI label="Comissão atualizada" value={fmtBRL(pageTotals.comissao_atualizada)} />
+          <KPI label="Comissão recebida" value={fmtBRL(pageTotals.comissao_recebida)} />
+          <KPI label="Saldo a receber (geral)" value={fmtBRL(pageTotals.saldo_a_receber)} />
+          <KPI label="Repasse liberado" value={fmtBRL(pageTotals.repasse_liberado)} />
+          <KPI label="Repasse pago" value={fmtBRL(pageTotals.repasse_pago)} />
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-1">
+          Totais dos {paginated.length} registros exibidos nesta página · {filtered.length} apólice(s) no filtro atual · {totalPages} página(s).
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
