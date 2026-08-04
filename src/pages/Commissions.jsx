@@ -7,6 +7,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { policyCommissionValue } from "@/lib/commissionCalc";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 import SortableTh from "../components/shared/SortableTh";
 
 const RESELLER_RATE = 0.30;
@@ -21,6 +22,7 @@ export default function Commissions() {
   const { userRole } = useOutletContext();
   const [policies, setPolicies] = useState([]);
   const [quotes, setQuotes] = useState([]);
+  const [movements, setMovements] = useState([]);
   const [userMap, setUserMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState(null);
@@ -41,24 +43,41 @@ export default function Commissions() {
       base44.entities.Policy.list("-created_date", 1000),
       base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
       base44.entities.User.list(),
-    ]).then(([policyData, quoteData, users]) => {
+      base44.entities.PolicyMovement.list("-created_date", 2000).catch(() => []),
+    ]).then(([policyData, quoteData, users, movementsData]) => {
       setPolicies(policyData.filter(afterReset));
       setQuotes(quoteData.filter(afterReset));
+      setMovements(movementsData || []);
       setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])));
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);
 
+  // Movimentações pós-emissão indexadas por apólice (endossos, cancelamentos,
+  // estornos) — aplicadas sobre comissão e prêmio para refletir ajustes no KPI.
+  const movementsByPolicy = useMemo(
+    () => indexMovementsByPolicy(movements),
+    [movements]
+  );
+  const policiesEnriched = useMemo(
+    () => applyMovementsToPolicies(policies, movementsByPolicy),
+    [policies, movementsByPolicy]
+  );
+
   // Negócios fechados: apólices emitidas pelo sistema/importadas + processos efetivados diretamente,
   // exatamente o mesmo conjunto de dados exibido na aba Fechamentos. A comissão é sempre recalculada
   // como Prêmio Líquido x % de Comissão, nunca lida de um valor armazenado separadamente.
+  // Sobre apólices reais, os deltas de endossos/cancelamentos/estornos já estão
+  // aplicados (via `applyMovementsToPolicies`) em `net_premium`, `premium` e
+  // `commission_value` — o cálculo de `policyCommissionValue` aqui só recompõe
+  // a comissão quando o campo enriquecido não existir (ex.: negociações virtuais).
   const deals = useMemo(() => {
     const resolveName = (email, fallback) => (email && userMap[email]) || fallback || email || "Não atribuído";
     // Evita contar o mesmo negócio duas vezes: se já existe uma apólice com este número de
     // processo, a cotação efetivada correspondente não entra novamente na soma.
-    const policyNumbers = new Set(policies.map((p) => p.policy_number));
+    const policyNumbers = new Set(policiesEnriched.map((p) => p.policy_number));
 
-    const fromPolicies = policies.map((p) => ({
+    const fromPolicies = policiesEnriched.map((p) => ({
       id: `policy-${p.id}`,
       process_number: p.policy_number,
       client_name: p.client_name,
@@ -69,6 +88,10 @@ export default function Commissions() {
       total_premium: p.premium || p.net_premium || 0,
       commission_rate: p.commission_rate || 0,
       closing_date: p.created_date,
+      // Comissão vigente (já líquida de movimentações) quando existir — senão
+      // recalcula pela fórmula padrão Prêmio Líquido × %Comissão.
+      commission_vigente: p._has_movements ? Number(p.commission_value || 0) : null,
+      is_cancelada: p._has_movements && ["cancelada_por_solicitacao", "cancelada_por_inadimplencia", "encerrada"].includes(p.status),
     }));
 
     const fromQuotes = quotes
@@ -86,14 +109,16 @@ export default function Commissions() {
           total_premium: q.total_premium || q.net_premium || 0,
           commission_rate: pl.commission_rate,
           closing_date: q.effectuated_at || q.updated_date,
+          commission_vigente: null,
+          is_cancelada: false,
         };
       });
 
     return [...fromPolicies, ...fromQuotes].map((d) => {
-      const commission_value = policyCommissionValue(d);
+      const commission_value = d.commission_vigente != null ? d.commission_vigente : policyCommissionValue(d);
       return { ...d, commission_value, reseller_value: commission_value * RESELLER_RATE };
     });
-  }, [policies, quotes, userMap]);
+  }, [policiesEnriched, quotes, userMap]);
 
   const sortedDeals = [...deals].sort((a, b) => {
     if (!sortKey) return (b.closing_date || "").localeCompare(a.closing_date || "");

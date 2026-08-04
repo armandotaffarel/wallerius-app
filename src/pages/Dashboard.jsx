@@ -12,17 +12,18 @@ import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsC
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
-  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], tasks: [] });
+  const [rawData, setRawData] = useState({ policies: [], quotes: [], clients: [], resellers: [], goals: [], renewals: [], tasks: [], movements: [] });
   const [userMap, setUserMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [selectedReseller, setSelectedReseller] = useState("todos");
 
   useEffect(() => {
     const load = async () => {
-      const [policiesRaw, quotesRaw, clients, resellers, goals, renewals, tasks] = await Promise.all([
+      const [policiesRaw, quotesRaw, clients, resellers, goals, renewals, tasks, movementsRaw] = await Promise.all([
         base44.entities.Policy.list("-created_date", 500),
         base44.entities.Quote.list("-created_date", 500),
         base44.entities.Client.list("-created_date", 200),
@@ -30,10 +31,11 @@ export default function Dashboard() {
         base44.entities.Goal.list("-created_date", 50),
         base44.entities.Renewal.list("-created_date", 200),
         base44.entities.Task.list("-created_date", 300),
+        base44.entities.PolicyMovement.list("-created_date", 2000).catch(() => []),
       ]);
       const policies = policiesRaw.filter(afterReset);
       const quotes = quotesRaw.filter(afterReset);
-      setRawData({ policies, quotes, clients, resellers, goals, renewals, tasks });
+      setRawData({ policies, quotes, clients, resellers, goals, renewals, tasks, movements: movementsRaw });
       setLoading(false);
 
       // Best-effort only: nickname lookup must never block the dashboard from loading.
@@ -54,6 +56,11 @@ export default function Dashboard() {
 
   const showResellerFilter = ["master", "backoffice"].includes(userRole);
 
+  const movementsByPolicy = useMemo(
+    () => indexMovementsByPolicy(rawData.movements),
+    [rawData.movements]
+  );
+
   const data = useMemo(() => {
     const scoped = (!showResellerFilter || selectedReseller === "todos")
       ? rawData
@@ -66,15 +73,25 @@ export default function Dashboard() {
           tasks: rawData.tasks.filter((t) => t.reseller_id === selectedReseller),
         };
     const effectuatedAsPolicies = scoped.quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
-    return { ...scoped, policies: [...scoped.policies, ...effectuatedAsPolicies] };
-  }, [rawData, selectedReseller, showResellerFilter]);
+    // Movimentações pós-emissão (endossos, cancelamentos, estornos) são aplicadas
+    // algebricamente sobre prêmio/comissão/status — KPIs vigentes refletem ajustes.
+    const policies = applyMovementsToPolicies(
+      [...scoped.policies, ...effectuatedAsPolicies],
+      movementsByPolicy
+    );
+    return { ...scoped, policies };
+  }, [rawData, selectedReseller, showResellerFilter, movementsByPolicy]);
 
   // Dados sem o recorte do filtro de revenda, usados para comparações entre todas as revendas
   // (ex: Ranking Geral), que não fazem sentido quando calculadas a partir de uma única revenda selecionada.
   const allResellersData = useMemo(() => {
     const effectuatedAsPolicies = rawData.quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
-    return { ...rawData, policies: [...rawData.policies, ...effectuatedAsPolicies] };
-  }, [rawData]);
+    const policies = applyMovementsToPolicies(
+      [...rawData.policies, ...effectuatedAsPolicies],
+      movementsByPolicy
+    );
+    return { ...rawData, policies };
+  }, [rawData, movementsByPolicy]);
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
