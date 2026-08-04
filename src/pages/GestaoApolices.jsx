@@ -33,20 +33,33 @@ export default function GestaoApolices() {
   const [fLine, setFLine] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fConcil, setFConcil] = useState("");
+  const [quoteClosings, setQuoteClosings] = useState([]);
+  const [resellerMap, setResellerMap] = useState({});
+  const [userMap, setUserMap] = useState({});
   const [onlyDivergence, setOnlyDivergence] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const [p, mv, cc, pt] = await Promise.all([
+    const [p, mv, cc, pt, q, res] = await Promise.all([
       base44.entities.Policy.list("-created_date", 500),
       base44.entities.PolicyMovement.list("-created_date", 1000),
       base44.entities.CommissionConciliation.list("-created_date", 1000),
-      base44.entities.PassThroughPayment.list("-created_date", 500)
+      base44.entities.PassThroughPayment.list("-created_date", 500),
+      base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 1000),
+      base44.entities.Reseller.list("-created_date", 200)
     ]);
+    let um = {};
+    try {
+      const usersRes = await base44.functions.invoke("listAllUsersBasic", {});
+      (usersRes?.data?.users || []).forEach((u) => { um[u.email] = u.nickname || u.display_name || u.full_name; });
+    } catch {}
     setPolicies(p || []);
     setMovements(mv || []);
     setConciliations(cc || []);
     setPassThroughs(pt || []);
+    setQuoteClosings(q || []);
+    setResellerMap(Object.fromEntries((res || []).map((r) => [r.id, r.name])));
+    setUserMap(um);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -54,14 +67,53 @@ export default function GestaoApolices() {
   const insurers = useMemo(() => [...new Set(policies.map((p) => p.insurer).filter(Boolean))], [policies]);
   const lines = useMemo(() => [...new Set(policies.map((p) => p.insurance_line).filter(Boolean))], [policies]);
 
-  const rows = useMemo(() => policies.map((p) => {
-    const mv = movements.filter((m) => m.policy_id === p.id && !m.is_canceled);
-    const cc = conciliations.filter((c) => c.policy_id === p.id);
-    const pt = passThroughs.filter((t) => t.policy_id === p.id);
-    const s = buildSummary(p, mv, [], cc, pt);
-    const divergencia = cc.some((c) => ["divergencia_valor", "apolice_nao_identificada", "possivel_estorno", "aguardando_conferencia"].includes(c.status) && !c.approved);
-    return { p, summary: s, divergencia };
-  }), [policies, movements, conciliations, passThroughs]);
+  const resolveName = (email, fallback) => (email && userMap[email]) || fallback || email || "—";
+
+  const rows = useMemo(() => {
+    const realRows = policies.map((p) => {
+      const mv = movements.filter((m) => m.policy_id === p.id && !m.is_canceled);
+      const cc = conciliations.filter((c) => c.policy_id === p.id);
+      const pt = passThroughs.filter((t) => t.policy_id === p.id);
+      const s = buildSummary(p, mv, [], cc, pt);
+      const divergencia = cc.some((c) => ["divergencia_valor", "apolice_nao_identificada", "possivel_estorno", "aguardando_conferencia"].includes(c.status) && !c.approved);
+      return {
+        p, summary: s, divergencia, _v: false,
+        vendedorName: resolveName(p.salesperson_email, p.salesperson_name),
+        resellerName: resellerMap[p.reseller_id] || "—",
+      };
+    });
+    // Negócios efetivados que ainda não viraram apólice — entram no total de produção
+    // (alinhando com a página de Comissões) enquanto aguardam emissão.
+    const policyNumbers = new Set(policies.map((p) => p.policy_number));
+    const virtualRows = quoteClosings
+      .filter((q) => !policyNumbers.has(q.process_number))
+      .map((q) => {
+        const virtualPolicy = {
+          id: `quote-${q.id}`,
+          policy_number: q.process_number,
+          client_name: q.client_name,
+          insurer: q.closed_insurer || q.insurer || "—",
+          insurance_line: q.type,
+          net_premium: q.net_premium || q.premium_estimate || 0,
+          premium: q.total_premium || q.net_premium || 0,
+          commission_rate: q.commission_rate_worked || 0,
+          salesperson_email: q.salesperson_email,
+          salesperson_name: q.salesperson_name,
+          reseller_id: q.reseller_id,
+          status: "pending",
+          start_date: q.closing_coverage_start || q.effectuated_at,
+        };
+        return {
+          p: virtualPolicy,
+          summary: buildSummary(virtualPolicy, [], [], [], []),
+          divergencia: false,
+          _v: true,
+          vendedorName: resolveName(q.salesperson_email, q.salesperson_name),
+          resellerName: resellerMap[q.reseller_id] || "—",
+        };
+      });
+    return [...realRows, ...virtualRows];
+  }, [policies, movements, conciliations, passThroughs, quoteClosings, resellerMap, userMap]);
 
   const filtered = rows.filter(({ p, summary, divergencia }) => {
     if (search && !(`${p.policy_number} ${p.client_name} ${p.salesperson_name || p.salesperson_email}`.toLowerCase().includes(search.toLowerCase()))) return false;
@@ -167,13 +219,13 @@ export default function GestaoApolices() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(({ p, summary, divergencia }) => (
-                  <tr key={p.id} className="border-b border-border/40 hover:bg-muted/20 cursor-pointer" onClick={() => navigate(`/gestao-apolices/${p.id}`)}>
+                {filtered.map(({ p, summary, divergencia, _v, vendedorName, resellerName }) => (
+                  <tr key={p.id} className={`border-b border-border/40 hover:bg-muted/20 ${_v ? "cursor-pointer bg-chart-3/5" : "cursor-pointer"}`} onClick={() => navigate(_v ? "/closings" : `/gestao-apolices/${p.id}`)}>
                     <td className="py-2.5 px-3 font-medium text-foreground">{p.policy_number || "—"}</td>
                     <td className="py-2.5 px-3">{p.client_name}</td>
                     <td className="py-2.5 px-3 text-xs">{p.insurer}</td>
-                    <td className="py-2.5 px-3 text-xs">{p.salesperson_name || p.salesperson_email || "—"}</td>
-                    <td className="py-2.5 px-3 text-xs">{p.reseller_name || p.reseller_id || "—"}</td>
+                    <td className="py-2.5 px-3 text-xs">{vendedorName}</td>
+                    <td className="py-2.5 px-3 text-xs">{resellerName}</td>
                     <td className="py-2.5 px-3 text-xs">{p.insurance_line}</td>
                     <td className="py-2.5 px-3"><span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusColor(summary.status_apolice)}`}>{STATUS[summary.status_apolice] || summary.status_apolice}</span></td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_original)}</td>
