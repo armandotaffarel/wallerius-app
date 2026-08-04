@@ -9,6 +9,22 @@ function displayName(user) {
   return user.nickname || user.display_name || user.full_name || user.email || 'Usuário';
 }
 
+// Resolve o grupo_id a partir da revenda informada, com fallback no grupo_id
+// já carimbado no registro (Quote/Policy). Necessário para que a produção nova
+// nasça já marcada com o grupo, permitindo admin_revenda/gestor_grupo enxergarem
+// via RLS de grupo — sem isso, histórico importado fica invisível a esses perfis.
+async function resolveGrupoId(svc, existing, reseller_id) {
+  if (existing?.grupo_id) return existing.grupo_id;
+  const rid = reseller_id || existing?.reseller_id;
+  if (!rid) return '';
+  try {
+    const revs = await svc.entities.Reseller.filter({ id: rid });
+    return revs?.[0]?.grupo_id || '';
+  } catch {
+    return '';
+  }
+}
+
 async function nextProcessNumber(svc) {
   for (let i = 0; i < 10; i++) {
     let counters = await svc.entities.Counter.filter({ name: 'quote_process_number' });
@@ -106,6 +122,7 @@ Deno.serve(async (req) => {
       // Operador pode se atribuir como responsável já na criação, para pular a fila de atribuição
       // assim que o vendedor enviar o processo para cotação.
       const selfOperator = isOperator && body.self_operator;
+      const grupo_id_on_create = await resolveGrupoId(svc, null, reseller_id);
       const quote = await svc.entities.Quote.create({
         process_number,
         type: body.type || 'A definir',
@@ -114,6 +131,7 @@ Deno.serve(async (req) => {
         salesperson_email,
         salesperson_name,
         reseller_id,
+        grupo_id: grupo_id_on_create,
         details: {},
         ...(selfOperator ? { operator_email: user.email, operator_name: displayName(user) } : {}),
       });
@@ -409,17 +427,27 @@ Deno.serve(async (req) => {
 
         if (t.policy_number) {
           const closing = quote.closing || {};
+          // Vincula a nova apólice à negociação de origem (Quote), para que a
+          // Gestão de Apólices enxergue o processo original e o Dashboard/Comissões
+          // consigam agregar produção pelo mesmo fecho. grupo_id é carimbado aqui,
+          // derivado da revenda, para a RLS de grupo já valer desde a emissão.
+          const grupo_id = await resolveGrupoId(svc, quote, quote.reseller_id);
           const policy = await svc.entities.Policy.create({
             policy_number: t.policy_number,
+            process_number: quote.process_number || '',
+            quote_id: quote.id,
             insurer: quote.closed_insurer || quote.insurer,
             insurance_line: quote.type,
             premium: quote.net_premium || 0,
+            net_premium: quote.net_premium || 0,
             start_date: t.coverage_start || closing.coverage_start || '',
             end_date: t.coverage_end || closing.coverage_end || '',
             client_id: quote.client_id || '',
             client_name: quote.client_name,
             reseller_id: quote.reseller_id,
+            grupo_id,
             salesperson_email: quote.salesperson_email,
+            salesperson_name: quote.salesperson_name || '',
             status: 'active',
             commission_rate: quote.commission_rate_worked || 0,
             commission_value: quote.worked_commission || 0,
@@ -439,6 +467,7 @@ Deno.serve(async (req) => {
             reseller_commission: 0,
             status: 'expected',
             reseller_id: quote.reseller_id,
+            grupo_id,
             salesperson_email: quote.salesperson_email,
             month_reference: new Date().toISOString().slice(0, 7),
           });
@@ -529,6 +558,13 @@ Deno.serve(async (req) => {
 
         // Negócios efetivados diretamente (sem passar pela transmissão formal) também devem gerar
         // um registro de Comissão, para que a aba Comissões e os relatórios financeiros os contabilizem.
+        // grupo_id da Quote é carimbado aqui também (via revenda), para que o historico de producao
+        // esteja acessível a admin_revenda/gestor_grupo através da RLS de grupo.
+        const grupo_id_effectuated = await resolveGrupoId(svc, quote, quote.reseller_id);
+        if (!quote.grupo_id && grupo_id_effectuated) {
+          // Carimba o grupo_id no próprio Quote para posteriores leituras/RLS.
+          await svc.entities.Quote.update(quote.id, { grupo_id: grupo_id_effectuated });
+        }
         const existingCommissions = await svc.entities.Commission.filter({ policy_number: quote.process_number });
         const commissionData = {
           policy_id: quote.id,
@@ -544,6 +580,7 @@ Deno.serve(async (req) => {
           reseller_commission: 0,
           status: 'expected',
           reseller_id: quote.reseller_id,
+          grupo_id: grupo_id_effectuated,
           salesperson_email: quote.salesperson_email,
           month_reference: new Date().toISOString().slice(0, 7),
         };
@@ -561,8 +598,13 @@ Deno.serve(async (req) => {
           linkedPolicies = await svc.entities.Policy.filter({ policy_number: quote.process_number });
         }
         for (const pol of (linkedPolicies || [])) {
+          // Garante que a apólice herdada continue vinculada ao processo original
+          // (process_number + quote_id) mesmo em Policies importadas diretamente,
+          // e que o grupo_id esteja carimbado para a RLS de grupo.
           await svc.entities.Policy.update(pol.id, {
             client_name,
+            process_number: pol.process_number || quote.process_number || '',
+            quote_id: pol.quote_id || quote.id,
             salesperson_email: quote.salesperson_email || pol.salesperson_email,
             salesperson_name: quote.salesperson_name || pol.salesperson_name,
             insurer: insurer || quote.closed_insurer || quote.insurer || pol.insurer,
@@ -571,6 +613,7 @@ Deno.serve(async (req) => {
             premium: total_premium || net_premium || pol.premium,
             commission_rate: rate,
             commission_value: worked_commission,
+            grupo_id: pol.grupo_id || grupo_id_effectuated || '',
             start_date: closing_coverage_start || quote.closing_coverage_start || pol.start_date,
           });
         }
