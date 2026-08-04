@@ -57,7 +57,9 @@ export default function Users() {
     try {
       // A plataforma só aceita "admin" ou "user" como cargo de convite; o cargo
       // específico (vendedor, operador, etc.) é aplicado no registro do usuário depois.
-      const platformRole = inviteRole === "master" ? "admin" : "user";
+      // Apenas um usuário master (que é admin da plataforma) pode convidar outro master.
+      const isMaster = userRole === "master";
+      const platformRole = isMaster && inviteRole === "master" ? "admin" : "user";
       await base44.users.inviteUser(inviteEmail, platformRole);
       const created = await base44.entities.User.filter({ email: inviteEmail });
       if (created[0]) {
@@ -247,7 +249,7 @@ export default function Users() {
               <Select value={inviteRole} onValueChange={setInviteRole}>
                 <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {CARGO_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  {CARGO_OPTIONS.filter((o) => o.value !== "master" || userRole === "master").map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
