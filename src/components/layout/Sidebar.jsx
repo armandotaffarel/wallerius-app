@@ -1,80 +1,89 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import {
-  LayoutDashboard, Users, FileText, Calculator, Building2, Target,
+  LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, UserCog, Network } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, Network } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { canUser } from "@/lib/permissions";
 
 const navGroups = [
-{
-  label: "Principal",
-  items: [
-  { path: "/", icon: LayoutDashboard, label: "Dashboard", roles: ["master", "admin_revenda", "vendedor", "backoffice", "preposto"] }]
-},
-{
-  label: "Comercial",
-  items: [
-  { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", roles: ["master", "admin_revenda", "vendedor"] },
-  { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
-  { path: "/quotes", icon: Calculator, label: "Cotações", roles: ["master", "admin_revenda", "vendedor", "backoffice", "preposto"] },
-  { path: "/policies", icon: FileText, label: "Apólices", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
-  { path: "/renewals", icon: RefreshCw, label: "Renovações", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
-  { path: "/documents", icon: Folder, label: "Documentos", roles: ["master", "admin_revenda", "vendedor", "backoffice"] }]
-},
-{
-  label: "Gestão",
-  items: [
-  { path: "/goals", icon: Target, label: "Metas", roles: ["master", "admin_revenda"] },
-  { path: "/resellers", icon: Building2, label: "Revendas", roles: ["master"] },
-  { path: "/vinculacoes", icon: Network, label: "Gestão de Vinculações", roles: ["master"] },
-  { path: "/users", icon: UserCog, label: "Usuários", roles: ["master", "admin_revenda"] },
-  { path: "/salespeople", icon: Users, label: "Vendedores", roles: ["master", "admin_revenda"] },
-  { path: "/clients", icon: Briefcase, label: "Clientes", roles: ["master", "admin_revenda"] },
-  { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", roles: ["master", "admin_revenda"] },
-  { path: "/insurers", icon: Shield, label: "Seguradoras", roles: ["master", "admin_revenda"] }]
-},
-{
-  label: "Financeiro",
-  items: [
-  { path: "/closings", icon: DollarSign, label: "Fechamentos", roles: ["master", "backoffice"] },
-  { path: "/commissions", icon: DollarSign, label: "Comissões", roles: ["master"] },
-  { path: "/reports", icon: BarChart3, label: "Relatórios", roles: ["master"] },
-  { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", roles: ["master", "backoffice"] }]
-},
-{
-  label: "Aprendizado",
-  items: [
-  { path: "/trainings", icon: GraduationCap, label: "Treinamentos", roles: ["master", "admin_revenda"] }]
-},
-{
-  label: "Ferramentas",
-  items: [
-  { path: "/tools", icon: Wrench, label: "Ferramentas", roles: ["master", "admin_revenda", "vendedor", "backoffice"] },
-  { path: "/ai-commercial", icon: Zap, label: "IA Comercial", roles: ["master", "admin_revenda", "vendedor", "backoffice"] }]
-},
-{
-  label: "Área do Cliente",
-  items: [
-  { path: "/client-portal", icon: Shield, label: "Portal do Cliente", roles: ["master", "admin_revenda", "cliente"] }]
-}];
+  {
+    label: "Principal",
+    items: [
+      { path: "/", icon: LayoutDashboard, label: "Dashboard", permKey: "dashboard" }
+    ]
+  },
+  {
+    label: "Comercial",
+    items: [
+      { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", permKey: "crm" },
+      { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", permKey: "tasks" },
+      { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
+      { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
+      { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
+      { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" }
+    ]
+  },
+  {
+    label: "Gestão",
+    items: [
+      { path: "/goals", icon: Target, label: "Metas", permKey: "goals" },
+      { path: "/vinculacoes", icon: Network, label: "Gestão de Acessos", permKey: "vinculacoes" },
+      { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" },
+      { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", permKey: "insurance_lines" },
+      { path: "/insurers", icon: Shield, label: "Seguradoras", permKey: "insurers" }
+    ]
+  },
+  {
+    label: "Financeiro",
+    items: [
+      { path: "/closings", icon: DollarSign, label: "Fechamentos", permKey: "closings" },
+      { path: "/commissions", icon: DollarSign, label: "Comissões", permKey: "commissions" },
+      { path: "/reports", icon: BarChart3, label: "Relatórios", permKey: "reports" },
+      { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", permKey: "gestao_apolices" }
+    ]
+  },
+  {
+    label: "Aprendizado",
+    items: [
+      { path: "/trainings", icon: GraduationCap, label: "Treinamentos", permKey: "trainings" }
+    ]
+  },
+  {
+    label: "Ferramentas",
+    items: [
+      { path: "/tools", icon: Wrench, label: "Ferramentas", permKey: "tools" },
+      { path: "/ai-commercial", icon: Zap, label: "IA Comercial", permKey: "ai_commercial" }
+    ]
+  },
+  {
+    label: "Área do Cliente",
+    items: [
+      { path: "/client-portal", icon: Shield, label: "Portal do Cliente", permKey: "client_portal" }
+    ]
+  }
+];
 
-export default function Sidebar({ userRole }) {
+export default function Sidebar({ user, userRole }) {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
 
-  const filteredGroups = navGroups.map((g) => ({
-    ...g,
-    items: g.items.filter((i) => i.roles.includes(userRole))
-  })).filter((g) => g.items.length > 0);
+  const filterUser = user || { role: userRole };
+
+  const filteredGroups = navGroups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => canUser(filterUser, i.permKey, "read"))
+    }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <aside className={cn(
       "flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-200 shrink-0 h-screen sticky top-0",
       collapsed ? "w-14" : "w-56"
     )}>
-      {/* Logo */}
       <div className={cn(
         "flex items-center gap-2.5 border-b border-sidebar-border h-14 px-4",
         collapsed && "justify-center px-0"
@@ -91,7 +100,6 @@ export default function Sidebar({ userRole }) {
         )}
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {filteredGroups.map((group) => (
           <div key={group.label}>
@@ -127,7 +135,6 @@ export default function Sidebar({ userRole }) {
         ))}
       </nav>
 
-      {/* Collapse toggle */}
       <div className="p-2 border-t border-sidebar-border">
         <button
           onClick={() => setCollapsed(!collapsed)}

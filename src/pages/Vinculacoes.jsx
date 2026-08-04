@@ -1,17 +1,26 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Plus, Building2, Edit, Trash2, Network, UserCircle, Users as UsersIcon } from "lucide-react";
+import {
+  Plus, Building2, Edit, Trash2, Network, UserCircle, Users as UsersIcon,
+  ShieldCheck, Settings2, Crown
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import GrupoFormDialog from "@/components/vinculacoes/GrupoFormDialog";
+import ResellerFormDialog from "@/components/vinculacoes/ResellerFormDialog";
+import UserPermissionsDialog from "@/components/vinculacoes/UserPermissionsDialog";
 import ArvoreVinculos from "@/components/vinculacoes/ArvoreVinculos";
 import StatusBadge from "@/components/shared/StatusBadge";
 
 const TIPO_LABEL = { industria: "Indústria", parceiro_comercial: "Parceiro Comercial", interno: "Interno" };
+const ROLE_LABEL = {
+  master: "Gestor Master", gestor_grupo: "Gestor de Grupo", admin_revenda: "Revenda",
+  vendedor: "Vendedor", backoffice: "Backoffice", preposto: "Preposto",
+  admin: "Admin", user: "Usuário", cliente: "Cliente"
+};
 
 export default function Vinculacoes() {
   const { userRole } = useOutletContext();
@@ -21,10 +30,17 @@ export default function Vinculacoes() {
   const [users, setUsers] = useState([]);
   const [policies, setPolicies] = useState([]);
   const [efetivados, setEfetivados] = useState([]);
-  const [search, setSearch] = useState("");
+  const [searchUsers, setSearchUsers] = useState("");
+  const [searchRevs, setSearchRevs] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const [grupoDialog, setGrupoDialog] = useState(false);
   const [editingGrupo, setEditingGrupo] = useState(null);
+  const [revendaDialog, setRevendaDialog] = useState(false);
+  const [editingRevenda, setEditingRevenda] = useState(null);
+  const [userDialog, setUserDialog] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -38,7 +54,6 @@ export default function Vinculacoes() {
       ]);
       let um = [];
       try {
-        // User.list() traz role, reseller_id e status — necessários para a hierarquia.
         um = await base44.entities.User.list("-created_date", 200);
       } catch (e) {
         setError("Não foi possível listar usuários: " + (e.message || String(e)));
@@ -50,7 +65,9 @@ export default function Vinculacoes() {
       setEfetivados(q || []);
     } catch (e) {
       setError(e.message || String(e));
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { if (userRole === "master") load(); }, [userRole]);
@@ -64,6 +81,8 @@ export default function Vinculacoes() {
     );
   }
 
+  const flash = (msg) => { setSuccess(msg); setTimeout(() => setSuccess(""), 3500); };
+
   const saveGrupo = async (form) => {
     if (editingGrupo) await base44.entities.Grupo.update(editingGrupo.id, form);
     else await base44.entities.Grupo.create(form);
@@ -74,7 +93,23 @@ export default function Vinculacoes() {
 
   const deleteGrupo = async (id) => {
     if (!window.confirm("Excluir este grupo? Revendas vinculadas ficam sem grupo associado; nenhum registro de apólice é alterado.")) return;
-    try { await base44.entities.Grupo.delete(id); } catch (e) { setError(e.message || String(e)); }
+    try { await base44.entities.Grupo.delete(id); flash("Grupo excluído."); }
+    catch (e) { setError(e.message || String(e)); }
+    await load();
+  };
+
+  const saveRevenda = async (form) => {
+    if (editingRevenda) await base44.entities.Reseller.update(editingRevenda.id, form);
+    else await base44.entities.Reseller.create(form);
+    setEditingRevenda(null);
+    setRevendaDialog(false);
+    await load();
+  };
+
+  const deleteRevenda = async (id) => {
+    if (!window.confirm("Excluir esta revenda? Histórico de apólices permanece inalterado.")) return;
+    try { await base44.entities.Reseller.delete(id); flash("Revenda excluída."); }
+    catch (e) { setError(e.message || String(e)); }
     await load();
   };
 
@@ -90,33 +125,67 @@ export default function Vinculacoes() {
       await base44.entities.User.update(userId, { reseller_id: revendaId || null, grupo_id: grupoId });
       await load();
     } catch (e) {
-      setError("Não foi possível atualizar o vendedor: " + (e.message || String(e)) + ". Pode ser necessário um backend function com elevated role para editar outros usuários.");
+      setError("Não foi possível atualizar o usuário: " + (e.message || String(e)));
     }
   };
 
-  const vendedores = users.filter((u) => u.role === "vendedor" && u.status !== "inactive");
-  const semRevenda = vendedores.filter((u) => !u.reseller_id);
-  const vendedoresFiltrados = vendedores.filter((u) => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return (u.nickname || u.display_name || u.full_name || u.email || "").toLowerCase().includes(s);
-  });
+  const saveUserPermissions = async (payload) => {
+    if (!editingUser) return;
+    try {
+      await base44.entities.User.update(editingUser.id, payload);
+      setUserDialog(false);
+      setEditingUser(null);
+      await load();
+      flash("Permissões atualizadas.");
+    } catch (e) {
+      setError("Não foi possível salvar permissões: " + (e.message || String(e)));
+    }
+  };
+
   const resellerById = Object.fromEntries(resellers.map((r) => [r.id, r]));
+  const grupoById = Object.fromEntries(grupos.map((g) => [g.id, g]));
+
+  const filteredUsers = users.filter((u) => {
+    if (!searchUsers) return true;
+    const s = searchUsers.toLowerCase();
+    return (u.nickname || u.display_name || u.full_name || u.email || "").toLowerCase().includes(s)
+      || (ROLE_LABEL[u.role] || u.role || "").toLowerCase().includes(s);
+  });
+  const filteredRevs = resellers.filter((r) => {
+    if (!searchRevs) return true;
+    const s = searchRevs.toLowerCase();
+    return (r.name || "").toLowerCase().includes(s) || (r.cnpj || "").toLowerCase().includes(s);
+  });
+
+  const permSummary = (u) => {
+    const perms = u.permissions;
+    if (!perms || Object.keys(perms).length === 0) {
+      return <span className="text-muted-foreground italic">padrões do perfil</span>;
+    }
+    const n = Object.keys(perms).filter((k) => (perms[k] || []).length > 0).length;
+    if (n === 0) return <span className="text-destructive">nenhuma</span>;
+    return <span className="text-secondary font-medium">{n} módulo(s)</span>;
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground flex items-center gap-2">
-            <Network className="h-5 w-5 text-primary" /> Gestão de Vinculações
+            <ShieldCheck className="h-5 w-5 text-primary" /> Gestão de Acessos
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Hierarquia Grupo → Revenda → Vendedor. Vínculos alterados aqui não reescrevem o histórico de apólices já emitidas.
+            Hierarquia Grupo → Revenda → Usuário, com permissões granular por módulo. Vínculos alterados aqui não reescrevem o histórico de apólices já emitidas.
           </p>
         </div>
-        <Button onClick={() => { setEditingGrupo(null); setGrupoDialog(true); }}>
-          <Plus className="h-4 w-4 mr-2" /> Novo Grupo
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => { setEditingRevenda(null); setRevendaDialog(true); }}>
+            <Building2 className="h-4 w-4 mr-2" /> Nova Revenda
+          </Button>
+          <Button onClick={() => { setEditingGrupo(null); setGrupoDialog(true); }}>
+            <Plus className="h-4 w-4 mr-2" /> Novo Grupo
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -124,15 +193,162 @@ export default function Vinculacoes() {
           {error}
         </div>
       )}
+      {success && (
+        <div className="text-xs bg-secondary/10 text-secondary border border-secondary/20 rounded-md px-3 py-2">
+          {success}
+        </div>
+      )}
 
-      {/* Grupos */}
+      {/* Seção: Usuários e Permissões */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
+            <UsersIcon className="h-4 w-4 text-primary" /> Usuários e Permissões ({users.length})
+          </h2>
+          <Input placeholder="Buscar por nome, e-mail ou perfil..." value={searchUsers} onChange={(e) => setSearchUsers(e.target.value)} className="h-8 text-xs w-72 bg-muted/50" />
+        </div>
+        {loading ? (
+          <div className="flex justify-center py-6">
+            <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+          </div>
+        ) : (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="max-h-[460px] overflow-y-auto">
+              <table className="w-full text-sm whitespace-nowrap">
+                <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
+                  <tr>
+                    <th className="text-left py-2 px-3">Usuário</th>
+                    <th className="text-left py-2 px-3">Perfil</th>
+                    <th className="text-left py-2 px-3">Revenda atual</th>
+                    <th className="text-left py-2 px-3">Transferir para</th>
+                    <th className="text-left py-2 px-3">Permissões</th>
+                    <th className="text-right py-2 px-3">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers.map((u) => (
+                    <tr key={u.id} className="border-t border-border/40 hover:bg-muted/20">
+                      <td className="py-2 px-3 font-medium">
+                        <div className="flex items-center gap-2">
+                          {u.role === "master" && <Crown className="h-3.5 w-3.5 text-chart-3" />}
+                          {u.nickname || u.display_name || u.full_name || u.email}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">{u.email}</div>
+                      </td>
+                      <td className="py-2 px-3 text-xs">{ROLE_LABEL[u.role] || u.role}</td>
+                      <td className="py-2 px-3 text-xs">
+                        {u.reseller_id ? (resellerById[u.reseller_id]?.name || "—") : <span className="text-chart-3">sem revenda</span>}
+                      </td>
+                      <td className="py-2 px-3">
+                        {u.role === "master" ? (
+                          <span className="text-[10px] text-muted-foreground italic">—</span>
+                        ) : (
+                          <Select value={u.reseller_id || "__none"} onValueChange={(v) => setVendedorRevenda(u.id, v === "__none" ? null : v)}>
+                            <SelectTrigger className="h-7 text-xs w-36">
+                              <SelectValue placeholder="Sem revenda" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none">— Sem revenda —</SelectItem>
+                              {resellers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 text-xs">
+                        {u.role === "master" ? <span className="text-chart-3">acesso total</span> : permSummary(u)}
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        {u.role === "master" ? (
+                          <span className="text-[10px] text-muted-foreground italic">Master</span>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => { setEditingUser(u); setUserDialog(true); }}
+                            className="h-7"
+                          >
+                            <Settings2 className="h-3.5 w-3.5 mr-1" /> Permissões
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Seção: Revendas */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-secondary" /> Revendas ({resellers.length})
+          </h2>
+          <Input placeholder="Buscar revenda..." value={searchRevs} onChange={(e) => setSearchRevs(e.target.value)} className="h-8 text-xs w-56 bg-muted/50" />
+        </div>
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="max-h-[320px] overflow-y-auto">
+            <table className="w-full text-sm whitespace-nowrap">
+              <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
+                <tr>
+                  <th className="text-left py-2 px-3">Revenda</th>
+                  <th className="text-left py-2 px-3">CNPJ</th>
+                  <th className="text-left py-2 px-3">Responsável</th>
+                  <th className="text-left py-2 px-3">Status</th>
+                  <th className="text-left py-2 px-3">Grupo</th>
+                  <th className="text-right py-2 px-3">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRevs.map((r) => {
+                  const vendedores = users.filter((u) => u.reseller_id === r.id && u.role === "vendedor" && u.status !== "inactive");
+                  return (
+                    <tr key={r.id} className="border-t border-border/40">
+                      <td className="py-2 px-3 font-medium">
+                        {r.name}
+                        <div className="text-[11px] text-muted-foreground">{vendedores.length} vendedor(es)</div>
+                      </td>
+                      <td className="py-2 px-3 text-xs text-muted-foreground">{r.cnpj || "—"}</td>
+                      <td className="py-2 px-3 text-xs text-muted-foreground">{r.contact_name || r.email || "—"}</td>
+                      <td className="py-2 px-3"><StatusBadge status={r.status} /></td>
+                      <td className="py-2 px-3">
+                        <Select value={r.grupo_id || "__none"} onValueChange={(v) => setResellerGrupo(r.id, v === "__none" ? null : v)}>
+                          <SelectTrigger className="h-7 text-xs w-44">
+                            <SelectValue placeholder="Sem grupo" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none">— Sem grupo —</SelectItem>
+                            {grupos.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditingRevenda(r); setRevendaDialog(true); }}>
+                            <Edit className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => deleteRevenda(r.id)}>
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Seção: Grupos */}
       <section className="space-y-2">
         <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
-          <Network className="h-4 w-4 text-primary" /> Grupos / Parceiros
+          <Network className="h-4 w-4 text-primary" /> Grupos / Parceiros ({grupos.length})
         </h2>
-        {loading ? (
-          <div className="flex justify-center py-6"><div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-        ) : grupos.length === 0 ? (
+        {grupos.length === 0 ? (
           <div className="bg-card border border-border rounded-lg p-6 text-center text-xs text-muted-foreground">
             Nenhum grupo cadastrado. Clique em “Novo Grupo” para começar.
           </div>
@@ -152,16 +368,18 @@ export default function Vinculacoes() {
                         <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100">⋯</Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => { setEditingGrupo(g); setGrupoDialog(true); }}><Edit className="h-3.5 w-3.5 mr-2" />Editar</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => deleteGrupo(g.id)} className="text-destructive"><Trash2 className="h-3.5 w-3.5 mr-2" />Excluir</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => { setEditingGrupo(g); setGrupoDialog(true); }}>
+                          <Edit className="h-3.5 w-3.5 mr-2" />Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => deleteGrupo(g.id)} className="text-destructive">
+                          <Trash2 className="h-3.5 w-3.5 mr-2" />Excluir
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
-                  <div className="mt-2">
-                    <StatusBadge status={g.status} />
-                  </div>
+                  <div className="mt-2"><StatusBadge status={g.status} /></div>
                   <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{revs.length}</span> revenda(s) vincuada(s)
+                    <span className="font-medium text-foreground">{revs.length}</span> revenda(s) vinculada(s)
                   </div>
                   {g.observacoes && <p className="mt-2 text-xs text-muted-foreground italic">“{g.observacoes}”</p>}
                 </div>
@@ -171,46 +389,7 @@ export default function Vinculacoes() {
         )}
       </section>
 
-      {/* Revendas e o grupo ao qual pertencem */}
-      <section className="space-y-2">
-        <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-secondary" /> Revendas → Grupo
-        </h2>
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <div className="max-h-[300px] overflow-y-auto">
-            <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="text-left py-2 px-3">Revenda</th>
-                  <th className="text-left py-2 px-3">CNPJ</th>
-                  <th className="text-left py-2 px-3">Status</th>
-                  <th className="text-left py-2 px-3">Grupo vinculado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {resellers.map((r) => (
-                  <tr key={r.id} className="border-t border-border/40">
-                    <td className="py-2 px-3 font-medium">{r.name}</td>
-                    <td className="py-2 px-3 text-xs text-muted-foreground">{r.cnpj || "—"}</td>
-                    <td className="py-2 px-3"><StatusBadge status={r.status} /></td>
-                    <td className="py-2 px-3">
-                      <Select value={r.grupo_id || "__none"} onValueChange={(v) => setResellerGrupo(r.id, v === "__none" ? null : v)}>
-                        <SelectTrigger className="h-8 text-xs w-56"><SelectValue placeholder="Sem grupo" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none">— Sem grupo —</SelectItem>
-                          {grupos.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Árvore */}
+      {/* Árvore de Vinculações */}
       <section className="space-y-2">
         <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
           <Network className="h-4 w-4 text-primary" /> Árvore de Vinculações
@@ -218,76 +397,22 @@ export default function Vinculacoes() {
         <ArvoreVinculos grupos={grupos} resellers={resellers} users={users} policies={policies} efetivados={efetivados} />
       </section>
 
-      {/* Vendedores pendentes */}
-      {semRevenda.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2 text-chart-3">
-            <UserCircle className="h-4 w-4" /> Vendedores sem revenda ({semRevenda.length})
-          </h2>
-          <div className="bg-chart-3/5 border border-chart-3/20 rounded-lg p-3 space-y-2">
-            {semRevenda.map((u) => (
-              <div key={u.id} className="flex items-center gap-3">
-                <UsersIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium flex-1">{u.nickname || u.display_name || u.full_name || u.email}</span>
-                <Select value="__none" onValueChange={(v) => setVendedorRevenda(u.id, v === "__none" ? null : v)}>
-                  <SelectTrigger className="h-8 text-xs w-64"><SelectValue placeholder="Atribuir a uma revenda" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none">— Sem revenda —</SelectItem>
-                    {resellers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Todos os vendedores (transferência) */}
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
-            <UsersIcon className="h-4 w-4 text-primary" /> Vendedores ({vendedores.length})
-          </h2>
-          <Input placeholder="Buscar vendedor..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 text-xs w-56 bg-muted/50" />
-        </div>
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <div className="max-h-[360px] overflow-y-auto">
-            <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="text-left py-2 px-3">Vendedor</th>
-                  <th className="text-left py-2 px-3">E-mail</th>
-                  <th className="text-left py-2 px-3">Revenda atual</th>
-                  <th className="text-left py-2 px-3">Transferir para</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vendedoresFiltrados.map((u) => (
-                  <tr key={u.id} className="border-t border-border/40">
-                    <td className="py-2 px-3 font-medium">{u.nickname || u.display_name || u.full_name || u.email}</td>
-                    <td className="py-2 px-3 text-xs text-muted-foreground">{u.email}</td>
-                    <td className="py-2 px-3 text-xs">{u.reseller_id ? (resellerById[u.reseller_id]?.name || "—") : <span className="text-chart-3">sem revenda</span>}</td>
-                    <td className="py-2 px-3">
-                      <Select value={u.reseller_id || "__none"} onValueChange={(v) => setVendedorRevenda(u.id, v === "__none" ? null : v)}>
-                        <SelectTrigger className="h-8 text-xs w-56"><SelectValue placeholder="Sem revenda" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none">— Sem revenda —</SelectItem>
-                          {resellers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <p className="text-[11px] text-muted-foreground">
-          Transferir um vendedor não altera apólices já emitidas — o histórico permanece na revenda antiga.
-        </p>
-      </section>
-
       <GrupoFormDialog open={grupoDialog} onOpenChange={setGrupoDialog} grupo={editingGrupo} onSave={saveGrupo} />
+      <ResellerFormDialog
+        open={revendaDialog}
+        onOpenChange={setRevendaDialog}
+        reseller={editingRevenda}
+        grupos={grupos}
+        onSave={saveRevenda}
+      />
+      <UserPermissionsDialog
+        open={userDialog}
+        onOpenChange={(v) => { setUserDialog(v); if (!v) setEditingUser(null); }}
+        user={editingUser}
+        resellers={resellers}
+        grupos={grupos}
+        onSave={saveUserPermissions}
+      />
     </div>
   );
 }
