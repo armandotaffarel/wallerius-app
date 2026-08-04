@@ -40,24 +40,25 @@ const sumMovements = (movements, types, field = "commission_delta") =>
     .filter((m) => !m.is_canceled && types.includes(m.type))
     .reduce((s, m) => s + Number(m[field] || 0), 0));
 
-// Comissão prevista atualizada = original (emissão) + endossos positivos
-// - endossos negativos - cancelamentos previstos + reativações.
+// Comissão prevista atualizada = original (emissão) + variações algébricas dos
+// endossos/cancelamentos/reativações. commission_delta é COM SINAL (positivo para
+// aumentos, negativo para reduções/cancelamentos) — então basta somar.
 export const predictedUpdatedCommission = (policy, movements) => {
   const original = originalCommission(policy);
   if (!movements || movements.length === 0) return original;
-  const increases = sumMovements(movements, ["endosso_aumento", "alteracao_comissao", "reativacao", "regularizacao"]);
+  const increases = sumMovements(movements, ["endosso_aumento", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
   // Estorno não altera a previsão — só corrige o realizado (crédito - estorno).
   const decreases = sumMovements(movements, ["endosso_reducao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
-  return round(original + increases - decreases);
+  return round(original + increases + decreases);
 };
 
-// Prêmio vigente atualizado = original + endossos +/- - cancelamentos.
+// Prêmio vigente atualizado = original + variações algébricas (premium_delta com sinal).
 export const vigenteNetPremium = (policy, movements) => {
   const original = originalNetPremium(policy);
   if (!movements || movements.length === 0) return original;
-  const increases = sumMovements(movements, ["endosso_aumento", "reativacao", "regularizacao"], "premium_delta");
+  const increases = sumMovements(movements, ["endosso_aumento", "reativacao", "regularizacao", "renovacao"], "premium_delta");
   const decreases = sumMovements(movements, ["endosso_reducao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
-  return round(original + increases - decreases);
+  return round(original + increases + decreases);
 };
 
 // Recebida = soma de créditos conciliados APROVADOS (caixa efetivamente entrou).
