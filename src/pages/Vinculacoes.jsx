@@ -214,65 +214,80 @@ export default function Vinculacoes() {
         ) : (
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="max-h-[460px] overflow-y-auto">
-              <table className="w-full text-sm whitespace-nowrap">
-                <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
                   <tr>
-                    <th className="text-left py-2 px-3">Usuário</th>
-                    <th className="text-left py-2 px-3">Perfil</th>
-                    <th className="text-left py-2 px-3">Revenda atual</th>
-                    <th className="text-left py-2 px-3">Transferir para</th>
-                    <th className="text-left py-2 px-3">Permissões</th>
-                    <th className="text-right py-2 px-3">Ações</th>
+                    <th className="text-left py-2.5 px-3 min-w-[210px]">Usuário</th>
+                    <th className="text-left py-2.5 px-3 whitespace-nowrap">Perfil</th>
+                    <th className="text-left py-2.5 px-3 min-w-[150px]">Revenda atual</th>
+                    <th className="text-left py-2.5 px-3 min-w-[180px]">Transferir para</th>
+                    <th className="text-left py-2.5 px-3 whitespace-nowrap">Permissões</th>
+                    <th className="text-right py-2.5 px-3 whitespace-nowrap">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id} className="border-t border-border/40 hover:bg-muted/20">
-                      <td className="py-2 px-3 font-medium">
-                        <div className="flex items-center gap-2">
-                          {u.role === "master" && <Crown className="h-3.5 w-3.5 text-chart-3" />}
-                          {u.nickname || u.display_name || u.full_name || u.email}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground">{u.email}</div>
-                      </td>
-                      <td className="py-2 px-3 text-xs">{ROLE_LABEL[u.role] || u.role}</td>
-                      <td className="py-2 px-3 text-xs">
-                        {u.reseller_id ? (resellerById[u.reseller_id]?.name || "—") : <span className="text-chart-3">sem revenda</span>}
-                      </td>
-                      <td className="py-2 px-3">
-                        {u.role === "master" ? (
-                          <span className="text-[10px] text-muted-foreground italic">—</span>
-                        ) : (
-                          <Select value={u.reseller_id || "__none"} onValueChange={(v) => setVendedorRevenda(u.id, v === "__none" ? null : v)}>
-                            <SelectTrigger className="h-7 text-xs w-36">
-                              <SelectValue placeholder="Sem revenda" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__none">— Sem revenda —</SelectItem>
-                              {resellers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        )}
-                      </td>
-                      <td className="py-2 px-3 text-xs">
-                        {u.role === "master" ? <span className="text-chart-3">acesso total</span> : permSummary(u)}
-                      </td>
-                      <td className="py-2 px-3 text-right">
-                        {u.role === "master" ? (
-                          <span className="text-[10px] text-muted-foreground italic">Master</span>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => { setEditingUser(u); setUserDialog(true); }}
-                            className="h-7"
-                          >
-                            <Settings2 className="h-3.5 w-3.5 mr-1" /> Permissões
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredUsers.map((u) => {
+                    const displayName = u.nickname || u.display_name || u.full_name || u.email;
+                    return (
+                      <tr key={u.id} className="border-t border-border/40 hover:bg-muted/20">
+                        <td className="py-2.5 px-3 font-medium">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {u.role === "master" ? (
+                              <Crown className="h-4 w-4 text-chart-3 shrink-0" />
+                            ) : (
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary uppercase">
+                                {(displayName || "?").charAt(0)}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <div className="truncate max-w-[210px] leading-tight">{displayName}</div>
+                              <div className="text-[11px] text-muted-foreground truncate max-w-[210px]">{u.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-xs whitespace-nowrap">{ROLE_LABEL[u.role] || u.role}</td>
+                        <td className="py-2.5 px-3 text-xs">
+                          {u.reseller_id ? (
+                            <span className="truncate block max-w-[150px]">{resellerById[u.reseller_id]?.name || "—"}</span>
+                          ) : (
+                            <span className="text-chart-3 whitespace-nowrap">sem revenda</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {u.role === "master" ? (
+                            <span className="text-[10px] text-muted-foreground italic">—</span>
+                          ) : (
+                            <Select value={u.reseller_id || "__none"} onValueChange={(v) => setVendedorRevenda(u.id, v === "__none" ? null : v)}>
+                              <SelectTrigger className="h-7 text-xs w-full max-w-[180px]">
+                                <SelectValue placeholder="Sem revenda" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__none">— Sem revenda —</SelectItem>
+                                {resellers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-xs whitespace-nowrap">
+                          {u.role === "master" ? <span className="text-chart-3 font-medium">acesso total</span> : permSummary(u)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          {u.role === "master" ? (
+                            <span className="text-[10px] text-muted-foreground italic">Master</span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setEditingUser(u); setUserDialog(true); }}
+                              className="h-7"
+                            >
+                              <Settings2 className="h-3.5 w-3.5 mr-1" /> Permissões
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -290,32 +305,32 @@ export default function Vinculacoes() {
         </div>
         <div className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="max-h-[320px] overflow-y-auto">
-            <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
                 <tr>
-                  <th className="text-left py-2 px-3">Revenda</th>
-                  <th className="text-left py-2 px-3">CNPJ</th>
-                  <th className="text-left py-2 px-3">Responsável</th>
-                  <th className="text-left py-2 px-3">Status</th>
-                  <th className="text-left py-2 px-3">Grupo</th>
-                  <th className="text-right py-2 px-3">Ações</th>
+                  <th className="text-left py-2.5 px-3 min-w-[240px]">Revenda</th>
+                  <th className="text-left py-2.5 px-3 whitespace-nowrap">CNPJ</th>
+                  <th className="text-left py-2.5 px-3 whitespace-nowrap">Responsável</th>
+                  <th className="text-left py-2.5 px-3 whitespace-nowrap">Status</th>
+                  <th className="text-left py-2.5 px-3 min-w-[180px]">Grupo</th>
+                  <th className="text-right py-2.5 px-3 whitespace-nowrap">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRevs.map((r) => {
                   const vendedores = users.filter((u) => u.reseller_id === r.id && u.role === "vendedor" && u.status !== "inactive");
                   return (
-                    <tr key={r.id} className="border-t border-border/40">
-                      <td className="py-2 px-3 font-medium">
-                        {r.name}
+                    <tr key={r.id} className="border-t border-border/40 hover:bg-muted/20">
+                      <td className="py-2.5 px-3 font-medium">
+                        <div className="truncate max-w-[260px]">{r.name}</div>
                         <div className="text-[11px] text-muted-foreground">{vendedores.length} vendedor(es)</div>
                       </td>
-                      <td className="py-2 px-3 text-xs text-muted-foreground">{r.cnpj || "—"}</td>
-                      <td className="py-2 px-3 text-xs text-muted-foreground">{r.contact_name || r.email || "—"}</td>
-                      <td className="py-2 px-3"><StatusBadge status={r.status} /></td>
-                      <td className="py-2 px-3">
+                      <td className="py-2.5 px-3 text-xs text-muted-foreground whitespace-nowrap">{r.cnpj || "—"}</td>
+                      <td className="py-2.5 px-3 text-xs text-muted-foreground whitespace-nowrap">{r.contact_name || r.email || "—"}</td>
+                      <td className="py-2.5 px-3"><StatusBadge status={r.status} /></td>
+                      <td className="py-2.5 px-3">
                         <Select value={r.grupo_id || "__none"} onValueChange={(v) => setResellerGrupo(r.id, v === "__none" ? null : v)}>
-                          <SelectTrigger className="h-7 text-xs w-44">
+                          <SelectTrigger className="h-7 text-xs w-full max-w-[180px]">
                             <SelectValue placeholder="Sem grupo" />
                           </SelectTrigger>
                           <SelectContent>
@@ -324,7 +339,7 @@ export default function Vinculacoes() {
                           </SelectContent>
                         </Select>
                       </td>
-                      <td className="py-2 px-3 text-right">
+                      <td className="py-2.5 px-3 text-right">
                         <div className="flex justify-end gap-1">
                           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditingRevenda(r); setRevendaDialog(true); }}>
                             <Edit className="h-3.5 w-3.5" />
