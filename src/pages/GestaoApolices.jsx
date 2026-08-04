@@ -79,6 +79,21 @@ export default function GestaoApolices() {
 
   const resolveName = (email, fallback) => (email && userMap[email]) || fallback || email || "—";
 
+  // Resolução robusta do nome da revenda: prioriza o reseller_id principal;
+  // se ele não apontar para uma revenda válida (ex.: "TODAS", valor antigo ou
+  // emissão direta sem revenda), cai para os campos de preposto (Preposto 1
+  // e Preposto 2) — que foram cadastrados no fechamento justamente para
+  // preservar a revenda responsável pela produção.
+  const resolveResellerName = (q, virtualPolicy) => {
+    const mainId = (virtualPolicy ? virtualPolicy.reseller_id : q.reseller_id);
+    if (mainId && resellerMap[mainId]) return resellerMap[mainId];
+    if (q.preposto1_revenda_id && resellerMap[q.preposto1_revenda_id]) return resellerMap[q.preposto1_revenda_id];
+    if (q.preposto2_revenda_id && resellerMap[q.preposto2_revenda_id]) return resellerMap[q.preposto2_revenda_id];
+    if (q.preposto1_revenda_name) return q.preposto1_revenda_name;
+    if (q.preposto2_revenda_name) return q.preposto2_revenda_name;
+    return "—";
+  };
+
   const rows = useMemo(() => {
     const realRows = policies.map((p) => {
       const mv = movements.filter((m) => m.policy_id === p.id && !m.is_canceled);
@@ -120,7 +135,7 @@ export default function GestaoApolices() {
           divergencia: false,
           _v: true,
           vendedorName: resolveName(q.salesperson_email, q.salesperson_name),
-          resellerName: resellerMap[q.reseller_id] || "—",
+          resellerName: resolveResellerName(q, virtualPolicy),
           fechamentoDate: sliceDate(q.effectuated_at),
         };
       });
