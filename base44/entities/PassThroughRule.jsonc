@@ -1,0 +1,97 @@
+{
+  "name": "PassThroughRule",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome identificador da regra"
+    },
+    "scope_type": {
+      "type": "string",
+      "enum": [
+        "revenda",
+        "vendedor",
+        "canal",
+        "ramo",
+        "seguradora",
+        "negocio",
+        "global"
+      ],
+      "description": "Escopo de aplica\u00e7\u00e3o da regra"
+    },
+    "scope_ref": {
+      "type": "string",
+      "description": "Identificador/valor do escopo (id da revenda, email do vendedor, nome do ramo, etc.)"
+    },
+    "partner_type": {
+      "type": "string",
+      "enum": [
+        "revenda",
+        "vendedor"
+      ]
+    },
+    "partner_email": {
+      "type": "string",
+      "description": "E-mail do parceiro (quando vendedor)"
+    },
+    "partner_name": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda associada \u00e0 regra (quando aplic\u00e1vel)"
+    },
+    "pass_through_percent": {
+      "type": "number",
+      "description": "Percentual de repasse ao parceiro (%)"
+    },
+    "tax_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "Percentual de imposto aplicado antes do repasse (%)"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "scope_type",
+    "pass_through_percent"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

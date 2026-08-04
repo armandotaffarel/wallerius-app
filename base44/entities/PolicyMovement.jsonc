@@ -1,0 +1,181 @@
+{
+  "name": "PolicyMovement",
+  "type": "object",
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "description": "Ap\u00f3lice vinculada"
+    },
+    "policy_number": {
+      "type": "string",
+      "description": "N\u00famero da ap\u00f3lice (denormalizado para consulta)"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Neg\u00f3cio de origem (Quote) vinculado"
+    },
+    "process_number": {
+      "type": "string",
+      "description": "N\u00famero do processo/neg\u00f3cio de origem"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "emissao",
+        "endosso_aumento",
+        "endosso_reducao",
+        "alteracao_comissao",
+        "cancelamento_solicitado",
+        "cancelamento_inadimplencia",
+        "reativacao",
+        "estorno",
+        "regularizacao",
+        "encerramento",
+        "renovacao"
+      ],
+      "description": "Tipo da movimenta\u00e7\u00e3o"
+    },
+    "endorsement_number": {
+      "type": "string",
+      "description": "N\u00famero do endosso, quando existir"
+    },
+    "record_date": {
+      "type": "string",
+      "description": "Data do registro (registro operacional)"
+    },
+    "effect_date": {
+      "type": "string",
+      "description": "In\u00edcio do efeito da movimenta\u00e7\u00e3o"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Motivo da movimenta\u00e7\u00e3o"
+    },
+    "premium_delta": {
+      "type": "number",
+      "description": "Altera\u00e7\u00e3o no pr\u00eamio (positivo ou negativo)"
+    },
+    "commission_delta": {
+      "type": "number",
+      "description": "Altera\u00e7\u00e3o na comiss\u00e3o prevista (positivo ou negativo)"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Valor absoluto da movimenta\u00e7\u00e3o financeira"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "positivo",
+        "negativo"
+      ],
+      "description": "Sentido do efeito financeiro"
+    },
+    "document_url": {
+      "type": "string",
+      "description": "Documento comprobat\u00f3rio anexo"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Usu\u00e1rio respons\u00e1vel pela cria\u00e7\u00e3o"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Cliente (denormalizado)"
+    },
+    "insurer": {
+      "type": "string",
+      "description": "Seguradora (denormalizado)"
+    },
+    "insurance_line": {
+      "type": "string",
+      "description": "Ramo (denormalizado)"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda (denormalizado para RLS)"
+    },
+    "salesperson_email": {
+      "type": "string",
+      "description": "Vendedor (denormalizado para RLS)"
+    },
+    "salesperson_name": {
+      "type": "string"
+    },
+    "is_canceled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cancelamento l\u00f3gico (n\u00e3o exclui o registro; exige lan\u00e7amento de corre\u00e7\u00e3o)"
+    },
+    "canceled_by_movement_id": {
+      "type": "string",
+      "description": "Movimenta\u00e7\u00e3o de corre\u00e7\u00e3o que anulou esta, quando aplic\u00e1vel"
+    }
+  },
+  "required": [
+    "policy_id",
+    "type",
+    "record_date"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "__deny_delete__"
+      }
+    }
+  }
+}

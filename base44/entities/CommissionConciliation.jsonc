@@ -1,0 +1,184 @@
+{
+  "name": "CommissionConciliation",
+  "type": "object",
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "description": "Ap\u00f3lice vinculada"
+    },
+    "policy_number": {
+      "type": "string",
+      "description": "N\u00famero da ap\u00f3lice (denormalizado)"
+    },
+    "movement_id": {
+      "type": "string",
+      "description": "Movimenta\u00e7\u00e3o vinculada, quando aplic\u00e1vel"
+    },
+    "installment_number": {
+      "type": "number",
+      "description": "N\u00famero da parcela referenciada"
+    },
+    "endorsement_number": {
+      "type": "string"
+    },
+    "insurer": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "competence": {
+      "type": "string",
+      "description": "Compet\u00eancia (YYYY-MM)"
+    },
+    "expected_date": {
+      "type": "string",
+      "description": "Data prevista do cr\u00e9dito/d\u00e9bito"
+    },
+    "credit_date": {
+      "type": "string",
+      "description": "Data efetiva do cr\u00e9dito ou d\u00e9bito"
+    },
+    "value": {
+      "type": "number",
+      "description": "Valor do lan\u00e7amento (positivo)"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "credito",
+        "estorno"
+      ],
+      "description": "Tipo do lan\u00e7amento"
+    },
+    "statement_reference": {
+      "type": "string",
+      "description": "Refer\u00eancia do extrato da seguradora"
+    },
+    "source_document": {
+      "type": "string",
+      "description": "Documento de origem (extrato/ND)"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "importado"
+      ],
+      "default": "manual"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "conciliado_automatico",
+        "conciliado_manual",
+        "conciliado_parcial",
+        "divergencia_valor",
+        "apolice_nao_identificada",
+        "possivel_estorno",
+        "aguardando_conferencia",
+        "aprovado",
+        "rejeitado"
+      ],
+      "default": "aguardando_conferencia"
+    },
+    "approved": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o lan\u00e7amento foi aprovado pelo financeiro e entrou como comiss\u00e3o recebida/estornada"
+    },
+    "approved_by_email": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string"
+    },
+    "tax_value": {
+      "type": "number",
+      "default": 0,
+      "description": "Imposto incidente sobre este lan\u00e7amento"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda (denormalizado para RLS)"
+    },
+    "salesperson_email": {
+      "type": "string",
+      "description": "Vendedor (denormalizado para RLS)"
+    },
+    "salesperson_name": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Usu\u00e1rio que registrou o lan\u00e7amento"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "policy_id",
+    "value",
+    "type",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "__deny_delete__"
+      }
+    }
+  }
+}

@@ -39,7 +39,8 @@ const navGroups = [
   items: [
   { path: "/closings", icon: DollarSign, label: "Fechamentos", roles: ["master", "backoffice"] },
   { path: "/commissions", icon: DollarSign, label: "Comissões", roles: ["master"] },
-  { path: "/reports", icon: BarChart3, label: "Relatórios", roles: ["master"] }]
+  { path: "/reports", icon: BarChart3, label: "Relatórios", roles: ["master"] },
+  { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", roles: ["master", "backoffice"] }]
 },
 {
   label: "Aprendizado",

@@ -1,0 +1,98 @@
+{
+  "name": "MonthlyClosing",
+  "type": "object",
+  "properties": {
+    "competence": {
+      "type": "string",
+      "description": "Compet\u00eancia (YYYY-MM), \u00fanica por per\u00edodo"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aberto",
+        "em_conferencia",
+        "fechado",
+        "reaberto"
+      ],
+      "default": "aberto"
+    },
+    "closed_by_email": {
+      "type": "string"
+    },
+    "closed_by_name": {
+      "type": "string"
+    },
+    "closed_at": {
+      "type": "string"
+    },
+    "reopened_by_email": {
+      "type": "string"
+    },
+    "reopened_by_name": {
+      "type": "string"
+    },
+    "reopened_at": {
+      "type": "string"
+    },
+    "reopen_reason": {
+      "type": "string",
+      "description": "Motivo obrigat\u00f3rio ao reabrir (somente Master)"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "competence",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

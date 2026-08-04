@@ -6,6 +6,14 @@
       "type": "string",
       "description": "N\u00famero da ap\u00f3lice"
     },
+    "process_number": {
+      "type": "string",
+      "description": "N\u00famero do processo/neg\u00f3cio de origem (Quote) vinculado \u00e0 ap\u00f3lice"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "ID da cota\u00e7\u00e3o/neg\u00f3cio de origem (negocio_efetivado)"
+    },
     "insurer": {
       "type": "string",
       "description": "Seguradora"
@@ -56,7 +64,11 @@
         "active",
         "expired",
         "cancelled",
-        "pending"
+        "pending",
+        "encerrada",
+        "reativada",
+        "cancelada_por_solicitacao",
+        "cancelada_por_inadimplencia"
       ],
       "default": "active"
     },

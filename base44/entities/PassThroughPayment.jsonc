@@ -1,0 +1,169 @@
+{
+  "name": "PassThroughPayment",
+  "type": "object",
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "description": "Ap\u00f3lice vinculada"
+    },
+    "policy_number": {
+      "type": "string",
+      "description": "N\u00famero da ap\u00f3lice (denormalizado)"
+    },
+    "movement_id": {
+      "type": "string",
+      "description": "Movimenta\u00e7\u00e3o de base, quando aplic\u00e1vel"
+    },
+    "partner_type": {
+      "type": "string",
+      "enum": [
+        "revenda",
+        "vendedor"
+      ]
+    },
+    "partner_email": {
+      "type": "string",
+      "description": "E-mail do parceiro (denormalizado para RLS quando vendedor)"
+    },
+    "partner_name": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda (denormalizado para RLS)"
+    },
+    "commission_base": {
+      "type": "number",
+      "description": "Base de comiss\u00e3o conciliada usada para o repasse (l\u00edquida de estornos/imp.)"
+    },
+    "projected_value": {
+      "type": "number",
+      "default": 0,
+      "description": "Repasse projetado (apenas previs\u00e3o, n\u00e3o libera)"
+    },
+    "released_value": {
+      "type": "number",
+      "default": 0,
+      "description": "Repasse liberado (sobre comiss\u00e3o conciliada e aprovada)"
+    },
+    "paid_value": {
+      "type": "number",
+      "default": 0,
+      "description": "Repasse efetivamente pago"
+    },
+    "advance_value": {
+      "type": "number",
+      "default": 0,
+      "description": "Adiantamento pago antes da concilia\u00e7\u00e3o"
+    },
+    "balance_due": {
+      "type": "number",
+      "default": 0,
+      "description": "Saldo a pagar (liberado - pago - adiantamento)"
+    },
+    "negative_balance": {
+      "type": "number",
+      "default": 0,
+      "description": "Saldo negativo a compensar em repasses futuros (estornos depois de pagos)"
+    },
+    "tax_percent": {
+      "type": "number",
+      "default": 0
+    },
+    "pass_through_percent": {
+      "type": "number",
+      "description": "Percentual aplicado no repasse (%)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "projetado",
+        "liberado",
+        "parcialmente_pago",
+        "pago",
+        "saldo_negativo"
+      ],
+      "default": "projetado"
+    },
+    "release_date": {
+      "type": "string"
+    },
+    "payment_date": {
+      "type": "string"
+    },
+    "competence": {
+      "type": "string",
+      "description": "Compet\u00eancia (YYYY-MM)"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Usu\u00e1rio que registrou/alterou"
+    },
+    "user_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "policy_id",
+    "partner_type",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        },
+        {
+          "data.partner_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "__deny_delete__"
+      }
+    }
+  }
+}

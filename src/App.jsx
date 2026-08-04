@@ -29,6 +29,8 @@ import Insurers from './pages/Insurers';
 import Documents from './pages/Documents';
 import QuoteProcess from './pages/QuoteProcess';
 import Closings from './pages/Closings';
+import GestaoApolices from './pages/GestaoApolices';
+import ApoliceDetail from './pages/ApoliceDetail';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -93,6 +95,8 @@ const AuthenticatedApp = () => {
         <Route path="/documents" element={<Documents />} />
         <Route path="/quote-process" element={<QuoteProcess />} />
         <Route path="/closings" element={<Closings />} />
+        <Route path="/gestao-apolices" element={<GestaoApolices />} />
+        <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>
