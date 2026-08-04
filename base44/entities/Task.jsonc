@@ -64,6 +64,10 @@
     "reseller_id": {
       "type": "string"
     },
+    "grupo_id": {
+      "type": "string",
+      "description": "Grupo (denormalizado, carimbado no ato para RLS \u2014 revendas/gestores enxergam toda produ\u00e7\u00e3o do grupo)"
+    },
     "notes": {
       "type": "string"
     },
@@ -147,6 +151,20 @@
           }
         },
         {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "backoffice"
+              }
+            },
+            {
+              "data.assignee_email": {
+                "$ne": null
+              }
+            }
+          ]
+        },
+        {
           "data.reseller_id": "{{user.data.reseller_id}}"
         },
         {
@@ -154,6 +172,30 @@
         },
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "gestor_grupo"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
         }
       ]
     },
