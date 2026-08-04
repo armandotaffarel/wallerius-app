@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ENTITY_PERMS, OP_LABEL, roleDefaults } from "@/lib/permissions";
+import PermissionToggle from "./PermissionToggle";
 
 const ROLES = [
   { value: "master", label: "Gestor Master" },
@@ -137,24 +138,31 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, resell
               </Button>
             </div>
             <div className="overflow-hidden rounded-md border border-border bg-card">
-              <div className="grid grid-cols-[1fr_repeat(4,auto)] gap-2 px-3 py-2 bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground border-b border-border">
+              <div className="grid grid-cols-[1fr_repeat(4,88px)] gap-2 px-3 py-2 bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground border-b border-border">
                 <span>Módulo</span>
                 {ALL_OPS.map((op) => <span key={op} className="text-center">{OP_LABEL[op]}</span>)}
               </div>
               <div className="max-h-[40vh] overflow-y-auto">
                 {ENTITY_PERMS.map((e) => {
                   const ops = form.permissions[e.key] || [];
+                  const applicableCount = e.ops.length;
+                  const allowedCount = e.ops.filter((o) => ops.includes(o)).length;
                   return (
-                    <div key={e.key} className="grid grid-cols-[1fr_repeat(4,auto)] gap-2 px-3 py-2 items-center border-b border-border/40 last:border-0">
-                      <span className="text-sm font-medium text-foreground">{e.label}</span>
+                    <div
+                      key={e.key}
+                      className="grid grid-cols-[1fr_repeat(4,88px)] gap-2 px-3 py-2 items-center border-b border-border/40 last:border-0"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm font-medium text-foreground truncate">{e.label}</span>
+                        <span className="text-[10px] text-muted-foreground shrink-0">({allowedCount}/{applicableCount})</span>
+                      </div>
                       {ALL_OPS.map((op) => (
-                        <input
+                        <PermissionToggle
                           key={op}
-                          type="checkbox"
-                          disabled={!e.ops.includes(op)}
-                          checked={ops.includes(op)}
+                          applicable={e.ops.includes(op)}
+                          allowed={ops.includes(op)}
                           onChange={() => toggle(e.key, op)}
-                          className="h-4 w-4 rounded border-input accent-primary justify-self-center cursor-pointer disabled:opacity-30"
+                          ariaLabel={`${e.label}: ${OP_LABEL[op]}`}
                         />
                       ))}
                     </div>
@@ -162,9 +170,22 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, resell
                 })}
               </div>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">
-              “Visualizar” é marcado automaticamente quando Criar ou Editar estão ativos.
-            </p>
+            <div className="flex flex-col gap-1 mt-2">
+              <p className="text-[11px] text-muted-foreground">
+                “Visualizar” é marcado automaticamente quando Criar ou Editar estão ativos.
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1 mr-3">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-200 border border-emerald-300" /> Permitido
+                </span>
+                <span className="inline-flex items-center gap-1 mr-3">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-100 border border-rose-200" /> Negado
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-muted/40 border border-border" /> Não aplicável
+                </span>
+              </p>
+            </div>
           </div>
         </div>
 
