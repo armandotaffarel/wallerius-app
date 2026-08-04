@@ -17,7 +17,7 @@ export default function AppLayout() {
     <DeleteGuardProvider>
       <NewQuoteAlertListener user={user} />
       <div className="flex h-screen overflow-hidden bg-background">
-        <Sidebar userRole={userRole} />
+        <Sidebar user={user} userRole={userRole} />
         <div className="flex flex-col flex-1 overflow-hidden">
           <Header user={user} />
           <main className="flex-1 overflow-y-auto p-6 kanban-scrollbar">
