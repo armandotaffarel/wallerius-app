@@ -22,13 +22,17 @@ const NEEDS_RESELLER_ROLES = ["vendedor", "admin_revenda"];
 const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto" }[role] || role);
 const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10" }[role] || "text-muted-foreground bg-muted");
 
-// Apenas o Mateus (Gestor Master) pode criar e promover outros usuários ao cargo master.
-// Qualquer outro usuário, inclusive outros masters, jamais terá esse poder.
-const MASTER_ADMIN_EMAIL = "mateusalvessalles@gmail.com";
+import MasterPasswordGate from "@/components/shared/MasterPasswordGate";
 
+// Criar e promover usuários ao cargo master exige a senha do Master. Como a
+// verificação (verifyMasterPassword) só funciona para masters, a senha torna-
+// se o controle exclusivo — qualquer master pode selecionar o cargo, mas
+// precisa conhecê-la para confirmar. O convite é sempre enviado como "user"
+// da plataforma (nunca "admin"), evitando o erro "Only admins can invite users
+// with non-default roles"; o cargo master é aplicado depois, no registro do
+// usuário, mediante confirmação da senha.
 export default function Users() {
-  const { user, userRole } = useOutletContext();
-  const canManageMaster = user?.email === MASTER_ADMIN_EMAIL;
+  const { userRole } = useOutletContext();
   const [users, setUsers] = useState([]);
   const [resellers, setResellers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +47,9 @@ export default function Users() {
   const [inviteRole, setInviteRole] = useState("vendedor");
   const [inviting, setInviting] = useState(false);
 
+  // Gate de senha do Master: { type: 'invite' | 'promote', userId?, payload? }
+  const [masterGate, setMasterGate] = useState(null);
+
   const load = async () => {
     setLoading(true);
     const [u, r] = await Promise.all([
@@ -56,18 +63,15 @@ export default function Users() {
 
   useEffect(() => { load(); }, []);
 
-  const handleInvite = async (e) => {
-    e.preventDefault();
+  // Executa o convite de fato: sempre como "user" da plataforma, e depois aplica
+  // o cargo escolhido no registro do usuário recém-criado.
+  const runInvite = async (assignRole) => {
     setInviting(true);
     try {
-      // A plataforma só aceita "admin" ou "user" como cargo de convite; o cargo
-      // específico (vendedor, operador, etc.) é aplicado no registro do usuário depois.
-      // Apenas o Mateus pode ser admin da plataforma e portanto convidar outro master.
-      const platformRole = canManageMaster && inviteRole === "master" ? "admin" : "user";
-      await base44.users.inviteUser(inviteEmail, platformRole);
+      await base44.users.inviteUser(inviteEmail, "user");
       const created = await base44.entities.User.filter({ email: inviteEmail });
       if (created[0]) {
-        await base44.entities.User.update(created[0].id, { role: inviteRole, display_name: inviteName });
+        await base44.entities.User.update(created[0].id, { role: assignRole, display_name: inviteName });
       }
       setInviteName("");
       setInviteEmail("");
@@ -79,6 +83,37 @@ export default function Users() {
     } finally {
       setInviting(false);
     }
+  };
+
+  const handleInvite = (e) => {
+    e.preventDefault();
+    // O cargo master exige a senha do Master antes de ser atribuído.
+    if (inviteRole === "master") {
+      setMasterGate({
+        type: "invite",
+        title: "Confirmar criação de Gestor Master",
+        description: "Para criar um usuário com cargo Master (Gestor), informe a senha do Master.",
+        confirmLabel: "Criar Gestor Master",
+        onConfirm: () => runInvite("master"),
+      });
+      return;
+    }
+    runInvite(inviteRole);
+  };
+
+  const changeRole = (userId, newRole) => {
+    // Promover ao cargo master exige a senha do Master.
+    if (newRole === "master") {
+      setMasterGate({
+        type: "promote",
+        title: "Confirmar promoção a Master",
+        description: "Para elevar este usuário ao cargo Master (Gestor), informe a senha do Master.",
+        confirmLabel: "Promover a Master",
+        onConfirm: () => updateUserField(userId, "role", "master"),
+      });
+      return;
+    }
+    updateUserField(userId, "role", newRole);
   };
 
   const updateUserField = async (userId, field, value) => {
@@ -184,10 +219,10 @@ export default function Users() {
                     </td>
                     <td className="px-4 py-3">
                       {userRole === "master" ? (
-                        <Select value={u.role} onValueChange={(v) => updateUserField(u.id, "role", v)} disabled={savingId === u.id}>
+                        <Select value={u.role} onValueChange={(v) => changeRole(u.id, v)} disabled={savingId === u.id}>
                         <SelectTrigger className="bg-muted/50 h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          {CARGO_OPTIONS.filter((o) => o.value !== "master" || canManageMaster).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                          {CARGO_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                         </SelectContent>
                         </Select>
                       ) : (
@@ -253,7 +288,7 @@ export default function Users() {
               <Select value={inviteRole} onValueChange={setInviteRole}>
                 <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {CARGO_OPTIONS.filter((o) => o.value !== "master" || canManageMaster).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  {CARGO_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -264,6 +299,15 @@ export default function Users() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <MasterPasswordGate
+        open={!!masterGate}
+        onOpenChange={(v) => { if (!v) setMasterGate(null); }}
+        onConfirmed={async () => { if (masterGate?.onConfirm) await masterGate.onConfirm(); }}
+        title={masterGate?.title}
+        description={masterGate?.description}
+        confirmLabel={masterGate?.confirmLabel}
+      />
     </div>
   );
 }
