@@ -12,7 +12,8 @@
         "vendedor",
         "backoffice",
         "preposto",
-        "gestor_grupo"
+        "gestor_grupo",
+        "cliente"
       ],
       "default": "vendedor"
     },
@@ -50,6 +51,11 @@
     "monthly_sales_target": {
       "type": "number",
       "description": "Meta mensal de vendas (R$) do vendedor, usada para compara\u00e7\u00e3o no painel de produtividade"
+    },
+    "permissions": {
+      "type": "object",
+      "description": "Permiss\u00f5es granular por entidade + a\u00e7\u00e3o: { 'clients': ['read','create','update','delete'], 'policies': ['read'], ... }. Quando preenchido, sobrep\u00f5e os padr\u00f5es do perfil (role); quando vazio, usam-se os padr\u00f5es do perfil.",
+      "properties": {}
     }
   },
   "required": []
