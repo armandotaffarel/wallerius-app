@@ -552,6 +552,29 @@ Deno.serve(async (req) => {
         } else {
           await svc.entities.Commission.create(commissionData);
         }
+
+        // Propaga o nome (cliente), vendedor, valores e vigência cadastrados no fechamento
+        // para a apólice vinculada (caso já tenha sido emitida), mantendo a apólice sempre
+        // sincronizada com o que foi preenchido no fechamento.
+        let linkedPolicies = await svc.entities.Policy.filter({ quote_id: quote.id });
+        if (!linkedPolicies || linkedPolicies.length === 0) {
+          linkedPolicies = await svc.entities.Policy.filter({ policy_number: quote.process_number });
+        }
+        for (const pol of (linkedPolicies || [])) {
+          await svc.entities.Policy.update(pol.id, {
+            client_name,
+            salesperson_email: quote.salesperson_email || pol.salesperson_email,
+            salesperson_name: quote.salesperson_name || pol.salesperson_name,
+            insurer: insurer || quote.closed_insurer || quote.insurer || pol.insurer,
+            insurance_line: type || quote.type || pol.insurance_line,
+            net_premium: net_premium || pol.net_premium,
+            premium: total_premium || net_premium || pol.premium,
+            commission_rate: rate,
+            commission_value: worked_commission,
+            start_date: closing_coverage_start || quote.closing_coverage_start || pol.start_date,
+          });
+        }
+
         return Response.json({ success: true });
       }
 

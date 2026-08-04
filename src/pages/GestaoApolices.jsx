@@ -5,6 +5,7 @@ import { buildSummary, fmtBRL } from "@/lib/postEmission";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
 const STATUS = {
@@ -33,10 +34,19 @@ export default function GestaoApolices() {
   const [fLine, setFLine] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fConcil, setFConcil] = useState("");
+  const [fFechamento, setFFechamento] = useState("");
+  const [page, setPage] = useState(1);
   const [quoteClosings, setQuoteClosings] = useState([]);
   const [resellerMap, setResellerMap] = useState({});
   const [userMap, setUserMap] = useState({});
   const [onlyDivergence, setOnlyDivergence] = useState(false);
+  const PAGE_SIZE = 10;
+  const sliceDate = (iso) => (iso ? String(iso).slice(0, 10) : "");
+  const fmtDateBR = (iso) => {
+    if (!iso) return "—";
+    const d = typeof iso === "string" && iso.includes("T") ? new Date(iso) : new Date(`${iso}T00:00:00`);
+    return d.toLocaleDateString("pt-BR");
+  };
 
   const load = async () => {
     setLoading(true);
@@ -80,6 +90,7 @@ export default function GestaoApolices() {
         p, summary: s, divergencia, _v: false,
         vendedorName: resolveName(p.salesperson_email, p.salesperson_name),
         resellerName: resellerMap[p.reseller_id] || "—",
+        fechamentoDate: sliceDate(p.created_date),
       };
     });
     // Negócios efetivados que ainda não viraram apólice — entram no total de produção
@@ -110,16 +121,18 @@ export default function GestaoApolices() {
           _v: true,
           vendedorName: resolveName(q.salesperson_email, q.salesperson_name),
           resellerName: resellerMap[q.reseller_id] || "—",
+          fechamentoDate: sliceDate(q.effectuated_at),
         };
       });
     return [...realRows, ...virtualRows];
   }, [policies, movements, conciliations, passThroughs, quoteClosings, resellerMap, userMap]);
 
-  const filtered = rows.filter(({ p, summary, divergencia }) => {
+  const filtered = rows.filter(({ p, summary, divergencia, fechamentoDate }) => {
     if (search && !(`${p.policy_number} ${p.client_name} ${p.salesperson_name || p.salesperson_email}`.toLowerCase().includes(search.toLowerCase()))) return false;
     if (fInsurer && p.insurer !== fInsurer) return false;
     if (fLine && p.insurance_line !== fLine) return false;
     if (fStatus && summary.status_apolice !== fStatus) return false;
+    if (fFechamento && fechamentoDate !== fFechamento) return false;
     if (fConcil === "divergencia" && !divergencia) return false;
     if (fConcil === "nao_conciliado" && summary.comissao_recebida > 0) return false;
     if (fConcil === "parcial" && summary.saldo_a_receber <= 0) return false;
@@ -127,6 +140,11 @@ export default function GestaoApolices() {
     if (onlyDivergence && !divergencia) return false;
     return true;
   });
+
+  // Paginação — exibe menos itens por página para facilitar a leitura.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const totals = filtered.reduce((acc, r) => {
     acc.premio_original += r.summary.premio_original;
@@ -190,6 +208,13 @@ export default function GestaoApolices() {
         </label>
       </div>
 
+      {fFechamento && (
+        <div className="inline-flex items-center gap-2 text-xs bg-primary/10 text-primary border border-primary/20 rounded-full px-3 py-1">
+          Filtro de fechamento: {fmtDateBR(fFechamento)}
+          <button type="button" onClick={() => setFFechamento("")} className="ml-1 text-primary/70 hover:text-primary">✕</button>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : (
@@ -205,6 +230,7 @@ export default function GestaoApolices() {
                   <th className="text-left py-2.5 px-3">Revenda</th>
                   <th className="text-left py-2.5 px-3">Ramo</th>
                   <th className="text-left py-2.5 px-3">Status</th>
+                  <th className="text-left py-2.5 px-3">Fechamento</th>
                   <th className="text-right py-2.5 px-3">Prêmio orig.</th>
                   <th className="text-right py-2.5 px-3">Prêmio vig.</th>
                   <th className="text-right py-2.5 px-3">Comissão orig.</th>
@@ -219,7 +245,7 @@ export default function GestaoApolices() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(({ p, summary, divergencia, _v, vendedorName, resellerName }) => (
+                {paginated.map(({ p, summary, divergencia, _v, vendedorName, resellerName, fechamentoDate }) => (
                   <tr key={p.id} className={`border-b border-border/40 hover:bg-muted/20 ${_v ? "cursor-pointer bg-chart-3/5" : "cursor-pointer"}`} onClick={() => navigate(_v ? "/closings" : `/gestao-apolices/${p.id}`)}>
                     <td className="py-2.5 px-3 font-medium text-foreground">{p.policy_number || "—"}</td>
                     <td className="py-2.5 px-3">{p.client_name}</td>
@@ -228,6 +254,11 @@ export default function GestaoApolices() {
                     <td className="py-2.5 px-3 text-xs">{resellerName}</td>
                     <td className="py-2.5 px-3 text-xs">{p.insurance_line}</td>
                     <td className="py-2.5 px-3"><span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusColor(summary.status_apolice)}`}>{STATUS[summary.status_apolice] || summary.status_apolice}</span></td>
+                    <td className="py-2.5 px-3">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setFFechamento((prev) => (prev === fechamentoDate ? "" : fechamentoDate)); }} className={`text-xs hover:underline whitespace-nowrap ${fFechamento === fechamentoDate && fechamentoDate ? "text-primary font-semibold" : "text-muted-foreground"}`} title={fFechamento === fechamentoDate && fechamentoDate ? "Remover filtro por data" : "Filtrar por esta data de fechamento"}>
+                        {fmtDateBR(fechamentoDate)}
+                      </button>
+                    </td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_original)}</td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_vigente)}</td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.comissao_original)}</td>
@@ -243,6 +274,13 @@ export default function GestaoApolices() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs">
+            <span className="text-muted-foreground">{filtered.length} apólice(s) · Página {safePage} de {totalPages}</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setPage(safePage - 1)} disabled={safePage <= 1}>Anterior</Button>
+              <Button size="sm" variant="outline" onClick={() => setPage(safePage + 1)} disabled={safePage >= totalPages}>Próxima</Button>
+            </div>
           </div>
         </div>
       )}
