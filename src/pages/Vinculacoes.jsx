@@ -220,7 +220,7 @@ export default function Vinculacoes() {
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="max-h-[460px] overflow-y-auto">
               <table className="w-full text-sm">
-                <thead className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
+                <thead className="bg-muted text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 z-10">
                   <tr>
                     <th className="text-left py-2.5 px-3 min-w-[210px]">Usuário</th>
                     <th className="text-left py-2.5 px-3 whitespace-nowrap">Perfil</th>
@@ -311,7 +311,7 @@ export default function Vinculacoes() {
         <div className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="max-h-[320px] overflow-y-auto">
             <table className="w-full text-sm">
-              <thead className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0">
+              <thead className="bg-muted text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 z-10">
                 <tr>
                   <th className="text-left py-2.5 px-3 min-w-[240px]">Revenda</th>
                   <th className="text-left py-2.5 px-3 whitespace-nowrap">CNPJ</th>
