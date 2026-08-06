@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 // Formulário de criação de nova cotação integrado à visualização Kanban.
@@ -14,18 +15,23 @@ import { Loader2 } from "lucide-react";
 export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, isOperator }) {
   const [ramos, setRamos] = useState([]);
   const [vendedores, setVendedores] = useState([]);
-  const [form, setForm] = useState({ type: "", client_name: "", salesperson_email: "", self_operator: true });
+  const [operadores, setOperadores] = useState([]);
+  const [form, setForm] = useState({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "" });
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setForm({ type: "", client_name: "", salesperson_email: "", self_operator: true });
+    setForm({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "" });
     setLoading(true);
     Promise.allSettled([
       base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])),
       isOperator
-        ? base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []))
+        ? Promise.all([
+            base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || [])),
+            base44.functions.invoke("listUsersByRole", { role: "backoffice" }).then((res) => setOperadores(res.data?.users || [])),
+            base44.functions.invoke("listUsersByRole", { role: "master" }).then((res) => setOperadores((prev) => [...prev, ...(res.data?.users || [])])),
+          ])
         : Promise.resolve(),
     ]).finally(() => setLoading(false));
   }, [open, isOperator]);
@@ -36,10 +42,13 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
     if (!form.type) return;
     setCreating(true);
     const selected = vendedores.find((v) => v.email === form.salesperson_email);
+    const selectedOp = operadores.find((o) => o.email === form.operator_email);
     await onCreated({
       type: form.type,
       client_name: form.client_name?.trim() || undefined,
       ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected), self_operator: form.self_operator } : {}),
+      ...(isOperator && form.operator_choice === "self" ? { self_operator: true } : {}),
+      ...(isOperator && form.operator_choice === "other" && selectedOp ? { operator_email: selectedOp.email, operator_name: getUserDisplayName(selectedOp) } : {}),
     });
     setCreating(false);
   };
@@ -69,21 +78,47 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
               <Input value={form.client_name} onChange={(e) => set("client_name", e.target.value)} placeholder="Nome do cliente" className="bg-muted/50" />
             </div>
             {isOperator && (
-              <>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Vendedor responsável</Label>
-                  <Select value={form.salesperson_email} onValueChange={(v) => set("salesperson_email", v)}>
-                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor (opcional)" /></SelectTrigger>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Vendedor responsável (opcional)</Label>
+                <Select value={form.salesperson_email} onValueChange={(v) => set("salesperson_email", v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor (opcional)" /></SelectTrigger>
+                  <SelectContent>
+                    {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {isOperator && (
+              <div className="space-y-2 rounded-lg border border-border/70 p-3 bg-muted/20">
+                <Label className="text-xs font-medium">Operador responsável</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { v: "self", l: "Assumir eu" },
+                    { v: "other", l: "Outro operador" },
+                    { v: "fila", l: "Apenas fila" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.v}
+                      type="button"
+                      onClick={() => set("operator_choice", opt.v)}
+                      className={cn(
+                        "text-xs font-medium rounded-md py-1.5 border transition-colors",
+                        form.operator_choice === opt.v ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:text-foreground"
+                      )}
+                    >
+                      {opt.l}
+                    </button>
+                  ))}
+                </div>
+                {form.operator_choice === "other" && (
+                  <Select value={form.operator_email} onValueChange={(v) => set("operator_email", v)}>
+                    <SelectTrigger className="bg-muted/50 h-8 text-xs"><SelectValue placeholder="Selecionar operador..." /></SelectTrigger>
                     <SelectContent>
-                      {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                      {operadores.map((o) => <SelectItem key={o.id} value={o.email}>{getUserDisplayName(o)}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                </div>
-                <label className="flex items-center gap-2 text-xs text-foreground">
-                  <input type="checkbox" checked={form.self_operator} onChange={(e) => set("self_operator", e.target.checked)} />
-                  Assumir este processo como operador responsável
-                </label>
-              </>
+                )}
+              </div>
             )}
           </div>
         )}

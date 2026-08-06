@@ -120,8 +120,13 @@ Deno.serve(async (req) => {
       const salesperson_email = isOperator && body.salesperson_email ? body.salesperson_email : user.email;
       const salesperson_name = isOperator && body.salesperson_email ? (body.salesperson_name || body.salesperson_email) : displayName(user);
       // Operador pode se atribuir como responsável já na criação, para pular a fila de atribuição
-      // assim que o vendedor enviar o processo para cotação.
+      // assim que o vendedor enviar o processo para cotação. Pode também já designar outro operador,
+      // ou simplesmente deixar o processo na fila (sem operador vinculado).
       const selfOperator = isOperator && body.self_operator;
+      const otherOperatorEmail = isOperator && body.operator_email && body.operator_email !== user.email ? body.operator_email : '';
+      const otherOperatorName = otherOperatorEmail ? (body.operator_name || body.operator_email) : '';
+      const operator_email = selfOperator ? user.email : otherOperatorEmail;
+      const operator_name = selfOperator ? displayName(user) : otherOperatorName;
       const grupo_id_on_create = await resolveGrupoId(svc, null, reseller_id);
       const quote = await svc.entities.Quote.create({
         process_number,
@@ -133,10 +138,13 @@ Deno.serve(async (req) => {
         reseller_id,
         grupo_id: grupo_id_on_create,
         details: {},
-        ...(selfOperator ? { operator_email: user.email, operator_name: displayName(user) } : {}),
+        ...(operator_email ? { operator_email, operator_name } : {}),
       });
       const createdForOther = salesperson_email !== user.email;
-      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}${createdForOther ? ` para ${salesperson_name}` : ''}${selfOperator ? ` (${displayName(user)} como operador responsável)` : ''}`, null, 'cadastrando');
+      const operatorText = selfOperator
+        ? ` (${displayName(user)} como operador responsável)`
+        : (otherOperatorEmail ? ` (operador: ${otherOperatorName})` : ' (na fila de atribuição)');
+      await addTimeline(svc, quote, user, 'processo_criado', `Processo nº ${process_number} criado por ${displayName(user)}${createdForOther ? ` para ${salesperson_name}` : ''}${operatorText}`, null, 'cadastrando');
       await svc.entities.AuditLog.create({
         entity_type: 'quote', entity_id: quote.id, record_label: `Processo nº ${process_number}`,
         action: 'create', new_values: { status: 'cadastrando', salesperson_email },
@@ -200,16 +208,33 @@ Deno.serve(async (req) => {
 
       case 'manual_assign': {
         if (!isMaster && !isAssignedOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        const { operator_email, operator_name, priority, sla_hours } = body;
+        const raw = ('' + (body.operator_email || '')).trim();
+        let operator_email, operator_name;
+        if (!raw || raw === 'fila') {
+          // Mantém/retorna o processo para a fila de atribuição (sem operador vinculado).
+          operator_email = ''; operator_name = '';
+        } else if (raw === 'self') {
+          operator_email = user.email;
+          operator_name = displayName(user);
+        } else {
+          operator_email = raw;
+          operator_name = body.operator_name || raw;
+        }
+        const newStatus = operator_email
+          ? (quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status)
+          : (quote.status === 'atribuida_operador' ? 'aguardando_atribuicao' : quote.status);
         await updateQuote(svc, quote, user, {
           operator_email, operator_name,
-          status: quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status,
-          priority: priority || quote.priority,
-          sla_hours: sla_hours || quote.sla_hours,
-          assigned_at: now(),
+          status: newStatus,
+          priority: body.priority || quote.priority,
+          sla_hours: body.sla_hours || quote.sla_hours,
+          ...(operator_email ? { assigned_at: now() } : {}),
         });
-        await addTimeline(svc, quote, user, 'atribuicao_manual', `${displayName(user)} transferiu o processo para ${operator_name}`, quote.status, quote.status === 'aguardando_atribuicao' ? 'atribuida_operador' : quote.status);
-        if (operator_email) await notify(svc, operator_email, 'Processo transferido para você', `${displayName(user)} transferiu o processo nº ${quote.process_number} para você.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        const tlMsg = operator_email
+          ? `${displayName(user)} designou ${operator_name} como operador responsável`
+          : `${displayName(user)} devolveu o processo para a fila de atribuição`;
+        await addTimeline(svc, quote, user, 'atribuicao_manual', tlMsg, quote.status, newStatus);
+        if (operator_email && operator_email !== user.email) await notify(svc, operator_email, 'Processo transferido para você', `${displayName(user)} designou você como operador do processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
       }
 

@@ -12,7 +12,7 @@ import PendencyPanel, { RequestPendencyDialog } from "@/components/quoteprocess/
 import ClosingForm from "@/components/quoteprocess/ClosingForm";
 import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
 import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
-import OperatorTransfer from "@/components/quoteprocess/OperatorTransfer";
+import OperatorAssignPanel from "@/components/quoteprocess/OperatorAssignPanel";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
 import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
 import PresentationsTab from "@/components/quoteprocess/presentation/PresentationsTab";
@@ -115,6 +115,12 @@ export default function QuoteProcess() {
         onAssign={(data) => invoke("assign_preposto", data)}
       />
 
+      <OperatorAssignPanel
+        quote={quote}
+        canEdit={isMaster || isAssignedOperator}
+        onAssign={(data) => invoke("manual_assign", data)}
+      />
+
       {(isOwner || isOperator) && !["cancelada", "negocio_perdido"].includes(quote.status) && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">
           {quote.status === "negocio_efetivado" ? (
@@ -140,14 +146,6 @@ export default function QuoteProcess() {
             </Button>
           )}
         </div>
-      )}
-
-      {["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(quote.status) && (
-        <OperatorTransfer
-          quote={quote}
-          canEdit={isMaster || isAssignedOperator}
-          onTransfer={(data) => invoke("manual_assign", data)}
-        />
       )}
 
       {(isOwner || isOperator) ? (
