@@ -119,6 +119,8 @@ export default function QuoteProcess() {
         quote={quote}
         canEdit={isMaster || isAssignedOperator}
         onAssign={(data) => invoke("manual_assign", data)}
+        canTake={isOperator}
+        onTake={() => invoke("assign_to_me")}
       />
 
       {(isOwner || isOperator) && !["cancelada", "negocio_perdido"].includes(quote.status) && (
@@ -157,18 +159,6 @@ export default function QuoteProcess() {
         />
       ) : (
         <RegistrationSummary quote={quote} />
-      )}
-
-      {quote.status === "aguardando_atribuicao" && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h3 className="text-sm font-heading font-semibold">Aguardando Atribuição</h3>
-          <p className="text-xs text-muted-foreground">Este processo está disponível na fila de operadores.</p>
-          {isOperator && (
-            <Button disabled={busy} onClick={() => invoke("assign_to_me")} className="bg-primary text-primary-foreground">
-              {busy ? "Atribuindo..." : "ATRIBUIR PARA MIM"}
-            </Button>
-          )}
-        </div>
       )}
 
       {quote.status === "atribuida_operador" && isOperator && (

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Headset, Plus, Loader2 } from "lucide-react";
+import { Headset, Plus, Loader2, Hand } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -7,9 +7,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { cn } from "@/lib/utils";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
-// Painel "Definir Operador" abaixo dos prepostos. Permite ao master (ou ao
-// operador já atribuído) designar/transferir o responsável pela cotação.
-export default function OperatorAssignPanel({ quote, canEdit, onAssign }) {
+// Painel "Operador Responsável" abaixo dos prepostos. Concentra em um único
+// lugar todos os caminhos de atribuição do operador:
+//   - "Atribuir a Mim": para qualquer operador (backoffice/master) pegar uma
+//     cotação que esteja na fila (status 'aguardando_atribuicao' e sem
+//     operador vinculado). Chama a ação robusta `assign_to_me` (concorrente-
+//     safe), preservando o fluxo que antes existia no bloco "Aguardando
+//     Atribuição" duplicado.
+//   - "Definir Operador": para o master (ou o operador já atribuído) atribuir
+//     a si mesmo, a outro operador ou devolver à fila. Chama `manual_assign`.
+export default function OperatorAssignPanel({ quote, canEdit, onAssign, canTake, onTake }) {
   const [open, setOpen] = useState(false);
   const [operadores, setOperadores] = useState([]);
   const [choice, setChoice] = useState("self");
@@ -41,7 +48,10 @@ export default function OperatorAssignPanel({ quote, canEdit, onAssign }) {
     setOpen(false);
   };
 
-  if (!canEdit && !quote.operator_email) return null;
+  // Sem permissão de nenhuma das duas formas e sem operador já vinculado: nada
+  // a exibir (painel inteiro fica invisível).
+  const showTake = canTake && quote.status === "aguardando_atribuicao" && !quote.operator_email && onTake;
+  if (!canEdit && !quote.operator_email && !showTake) return null;
 
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-3">
@@ -54,11 +64,18 @@ export default function OperatorAssignPanel({ quote, canEdit, onAssign }) {
           {quote.operator_name || quote.operator_email || <span className="text-muted-foreground italic">Na fila de atribuição</span>}
         </span>
       </div>
-      {canEdit && (
-        <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} className="gap-1.5">
-          <Plus className="h-3.5 w-3.5" /> Definir Operador
-        </Button>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {showTake && (
+          <Button type="button" size="sm" onClick={onTake} className="bg-primary text-primary-foreground gap-1.5">
+            <Hand className="h-3.5 w-3.5" /> Atribuir a Mim
+          </Button>
+        )}
+        {canEdit && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} className="gap-1.5">
+            <Plus className="h-3.5 w-3.5" /> Definir Operador
+          </Button>
+        )}
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
