@@ -77,22 +77,28 @@ export default function Commissions() {
     // processo, a cotação efetivada correspondente não entra novamente na soma.
     const policyNumbers = new Set(policiesEnriched.map((p) => p.policy_number));
 
-    const fromPolicies = policiesEnriched.map((p) => ({
-      id: `policy-${p.id}`,
-      process_number: p.policy_number,
-      client_name: p.client_name,
-      insurer: p.insurer,
-      insurance_line: p.insurance_line,
-      salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
-      net_premium: p.net_premium || p.premium || 0,
-      total_premium: p.premium || p.net_premium || 0,
-      commission_rate: p.commission_rate || 0,
-      closing_date: p.created_date,
-      // Comissão vigente (já líquida de movimentações) quando existir — senão
-      // recalcula pela fórmula padrão Prêmio Líquido × %Comissão.
-      commission_vigente: p._has_movements ? Number(p.commission_value || 0) : null,
-      is_cancelada: p._has_movements && ["cancelada_por_solicitacao", "cancelada_por_inadimplencia", "encerrada"].includes(p.status),
-    }));
+    const fromPolicies = policiesEnriched.map((p) => {
+      // Políticas importadas via Excel (prefixos FCH- e LEG-) usam o início de vigência (start_date)
+      // como "data de fechamento", já que a planilha trazia essa data e o registro foi importado
+      // sem effectuated_at real. Apólices emitidas pelo sistema continuar usando a data de criação.
+      const isImportedExcel = /^FCH-|^LEG-/i.test(p.policy_number || "");
+      return {
+        id: `policy-${p.id}`,
+        process_number: p.policy_number,
+        client_name: p.client_name,
+        insurer: p.insurer,
+        insurance_line: p.insurance_line,
+        salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
+        net_premium: p.net_premium || p.premium || 0,
+        total_premium: p.premium || p.net_premium || 0,
+        commission_rate: p.commission_rate || 0,
+        closing_date: isImportedExcel ? (p.start_date || p.created_date) : p.created_date,
+        // Comissão vigente (já líquida de movimentações) quando existir — senão
+        // recalcula pela fórmula padrão Prêmio Líquido × %Comissão.
+        commission_vigente: p._has_movements ? Number(p.commission_value || 0) : null,
+        is_cancelada: p._has_movements && ["cancelada_por_solicitacao", "cancelada_por_inadimplencia", "encerrada"].includes(p.status),
+      };
+    });
 
     const fromQuotes = quotes
       .filter((q) => !policyNumbers.has(q.process_number))

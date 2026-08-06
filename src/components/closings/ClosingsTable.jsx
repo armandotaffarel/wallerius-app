@@ -46,7 +46,7 @@ export default function ClosingsTable({ quotes, onEdit, userRole, sortKey, sortD
               <td className="px-4 py-3 text-right">{fmtCurrency(q.net_premium)}</td>
               <td className="px-4 py-3 text-right">{fmtCurrency(q.total_premium || q.net_premium)}</td>
               <td className="px-4 py-3 text-center">{q.installments_count ? `${q.installments_count}x` : "-"}</td>
-              <td className="px-4 py-3">{fmtDate(q.effectuated_at)}</td>
+              <td className="px-4 py-3">{fmtDate(q.base_closing_date || q.effectuated_at)}</td>
               <td className="px-4 py-3">{fmtDate(q.closing_coverage_start)}</td>
               <td className="px-4 py-3 text-right">
                 {q._isPolicy ? (

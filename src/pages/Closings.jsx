@@ -47,28 +47,37 @@ export default function Closings() {
     const resolveName = (email, fallbackName) => (email && userMap[email]) || fallbackName || email || "Não atribuído";
 
     // Apólices registradas pelo fluxo do sistema ou importadas via Excel também são negócios fechados.
-    // Usamos a data de criação do registro como "data de fechamento", já que apólices não têm um campo
-    // separado para isso (start_date é a vigência, que pode divergir da data real do fechamento).
-    const policiesAsClosings = policyData.map((p) => ({
-      id: `policy-${p.id}`,
-      _isPolicy: true,
-      process_number: p.policy_number,
-      client_name: p.client_name,
-      closed_insurer: p.insurer,
-      type: p.insurance_line,
-      salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
-      net_premium: p.net_premium || p.premium || 0,
-      total_premium: p.premium || p.net_premium || 0,
-      installments_count: null,
-      closing_coverage_start: p.start_date,
-      effectuated_at: p.created_date,
-    }));
+    // Políticas importadas via Excel (prefixos FCH- e LEG-) usam o início de vigência (start_date) como
+    // data base de "fechamento"; apólices emitidas pelo sistema continuam usando created_date, já que o
+    // registro foi criado no momento certo e o start_date é a vigência (pode diferir da data real do fechamento).
+    const policiesAsClosings = policyData.map((p) => {
+      const isImportedExcel = /^FCH-|^LEG-/i.test(p.policy_number || "");
+      return {
+        id: `policy-${p.id}`,
+        _isPolicy: true,
+        _isImportedExcel: isImportedExcel,
+        process_number: p.policy_number,
+        client_name: p.client_name,
+        closed_insurer: p.insurer,
+        type: p.insurance_line,
+        salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
+        net_premium: p.net_premium || p.premium || 0,
+        total_premium: p.premium || p.net_premium || 0,
+        installments_count: null,
+        closing_coverage_start: p.start_date,
+        effectuated_at: p.created_date,
+        // Data base usada para filtrar/ordenar por período: início de vigência para importados via Excel
+        // e data do registro para apólices emitidas pelo sistema e processos efetivados manualmente.
+        base_closing_date: isImportedExcel ? (p.start_date || p.created_date) : p.created_date,
+      };
+    });
     // effectuated_at só existe em processos fechados após a introdução do campo; para registros
     // antigos, usamos updated_date como melhor aproximação da data real do fechamento.
     const quotesResolved = quoteData.map((q) => ({
       ...q,
       salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
       effectuated_at: q.effectuated_at || q.updated_date,
+      base_closing_date: q.effectuated_at || q.updated_date,
     }));
     setQuotes([...quotesResolved, ...policiesAsClosings]);
     setLoading(false);
@@ -102,7 +111,7 @@ export default function Closings() {
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
     .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
     .filter((q) => prepostoFilter === "all" || q.preposto1_vendedor_name === prepostoFilter || q.preposto2_vendedor_name === prepostoFilter)
-    .filter((q) => isDateInRange(q.effectuated_at, periodRange))
+    .filter((q) => isDateInRange(q.base_closing_date || q.effectuated_at, periodRange))
     .sort((a, b) => {
       if (!sortKey) return 0;
       const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
