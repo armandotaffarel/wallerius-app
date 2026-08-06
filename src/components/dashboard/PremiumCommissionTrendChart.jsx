@@ -33,39 +33,54 @@ export default function PremiumCommissionTrendChart({ policies = [] }) {
   const diffPct = current && previous && previous.premio > 0 ? Math.round(((current.premio - previous.premio) / previous.premio) * 100) : null;
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5">
+    <div className="bg-white border border-slate-200/70 rounded-xl p-5 shadow-[0_1px_2px_rgba(15,40,23,0.04)] h-full flex flex-col">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-        <h3 className="text-sm font-heading font-semibold text-foreground">Evolução de Prêmio x Comissão</h3>
+        <div>
+          <h3 className="text-sm font-heading font-semibold text-[#0b3320]">Evolução de Prêmio x Comissão</h3>
+          <p className="text-[11px] text-slate-400 mt-0.5">Comparativo mensal em valores líquidos</p>
+        </div>
         <div className="flex items-center gap-2">
           {diffPct !== null && (
-            <span className={`text-xs font-medium ${diffPct >= 0 ? "text-secondary" : "text-destructive"}`}>
-              {diffPct > 0 ? "+" : ""}{diffPct}% vs mês anterior
+            <span className={`text-xs font-medium ${diffPct >= 0 ? "text-[#2d5a37]" : "text-destructive"}`}>
+              {diffPct > 0 ? "▲ " : "▼ "}{Math.abs(diffPct)}% vs mês anterior
             </span>
           )}
-          <div className="flex gap-1">
+          <div className="flex gap-1 bg-slate-100/70 rounded-md p-0.5">
             {[3, 6, 12].map((m) => (
-              <Button key={m} size="sm" variant={months === m ? "default" : "outline"} className="h-6 px-2 text-[11px]" onClick={() => setMonths(m)}>{m}m</Button>
+              <button
+                key={m}
+                onClick={() => setMonths(m)}
+                className={`h-6 px-2.5 text-[11px] rounded font-medium transition-colors ${months === m ? "bg-[#0b3320] text-white shadow-sm" : "text-slate-500 hover:text-[#0b3320]"}`}
+              >
+                {m}m
+              </button>
             ))}
           </div>
         </div>
       </div>
       {chartData.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-10">Nenhum dado disponível ainda</p>
+        <p className="text-xs text-slate-400 text-center py-10">Nenhum dado disponível ainda</p>
       ) : (
         <>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={chartData}>
-              <XAxis dataKey="m" tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "hsl(215 20% 55%)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-              <Tooltip formatter={(v, name) => [fmt(Number(v)), name === "premio" ? "Prêmio" : "Comissão"]} contentStyle={{ background: "hsl(222 47% 11%)", border: "1px solid hsl(222 35% 18%)", borderRadius: 8, fontSize: 12 }} itemStyle={{ color: "#fff" }} labelStyle={{ color: "#fff" }} />
-              <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => (v === "premio" ? "Prêmio" : "Comissão")} />
-              <Bar dataKey="premio" fill="hsl(225 72% 37%)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="comissao" fill="hsl(122 45% 48%)" radius={[4, 4, 0, 0]} />
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={chartData} barGap={4}>
+              <XAxis dataKey="m" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} dy={6} />
+              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+              <Tooltip
+                formatter={(v, name) => [fmt(Number(v)), name === "premio" ? "Prêmio" : "Comissão"]}
+                cursor={{ fill: "rgba(11,51,32,0.04)" }}
+                contentStyle={{ background: "#0b3320", border: "1px solid #0b3320", borderRadius: 8, fontSize: 12, boxShadow: "0 4px 12px rgba(11,51,32,0.18)" }}
+                itemStyle={{ color: "#fff" }}
+                labelStyle={{ color: "#c8d6c8", fontWeight: 600 }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={8} formatter={(v) => <span style={{ color: "#475569" }}>{v === "premio" ? "Prêmio" : "Comissão"}</span>} />
+              <Bar dataKey="premio" fill="#0b3320" radius={[4, 4, 0, 0]} maxBarSize={28} />
+              <Bar dataKey="comissao" fill="#b89554" radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
-          <div className="flex items-center justify-between text-xs text-muted-foreground mt-3 border-t border-border pt-3">
-            <span>Prêmio no período: <span className="font-semibold text-foreground">{fmt(totalPremium)}</span></span>
-            <span>Comissão no período: <span className="font-semibold text-foreground">{fmt(totalCommission)}</span></span>
+          <div className="flex items-center justify-between text-xs text-slate-500 mt-3 border-t border-slate-200/70 pt-3">
+            <span>Prêmio no período: <span className="font-semibold text-[#0b3320]">{fmt(totalPremium)}</span></span>
+            <span>Comissão no período: <span className="font-semibold text-[#9b7a3a]">{fmt(totalCommission)}</span></span>
           </div>
         </>
       )}

@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Filter, X } from "lucide-react";
 import MasterDashboard from "../components/dashboard/MasterDashboard";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
@@ -130,17 +132,37 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {showResellerFilter && (
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Preposto / Revenda:</span>
-          <Select value={selectedReseller} onValueChange={setSelectedReseller}>
-            <SelectTrigger className="w-64 bg-muted/50 text-sm"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              {rawData.resellers.map((r) => (
-                <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex items-center gap-3 bg-white border border-slate-200/70 rounded-xl pl-3 pr-2 py-1.5 shadow-[0_1px_2px_rgba(15,40,23,0.04)] flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#0b3320] shrink-0">
+            <Filter className="h-3.5 w-3.5 text-[#b89554]" />
+            Filtros
+          </div>
+          <div className="w-px h-5 bg-slate-200 shrink-0" />
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-slate-400 shrink-0">Revenda</span>
+            <Select value={selectedReseller} onValueChange={setSelectedReseller}>
+              <SelectTrigger className="w-60 bg-transparent border-0 text-sm px-1 h-8 shadow-none hover:bg-slate-50 focus:ring-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas as revendas</SelectItem>
+                {rawData.resellers.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {selectedReseller !== "todos" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedReseller("todos")}
+              className="ml-auto text-xs h-7 px-2 text-slate-500 hover:text-[#0b3320] hover:bg-slate-50"
+            >
+              <X className="h-3 w-3" />
+              Limpar filtros
+            </Button>
+          )}
         </div>
       )}
 
