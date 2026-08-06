@@ -20,7 +20,7 @@ const navGroups = [
     items: [
       { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", permKey: "crm" },
       { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", permKey: "tasks" },
-      { path: "/vendas-kanban", icon: KanbanSquare, label: "Vendas (Kanban)", permKey: "quotes" },
+      { path: "/vendas-kanban", icon: KanbanSquare, label: "Vendas (Kanban)", permKey: "quotes", isNew: true },
       { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
       { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
       { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
@@ -128,6 +128,9 @@ export default function Sidebar({ user, userRole }) {
                   >
                     <Icon className={cn("shrink-0 h-4 w-4", active && "text-primary")} />
                     {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && item.isNew && (
+                      <span className="ml-auto text-[9px] font-bold uppercase tracking-wide bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">Novo</span>
+                    )}
                   </Link>
                 );
               })}
