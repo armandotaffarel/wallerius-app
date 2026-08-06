@@ -32,6 +32,7 @@ import Closings from './pages/Closings';
 import GestaoApolices from './pages/GestaoApolices';
 import ApoliceDetail from './pages/ApoliceDetail';
 import Vinculacoes from './pages/Vinculacoes';
+import VendasKanban from './pages/VendasKanban';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -99,6 +100,7 @@ const AuthenticatedApp = () => {
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
         <Route path="/vinculacoes" element={<Vinculacoes />} />
+        <Route path="/vendas-kanban" element={<VendasKanban />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>
