@@ -52,6 +52,15 @@ export default function Dashboard() {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
+  // Recarga automática a cada 1 minuto: garante que o Dashboard (operador/master)
+  // reflita cotações, apólices, tarefas e movimentações mesmo se o usuário
+  // mantiver a aba aberta sem interação ou se a subscrição realtime perder
+  // algum evento. Não mostra spinner — apenas substitui os dados em silêncio.
+  useEffect(() => {
+    const interval = setInterval(() => { loadAll(); }, 60 * 1000);
+    return () => clearInterval(interval);
+  }, [loadAll]);
+
   // Atualização em tempo real: quando uma cotação/apólice/movimentação é criada,
   // alterada ou removida (ex.: edição de fechamento via "Editar Fechamento"),
   // recarregamos apenas a coleção afetada para o Dashboard refletir o novo dado

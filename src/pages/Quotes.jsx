@@ -74,12 +74,13 @@ export default function Quotes() {
 
   useEffect(() => { load(); }, [userRole, user?.email]);
 
-  // Atualiza a lista silenciosamente a cada 5 minutos, sem exibir o spinner de carregamento,
-  // para detectar novas cotações ou mudanças de status sem interromper a navegação do usuário.
+  // Atualiza a lista silenciosamente a cada 1 minuto, sem exibir o spinner de
+  // carregamento, para detectar novas cotações ou mudanças de status sem
+  // interromper a navegação do usuário.
   useEffect(() => {
     const interval = setInterval(() => {
       base44.entities.Quote.list("-created_date", 300).then(setQuotes).catch(() => {});
-    }, 5 * 60 * 1000);
+    }, 60 * 1000);
     return () => clearInterval(interval);
   }, []);
 

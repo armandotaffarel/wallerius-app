@@ -79,6 +79,14 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
     return () => unsubscribe?.();
   }, [load]);
 
+  // Recarga automática a cada 1 minuto: além da subscrição realtime, refaz a
+  // carga completa periodicamente para captar mudanças que eventualmente
+  // cheguem fora do canal de eventos (outras abas, concorrência, etc.).
+  useEffect(() => {
+    const interval = setInterval(() => { load(); }, 60 * 1000);
+    return () => clearInterval(interval);
+  }, [load]);
+
   const onDragEnd = async (result) => {
     const { destination, source, draggableId } = result;
     if (!destination || (destination.droppableId === source.droppableId && destination.index === source.index)) return;

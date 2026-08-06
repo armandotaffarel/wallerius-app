@@ -3,6 +3,7 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { DeleteGuardProvider } from "@/lib/DeleteGuardContext";
 import NewQuoteAlertListener from "./NewQuoteAlertListener";
+import FaviconBadgeNotifier from "./FaviconBadgeNotifier";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function AppLayout() {
@@ -16,6 +17,7 @@ export default function AppLayout() {
   return (
     <DeleteGuardProvider>
       <NewQuoteAlertListener user={user} />
+      <FaviconBadgeNotifier user={user} />
       <div className="flex h-screen overflow-hidden bg-background">
         <Sidebar user={user} userRole={userRole} />
         <div className="flex flex-col flex-1 overflow-hidden">
