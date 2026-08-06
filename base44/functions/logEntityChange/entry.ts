@@ -5,16 +5,37 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.41';
 // (which could otherwise spam AuditLog) are rejected.
 const AUTOMATION_SECRET = 'au_70cbb0ed4f9a2a5b6e1dc3f0a5e9c1b7';
 
-const SKIP_KEYS = new Set(['id', 'created_date', 'updated_date', 'created_by_id']);
+// Internal/platform-injected fields that the Base44 entity-update pipeline emits
+// on every save. They are NOT user actions and must never produce an AuditLog
+// entry — otherwise every "save" through a backoffice function (or every internal
+// state sync) floods the log (we observed dozens of entries per single user edit,
+// all reporting only created_by_id/is_sample/updated_date).
+const SKIP_KEYS = new Set(['id', 'created_date', 'updated_date', 'created_by_id', 'is_sample']);
 const CLOSED = 'negocio_efetivado';
 const TERMINAL = ['negocio_perdido', 'cancelada'];
 
 const now = () => new Date().toISOString();
 
+// Filtra os campos verdadeiramente relevantes do payload de alteração.
+// O pipeline de entity-automation inclui campos internos (created_by_id, is_sample,
+// updated_date) em `changed_fields` mesmo quando não houve alteração de negócio —
+// precisamos descartá-los antes de avaliar/mostrar a auditoria.
+function relevantFields(fields) {
+  if (!Array.isArray(fields)) return [];
+  const out = [];
+  for (const k of fields) {
+    if (SKIP_KEYS.has(k)) continue;
+    out.push(k);
+  }
+  return out;
+}
+
 // Recalcula os campos efetivamente alterados quando o payload não trouxer
 // changed_fields (ou quando o conteúdo veio truncado por payload_too_large).
 function diffFields(oldData, newData, provided) {
-  if (Array.isArray(provided) && provided.length) return provided;
+  if (Array.isArray(provided) && provided.length) {
+    return relevantFields(provided);
+  }
   if (!oldData || !newData) return [];
   const keys = new Set([...Object.keys(newData), ...Object.keys(oldData)]);
   const out = [];
