@@ -10,6 +10,10 @@ import { Upload, FileText, Loader2, X } from "lucide-react";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
 export default function ClosingRegistrationDialog({ quote, open, onOpenChange, onSubmit, hideCommission }) {
+  // No modo de edição (negócio já efetivado), avisamos a conferência da vigência — reprocessos
+  // que mudam a seguradora/prêmio sem ajustar a data de início fazem o dashboard mensurar o
+  // negócio em um mês defasado da real vigência do novo seguro.
+  const isEdit = quote?.status === "negocio_efetivado";
   const [clientName, setClientName] = useState(quote?.client_name || "");
   const [insuredEmail, setInsuredEmail] = useState(quote?.insured_email || "");
   const [insuredPhone, setInsuredPhone] = useState(quote?.insured_phone || "");
@@ -120,7 +124,12 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-heading">Registrar Fechamento — Processo nº {quote?.process_number}</DialogTitle>
+          <DialogTitle className="font-heading">{isEdit ? `Editar Fechamento` : `Registrar Fechamento`} — Processo nº {quote?.process_number}</DialogTitle>
+          {isEdit && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mt-2">
+              Atenção: ao refazer o seguro, ajuste a <strong>Data de Início de Vigência</strong> abaixo — o dashboard mensura pelo início da vigência, não pela data da edição.
+            </p>
+          )}
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
