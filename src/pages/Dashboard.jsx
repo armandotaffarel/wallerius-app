@@ -54,6 +54,34 @@ export default function Dashboard() {
     load();
   }, [userRole]);
 
+  // Atualização em tempo real: quando uma cotação/apólice/movimentação é criada,
+  // alterada ou removida (ex.: edição de fechamento via "Editar Fechamento"),
+  // recarregamos apenas a coleção afetada para o Dashboard refletir o novo dado
+  // sem precisar sair e voltar da página.
+  useEffect(() => {
+    const reloadQuotes = async () => {
+      const quotesRaw = await base44.entities.Quote.list("-created_date", 500);
+      setRawData((prev) => ({ ...prev, quotes: quotesRaw.filter(afterReset) }));
+    };
+    const reloadPolicies = async () => {
+      const policiesRaw = await base44.entities.Policy.list("-created_date", 500);
+      setRawData((prev) => ({ ...prev, policies: policiesRaw.filter(afterReset) }));
+    };
+    const reloadMovements = async () => {
+      const movementsRaw = await base44.entities.PolicyMovement.list("-created_date", 2000).catch(() => []);
+      setRawData((prev) => ({ ...prev, movements: movementsRaw }));
+    };
+    const onQuote = (ev) => { if (ev && ev.type) reloadQuotes(); };
+    const onPolicy = (ev) => { if (ev && ev.type) reloadPolicies(); };
+    const onMovement = (ev) => { if (ev && ev.type) reloadMovements(); };
+    const unsubs = [
+      base44.entities.Quote.subscribe(onQuote),
+      base44.entities.Policy.subscribe(onPolicy),
+      base44.entities.PolicyMovement.subscribe(onMovement),
+    ];
+    return () => unsubs.forEach((u) => u && typeof u === "function" && u());
+  }, []);
+
   const showResellerFilter = ["master", "backoffice"].includes(userRole);
 
   const movementsByPolicy = useMemo(
