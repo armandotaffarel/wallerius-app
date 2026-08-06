@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,38 +22,35 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [selectedReseller, setSelectedReseller] = useState("todos");
 
-  useEffect(() => {
-    const load = async () => {
-      const [policiesRaw, quotesRaw, clients, resellers, goals, renewals, tasks, movementsRaw] = await Promise.all([
-        base44.entities.Policy.list("-created_date", 500),
-        base44.entities.Quote.list("-created_date", 500),
-        base44.entities.Client.list("-created_date", 200),
-        base44.entities.Reseller.list("-created_date", 50),
-        base44.entities.Goal.list("-created_date", 50),
-        base44.entities.Renewal.list("-created_date", 200),
-        base44.entities.Task.list("-created_date", 300),
-        base44.entities.PolicyMovement.list("-created_date", 2000).catch(() => []),
-      ]);
-      const policies = policiesRaw.filter(afterReset);
-      const quotes = quotesRaw.filter(afterReset);
-      setRawData({ policies, quotes, clients, resellers, goals, renewals, tasks, movements: movementsRaw });
-      setLoading(false);
+  const loadAll = useCallback(async () => {
+    const [policiesRaw, quotesRaw, clients, resellers, goals, renewals, tasks, movementsRaw] = await Promise.all([
+      base44.entities.Policy.list("-created_date", 500),
+      base44.entities.Quote.list("-created_date", 500),
+      base44.entities.Client.list("-created_date", 200),
+      base44.entities.Reseller.list("-created_date", 50),
+      base44.entities.Goal.list("-created_date", 50),
+      base44.entities.Renewal.list("-created_date", 200),
+      base44.entities.Task.list("-created_date", 300),
+      base44.entities.PolicyMovement.list("-created_date", 2000).catch(() => []),
+    ]);
+    const policies = policiesRaw.filter(afterReset);
+    const quotes = quotesRaw.filter(afterReset);
+    setRawData({ policies, quotes, clients, resellers, goals, renewals, tasks, movements: movementsRaw });
+    setLoading(false);
 
-      // Best-effort only: nickname lookup must never block the dashboard from loading.
-      // base44.entities.User.list() is permission-restricted for the "master" app role
-      // (it's not the platform's built-in "admin" role), so we use a service-role function instead.
-      if (userRole === "master") {
-        try {
-          const res = await base44.functions.invoke("listAllUsersBasic", {});
-          const users = res?.data?.users || [];
-          setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
-        } catch (e) {
-          // ignore
-        }
+    // Best-effort only: nickname lookup must never block the dashboard from loading.
+    if (userRole === "master") {
+      try {
+        const res = await base44.functions.invoke("listAllUsersBasic", {});
+        const users = res?.data?.users || [];
+        setUserMap(Object.fromEntries(users.map((u) => [u.email, u.nickname || u.display_name || u.full_name])));
+      } catch (e) {
+        // ignore
       }
-    };
-    load();
+    }
   }, [userRole]);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
 
   // Atualização em tempo real: quando uma cotação/apólice/movimentação é criada,
   // alterada ou removida (ex.: edição de fechamento via "Editar Fechamento"),
@@ -72,13 +69,19 @@ export default function Dashboard() {
       const movementsRaw = await base44.entities.PolicyMovement.list("-created_date", 2000).catch(() => []);
       setRawData((prev) => ({ ...prev, movements: movementsRaw }));
     };
+    const reloadTasks = async () => {
+      const tasksRaw = await base44.entities.Task.list("-created_date", 300);
+      setRawData((prev) => ({ ...prev, tasks: tasksRaw }));
+    };
     const onQuote = (ev) => { if (ev && ev.type) reloadQuotes(); };
     const onPolicy = (ev) => { if (ev && ev.type) reloadPolicies(); };
     const onMovement = (ev) => { if (ev && ev.type) reloadMovements(); };
+    const onTask = (ev) => { if (ev && ev.type) reloadTasks(); };
     const unsubs = [
       base44.entities.Quote.subscribe(onQuote),
       base44.entities.Policy.subscribe(onPolicy),
       base44.entities.PolicyMovement.subscribe(onMovement),
+      base44.entities.Task.subscribe(onTask),
     ];
     return () => unsubs.forEach((u) => u && typeof u === "function" && u());
   }, []);
@@ -168,7 +171,7 @@ export default function Dashboard() {
       <RenewalsPanel renewals={data.renewals} />
       <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} />
 
-      {userRole === "master" && <MasterDashboard data={data} allResellersData={allResellersData} user={user} />}
+      {userRole === "master" && <MasterDashboard data={data} allResellersData={allResellersData} user={user} onRefresh={loadAll} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
       {!["master", "admin_revenda", "backoffice"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}

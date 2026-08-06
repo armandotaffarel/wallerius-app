@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
 import {
   TrendingUp, FileText, Building2, ClipboardList, Filter, X, BarChart3,
-  RefreshCcw, BellRing, Target, Trophy, AlertTriangle, Coins
+  RefreshCcw, BellRing, Target, Trophy, AlertTriangle, Coins, RotateCw
 } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,7 +37,14 @@ const today = () => new Date();
 const addDays = (d, days) => { const nd = new Date(d); nd.setDate(nd.getDate() + days); return nd; };
 const isoDate = (d) => d.toISOString().slice(0, 10);
 
-export default function MasterDashboard({ data, allResellersData, user }) {
+export default function MasterDashboard({ data, allResellersData, user, onRefresh }) {
+  const navigate = useNavigate();
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try { if (onRefresh) await onRefresh(); } finally { setTimeout(() => setRefreshing(false), 600); }
+  };
   const [metric, setMetric] = useState("premio");
   const [groupBy, setGroupBy] = useState("mes");
   const [months, setMonths] = useState(6);
@@ -153,9 +161,10 @@ export default function MasterDashboard({ data, allResellersData, user }) {
     filteredPolicies.forEach((p) => {
       const r = sourceData.resellers.find((r) => r.id === p.reseller_id);
       const name = r?.name || "Sem revenda";
-      groups[name] = (groups[name] || 0) + (p.premium || 0);
+      if (!groups[name]) groups[name] = { id: p.reseller_id, value: 0 };
+      groups[name].value += p.premium || 0;
     });
-    return Object.entries(groups).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
+    return Object.entries(groups).map(([name, g]) => ({ name, id: g.id, value: g.value })).sort((a, b) => b.value - a.value).slice(0, 5);
   }, [filteredPolicies, sourceData.resellers]);
 
   // === Top seguradoras (filtrado por Ramo) ===
@@ -177,11 +186,11 @@ export default function MasterDashboard({ data, allResellersData, user }) {
     resellers.forEach((r) => {
       const realized = sourceData.policies.filter((p) => p.reseller_id === r.id).reduce((s, p) => s + (p.premium || 0), 0);
       const pct = Math.round((realized / r.monthly_target) * 100);
-      if (pct < 50) out.push({ msg: `${r.name} está a ${pct}% da meta mensal`, type: "critical" });
-      else if (pct >= 80 && pct < 100) out.push({ msg: `${r.name} atingiu ${pct}% da meta — no caminho certo`, type: "info" });
+      if (pct < 50) out.push({ msg: `${r.name} está a ${pct}% da meta mensal`, type: "critical", to: "/resellers" });
+      else if (pct >= 80 && pct < 100) out.push({ msg: `${r.name} atingiu ${pct}% da meta — no caminho certo`, type: "info", to: "/resellers" });
     });
-    if (opKpis.renovacoes60d > 0) out.push({ msg: `${opKpis.renovacoes60d} renovação(ões) vencendo nos próximos 60 dias`, type: "info" });
-    if (opKpis.tarefasAtrasadas > 0) out.push({ msg: `${opKpis.tarefasAtrasadas} tarefa(s) atrasada(s)`, type: "critical" });
+    if (opKpis.renovacoes60d > 0) out.push({ msg: `${opKpis.renovacoes60d} renovação(ões) vencendo nos próximos 60 dias`, type: "info", to: "/renewals" });
+    if (opKpis.tarefasAtrasadas > 0) out.push({ msg: `${opKpis.tarefasAtrasadas} tarefa(s) atrasada(s)`, type: "critical", to: "/tasks" });
     return out;
   }, [sourceData, opKpis]);
 
@@ -196,16 +205,27 @@ export default function MasterDashboard({ data, allResellersData, user }) {
             <p className="text-[13px] text-muted-foreground mt-1">Visão consolidada — todas as revendas</p>
           </div>
         </div>
-        <div className="hidden md:flex items-center gap-4 text-right text-xs text-muted-foreground">
-          <div>
-            <p className="uppercase tracking-[0.12em] text-[10px]">Revendas ativas</p>
-            <p className="text-base font-heading font-semibold text-foreground">{opKpis.revendasAtivas}</p>
+        <div className="flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-4 text-right text-xs text-muted-foreground">
+            <div>
+              <p className="uppercase tracking-[0.12em] text-[10px]">Revendas ativas</p>
+              <p className="text-base font-heading font-semibold text-foreground">{opKpis.revendasAtivas}</p>
+            </div>
+            <div className="w-px h-8 bg-border" />
+            <div>
+              <p className="uppercase tracking-[0.12em] text-[10px]">Meta mensal (todas)</p>
+              <p className="text-base font-heading font-semibold text-foreground">{fmt(opKpis.metaMensalTotal)}</p>
+            </div>
           </div>
-          <div className="w-px h-8 bg-border" />
-          <div>
-            <p className="uppercase tracking-[0.12em] text-[10px]">Meta mensal (todas)</p>
-            <p className="text-base font-heading font-semibold text-foreground">{fmt(opKpis.metaMensalTotal)}</p>
-          </div>
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing}
+            title="Atualizar dados do dashboard"
+            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-border bg-card hover:bg-accent text-foreground transition-colors disabled:opacity-60"
+          >
+            <RotateCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+            {refreshing ? "Atualizando" : "Atualizar"}
+          </button>
         </div>
       </div>
 
@@ -213,10 +233,10 @@ export default function MasterDashboard({ data, allResellersData, user }) {
       <div>
         <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.14em] mb-2.5 ml-1">Indicadores Financeiros</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard icon={TrendingUp} label="Prêmio Filtrado" value={fmt(kpis.totalPremium)} accent="text-primary" iconBg="bg-primary/10" />
-          <KpiCard icon={Coins} label="Comissão Filtrada" value={fmt(kpis.totalCommission)} accent="text-secondary" iconBg="bg-secondary/10" />
-          <KpiCard icon={FileText} label="Ticket Médio Apólice" value={fmt(kpis.ticketMedio)} accent="text-chart-3" iconBg="bg-chart-3/10" />
-          <KpiCard icon={Building2} label="Apólices Filtradas" value={fmtInt(kpis.apolices)} accent="text-chart-4" iconBg="bg-chart-4/10" />
+          <KpiCard icon={TrendingUp} label="Prêmio Filtrado" value={fmt(kpis.totalPremium)} accent="text-primary" iconBg="bg-primary/10" to="/policies" />
+          <KpiCard icon={Coins} label="Comissão Filtrada" value={fmt(kpis.totalCommission)} accent="text-secondary" iconBg="bg-secondary/10" to="/commissions" />
+          <KpiCard icon={FileText} label="Ticket Médio Apólice" value={fmt(kpis.ticketMedio)} accent="text-chart-3" iconBg="bg-chart-3/10" to="/policies" />
+          <KpiCard icon={Building2} label="Apólices Filtradas" value={fmtInt(kpis.apolices)} accent="text-chart-4" iconBg="bg-chart-4/10" to="/policies" />
         </div>
       </div>
 
@@ -224,10 +244,10 @@ export default function MasterDashboard({ data, allResellersData, user }) {
       <div>
         <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.14em] mb-2.5 ml-1">Indicadores Operacionais</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard icon={ClipboardList} label="Cotações em Aberto" value={fmtInt(kpis.cotacoesAbertas)} accent="text-primary" iconBg="bg-primary/10" />
-          <KpiCard icon={RefreshCcw} label="Renovações 60 dias" value={fmtInt(opKpis.renovacoes60d)} accent="text-chart-3" iconBg="bg-chart-3/10" />
-          <KpiCard icon={BellRing} label="Tarefas Atrasadas" value={fmtInt(opKpis.tarefasAtrasadas)} accent="text-destructive" iconBg="bg-destructive/10" />
-          <KpiCard icon={Target} label="Cotações x Apólices" value={kpis.apolices > 0 ? `${Math.round((kpis.apolices / (kpis.apolices + kpis.cotacoesAbertas)) * 100)}%` : "—"} accent="text-secondary" iconBg="bg-secondary/10" />
+          <KpiCard icon={ClipboardList} label="Cotações em Aberto" value={fmtInt(kpis.cotacoesAbertas)} accent="text-primary" iconBg="bg-primary/10" to="/quotes" />
+          <KpiCard icon={RefreshCcw} label="Renovações 60 dias" value={fmtInt(opKpis.renovacoes60d)} accent="text-chart-3" iconBg="bg-chart-3/10" to="/renewals" />
+          <KpiCard icon={BellRing} label="Tarefas Atrasadas" value={fmtInt(opKpis.tarefasAtrasadas)} accent="text-destructive" iconBg="bg-destructive/10" to="/tasks" />
+          <KpiCard icon={Target} label="Cotações x Apólices" value={kpis.apolices > 0 ? `${Math.round((kpis.apolices / (kpis.apolices + kpis.cotacoesAbertas)) * 100)}%` : "—"} accent="text-secondary" iconBg="bg-secondary/10" to="/quotes" />
         </div>
       </div>
 
@@ -375,7 +395,12 @@ export default function MasterDashboard({ data, allResellersData, user }) {
           ) : (
             <div className="space-y-2.5">
               {resellerRanking.map((r, i) => (
-                <div key={r.name} className="flex items-center gap-2.5">
+                <button
+                  key={r.name}
+                  onClick={() => navigate("/policies", { state: { reseller_id: r.id } })}
+                  className="w-full flex items-center gap-2.5 text-left hover:bg-accent/40 rounded-md px-1 -mx-1 py-1 transition-colors"
+                  title="Ver apólices desta revenda"
+                >
                   <span className={cn("text-[11px] font-bold w-5 text-center shrink-0",
                     i === 0 ? "text-primary" : "text-muted-foreground")}>{i + 1}º</span>
                   <div className="min-w-0 flex-1">
@@ -386,7 +411,7 @@ export default function MasterDashboard({ data, allResellersData, user }) {
                     </div>
                   </div>
                   <span className="text-xs font-semibold text-foreground shrink-0">{fmt(r.value)}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -403,7 +428,13 @@ export default function MasterDashboard({ data, allResellersData, user }) {
           ) : (
             <div className="space-y-2.5">
               {insurerRanking.map((s, i) => (
-                <div key={s.name} className="flex items-center gap-2.5">
+                <button
+                  key={s.name}
+                  onClick={() => setFilterInsurer((prev) => (prev === s.name ? "todas" : s.name))}
+                  className={cn("w-full flex items-center gap-2.5 text-left rounded-md px-1 -mx-1 py-1 transition-colors",
+                    filterInsurer === s.name ? "bg-primary/10 ring-1 ring-primary/30" : "hover:bg-accent/40")}
+                  title={filterInsurer === s.name ? "Remover filtro desta seguradora" : "Filtrar dashboard por esta seguradora"}
+                >
                   <div className="h-2 w-2 rounded-full shrink-0" style={{ background: BAR_COLORS[i % BAR_COLORS.length] }} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-foreground truncate">{s.name}</p>
@@ -412,7 +443,7 @@ export default function MasterDashboard({ data, allResellersData, user }) {
                     </div>
                   </div>
                   <span className="text-xs font-semibold text-foreground shrink-0">{fmt(s.value)}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -434,11 +465,17 @@ export default function MasterDashboard({ data, allResellersData, user }) {
           ) : (
             <div className="space-y-2">
               {alerts.map((a, i) => (
-                <div key={i} className={cn("text-xs px-2.5 py-2 rounded-md border flex items-start gap-2",
-                  a.type === "critical" ? "bg-destructive/10 border-destructive/30 text-destructive" : "bg-secondary/10 border-secondary/30 text-secondary")}>
+                <button
+                  key={i}
+                  onClick={a.to ? () => navigate(a.to) : undefined}
+                  className={cn("w-full text-left text-xs px-2.5 py-2 rounded-md border flex items-start gap-2 transition-colors",
+                    a.to && "cursor-pointer hover:bg-accent/40",
+                    a.type === "critical" ? "bg-destructive/10 border-destructive/30 text-destructive" : "bg-secondary/10 border-secondary/30 text-secondary")}
+                  title={a.to ? "Abrir registro" : undefined}
+                >
                   <span className={cn("mt-1 h-1.5 w-1.5 rounded-full shrink-0", a.type === "critical" ? "bg-destructive" : "bg-secondary")} />
                   <span className="leading-relaxed text-foreground">{a.msg}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -455,9 +492,16 @@ function groupByLabel(g) {
   return { mes: "Mês", seguradora: "Seguradora", ramo: "Ramo", vendedor: "Vendedor", revenda: "Revenda" }[g] || "Categoria";
 }
 
-function KpiCard({ icon: Icon, label, value, accent, iconBg }) {
+function KpiCard({ icon: Icon, label, value, accent, iconBg, to }) {
+  const navigate = useNavigate();
+  const interactive = !!to;
   return (
-    <div className="bg-card border border-border rounded-lg p-3.5 flex items-start gap-3">
+    <div
+      onClick={interactive ? () => navigate(to) : undefined}
+      className={cn("bg-card border border-border rounded-lg p-3.5 flex items-start gap-3 transition-colors",
+        interactive && "cursor-pointer hover:border-primary/40 hover:bg-accent/30")}
+      title={interactive ? `Abrir ${label}` : undefined}
+    >
       <div className={cn("h-9 w-9 rounded-md flex items-center justify-center shrink-0 border border-border", iconBg)}>
         <Icon className={cn("h-4 w-4", accent)} />
       </div>
