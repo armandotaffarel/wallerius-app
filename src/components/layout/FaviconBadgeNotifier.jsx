@@ -4,49 +4,92 @@ import { base44 } from "@/api/base44Client";
 // Atualiza o favicon da aba do navegador e o título com um selo (badge)
 // quando o usuário tem notificações não lidas.
 //
-// Visual do selo (inspirado no print enviado pelo usuário):
-//   - círculo laranja arredondado no canto inferior direito
+// Visual do selo (igual ao print enviado):
+//   - círculo laranja #FF6633 no canto inferior direito
+//   - borda branca fina para destacar sobre qualquer fundo
 //   - número branco, centralizado
+//   - preserva o logo original do Wallerius (não substitui por quadrado verde)
 //
-// Implementação puramente SVG (sem Canvas): evita o erro de "tainted canvas"
-// que aconteceria ao tentar `toDataURL` de uma imagem cross-origin, funciona em
-// Chrome/Edge/Firefox modernos e mantém o código enxuto.
-const BADGE_COLOR = "#e57e37";
+// Implementação via Canvas: carrega o PNG do logo como blob → dataURL (evita
+// canvas tainted por cross-origin), desenha em 32x32, sobrepõe o selo e gera
+// PNG final via toDataURL. Funciona em Chrome/Edge/Firefox modernos.
+const BADGE_COLOR = "#ff6633";
 const BADGE_TEXT = "#ffffff";
-const BASE_BG = "#0b3320";
+const BADGE_BORDER = "#ffffff";
 
 const FAVICON_HREF =
   "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/3492cec74_logo_wallerius_fundo_preto-removebg-preview.png";
 
-function buildSvgBadge(number) {
+// Cacheia a imagem base já carregada (evita re-fetch a cada atualização do contador).
+let baseImagePromise = null;
+
+function loadBaseImage() {
+  if (baseImagePromise) return baseImagePromise;
+  baseImagePromise = (async () => {
+    try {
+      const res = await fetch(FAVICON_HREF);
+      const blob = await res.blob();
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+      return img;
+    } catch {
+      return null;
+    }
+  })();
+  return baseImagePromise;
+}
+
+function drawWithBadge(baseImg, number) {
+  const size = 32;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+  if (baseImg) {
+    ctx.drawImage(baseImg, 0, 0, size, size);
+  }
+
   const n = Math.min(99, number || 0);
-  if (n <= 0) return null;
+  if (n > 0) {
+    const cx = 23.5, cy = 23.5, r = 7.5;
+    // Borda branca (contorno) para destacar o selo sobre o logo
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 0.8, 0, Math.PI * 2);
+    ctx.fillStyle = BADGE_BORDER;
+    ctx.fill();
+    // Selo laranja
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = BADGE_COLOR;
+    ctx.fill();
 
-  const numStr = String(n);
-  // Ajuste de tamanho de fonte conforme dígitos para caber no selo.
-  const fontSize = numStr.length >= 2 ? 9 : 11;
+    const numStr = String(n);
+    const fontSize = numStr.length >= 2 ? 8 : 10;
+    ctx.fillStyle = BADGE_TEXT;
+    ctx.font = `bold ${fontSize}px Arial, Helvetica, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(numStr, cx, cy + 0.3);
+  }
 
-  // SVG quadrado 32x32. Fundo verde/brand do Wallerius + "sino"/iniciais
-  // omitidos (favicon original reaproveitado quando não há badge); aqui
-  // desenhamos só o fundo + selo, garantindo contraste mesmo se o favicon
-  // originalNão carregar.
-  const cx = 22, cy = 22, r = 10;
-  const svg = `
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="${BASE_BG}"/>
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="${BADGE_COLOR}"/>
-  <text x="${cx}" y="${cy + 0.5}" font-family="Arial, Helvetica, sans-serif" font-size="${fontSize}" font-weight="bold" fill="${BADGE_TEXT}" text-anchor="middle" dominant-baseline="middle">${numStr}</text>
-</svg>`;
-  return "data:image/svg+xml," + encodeURIComponent(svg);
+  return canvas.toDataURL("image/png");
 }
 
 export default function FaviconBadgeNotifier({ user }) {
   const [unread, setUnread] = useState(0);
   const originalTitleRef = useRef(null);
 
-  // Snapshot inicial + recarga a cada 1 minuto + subscrição realtime.
-  // Evita depender só do evento realtime: garante contagem correta se o
-  // usuário abrir a aba depois da criação da notificação.
   useEffect(() => {
     if (!user?.email) return;
     let mounted = true;
@@ -75,7 +118,6 @@ export default function FaviconBadgeNotifier({ user }) {
     };
   }, [user?.email]);
 
-  // Aplica o badge (favicon + título) sempre que o contador muda.
   useEffect(() => {
     if (originalTitleRef.current === null) {
       originalTitleRef.current = document.title || "Wallerius App";
@@ -90,11 +132,17 @@ export default function FaviconBadgeNotifier({ user }) {
       link.rel = "icon";
       document.head.appendChild(link);
     }
-    const dataUrl = buildSvgBadge(n);
-    link.href = dataUrl || FAVICON_HREF;
+
+    let cancelled = false;
+    (async () => {
+      const baseImg = await loadBaseImage();
+      if (cancelled) return;
+      link.href = drawWithBadge(baseImg, n);
+    })();
+
+    return () => { cancelled = true; };
   }, [unread]);
 
-  // Ao desmontar, restaura o favicon + título originais.
   useEffect(() => {
     return () => {
       if (originalTitleRef.current !== null) document.title = originalTitleRef.current;
