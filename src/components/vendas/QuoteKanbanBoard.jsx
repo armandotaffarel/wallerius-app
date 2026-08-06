@@ -16,7 +16,7 @@ const COLUMNS = [
 
 const brl = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 
-export default function QuoteKanbanBoard() {
+export default function QuoteKanbanBoard({ onOpenQuote }) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [moving, setMoving] = useState(null);
@@ -91,7 +91,7 @@ export default function QuoteKanbanBoard() {
                           <p className="text-[11px] text-muted-foreground/50 text-center py-6">Solte aqui</p>
                         )}
                         {items.map((q, i) => (
-                          <QuoteKanbanCard key={q.id} quote={q} index={i} />
+                          <QuoteKanbanCard key={q.id} quote={q} index={i} onOpen={onOpenQuote} />
                         ))}
                         {provided.placeholder}
                       </div>

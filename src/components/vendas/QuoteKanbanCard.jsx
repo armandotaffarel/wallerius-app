@@ -9,7 +9,11 @@ const PRIORITY_STYLES = {
 };
 const PRIORITY_LABEL = { urgente: "Urgente", alta: "Alta", media: "Média", baixa: "Baixa" };
 
-export default function QuoteKanbanCard({ quote, index }) {
+export default function QuoteKanbanCard({ quote, index, onOpen }) {
+  const handleClick = (e) => {
+    // Evita navegar quando o gesto foi um arraste (dnd dispara click só em clique real)
+    if (onOpen) onOpen(quote);
+  };
   return (
     <Draggable draggableId={quote.id} index={index}>
       {(provided, snapshot) => (
@@ -17,8 +21,9 @@ export default function QuoteKanbanCard({ quote, index }) {
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
+          onClick={handleClick}
           className={cn(
-            "bg-card border border-border rounded-lg p-3 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing",
+            "bg-card border border-border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/40 transition-all cursor-grab active:cursor-grabbing",
             snapshot.isDragging && "shadow-lg ring-2 ring-primary/40 rotate-1"
           )}
         >

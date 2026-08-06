@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { Plus, Search, Hash, Trash2, Download } from "lucide-react";
+import { Plus, Search, Hash, Trash2, Download, List, KanbanSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
@@ -9,6 +9,8 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
 import SelectSalespersonDialog from "@/components/quotes/SelectSalespersonDialog";
+import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
+import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
@@ -26,6 +28,7 @@ export default function Quotes() {
   const [salespersonDialogOpen, setSalespersonDialogOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
+  const [viewMode, setViewMode] = useState("lista"); // 'lista' | 'kanban'
 
   const isOperator = userRole === "backoffice" || userRole === "master";
 
@@ -158,10 +161,34 @@ export default function Quotes() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Cotações</h1>
-          <p className="text-sm text-muted-foreground mt-1">{quickFilter === "solicitadas" ? "Fila de atribuição, cotação e transmissão" : `${filtered.length} processos`}</p>
+          <p className="text-sm text-muted-foreground mt-1">{viewMode === "kanban" && quickFilter !== "solicitadas" ? "Arraste as cotações entre as etapas de negociação" : quickFilter === "solicitadas" ? "Fila de atribuição, cotação e transmissão" : `${filtered.length} processos`}</p>
         </div>
         <div className="flex items-center gap-2">
           {quickFilter !== "solicitadas" && (
+            <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-0.5">
+              <button
+                onClick={() => setViewMode("lista")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium transition-colors",
+                  viewMode === "lista" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                )}
+                title="Visão em lista"
+              >
+                <List className="h-3.5 w-3.5" /> Lista
+              </button>
+              <button
+                onClick={() => setViewMode("kanban")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium transition-colors",
+                  viewMode === "kanban" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                )}
+                title="Visão em Kanban"
+              >
+                <KanbanSquare className="h-3.5 w-3.5" /> Kanban
+              </button>
+            </div>
+          )}
+          {quickFilter !== "solicitadas" && viewMode === "lista" && (
             <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
               <Download className="h-4 w-4 mr-2" /> Exportar
             </Button>
@@ -179,41 +206,45 @@ export default function Quotes() {
         onConfirm={handleCreate}
       />
 
-      {quickFilter !== "solicitadas" && (
+      {quickFilter !== "solicitadas" && viewMode === "lista" && (
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Pesquisar processo (número, cliente, CPF/CNPJ, vendedor, ramo...)" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant={quickFilter === null ? "default" : "outline"}
-          className={quickFilter === null ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
-          onClick={() => setQuickFilter(null)}
-        >
-          Todas
-        </Button>
-        {QUICK_FILTERS.map((f) => (
+      {viewMode === "lista" && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            key={f.key}
             size="sm"
-            variant={quickFilter === f.key ? "default" : "outline"}
-            className={quickFilter === f.key ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
-            onClick={() => setQuickFilter(quickFilter === f.key ? null : f.key)}
+            variant={quickFilter === null ? "default" : "outline"}
+            className={quickFilter === null ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
+            onClick={() => setQuickFilter(null)}
           >
-            {f.label}
+            Todas
           </Button>
-        ))}
-      </div>
+          {QUICK_FILTERS.map((f) => (
+            <Button
+              key={f.key}
+              size="sm"
+              variant={quickFilter === f.key ? "default" : "outline"}
+              className={quickFilter === f.key ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
+              onClick={() => setQuickFilter(quickFilter === f.key ? null : f.key)}
+            >
+              {f.label}
+            </Button>
+          ))}
+        </div>
+      )}
 
-      {quickFilter !== "solicitadas" && (
+      {quickFilter !== "solicitadas" && viewMode === "lista" && (
         <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
       )}
 
       {quickFilter === "solicitadas" ? (
         <QuoteRequestsQueue user={user} userRole={userRole} />
+      ) : viewMode === "kanban" ? (
+        <QuoteKanbanBoard onOpenQuote={(q) => navigate(`/quote-process?id=${q.id}`)} />
       ) : loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : loadError ? (
