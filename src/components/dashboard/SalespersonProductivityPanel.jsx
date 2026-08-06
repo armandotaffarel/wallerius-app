@@ -32,13 +32,13 @@ export default function SalespersonProductivityPanel({ quotes }) {
   }, [quotes, monthKey, userInfo]);
 
   return (
-    <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
+    <div className="bg-card border border-border rounded-lg p-5">
       <div className="flex items-center gap-2 mb-5">
-        <BarChart3 className="h-4 w-4 text-[#c5a059]" />
-        <h3 className="text-sm font-heading font-semibold text-white">Produtividade dos Vendedores — Mês Atual</h3>
+        <BarChart3 className="h-4 w-4 text-primary" />
+        <h3 className="text-sm font-heading font-semibold text-foreground">Produtividade dos Vendedores — Mês Atual</h3>
       </div>
       {ranking.length === 0 ? (
-        <p className="text-xs text-[#6e7177] text-center py-8">Nenhuma cotação fechada este mês</p>
+        <p className="text-xs text-muted-foreground text-center py-8">Nenhuma cotação fechada este mês</p>
       ) : (
         <div className="space-y-4">
           {ranking.map((r, i) => {
@@ -47,17 +47,17 @@ export default function SalespersonProductivityPanel({ quotes }) {
               <div key={r.email}>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className={`text-xs font-bold w-6 ${i === 0 ? "text-[#c5a059]" : "text-[#6e7177]"}`}>#{i + 1}</span>
-                    <span className="font-medium text-white truncate">{r.name}</span>
-                    <span className="text-[11px] text-[#6e7177] shrink-0 hidden sm:inline">{r.count} cotação(ões) fechada(s)</span>
+                    <span className={`text-xs font-bold w-6 ${i === 0 ? "text-primary" : "text-muted-foreground"}`}>#{i + 1}</span>
+                    <span className="font-medium text-foreground truncate">{r.name}</span>
+                    <span className="text-[11px] text-muted-foreground shrink-0 hidden sm:inline">{r.count} cotação(ões) fechada(s)</span>
                   </div>
-                  <span className="text-sm font-bold text-white shrink-0">
-                    {fmt(r.volume)}{r.target > 0 && <span className="text-[11px] font-normal text-[#6e7177]"> / {fmt(r.target)}</span>}
+                  <span className="text-sm font-bold text-foreground shrink-0">
+                    {fmt(r.volume)}{r.target > 0 && <span className="text-[11px] font-normal text-muted-foreground"> / {fmt(r.target)}</span>}
                   </span>
                 </div>
                 {pct !== null && (
-                  <div className="mt-2 h-1 bg-[#121418] border border-[#2c3035] rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full ${pct >= 100 ? "bg-[#c5a059]" : pct >= 50 ? "bg-[#d8b878]" : "bg-[#5a5d65]"}`} style={{ width: `${pct}%` }} />
+                  <div className="mt-2 h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full ${pct >= 100 ? "bg-secondary" : pct >= 50 ? "bg-primary" : "bg-muted-foreground/50"}`} style={{ width: `${pct}%` }} />
                   </div>
                 )}
               </div>

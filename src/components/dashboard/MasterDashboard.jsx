@@ -10,12 +10,9 @@ import CommissionsBySalespersonPanel from "./CommissionsBySalespersonPanel";
 import InsurerDistribution from "./InsurerDistribution";
 import InsurerPremiumSummary from "./InsurerPremiumSummary";
 
-// Paleta Executivo Escuro Premium — dourado como acento único.
-const LINE_COLORS = ["#c5a059", "#a0a0a0", "#7a5c2d", "#d8d4cc", "#8b7242", "#5a5d65", "#9b8154", "#3a3a3a"];
+// Paleta padrão do sistema — tokens chart-1..5 do tailwind.config.js em hex equivalente.
+const LINE_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316", "#64748b"];
 const TERMINAL_QUOTE_STATUSES = ["apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
-
-const G = "#c5a059"; // dourado
-const BORDER = "#2c3035";
 
 export default function MasterDashboard({ data, allResellersData, user }) {
   const [tab, setTab] = useState("geral");
@@ -59,15 +56,15 @@ export default function MasterDashboard({ data, allResellersData, user }) {
   });
 
   return (
-    <div className="space-y-6 bg-[#121418] -m-6 p-6 rounded-xl border border-[#2c3035]">
-      {/* === Cabeçalho — tipografia branca + filete dourado === */}
-      <div className="flex items-end justify-between gap-4 pb-5 mb-1 border-b border-[#2c3035]">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="h-7 w-1 bg-[#c5a059] rounded-full" />
-            <h1 className="text-2xl font-heading font-semibold text-white tracking-tight">Dashboard Master</h1>
+    <div className="space-y-6">
+      {/* === Cabeçalho === */}
+      <div className="flex items-end justify-between gap-4 pb-5 mb-1 border-b border-border">
+        <div className="flex items-center gap-2.5">
+          <div className="h-7 w-1 bg-primary rounded-full" />
+          <div>
+            <h1 className="text-2xl font-heading font-semibold text-foreground tracking-tight">Dashboard Master</h1>
+            <p className="text-[13px] text-muted-foreground mt-1">Visão consolidada — todas as revendas</p>
           </div>
-          <p className="text-[13px] text-[#6e7177] mt-2 ml-3.5">Visão consolidada — todas as revendas</p>
         </div>
       </div>
 
@@ -79,12 +76,12 @@ export default function MasterDashboard({ data, allResellersData, user }) {
         <MasterStatCard icon={Building2}       label="Revendas Ativas"         value={activeResellers}             sub="parceiros"            palette="revendas" />
       </div>
 
-      {/* === Abas — underline dourado === */}
+      {/* === Abas === */}
       <Tabs value={tab} onValueChange={setTab}>
-      <TabsList className="bg-transparent border-b border-[#2c3035] h-10 p-0 rounded-none gap-6 w-full justify-start">
-        <TabsTrigger value="geral"        className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-[#6e7177] data-[state=active]:text-white rounded-none border-b-2 border-transparent data-[state=active]:border-[#c5a059] px-1.5 h-10">Visão Geral</TabsTrigger>
-        <TabsTrigger value="comercial"    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-[#6e7177] data-[state=active]:text-white rounded-none border-b-2 border-transparent data-[state=active]:border-[#c5a059] px-1.5 h-10">Comercial</TabsTrigger>
-        <TabsTrigger value="seguradoras"  className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-[#6e7177] data-[state=active]:text-white rounded-none border-b-2 border-transparent data-[state=active]:border-[#c5a059] px-1.5 h-10">Seguradoras</TabsTrigger>
+      <TabsList className="bg-transparent border-b border-border h-10 p-0 rounded-none gap-6 w-full justify-start">
+        <TabsTrigger value="geral"        className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-muted-foreground data-[state=active]:text-foreground rounded-none border-b-2 border-transparent data-[state=active]:border-primary px-1.5 h-10">Visão Geral</TabsTrigger>
+        <TabsTrigger value="comercial"    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-muted-foreground data-[state=active]:text-foreground rounded-none border-b-2 border-transparent data-[state=active]:border-primary px-1.5 h-10">Comercial</TabsTrigger>
+        <TabsTrigger value="seguradoras"  className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-muted-foreground data-[state=active]:text-foreground rounded-none border-b-2 border-transparent data-[state=active]:border-primary px-1.5 h-10">Seguradoras</TabsTrigger>
       </TabsList>
 
         {/* === ABA: VISÃO GERAL === */}
@@ -92,18 +89,18 @@ export default function MasterDashboard({ data, allResellersData, user }) {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2"><PremiumCommissionTrendChart policies={data.policies} /></div>
 
-            {/* Alertas automáticos — card escuro acentuado */}
-            <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
+            {/* Alertas automáticos */}
+            <div className="bg-card border border-border rounded-lg p-5">
               <div className="flex items-center gap-2 mb-5">
-                <AlertTriangle className="h-4 w-4 text-[#c5a059]" />
-                <h3 className="text-sm font-heading font-semibold text-white">Alertas Automáticos</h3>
+                <AlertTriangle className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-heading font-semibold text-foreground">Alertas Automáticos</h3>
               </div>
               {alerts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 text-center">
-                  <div className="w-11 h-11 rounded-md border border-[#2c3035] bg-[#121418] flex items-center justify-center mb-3">
-                    <Trophy className="h-4 w-4 text-[#c5a059]/70" />
+                  <div className="w-11 h-11 rounded-md border border-border bg-muted flex items-center justify-center mb-3">
+                    <Trophy className="h-4 w-4 text-primary/70" />
                   </div>
-                  <p className="text-xs text-[#6e7177]">Nenhum alerta no momento</p>
+                  <p className="text-xs text-muted-foreground">Nenhum alerta no momento</p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -112,12 +109,12 @@ export default function MasterDashboard({ data, allResellersData, user }) {
                       key={i}
                       className={`text-xs px-3 py-2.5 rounded-md border flex items-start gap-2.5 ${
                         a.type === "critical"
-                          ? "bg-red-500/8 border-red-500/25 text-red-300"
-                          : "bg-[#c5a059]/8 border-[#c5a059]/25 text-[#d8b878]"
+                          ? "bg-destructive/10 border-destructive/30 text-destructive"
+                          : "bg-secondary/10 border-secondary/30 text-secondary"
                       }`}
                     >
-                      <span className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${a.type === "critical" ? "bg-red-400" : "bg-[#c5a059]"}`} />
-                      <span className="leading-relaxed">{a.msg}</span>
+                      <span className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${a.type === "critical" ? "bg-destructive" : "bg-secondary"}`} />
+                      <span className="leading-relaxed text-foreground">{a.msg}</span>
                     </div>
                   ))}
                 </div>
@@ -128,46 +125,46 @@ export default function MasterDashboard({ data, allResellersData, user }) {
 
         {/* === ABA: COMERCIAL === */}
         <TabsContent value="comercial" className="space-y-4 mt-5">
-          {/* Ranking de revendas — tabela escura profissional */}
-          <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#2c3035]">
+          {/* Ranking de revendas */}
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <div className="flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-[#c5a059]" />
-                <h3 className="text-sm font-heading font-semibold text-white">Ranking Geral de Revendas</h3>
+                <Trophy className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-heading font-semibold text-foreground">Ranking Geral de Revendas</h3>
               </div>
-              <span className="text-[11px] text-[#6e7177]">{resellerRanking.length} revendas</span>
+              <span className="text-[11px] text-muted-foreground">{resellerRanking.length} revendas</span>
             </div>
             {resellerRanking.length === 0 ? (
-              <p className="text-xs text-[#6e7177] text-center py-10">Nenhuma revenda cadastrada</p>
+              <p className="text-xs text-muted-foreground text-center py-10">Nenhuma revenda cadastrada</p>
             ) : (
-              <div className="divide-y divide-[#2c3035]/60">
+              <div className="divide-y divide-border/60">
                 {resellerRanking.map((r, i) => {
                   const meta = r.target > 0 ? Math.min(100, Math.round((r.realized / r.target) * 100)) : null;
                   return (
-                    <div key={r.name} className="flex items-center gap-4 px-5 py-3 hover:bg-[#121418] transition-colors">
+                    <div key={r.name} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/40 transition-colors">
                       <span className={`text-xs font-bold w-6 h-6 rounded flex items-center justify-center shrink-0 ${
-                        i === 0 ? "bg-[#c5a059] text-[#121418]" :
-                        i === 1 ? "bg-[#a0a0a0] text-[#121418]" :
-                        i === 2 ? "bg-[#7a5c2d] text-white" :
-                        "bg-[#121418] border border-[#2c3035] text-[#6e7177]"
+                        i === 0 ? "bg-primary text-primary-foreground" :
+                        i === 1 ? "bg-muted-foreground/40 text-foreground" :
+                        i === 2 ? "bg-chart-3/60 text-white" :
+                        "bg-muted text-muted-foreground border border-border"
                       }`}>
                         {i + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white truncate">{r.name}</p>
-                        <p className="text-[11px] text-[#6e7177] truncate">{r.city || "—"}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{r.name}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{r.city || "—"}</p>
                       </div>
                       {meta !== null && (
                         <div className="hidden sm:block w-28 shrink-0">
-                          <div className="flex items-center justify-between text-[10px] text-[#6e7177] mb-1.5">
-                            <span>Meta</span><span className="font-medium text-[#d8d4cc]">{meta}%</span>
+                          <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1.5">
+                            <span>Meta</span><span className="font-medium text-foreground">{meta}%</span>
                           </div>
-                          <div className="h-1 bg-[#121418] border border-[#2c3035] rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full ${meta < 50 ? "bg-red-400" : meta >= 100 ? "bg-[#c5a059]" : "bg-[#d8b878]"}`} style={{ width: `${meta}%` }} />
+                          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full ${meta < 50 ? "bg-destructive" : meta >= 100 ? "bg-secondary" : "bg-primary"}`} style={{ width: `${meta}%` }} />
                           </div>
                         </div>
                       )}
-                      <span className="text-sm font-heading font-semibold text-white shrink-0">{fmt(r.realized)}</span>
+                      <span className="text-sm font-heading font-semibold text-foreground shrink-0">{fmt(r.realized)}</span>
                     </div>
                   );
                 })}
@@ -183,16 +180,16 @@ export default function MasterDashboard({ data, allResellersData, user }) {
 
         {/* === ABA: SEGURADORAS === */}
         <TabsContent value="seguradoras" className="space-y-4 mt-5">
-          <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
-            <h3 className="text-sm font-heading font-semibold text-white mb-5">Distribuição por Ramo</h3>
+          <div className="bg-card border border-border rounded-lg p-5">
+            <h3 className="text-sm font-heading font-semibold text-foreground mb-5">Distribuição por Ramo</h3>
             {pieData.length === 0 ? (
-              <p className="text-xs text-[#6e7177] text-center py-12">Nenhuma apólice emitida ainda</p>
+              <p className="text-xs text-muted-foreground text-center py-12">Nenhuma apólice emitida ainda</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 items-center">
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
                     <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" paddingAngle={2}>
-                      {pieData.map((entry, i) => <Cell key={i} fill={entry.color} stroke="#1a1d21" strokeWidth={2} />)}
+                      {pieData.map((entry, i) => <Cell key={i} fill={entry.color} stroke="#ffffff" strokeWidth={2} />)}
                     </Pie>
                   </PieChart>
                 </ResponsiveContainer>
@@ -201,9 +198,9 @@ export default function MasterDashboard({ data, allResellersData, user }) {
                     <div key={d.name} className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ background: d.color }} />
-                        <span className="text-[#d8d4cc] truncate">{d.name}</span>
+                        <span className="text-foreground truncate">{d.name}</span>
                       </div>
-                      <span className="font-semibold text-white shrink-0">{d.value}%</span>
+                      <span className="font-semibold text-foreground shrink-0">{d.value}%</span>
                     </div>
                   ))}
                 </div>

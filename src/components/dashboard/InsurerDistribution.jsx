@@ -1,5 +1,5 @@
-// Paleta dourada/silver/cobre — Executivo Escuro Premium.
-const COLORS = ["#c5a059", "#a0a0a0", "#7a5c2d", "#d8d4cc", "#3a3a3a", "#8b7242", "#5a5d65", "#9b8154"];
+// Paleta padrão do sistema (tokens chart-1..5 + variações).
+const COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316", "#64748b"];
 
 export default function InsurerDistribution({ policies }) {
   const totals = {};
@@ -13,10 +13,10 @@ export default function InsurerDistribution({ policies }) {
     .sort((a, b) => b.count - a.count);
 
   return (
-    <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
-      <h3 className="text-sm font-heading font-semibold text-white mb-5">Fechamentos por Seguradora</h3>
+    <div className="bg-card border border-border rounded-lg p-5">
+      <h3 className="text-sm font-heading font-semibold text-foreground mb-5">Fechamentos por Seguradora</h3>
       {data.length === 0 ? (
-        <p className="text-xs text-[#6e7177] text-center py-8">Nenhuma apólice emitida ainda</p>
+        <p className="text-xs text-muted-foreground text-center py-8">Nenhuma apólice emitida ainda</p>
       ) : (
         <div className="space-y-3">
           {data.map((d) => (
@@ -24,11 +24,11 @@ export default function InsurerDistribution({ policies }) {
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="h-2 w-2 rounded-full shrink-0" style={{ background: d.color }} />
-                  <span className="text-[#d8d4cc] font-medium truncate">{d.name}</span>
+                  <span className="text-foreground font-medium truncate">{d.name}</span>
                 </div>
-                <span className="text-[#6e7177] shrink-0">{d.pct}% · {d.count}</span>
+                <span className="text-muted-foreground shrink-0">{d.pct}% · {d.count}</span>
               </div>
-              <div className="h-1 bg-[#121418] border border-[#2c3035] rounded-full overflow-hidden">
+              <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${d.pct}%`, background: d.color }} />
               </div>
             </div>
