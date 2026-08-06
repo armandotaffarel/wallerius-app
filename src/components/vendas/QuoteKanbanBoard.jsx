@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { DragDropContext, Droppable } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlarmClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import QuoteKanbanCard from "./QuoteKanbanCard";
 
@@ -123,14 +123,38 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
           <div className="flex gap-3 h-full overflow-x-auto kanban-scrollbar pb-2">
             {COLUMNS.map((col) => {
               const items = grouped(col.id);
+              // "AGUARDANDO ATRIBUIÇÃO" é a única coluna de ação imediata dos operadores:
+              // quando há itens na fila, ganha destaque visual (borda primary + cabeçalho
+              // pulsante + selo no contador) para que não fique escondida entre as demais.
+              const isFilaAtribuicao = col.id === "aguardando_atribuicao";
+              const highlightFila = isFilaAtribuicao && items.length > 0;
               return (
-                <div key={col.id} className="flex flex-col min-w-[230px] w-72 bg-muted/30 rounded-xl border border-border/60 shrink-0">
-                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-border/60">
+                <div
+                  key={col.id}
+                  className={cn(
+                    "flex flex-col min-w-[230px] w-72 rounded-xl border shrink-0 transition-colors",
+                    highlightFila
+                      ? "bg-primary/5 border-primary/40 ring-1 ring-primary/20"
+                      : "bg-muted/30 border-border/60"
+                  )}
+                >
+                  <div className={cn("flex items-center justify-between px-3 py-2.5 border-b", highlightFila ? "border-primary/30 bg-primary/10" : "border-border/60")}>
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className={cn("w-2 h-2 rounded-full shrink-0", col.dot)} />
-                      <p className="text-xs font-heading font-semibold text-foreground truncate">{col.title}</p>
+                      {highlightFila ? (
+                        <span className="relative flex h-2.5 w-2.5 shrink-0">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+                        </span>
+                      ) : (
+                        <span className={cn("w-2 h-2 rounded-full shrink-0", col.dot)} />
+                      )}
+                      <p className={cn("text-xs font-heading truncate", highlightFila ? "font-bold text-primary uppercase tracking-wide" : "font-semibold text-foreground")}>{col.title}</p>
+                      {highlightFila && <AlarmClock className="h-3.5 w-3.5 text-primary shrink-0" />}
                     </div>
-                    <span className="text-[10px] font-medium text-muted-foreground bg-background/80 px-1.5 py-0.5 rounded-full">{items.length}</span>
+                    <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                      highlightFila ? "bg-primary text-primary-foreground font-bold" : "text-muted-foreground bg-background/80")}>
+                      {items.length}
+                    </span>
                   </div>
                   <Droppable droppableId={col.id} type="QUOTE">
                     {(provided, snapshot) => (
