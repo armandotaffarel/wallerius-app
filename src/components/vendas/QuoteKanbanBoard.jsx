@@ -10,17 +10,17 @@ import QuoteKanbanCard from "./QuoteKanbanCard";
 // agrupados visualmente sem修改r seu valor real no banco (exceto quando
 // arrastados — aí passam a valer o primary do destino).
 const COLUMNS = [
-  { id: "cadastrando",              title: "Cadastrando",                dot: "bg-zinc-400",     primary: "cadastrando",              statuses: ["cadastrando"] },
-  { id: "aguardando_atribuicao",    title: "Aguardando Atribuição",     dot: "bg-blue-400",     primary: "aguardando_atribuicao",    statuses: ["aguardando_atribuicao"] },
-  { id: "atribuida_operador",       title: "Atribuída ao Operador",     dot: "bg-blue-500",     primary: "atribuida_operador",       statuses: ["atribuida_operador"] },
-  { id: "em_cotacao",               title: "Em Cotação",                 dot: "bg-primary",      primary: "em_cotacao",               statuses: ["em_cotacao", "pendencia_informacoes", "pronta_enviar_vendedor"] },
-  { id: "em_negociacao_seguradora", title: "Negociação com Seguradora", dot: "bg-chart-2",      primary: "em_negociacao_seguradora", statuses: ["em_negociacao_seguradora"] },
-  { id: "enviada_vendedor",         title: "Enviada ao Vendedor",       dot: "bg-teal-500",     primary: "enviada_vendedor",         statuses: ["enviada_vendedor"] },
-  { id: "proposta_apresentada",     title: "Proposta Apresentada",      dot: "bg-chart-3",      primary: "proposta_apresentada",     statuses: ["proposta_apresentada", "em_negociacao", "revisao_solicitada"] },
-  { id: "negociacao_fechada",       title: "Negociação Fechada",        dot: "bg-secondary",    primary: "negociacao_fechada",       statuses: ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida", "apolice_emitida"] },
-  { id: "negocio_efetivado",        title: "Negócio Efetivado",          dot: "bg-green-700",    primary: "negocio_efetivado",        statuses: ["negocio_efetivado"] },
-  { id: "negocio_perdido",          title: "Negócio Perdido",           dot: "bg-destructive",  primary: "negocio_perdido",          statuses: ["negocio_perdido"] },
-  { id: "cancelada",                title: "Cancelada",                 dot: "bg-zinc-600",     primary: "cancelada",                statuses: ["cancelada"] },
+  { id: "cadastrando",              title: "CADASTRANDO",                    dot: "bg-zinc-400",     primary: "cadastrando",              statuses: ["cadastrando"] },
+  { id: "aguardando_atribuicao",    title: "AGUARDANDO ATRIBUIÇÃO",           dot: "bg-blue-400",     primary: "aguardando_atribuicao",    statuses: ["aguardando_atribuicao"] },
+  { id: "atribuida_operador",       title: "ATRIBUÍDA AO OPERADOR",          dot: "bg-blue-500",     primary: "atribuida_operador",       statuses: ["atribuida_operador"] },
+  { id: "em_cotacao",               title: "EM COTAÇÃO",                     dot: "bg-primary",      primary: "em_cotacao",               statuses: ["em_cotacao", "pendencia_informacoes", "pronta_enviar_vendedor"] },
+  { id: "em_negociacao_seguradora", title: "NEGOCIAÇÃO COM A SEGURADORA",    dot: "bg-chart-2",      primary: "em_negociacao_seguradora", statuses: ["em_negociacao_seguradora"] },
+  { id: "enviada_vendedor",         title: "ENVIADA AO VENDEDOR",            dot: "bg-teal-500",     primary: "enviada_vendedor",         statuses: ["enviada_vendedor"] },
+  { id: "proposta_apresentada",     title: "PROPOSTA APRESENTADA",           dot: "bg-chart-3",      primary: "proposta_apresentada",     statuses: ["proposta_apresentada", "em_negociacao", "revisao_solicitada"] },
+  { id: "negociacao_fechada",       title: "NEGOCIAÇÃO FECHADA",             dot: "bg-secondary",    primary: "negociacao_fechada",       statuses: ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida", "apolice_emitida"] },
+  { id: "negocio_efetivado",        title: "NEGOCIO EFETIVADO",              dot: "bg-green-700",    primary: "negocio_efetivado",        statuses: ["negocio_efetivado"] },
+  { id: "negocio_perdido",          title: "NEGOCIO PERDIDO",                dot: "bg-destructive",  primary: "negocio_perdido",          statuses: ["negocio_perdido"] },
+  { id: "cancelada",                title: "CANCELADA",                     dot: "bg-zinc-600",     primary: "cancelada",                statuses: ["cancelada"] },
 ];
 
 const STATUS_TO_COL = {};
