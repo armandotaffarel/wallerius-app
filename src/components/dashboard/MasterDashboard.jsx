@@ -1,6 +1,9 @@
 import { useState, useMemo } from "react";
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
-import { TrendingUp, FileText, Building2, ClipboardList, Filter, X, BarChart3 } from "lucide-react";
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
+import {
+  TrendingUp, FileText, Building2, ClipboardList, Filter, X, BarChart3,
+  RefreshCcw, BellRing, Target, Trophy, AlertTriangle, Coins
+} from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -9,27 +12,29 @@ const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "S
 const fmt = (v) => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtInt = (v) => Number(v || 0).toLocaleString("pt-BR");
 
-// Paleta padrão do sistema
+// Paleta padrão do sistema (tokens chart-1..5 + variações)
 const BLUE = "#2563eb";
 const GREEN = "#16a34a";
 const BAR_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316", "#64748b"];
 const TERMINAL_QUOTE_STATUSES = ["apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
 
-// Valor por métrica (prêmio, comissão, apólices, cotações em aberto)
+// Valor por métrica
 const metricValue = (item, metric) => {
   if (metric === "premio") return Number(item.premium || 0);
-  if (metric === "comissao") return Number(item.commission_value || (Number(item.premium || 0) * (Number(item.commission_rate || 0) / 100)));
-  if (metric === "apolices") return 1;
-  if (metric === "cotacoes") return 1;
-  return 0;
+  if (metric === "comissao") return Number(item.commission_value || 0);
+  return 1; // apolices / cotacoes
 };
 
-// Chave de mês YYYY-MM — usa primeiro campo de data disponível.
+// Chave de mês YYYY-MM (primeiro campo de data disponível)
 const monthKey = (item) => {
   const src = item.start_date || item.closing_coverage_start || item.effectuated_at || item.created_date;
   if (!src) return null;
   return String(src).slice(0, 7);
 };
+
+const today = () => new Date();
+const addDays = (d, days) => { const nd = new Date(d); nd.setDate(nd.getDate() + days); return nd; };
+const isoDate = (d) => d.toISOString().slice(0, 10);
 
 export default function MasterDashboard({ data, allResellersData, user }) {
   const [metric, setMetric] = useState("premio");
@@ -38,8 +43,9 @@ export default function MasterDashboard({ data, allResellersData, user }) {
   const [filterInsurer, setFilterInsurer] = useState("todas");
   const [filterRamo, setFilterRamo] = useState("todos");
 
-  // Listas dinâmicas para filtros (sempre a partir de allResellersData — todos os dados)
   const sourceData = allResellersData || data;
+
+  // Listas dinâmicas para filtros
   const availableInsurers = useMemo(() => {
     const set = new Set();
     sourceData.policies.forEach((p) => { if (p.insurer) set.add(p.insurer); });
@@ -50,14 +56,11 @@ export default function MasterDashboard({ data, allResellersData, user }) {
   const availableRamos = useMemo(() => {
     const set = new Set();
     sourceData.policies.forEach((p) => { if (p.insurance_line) set.add(normalizeRamo(p.insurance_line)); });
-    sourceData.quotes.forEach((q) => {
-      if (q.type) set.add(normalizeRamo(q.type));
-      if (q.closed_type) set.add(normalizeRamo(q.closed_type));
-    });
+    sourceData.quotes.forEach((q) => { if (q.type) set.add(normalizeRamo(q.type)); if (q.closed_type) set.add(normalizeRamo(q.closed_type)); });
     return Array.from(set).sort();
   }, [sourceData]);
 
-  // Aplica filtros de Seguradora / Ramo em policies e quotes
+  // Aplica filtros de Seguradora / Ramo
   const filteredPolicies = useMemo(() => {
     let out = data.policies;
     if (filterInsurer !== "todas") out = out.filter((p) => p.insurer === filterInsurer);
@@ -67,23 +70,37 @@ export default function MasterDashboard({ data, allResellersData, user }) {
 
   const filteredQuotes = useMemo(() => {
     let out = data.quotes;
-    if (filterInsurer !== "todas")
-      out = out.filter((q) => (q.closed_insurer || q.insurer) === filterInsurer);
-    if (filterRamo !== "todos")
-      out = out.filter((q) => normalizeRamo(q.closed_type || q.type) === filterRamo);
+    if (filterInsurer !== "todas") out = out.filter((q) => (q.closed_insurer || q.insurer) === filterInsurer);
+    if (filterRamo !== "todos") out = out.filter((q) => normalizeRamo(q.closed_type || q.type) === filterRamo);
     return out;
   }, [data.quotes, filterInsurer, filterRamo]);
 
-  // KPIs refletindo o filtro atual
+  // === KPIs financeiros (filtrados) ===
   const kpis = useMemo(() => {
     const totalPremium = filteredPolicies.reduce((s, p) => s + (p.premium || 0), 0);
     const totalCommission = filteredPolicies.reduce((s, p) => s + (p.commission_value || 0), 0);
     const apolices = filteredPolicies.length;
+    const ticketMedio = apolices > 0 ? totalPremium / apolices : 0;
     const cotacoesAbertas = filteredQuotes.filter((q) => !TERMINAL_QUOTE_STATUSES.includes(q.status)).length;
-    return { totalPremium, totalCommission, apolices, cotacoesAbertas };
+    return { totalPremium, totalCommission, apolices, ticketMedio, cotacoesAbertas };
   }, [filteredPolicies, filteredQuotes]);
 
-  // Build chart data — usa cotações quando métrica=cotacoes; senão apólices
+  // === KPIs operacionais (escopo por revenda, sem filtro de Seguradora/Ramo) ===
+  const opKpis = useMemo(() => {
+    const now = today();
+    const limite60 = addDays(now, 60);
+    const renovacoes60d = data.renewals.filter((r) => {
+      if (!r.end_date) return false;
+      const endDate = new Date(r.end_date);
+      return endDate >= now && endDate <= limite60 && r.status !== "encerrada" && r.status !== "renovada";
+    }).length;
+    const tarefasAtrasadas = data.tasks.filter((t) => !t.completed && t.due_date && new Date(t.due_date) < now).length;
+    const metaMensalTotal = data.resellers.reduce((s, r) => s + (r.monthly_target || 0), 0);
+    const revendasAtivas = data.resellers.filter((r) => r.status === "active").length;
+    return { renovacoes60d, tarefasAtrasadas, metaMensalTotal, revendasAtivas };
+  }, [data.renewals, data.tasks, data.resellers]);
+
+  // === Dados do gráfico ===
   const chartData = useMemo(() => {
     const useQuotes = metric === "cotacoes";
     const dataset = useQuotes
@@ -106,7 +123,6 @@ export default function MasterDashboard({ data, allResellersData, user }) {
       });
     }
 
-    // Agrupamento por categoria
     const groups = {};
     dataset.forEach((item) => {
       let label;
@@ -128,12 +144,46 @@ export default function MasterDashboard({ data, allResellersData, user }) {
   const isMoney = metric !== "apolices" && metric !== "cotacoes";
   const valueFormat = isMoney ? fmt : fmtInt;
   const chartColor = metric === "comissao" ? GREEN : BLUE;
-
-  // Resumo do período (soma)
   const periodTotal = chartData.reduce((s, d) => s + d.value, 0);
-
-  // Reseta filtros secundários quando muda agrupamento (não afeta dataset, só conveniência visual)
   const hasActiveFilter = filterInsurer !== "todas" || filterRamo !== "todos";
+
+  // === Ranking de revendas (filtrado por Seguradora/Ramo) ===
+  const resellerRanking = useMemo(() => {
+    const groups = {};
+    filteredPolicies.forEach((p) => {
+      const r = sourceData.resellers.find((r) => r.id === p.reseller_id);
+      const name = r?.name || "Sem revenda";
+      groups[name] = (groups[name] || 0) + (p.premium || 0);
+    });
+    return Object.entries(groups).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
+  }, [filteredPolicies, sourceData.resellers]);
+
+  // === Top seguradoras (filtrado por Ramo) ===
+  const insurerRanking = useMemo(() => {
+    const groups = {};
+    filteredPolicies.forEach((p) => {
+      const name = p.insurer || "Não informado";
+      groups[name] = (groups[name] || 0) + (p.premium || 0);
+    });
+    return Object.entries(groups).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
+  }, [filteredPolicies]);
+
+  // === Alertas automáticos ===
+  const alerts = useMemo(() => {
+    const out = [];
+    // Revendas abaixo da meta
+    opKpis; // mantém dependência sem warn
+    const resellers = sourceData.resellers.filter((r) => r.monthly_target > 0);
+    resellers.forEach((r) => {
+      const realized = sourceData.policies.filter((p) => p.reseller_id === r.id).reduce((s, p) => s + (p.premium || 0), 0);
+      const pct = Math.round((realized / r.monthly_target) * 100);
+      if (pct < 50) out.push({ msg: `${r.name} está a ${pct}% da meta mensal`, type: "critical" });
+      else if (pct >= 80 && pct < 100) out.push({ msg: `${r.name} atingiu ${pct}% da meta — no caminho certo`, type: "info" });
+    });
+    if (opKpis.renovacoes60d > 0) out.push({ msg: `${opKpis.renovacoes60d} renovação(ões) vencendo nos próximos 60 dias`, type: "info" });
+    if (opKpis.tarefasAtrasadas > 0) out.push({ msg: `${opKpis.tarefasAtrasadas} tarefa(s) atrasada(s)`, type: "critical" });
+    return out;
+  }, [sourceData, opKpis]);
 
   return (
     <div className="space-y-5">
@@ -146,14 +196,39 @@ export default function MasterDashboard({ data, allResellersData, user }) {
             <p className="text-[13px] text-muted-foreground mt-1">Visão consolidada — todas as revendas</p>
           </div>
         </div>
+        <div className="hidden md:flex items-center gap-4 text-right text-xs text-muted-foreground">
+          <div>
+            <p className="uppercase tracking-[0.12em] text-[10px]">Revendas ativas</p>
+            <p className="text-base font-heading font-semibold text-foreground">{opKpis.revendasAtivas}</p>
+          </div>
+          <div className="w-px h-8 bg-border" />
+          <div>
+            <p className="uppercase tracking-[0.12em] text-[10px]">Meta mensal (todas)</p>
+            <p className="text-base font-heading font-semibold text-foreground">{fmt(opKpis.metaMensalTotal)}</p>
+          </div>
+        </div>
       </div>
 
-      {/* === KPIs (filtrados) === */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard icon={TrendingUp} label="Prêmio Filtrado" value={fmt(kpis.totalPremium)} accent="text-primary" />
-        <KpiCard icon={FileText} label="Comissão Filtrada" value={fmt(kpis.totalCommission)} accent="text-secondary" />
-        <KpiCard icon={Building2} label="Apólices Filtradas" value={fmtInt(kpis.apolices)} accent="text-chart-3" />
-        <KpiCard icon={ClipboardList} label="Cotações em Aberto" value={fmtInt(kpis.cotacoesAbertas)} accent="text-chart-4" />
+      {/* === KPIs Financeiros (filtrados) === */}
+      <div>
+        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.14em] mb-2.5 ml-1">Indicadores Financeiros</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <KpiCard icon={TrendingUp} label="Prêmio Filtrado" value={fmt(kpis.totalPremium)} accent="text-primary" iconBg="bg-primary/10" />
+          <KpiCard icon={Coins} label="Comissão Filtrada" value={fmt(kpis.totalCommission)} accent="text-secondary" iconBg="bg-secondary/10" />
+          <KpiCard icon={FileText} label="Ticket Médio Apólice" value={fmt(kpis.ticketMedio)} accent="text-chart-3" iconBg="bg-chart-3/10" />
+          <KpiCard icon={Building2} label="Apólices Filtradas" value={fmtInt(kpis.apolices)} accent="text-chart-4" iconBg="bg-chart-4/10" />
+        </div>
+      </div>
+
+      {/* === KPIs Operacionais === */}
+      <div>
+        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.14em] mb-2.5 ml-1">Indicadores Operacionais</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <KpiCard icon={ClipboardList} label="Cotações em Aberto" value={fmtInt(kpis.cotacoesAbertas)} accent="text-primary" iconBg="bg-primary/10" />
+          <KpiCard icon={RefreshCcw} label="Renovações 60 dias" value={fmtInt(opKpis.renovacoes60d)} accent="text-chart-3" iconBg="bg-chart-3/10" />
+          <KpiCard icon={BellRing} label="Tarefas Atrasadas" value={fmtInt(opKpis.tarefasAtrasadas)} accent="text-destructive" iconBg="bg-destructive/10" />
+          <KpiCard icon={Target} label="Cotações x Apólices" value={kpis.apolices > 0 ? `${Math.round((kpis.apolices / (kpis.apolices + kpis.cotacoesAbertas)) * 100)}%` : "—"} accent="text-secondary" iconBg="bg-secondary/10" />
+        </div>
       </div>
 
       {/* === Gráfico único com filtros === */}
@@ -241,11 +316,10 @@ export default function MasterDashboard({ data, allResellersData, user }) {
           </span>
         </div>
 
-        {/* Renderiza Gráfico */}
         {chartData.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-16">Nenhum dado para os filtros selecionados</p>
         ) : (
-          <ResponsiveContainer width="100%" height={360}>
+          <ResponsiveContainer width="100%" height={320}>
             {groupBy === "mes" ? (
               <AreaChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <defs>
@@ -256,7 +330,7 @@ export default function MasterDashboard({ data, allResellersData, user }) {
                 </defs>
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={{ stroke: "#e2e8f0" }} tickLine={false} dy={6} />
-                <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => isMoney ? `${v / 1000}k` : v} />
+                <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => (isMoney ? `${v / 1000}k` : v)} />
                 <Tooltip
                   formatter={(v) => [valueFormat(Number(v)), metricLabel(metric)]}
                   cursor={{ stroke: chartColor, strokeOpacity: 0.3, strokeWidth: 1 }}
@@ -270,7 +344,7 @@ export default function MasterDashboard({ data, allResellersData, user }) {
             ) : (
               <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 4 }}>
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => isMoney ? `${v / 1000}k` : v} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => (isMoney ? `${v / 1000}k` : v)} />
                 <YAxis type="category" dataKey="label" width={160} tick={{ fontSize: 11, fill: "#1f2535" }} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(v) => [valueFormat(Number(v)), metricLabel(metric)]}
@@ -287,6 +361,89 @@ export default function MasterDashboard({ data, allResellersData, user }) {
           </ResponsiveContainer>
         )}
       </div>
+
+      {/* === ResumosLaterais === */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Ranking Top 5 Revendas */}
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Trophy className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-heading font-semibold text-foreground">Top 5 Revendas (Prêmio)</h3>
+          </div>
+          {resellerRanking.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-6">Nenhum dado</p>
+          ) : (
+            <div className="space-y-2.5">
+              {resellerRanking.map((r, i) => (
+                <div key={r.name} className="flex items-center gap-2.5">
+                  <span className={cn("text-[11px] font-bold w-5 text-center shrink-0",
+                    i === 0 ? "text-primary" : "text-muted-foreground")}>{i + 1}º</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-foreground truncate">{r.name}</p>
+                    <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-1">
+                      <div className={cn("h-full rounded-full", i === 0 ? "bg-primary" : i === 1 ? "bg-secondary" : "bg-chart-4")}
+                        style={{ width: `${(r.value / resellerRanking[0].value) * 100}%` }} />
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-foreground shrink-0">{fmt(r.value)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Top 5 Seguradoras */}
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Building2 className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-heading font-semibold text-foreground">Top 5 Seguradoras (Prêmio)</h3>
+          </div>
+          {insurerRanking.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-6">Nenhum dado</p>
+          ) : (
+            <div className="space-y-2.5">
+              {insurerRanking.map((s, i) => (
+                <div key={s.name} className="flex items-center gap-2.5">
+                  <div className="h-2 w-2 rounded-full shrink-0" style={{ background: BAR_COLORS[i % BAR_COLORS.length] }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-foreground truncate">{s.name}</p>
+                    <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-1">
+                      <div className="h-full rounded-full" style={{ width: `${(s.value / insurerRanking[0].value) * 100}%`, background: BAR_COLORS[i % BAR_COLORS.length] }} />
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-foreground shrink-0">{fmt(s.value)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Alertas automáticos */}
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-heading font-semibold text-foreground">Alertas Automáticos</h3>
+          </div>
+          {alerts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-6 text-center">
+              <div className="w-10 h-10 rounded-md border border-border bg-muted flex items-center justify-center mb-2">
+                <Trophy className="h-4 w-4 text-primary/70" />
+              </div>
+              <p className="text-xs text-muted-foreground">Nenhum alerta no momento</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {alerts.map((a, i) => (
+                <div key={i} className={cn("text-xs px-2.5 py-2 rounded-md border flex items-start gap-2",
+                  a.type === "critical" ? "bg-destructive/10 border-destructive/30 text-destructive" : "bg-secondary/10 border-secondary/30 text-secondary")}>
+                  <span className={cn("mt-1 h-1.5 w-1.5 rounded-full shrink-0", a.type === "critical" ? "bg-destructive" : "bg-secondary")} />
+                  <span className="leading-relaxed text-foreground">{a.msg}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -298,10 +455,10 @@ function groupByLabel(g) {
   return { mes: "Mês", seguradora: "Seguradora", ramo: "Ramo", vendedor: "Vendedor", revenda: "Revenda" }[g] || "Categoria";
 }
 
-function KpiCard({ icon: Icon, label, value, accent }) {
+function KpiCard({ icon: Icon, label, value, accent, iconBg }) {
   return (
-    <div className="bg-card border border-border rounded-lg p-4 flex items-start gap-3">
-      <div className={cn("h-9 w-9 rounded-md flex items-center justify-center shrink-0 bg-muted", "border border-border")}>
+    <div className="bg-card border border-border rounded-lg p-3.5 flex items-start gap-3">
+      <div className={cn("h-9 w-9 rounded-md flex items-center justify-center shrink-0 border border-border", iconBg)}>
         <Icon className={cn("h-4 w-4", accent)} />
       </div>
       <div className="min-w-0">

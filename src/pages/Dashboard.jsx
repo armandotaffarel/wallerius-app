@@ -10,7 +10,6 @@ import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import OperatorDashboard from "../components/dashboard/OperatorDashboard";
 import RenewalsPanel from "../components/dashboard/RenewalsPanel";
 import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
-import GoalsVsCommissionsChart from "../components/dashboard/GoalsVsCommissionsChart";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
@@ -174,7 +173,6 @@ export default function Dashboard() {
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
       {!["master", "admin_revenda", "backoffice"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}
 
-      {userRole === "master" && <GoalsVsCommissionsChart goals={data.goals} policies={data.policies} />}
       {userRole !== "admin_revenda" && <RenewalTaskAssistantChat user={user} />}
     </div>
   );
