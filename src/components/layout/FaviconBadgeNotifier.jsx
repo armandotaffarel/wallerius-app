@@ -4,6 +4,11 @@ import { base44 } from "@/api/base44Client";
 // Atualiza o favicon da aba do navegador e o título com um selo (badge)
 // quando o usuário tem notificações não lidas.
 //
+// O selo só aparece para os dois eventos críticos do fluxo de cotação:
+//   - "quote_requested": nova cotação solicitada chegando para os operadores
+//   - "quote_assigned": cotação devolvida ao vendedor (ou atribuída a um operador)
+// Demais alertas (renovações, metas, follow-ups etc.) não acionam o badge.
+//
 // Visual do selo (igual ao print enviado):
 //   - círculo laranja #FF6633 no canto inferior direito
 //   - borda branca fina para destacar sobre qualquer fundo
@@ -97,7 +102,7 @@ export default function FaviconBadgeNotifier({ user }) {
     const refreshCount = async () => {
       try {
         const all = await base44.entities.Notification.filter(
-          { user_email: user.email, read: false },
+          { user_email: user.email, read: false, type: { $in: ["quote_requested", "quote_assigned"] } },
           "-created_date",
           100
         );
