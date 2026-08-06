@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { cn } from "@/lib/utils";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -33,13 +32,13 @@ export default function SalespersonProductivityPanel({ quotes }) {
   }, [quotes, monthKey, userInfo]);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5">
-      <div className="flex items-center gap-2 mb-4">
-        <BarChart3 className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold text-foreground">Produtividade dos Vendedores — Mês Atual</h3>
+    <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
+      <div className="flex items-center gap-2 mb-5">
+        <BarChart3 className="h-4 w-4 text-[#c5a059]" />
+        <h3 className="text-sm font-heading font-semibold text-white">Produtividade dos Vendedores — Mês Atual</h3>
       </div>
       {ranking.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-6">Nenhuma cotação fechada este mês</p>
+        <p className="text-xs text-[#6e7177] text-center py-8">Nenhuma cotação fechada este mês</p>
       ) : (
         <div className="space-y-4">
           {ranking.map((r, i) => {
@@ -47,18 +46,18 @@ export default function SalespersonProductivityPanel({ quotes }) {
             return (
               <div key={r.email}>
                 <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className={`text-xs font-bold w-5 ${i === 0 ? "text-chart-3" : "text-muted-foreground"}`}>#{i + 1}</span>
-                    <span className="font-medium text-foreground">{r.name}</span>
-                    <span className="text-[11px] text-muted-foreground">{r.count} cotação(ões) fechada(s)</span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`text-xs font-bold w-6 ${i === 0 ? "text-[#c5a059]" : "text-[#6e7177]"}`}>#{i + 1}</span>
+                    <span className="font-medium text-white truncate">{r.name}</span>
+                    <span className="text-[11px] text-[#6e7177] shrink-0 hidden sm:inline">{r.count} cotação(ões) fechada(s)</span>
                   </div>
-                  <span className="text-sm font-bold text-foreground">
-                    {fmt(r.volume)}{r.target > 0 && <span className="text-[11px] font-normal text-muted-foreground"> / {fmt(r.target)}</span>}
+                  <span className="text-sm font-bold text-white shrink-0">
+                    {fmt(r.volume)}{r.target > 0 && <span className="text-[11px] font-normal text-[#6e7177]"> / {fmt(r.target)}</span>}
                   </span>
                 </div>
                 {pct !== null && (
-                  <div className="mt-1.5 h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div className={cn("h-full rounded-full", pct >= 100 ? "bg-secondary" : pct >= 50 ? "bg-primary" : "bg-chart-3")} style={{ width: `${pct}%` }} />
+                  <div className="mt-2 h-1 bg-[#121418] border border-[#2c3035] rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full ${pct >= 100 ? "bg-[#c5a059]" : pct >= 50 ? "bg-[#d8b878]" : "bg-[#5a5d65]"}`} style={{ width: `${pct}%` }} />
                   </div>
                 )}
               </div>

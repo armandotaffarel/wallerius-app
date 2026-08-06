@@ -1,10 +1,15 @@
 import { useState, useMemo } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Button } from "@/components/ui/button";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
 import { policyCommissionValue, policyMonthKey } from "@/lib/commissionCalc";
 
 const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const fmt = (v) => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Paleta Executivo Escuro Premium — dourado como acento único.
+const GOLD = "#c5a059";
+const SILVER = "#a0a0a0";
+const BG = "#1a1d21";
+const BORDER = "#2c3035";
 
 export default function PremiumCommissionTrendChart({ policies = [] }) {
   const [months, setMonths] = useState(6);
@@ -33,24 +38,24 @@ export default function PremiumCommissionTrendChart({ policies = [] }) {
   const diffPct = current && previous && previous.premio > 0 ? Math.round(((current.premio - previous.premio) / previous.premio) * 100) : null;
 
   return (
-    <div className="bg-white border border-slate-200/70 rounded-xl p-5 shadow-[0_1px_2px_rgba(15,40,23,0.04)] h-full flex flex-col">
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+    <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
         <div>
-          <h3 className="text-sm font-heading font-semibold text-[#0b3320]">Evolução de Prêmio x Comissão</h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">Comparativo mensal em valores líquidos</p>
+          <h3 className="text-sm font-heading font-semibold text-white tracking-tight">Evolução de Prêmio x Comissão</h3>
+          <p className="text-[11px] text-[#6e7177] mt-1">Comparativo mensal em valores líquidos</p>
         </div>
         <div className="flex items-center gap-2">
           {diffPct !== null && (
-            <span className={`text-xs font-medium ${diffPct >= 0 ? "text-[#2d5a37]" : "text-destructive"}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${diffPct >= 0 ? "text-[#c5a059] border-[#c5a059]/30 bg-[#c5a059]/8" : "text-red-400 border-red-500/30 bg-red-500/8"}`}>
               {diffPct > 0 ? "▲ " : "▼ "}{Math.abs(diffPct)}% vs mês anterior
             </span>
           )}
-          <div className="flex gap-1 bg-slate-100/70 rounded-md p-0.5">
+          <div className="flex gap-0.5 bg-[#121418] border border-[#2c3035] rounded-md p-0.5">
             {[3, 6, 12].map((m) => (
               <button
                 key={m}
                 onClick={() => setMonths(m)}
-                className={`h-6 px-2.5 text-[11px] rounded font-medium transition-colors ${months === m ? "bg-[#0b3320] text-white shadow-sm" : "text-slate-500 hover:text-[#0b3320]"}`}
+                className={`h-6 px-2.5 text-[11px] rounded font-medium transition-colors ${months === m ? "bg-[#c5a059] text-[#121418]" : "text-[#a0a0a0] hover:text-white"}`}
               >
                 {m}m
               </button>
@@ -59,28 +64,39 @@ export default function PremiumCommissionTrendChart({ policies = [] }) {
         </div>
       </div>
       {chartData.length === 0 ? (
-        <p className="text-xs text-slate-400 text-center py-10">Nenhum dado disponível ainda</p>
+        <p className="text-xs text-[#6e7177] text-center py-10">Nenhum dado disponível ainda</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={chartData} barGap={4}>
-              <XAxis dataKey="m" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} dy={6} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+            <AreaChart data={chartData} margin={{ top: 6, right: 6, left: -20, bottom: 0 }}>
+              <defs>
+                <linearGradient id="premioGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={GOLD} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={GOLD} stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="comGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={SILVER} stopOpacity={0.15} />
+                  <stop offset="100%" stopColor={SILVER} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke={BORDER} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="m" tick={{ fontSize: 11, fill: "#6e7177" }} axisLine={{ stroke: BORDER }} tickLine={false} dy={6} />
+              <YAxis tick={{ fontSize: 11, fill: "#6e7177" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
               <Tooltip
                 formatter={(v, name) => [fmt(Number(v)), name === "premio" ? "Prêmio" : "Comissão"]}
-                cursor={{ fill: "rgba(11,51,32,0.04)" }}
-                contentStyle={{ background: "#0b3320", border: "1px solid #0b3320", borderRadius: 8, fontSize: 12, boxShadow: "0 4px 12px rgba(11,51,32,0.18)" }}
+                cursor={{ stroke: GOLD, strokeOpacity: 0.3, strokeWidth: 1 }}
+                contentStyle={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.5)" }}
                 itemStyle={{ color: "#fff" }}
-                labelStyle={{ color: "#c8d6c8", fontWeight: 600 }}
+                labelStyle={{ color: "#a0a0a0", fontWeight: 600 }}
               />
-              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={8} formatter={(v) => <span style={{ color: "#475569" }}>{v === "premio" ? "Prêmio" : "Comissão"}</span>} />
-              <Bar dataKey="premio" fill="#0b3320" radius={[4, 4, 0, 0]} maxBarSize={28} />
-              <Bar dataKey="comissao" fill="#b89554" radius={[4, 4, 0, 0]} maxBarSize={28} />
-            </BarChart>
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 12 }} iconType="circle" iconSize={8} formatter={(v) => <span style={{ color: "#a0a0a0" }}>{v === "premio" ? "Prêmio" : "Comissão"}</span>} />
+              <Area type="monotone" dataKey="premio" stroke={GOLD} strokeWidth={2.5} fill="url(#premioGrad)" dot={{ r: 2, fill: GOLD, strokeWidth: 0 }} activeDot={{ r: 4, fill: GOLD, stroke: BG, strokeWidth: 1 }} />
+              <Area type="monotone" dataKey="comissao" stroke={SILVER} strokeWidth={2} fill="url(#comGrad)" dot={{ r: 2, fill: SILVER, strokeWidth: 0 }} activeDot={{ r: 4, fill: SILVER, stroke: BG, strokeWidth: 1 }} />
+            </AreaChart>
           </ResponsiveContainer>
-          <div className="flex items-center justify-between text-xs text-slate-500 mt-3 border-t border-slate-200/70 pt-3">
-            <span>Prêmio no período: <span className="font-semibold text-[#0b3320]">{fmt(totalPremium)}</span></span>
-            <span>Comissão no período: <span className="font-semibold text-[#9b7a3a]">{fmt(totalCommission)}</span></span>
+          <div className="flex items-center justify-between text-xs mt-4 border-t border-[#2c3035] pt-3">
+            <span className="text-[#a0a0a0]">Prêmio no período: <span className="font-semibold text-white">{fmt(totalPremium)}</span></span>
+            <span className="text-[#a0a0a0]">Comissão no período: <span className="font-semibold text-[#c5a059]">{fmt(totalCommission)}</span></span>
           </div>
         </>
       )}

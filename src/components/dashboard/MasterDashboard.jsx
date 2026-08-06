@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
-import { TrendingUp, FileText, Building2, ClipboardList, AlertTriangle, Trophy, ChevronRight } from "lucide-react";
+import { TrendingUp, FileText, Building2, ClipboardList, AlertTriangle, Trophy } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import MasterStatCard from "./MasterStatCard";
@@ -10,9 +10,12 @@ import CommissionsBySalespersonPanel from "./CommissionsBySalespersonPanel";
 import InsurerDistribution from "./InsurerDistribution";
 import InsurerPremiumSummary from "./InsurerPremiumSummary";
 
-// Paleta institucional Wallerius — preservada em arquivo para compartilhar com sub-panels internos do Master.
-const LINE_COLORS = ["#0b3320", "#2d5a37", "#b89554", "#7a8c5c", "#3a6b46", "#c6a653"];
+// Paleta Executivo Escuro Premium — dourado como acento único.
+const LINE_COLORS = ["#c5a059", "#a0a0a0", "#7a5c2d", "#d8d4cc", "#8b7242", "#5a5d65", "#9b8154", "#3a3a3a"];
 const TERMINAL_QUOTE_STATUSES = ["apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
+
+const G = "#c5a059"; // dourado
+const BORDER = "#2c3035";
 
 export default function MasterDashboard({ data, allResellersData, user }) {
   const [tab, setTab] = useState("geral");
@@ -56,16 +59,19 @@ export default function MasterDashboard({ data, allResellersData, user }) {
   });
 
   return (
-    <div className="space-y-6">
-      {/* === Cabeçalho — mais limpo e hierarquizado === */}
-      <div className="flex items-end justify-between gap-4 pb-4 border-b border-slate-200/70">
+    <div className="space-y-6 bg-[#121418] -m-6 p-6 rounded-xl border border-[#2c3035]">
+      {/* === Cabeçalho — tipografia branca + filete dourado === */}
+      <div className="flex items-end justify-between gap-4 pb-5 mb-1 border-b border-[#2c3035]">
         <div>
-          <h1 className="text-2xl font-heading font-bold text-[#0b3320] tracking-tight">Dashboard Master</h1>
-          <p className="text-[13px] text-slate-500 mt-1">Visão consolidada — todas as revendas</p>
+          <div className="flex items-center gap-2.5">
+            <div className="h-7 w-1 bg-[#c5a059] rounded-full" />
+            <h1 className="text-2xl font-heading font-semibold text-white tracking-tight">Dashboard Master</h1>
+          </div>
+          <p className="text-[13px] text-[#6e7177] mt-2 ml-3.5">Visão consolidada — todas as revendas</p>
         </div>
       </div>
 
-      {/* === KPIs — cards compactos, ícone em círculo === */}
+      {/* === KPIs === */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MasterStatCard icon={TrendingUp}      label="Prêmio Total da Carteira" value={fmt(totalPortfolioPremium)} sub="todas as apólices"     palette="premio" />
         <MasterStatCard icon={FileText}        label="Apólices Ativas"          value={activePolicies || data.policies.length} sub="na carteira"          palette="apolices" />
@@ -73,45 +79,45 @@ export default function MasterDashboard({ data, allResellersData, user }) {
         <MasterStatCard icon={Building2}       label="Revendas Ativas"         value={activeResellers}             sub="parceiros"            palette="revendas" />
       </div>
 
-      {/* === Abas — estilo modernizado mantendo estrutura === */}
+      {/* === Abas — underline dourado === */}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="bg-slate-100/60 h-9 p-1">
-          <TabsTrigger value="geral"        className="data-[state=active]:bg-white data-[state=active]:text-[#0b3320] data-[state=active]:shadow-sm text-slate-500">Visão Geral</TabsTrigger>
-          <TabsTrigger value="comercial"    className="data-[state=active]:bg-white data-[state=active]:text-[#0b3320] data-[state=active]:shadow-sm text-slate-500">Comercial</TabsTrigger>
-          <TabsTrigger value="seguradoras"  className="data-[state=active]:bg-white data-[state=active]:text-[#0b3320] data-[state=active]:shadow-sm text-slate-500">Seguradoras</TabsTrigger>
-        </TabsList>
+      <TabsList className="bg-transparent border-b border-[#2c3035] h-10 p-0 rounded-none gap-6 w-full justify-start">
+        <TabsTrigger value="geral"        className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-[#6e7177] data-[state=active]:text-white rounded-none border-b-2 border-transparent data-[state=active]:border-[#c5a059] px-1.5 h-10">Visão Geral</TabsTrigger>
+        <TabsTrigger value="comercial"    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-[#6e7177] data-[state=active]:text-white rounded-none border-b-2 border-transparent data-[state=active]:border-[#c5a059] px-1.5 h-10">Comercial</TabsTrigger>
+        <TabsTrigger value="seguradoras"  className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-[#6e7177] data-[state=active]:text-white rounded-none border-b-2 border-transparent data-[state=active]:border-[#c5a059] px-1.5 h-10">Seguradoras</TabsTrigger>
+      </TabsList>
 
         {/* === ABA: VISÃO GERAL === */}
-        <TabsContent value="geral" className="space-y-4 mt-4">
+        <TabsContent value="geral" className="space-y-4 mt-5">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2"><PremiumCommissionTrendChart policies={data.policies} /></div>
 
-            {/* Alertas automáticos — mesmo conteúdo, novo acabamento */}
-            <div className="bg-white border border-slate-200/70 rounded-xl p-5 shadow-[0_1px_2px_rgba(15,40,23,0.04)]">
-              <div className="flex items-center gap-2 mb-4">
-                <AlertTriangle className="h-4 w-4 text-[#b89554]" />
-                <h3 className="text-sm font-heading font-semibold text-[#0b3320]">Alertas Automáticos</h3>
+            {/* Alertas automáticos — card escuro acentuado */}
+            <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
+              <div className="flex items-center gap-2 mb-5">
+                <AlertTriangle className="h-4 w-4 text-[#c5a059]" />
+                <h3 className="text-sm font-heading font-semibold text-white">Alertas Automáticos</h3>
               </div>
               {alerts.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <div className="w-10 h-10 rounded-full bg-[#2d5a37]/10 flex items-center justify-center mb-2">
-                    <Trophy className="h-4 w-4 text-[#2d5a37]" />
+                <div className="flex flex-col items-center justify-center py-10 text-center">
+                  <div className="w-11 h-11 rounded-md border border-[#2c3035] bg-[#121418] flex items-center justify-center mb-3">
+                    <Trophy className="h-4 w-4 text-[#c5a059]/70" />
                   </div>
-                  <p className="text-xs text-slate-400">Nenhum alerta no momento</p>
+                  <p className="text-xs text-[#6e7177]">Nenhum alerta no momento</p>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {alerts.map((a, i) => (
                     <div
                       key={i}
-                      className={`text-xs px-3 py-2.5 rounded-lg border flex items-start gap-2 ${
+                      className={`text-xs px-3 py-2.5 rounded-md border flex items-start gap-2.5 ${
                         a.type === "critical"
-                          ? "bg-red-50 border-red-200/60 text-red-700"
-                          : "bg-[#2d5a37]/8 border-[#2d5a37]/20 text-[#2d5a37]"
+                          ? "bg-red-500/8 border-red-500/25 text-red-300"
+                          : "bg-[#c5a059]/8 border-[#c5a059]/25 text-[#d8b878]"
                       }`}
                     >
-                      <span className={`mt-0.5 h-1.5 w-1.5 rounded-full shrink-0 ${a.type === "critical" ? "bg-red-500" : "bg-[#2d5a37]"}`} />
-                      <span>{a.msg}</span>
+                      <span className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${a.type === "critical" ? "bg-red-400" : "bg-[#c5a059]"}`} />
+                      <span className="leading-relaxed">{a.msg}</span>
                     </div>
                   ))}
                 </div>
@@ -121,42 +127,47 @@ export default function MasterDashboard({ data, allResellersData, user }) {
         </TabsContent>
 
         {/* === ABA: COMERCIAL === */}
-        <TabsContent value="comercial" className="space-y-4 mt-4">
-          {/* Ranking de revendas — card profissional */}
-          <div className="bg-white border border-slate-200/70 rounded-xl shadow-[0_1px_2px_rgba(15,40,23,0.04)] overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200/70">
+        <TabsContent value="comercial" className="space-y-4 mt-5">
+          {/* Ranking de revendas — tabela escura profissional */}
+          <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#2c3035]">
               <div className="flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-[#b89554]" />
-                <h3 className="text-sm font-heading font-semibold text-[#0b3320]">Ranking Geral de Revendas</h3>
+                <Trophy className="h-4 w-4 text-[#c5a059]" />
+                <h3 className="text-sm font-heading font-semibold text-white">Ranking Geral de Revendas</h3>
               </div>
-              <span className="text-[11px] text-slate-400">{resellerRanking.length} revendas</span>
+              <span className="text-[11px] text-[#6e7177]">{resellerRanking.length} revendas</span>
             </div>
             {resellerRanking.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">Nenhuma revenda cadastrada</p>
+              <p className="text-xs text-[#6e7177] text-center py-10">Nenhuma revenda cadastrada</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#2c3035]/60">
                 {resellerRanking.map((r, i) => {
                   const meta = r.target > 0 ? Math.min(100, Math.round((r.realized / r.target) * 100)) : null;
                   return (
-                    <div key={r.name} className="flex items-center gap-4 px-5 py-3 hover:bg-slate-50/60 transition-colors">
-                      <span className={`text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${i === 0 ? "bg-[#b89554] text-white" : i === 1 ? "bg-[#2d5a37] text-white" : i === 2 ? "bg-[#0b3320]/10 text-[#0b3320]" : "bg-slate-100 text-slate-500"}`}>
+                    <div key={r.name} className="flex items-center gap-4 px-5 py-3 hover:bg-[#121418] transition-colors">
+                      <span className={`text-xs font-bold w-6 h-6 rounded flex items-center justify-center shrink-0 ${
+                        i === 0 ? "bg-[#c5a059] text-[#121418]" :
+                        i === 1 ? "bg-[#a0a0a0] text-[#121418]" :
+                        i === 2 ? "bg-[#7a5c2d] text-white" :
+                        "bg-[#121418] border border-[#2c3035] text-[#6e7177]"
+                      }`}>
                         {i + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-slate-700 truncate">{r.name}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{r.city || "—"}</p>
+                        <p className="text-sm font-medium text-white truncate">{r.name}</p>
+                        <p className="text-[11px] text-[#6e7177] truncate">{r.city || "—"}</p>
                       </div>
                       {meta !== null && (
-                        <div className="hidden sm:block w-24 shrink-0">
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                            <span>Meta</span><span className="font-medium">{meta}%</span>
+                        <div className="hidden sm:block w-28 shrink-0">
+                          <div className="flex items-center justify-between text-[10px] text-[#6e7177] mb-1.5">
+                            <span>Meta</span><span className="font-medium text-[#d8d4cc]">{meta}%</span>
                           </div>
-                          <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                            <div className={`h-full rounded-full ${meta < 50 ? "bg-red-400" : meta >= 100 ? "bg-[#2d5a37]" : "bg-[#b89554]"}`} style={{ width: `${meta}%` }} />
+                          <div className="h-1 bg-[#121418] border border-[#2c3035] rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full ${meta < 50 ? "bg-red-400" : meta >= 100 ? "bg-[#c5a059]" : "bg-[#d8b878]"}`} style={{ width: `${meta}%` }} />
                           </div>
                         </div>
                       )}
-                      <span className="text-sm font-heading font-bold text-[#0b3320] shrink-0">{fmt(r.realized)}</span>
+                      <span className="text-sm font-heading font-semibold text-white shrink-0">{fmt(r.realized)}</span>
                     </div>
                   );
                 })}
@@ -171,28 +182,28 @@ export default function MasterDashboard({ data, allResellersData, user }) {
         </TabsContent>
 
         {/* === ABA: SEGURADORAS === */}
-        <TabsContent value="seguradoras" className="space-y-4 mt-4">
-          <div className="bg-white border border-slate-200/70 rounded-xl p-5 shadow-[0_1px_2px_rgba(15,40,23,0.04)]">
-            <h3 className="text-sm font-heading font-semibold text-[#0b3320] mb-4">Distribuição por Ramo</h3>
+        <TabsContent value="seguradoras" className="space-y-4 mt-5">
+          <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
+            <h3 className="text-sm font-heading font-semibold text-white mb-5">Distribuição por Ramo</h3>
             {pieData.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-10">Nenhuma apólice emitida ainda</p>
+              <p className="text-xs text-[#6e7177] text-center py-12">Nenhuma apólice emitida ainda</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
-                <ResponsiveContainer width="100%" height={180}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 items-center">
+                <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
-                    <Pie data={pieData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} dataKey="value" paddingAngle={2}>
-                      {pieData.map((entry, i) => <Cell key={i} fill={entry.color} stroke="#fff" strokeWidth={2} />)}
+                    <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" paddingAngle={2}>
+                      {pieData.map((entry, i) => <Cell key={i} fill={entry.color} stroke="#1a1d21" strokeWidth={2} />)}
                     </Pie>
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {pieData.map((d) => (
                     <div key={d.name} className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ background: d.color }} />
-                        <span className="text-slate-500 truncate">{d.name}</span>
+                        <span className="text-[#d8d4cc] truncate">{d.name}</span>
                       </div>
-                      <span className="font-medium text-[#0b3320]">{d.value}%</span>
+                      <span className="font-semibold text-white shrink-0">{d.value}%</span>
                     </div>
                   ))}
                 </div>

@@ -1,4 +1,5 @@
-const COLORS = ["#1B3FA0", "#4DB848", "#F59E0B", "#8B5CF6", "#64748B", "#EC4899", "#06B6D4", "#EF4444"];
+// Paleta dourada/silver/cobre — Executivo Escuro Premium.
+const COLORS = ["#c5a059", "#a0a0a0", "#7a5c2d", "#d8d4cc", "#3a3a3a", "#8b7242", "#5a5d65", "#9b8154"];
 
 export default function InsurerDistribution({ policies }) {
   const totals = {};
@@ -12,22 +13,22 @@ export default function InsurerDistribution({ policies }) {
     .sort((a, b) => b.count - a.count);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5">
-      <h3 className="text-sm font-semibold text-foreground mb-4">Fechamentos por Seguradora</h3>
+    <div className="bg-[#1a1d21] border border-[#2c3035] rounded-lg p-5">
+      <h3 className="text-sm font-heading font-semibold text-white mb-5">Fechamentos por Seguradora</h3>
       {data.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-6">Nenhuma apólice emitida ainda</p>
+        <p className="text-xs text-[#6e7177] text-center py-8">Nenhuma apólice emitida ainda</p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {data.map((d) => (
-            <div key={d.name} className="space-y-1">
+            <div key={d.name} className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full" style={{ background: d.color }} />
-                  <span className="text-foreground font-medium">{d.name}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="h-2 w-2 rounded-full shrink-0" style={{ background: d.color }} />
+                  <span className="text-[#d8d4cc] font-medium truncate">{d.name}</span>
                 </div>
-                <span className="text-muted-foreground">{d.pct}% ({d.count})</span>
+                <span className="text-[#6e7177] shrink-0">{d.pct}% · {d.count}</span>
               </div>
-              <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+              <div className="h-1 bg-[#121418] border border-[#2c3035] rounded-full overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${d.pct}%`, background: d.color }} />
               </div>
             </div>
