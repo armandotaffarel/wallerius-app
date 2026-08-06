@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { History, FileText, DollarSign } from "lucide-react";
+import { History, FileText, DollarSign, ClipboardList } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { formatDateTimeBR } from "@/lib/dateFormat";
 
@@ -9,7 +9,7 @@ const actionColors = {
   update: "bg-chart-3/10 text-chart-3 border-chart-3/20",
   delete: "bg-destructive/10 text-destructive border-destructive/20",
 };
-const entityLabels = { policy: "Apólice", commission: "Comissão" };
+const entityLabels = { policy: "Apólice", quote: "Cotação/Fechamento", commission: "Comissão" };
 
 export default function AuditLogPanel() {
   const [logs, setLogs] = useState([]);
@@ -30,7 +30,7 @@ export default function AuditLogPanel() {
     <div className="bg-card border border-border rounded-xl p-5">
       <div className="flex items-center gap-2 mb-4">
         <History className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold text-foreground">Histórico de Alterações — Apólices e Comissões</h3>
+        <h3 className="text-sm font-semibold text-foreground">Histórico de Alterações — Cotações, Fechamentos e Apólices</h3>
       </div>
 
       {logs.length === 0 ? (
@@ -41,7 +41,11 @@ export default function AuditLogPanel() {
             <div key={log.id} className="border border-border/60 rounded-lg p-3">
               <div className="flex items-center justify-between gap-3 mb-1.5">
                 <div className="flex items-center gap-2">
-                  {log.entity_type === "policy" ? <FileText className="h-3.5 w-3.5 text-muted-foreground" /> : <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />}
+                  {log.entity_type === "policy"
+                    ? <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                    : log.entity_type === "quote"
+                      ? <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
+                      : <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />}
                   <span className="text-xs font-medium text-foreground">{entityLabels[log.entity_type] || log.entity_type}</span>
                   {log.record_label && <span className="text-xs text-muted-foreground">— {log.record_label}</span>}
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${actionColors[log.action] || "bg-muted text-muted-foreground border-border"}`}>
