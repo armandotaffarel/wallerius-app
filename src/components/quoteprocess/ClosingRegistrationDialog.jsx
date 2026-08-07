@@ -164,6 +164,11 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
               <div>
                 <Label className="text-xs">Data de Início de Vigência</Label>
                 <Input type="date" value={coverageStart} onChange={(e) => setCoverageStart(e.target.value)} className="bg-muted/50" />
+                {isEdit && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5 mt-1.5 leading-snug">
+                    Confira esta data ao refazer o seguro — se você está editando um fechamento antigo, ajuste para o início da nova vigência para o dashboard mensurar o negócio no mês correto.
+                  </p>
+                )}
               </div>
               <div>
                 <Label className="text-xs">Forma de Pagamento</Label>
