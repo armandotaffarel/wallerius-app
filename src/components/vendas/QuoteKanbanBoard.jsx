@@ -127,32 +127,38 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
               // quando há itens na fila, ganha destaque visual (borda primary + cabeçalho
               // pulsante + selo no contador) para que não fique escondida entre as demais.
               const isFilaAtribuicao = col.id === "aguardando_atribuicao";
-              const highlightFila = isFilaAtribuicao && items.length > 0;
+              const hasItems = items.length > 0;
+              // Destaque permanente (mesmo vazia) + intensificação quando há itens:
+              // borda primary sempre presente, mais espessa e com ring quando populada.
+              const filaBase = isFilaAtribuicao;
+              const filaAtiva = isFilaAtribuicao && hasItems;
               return (
                 <div
                   key={col.id}
                   className={cn(
-                    "flex flex-col min-w-[230px] w-72 rounded-xl border shrink-0 transition-colors",
-                    highlightFila
-                      ? "bg-primary/5 border-primary/40 ring-1 ring-primary/20"
-                      : "bg-muted/30 border-border/60"
+                    "flex flex-col min-w-[230px] w-72 rounded-xl border-2 shrink-0 transition-colors",
+                    filaAtiva
+                      ? "bg-primary/5 border-primary ring-2 ring-primary/20 shadow-md shadow-primary/10"
+                      : filaBase
+                        ? "bg-primary/[0.03] border-primary/40"
+                        : "bg-muted/30 border-border/60"
                   )}
                 >
-                  <div className={cn("flex items-center justify-between px-3 py-2.5 border-b", highlightFila ? "border-primary/30 bg-primary/10" : "border-border/60")}>
+                  <div className={cn("flex items-center justify-between px-3 py-2.5 border-b-2", filaBase ? (filaAtiva ? "border-primary/50 bg-primary/10" : "border-primary/30 bg-primary/[0.05]") : "border-border/60")}>
                     <div className="flex items-center gap-2 min-w-0">
-                      {highlightFila ? (
+                      {filaBase ? (
                         <span className="relative flex h-2.5 w-2.5 shrink-0">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+                          {filaAtiva && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />}
+                          <span className={cn("relative inline-flex rounded-full h-2.5 w-2.5", filaAtiva ? "bg-primary" : "bg-primary/50")} />
                         </span>
                       ) : (
                         <span className={cn("w-2 h-2 rounded-full shrink-0", col.dot)} />
                       )}
-                      <p className={cn("text-xs font-heading truncate", highlightFila ? "font-bold text-primary uppercase tracking-wide" : "font-semibold text-foreground")}>{col.title}</p>
-                      {highlightFila && <AlarmClock className="h-3.5 w-3.5 text-primary shrink-0" />}
+                      <p className={cn("text-xs font-heading truncate", filaBase ? "font-bold text-primary uppercase tracking-wide" : "font-semibold text-foreground")}>{col.title}</p>
+                      {filaBase && <AlarmClock className={cn("h-3.5 w-3.5 shrink-0", filaAtiva ? "text-primary" : "text-primary/50")} />}
                     </div>
                     <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                      highlightFila ? "bg-primary text-primary-foreground font-bold" : "text-muted-foreground bg-background/80")}>
+                      filaAtiva ? "bg-primary text-primary-foreground font-bold" : filaBase ? "text-primary bg-primary/10 font-semibold" : "text-muted-foreground bg-background/80")}>
                       {items.length}
                     </span>
                   </div>
