@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -32,7 +32,6 @@ import Closings from './pages/Closings';
 import GestaoApolices from './pages/GestaoApolices';
 import ApoliceDetail from './pages/ApoliceDetail';
 import Vinculacoes from './pages/Vinculacoes';
-import VendasKanban from './pages/VendasKanban';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -100,7 +99,7 @@ const AuthenticatedApp = () => {
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
         <Route path="/vinculacoes" element={<Vinculacoes />} />
-        <Route path="/vendas-kanban" element={<VendasKanban />} />
+        <Route path="/vendas-kanban" element={<Navigate to="/quotes" replace />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

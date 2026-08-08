@@ -8,8 +8,8 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
-import SelectSalespersonDialog from "@/components/quotes/SelectSalespersonDialog";
 import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
+import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
 import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
@@ -25,7 +25,7 @@ export default function Quotes() {
   const [quickFilter, setQuickFilter] = useState(null);
   const [userMap, setUserMap] = useState({});
   const [loadError, setLoadError] = useState(false);
-  const [salespersonDialogOpen, setSalespersonDialogOpen] = useState(false);
+  const [kanbanDialogOpen, setKanbanDialogOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [viewMode, setViewMode] = useState("lista"); // 'lista' | 'kanban'
@@ -84,26 +84,27 @@ export default function Quotes() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleCreate = async (salesperson_email, salesperson_name, assignSelf) => {
+  // Criação unificada (operadores e vendedores): recebe o payload rico do
+  // NewQuoteKanbanDialog (ramo + cliente + vendedor + escolha de operador).
+  const handleCreate = async ({ type, client_name, salesperson_email, salesperson_name, self_operator, operator_email, operator_name }) => {
     setCreating(true);
-    const res = await base44.functions.invoke("quoteProcessAction", {
-      action: "create",
-      type: "A definir",
-      ...(salesperson_email ? { salesperson_email, salesperson_name } : {}),
-      ...(assignSelf ? { self_operator: true } : {}),
-    });
-    setCreating(false);
-    setSalespersonDialogOpen(false);
-    if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
-  };
-
-  const handleNewQuoteClick = () => {
-    if (isOperator) {
-      setSalespersonDialogOpen(true);
-    } else {
-      handleCreate();
+    try {
+      const res = await base44.functions.invoke("quoteProcessAction", {
+        action: "create",
+        type: type || "A definir",
+        ...(client_name ? { client_name } : {}),
+        ...(salesperson_email ? { salesperson_email, salesperson_name } : {}),
+        ...(self_operator ? { self_operator: true } : {}),
+        ...(operator_email ? { operator_email, operator_name } : {}),
+      });
+      if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
+    } finally {
+      setCreating(false);
+      setKanbanDialogOpen(false);
     }
   };
+
+  const handleNewQuoteClick = () => setKanbanDialogOpen(true);
 
   const handleDelete = (quote) => {
     requestDeleteConfirmation(async () => {
@@ -200,11 +201,11 @@ export default function Quotes() {
         </div>
       </div>
 
-      <SelectSalespersonDialog
-        open={salespersonDialogOpen}
-        onOpenChange={setSalespersonDialogOpen}
-        creating={creating}
-        onConfirm={handleCreate}
+      <NewQuoteKanbanDialog
+        open={kanbanDialogOpen}
+        onOpenChange={setKanbanDialogOpen}
+        onCreated={handleCreate}
+        isOperator={isOperator}
       />
 
       {quickFilter !== "solicitadas" && viewMode === "lista" && (

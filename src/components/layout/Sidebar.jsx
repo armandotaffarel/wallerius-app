@@ -4,7 +4,7 @@ import {
   LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, Network, KanbanSquare } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
 
@@ -20,7 +20,6 @@ const navGroups = [
     items: [
       { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", permKey: "crm" },
       { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", permKey: "tasks" },
-      { path: "/vendas-kanban", icon: KanbanSquare, label: "Vendas (Kanban)", permKey: "quotes", isNew: true },
       { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
       { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
       { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
