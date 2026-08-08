@@ -1,9 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { DragDropContext, Droppable } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
-import { Loader2, AlarmClock } from "lucide-react";
+import { Loader2, AlarmClock, Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
 import QuoteKanbanCard from "./QuoteKanbanCard";
+import PeriodFilter from "@/components/shared/PeriodFilter";
+import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 // Cada coluna do Kanban agrupa um ou mais status reais do Quote. O status
 // exibido/setado ao arrastar é o `primary` da coluna; status vizinhos ficam
@@ -32,6 +36,36 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [moving, setMoving] = useState(false);
+
+  // Filtros locais do Kanban: período, corretor (vendedor) e status (coluna).
+  // Mantém o quadro navegável, mas permite isolar negócios de um mês/vendedor/
+  // etapa sem misturar com dados de outros períodos.
+  const [periodKey, setPeriodKey] = useState("all");
+  const [customRange, setCustomRange] = useState({ start: "", end: "" });
+  const [vendedorEmail, setVendedorEmail] = useState("");
+  const [colFilter, setColFilter] = useState("");
+  const [vendedores, setVendedores] = useState([]);
+
+  useEffect(() => {
+    base44.functions.invoke("listUsersByRole", { role: "vendedor" })
+      .then((res) => setVendedores(res.data?.users || []))
+      .catch(() => {});
+  }, []);
+
+  // Data de referência para o período: prioriza o momento em que o negócio foi
+  // efetivado (vigência), depois o início de vigência, e por fim a criação —
+  // assim fechamentos ficam no mês correto mesmo se criados fora dele.
+  const refDate = (q) => (q && (q.effectuated_at || q.closing_coverage_start || q.created_date)) || null;
+  const periodRange = getPeriodRange(periodKey, customRange);
+  const hasFilters = periodKey !== "all" || !!vendedorEmail || !!colFilter;
+  const filteredQuotes = quotes.filter((q) => {
+    if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
+    if (colFilter && STATUS_TO_COL[q.status] !== colFilter) return false;
+    if (!isDateInRange(refDate(q), periodRange)) return false;
+    return true;
+  });
+  const visibleColumns = colFilter ? COLUMNS.filter((c) => c.id === colFilter) : COLUMNS;
+  const clearFilters = () => { setPeriodKey("all"); setCustomRange({ start: "", end: "" }); setVendedorEmail(""); setColFilter(""); };
 
   const load = useCallback(async () => {
     try {
@@ -109,11 +143,41 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
   };
 
   const inCol = (colId, status) => COLUMNS.find((c) => c.id === colId)?.statuses.includes(status);
-  const grouped = (colId) => quotes.filter((q) => inCol(colId, q.status));
+  const grouped = (colId) => filteredQuotes.filter((q) => inCol(colId, q.status));
   const total = (colId) => grouped(colId).reduce((s, q) => s + (Number(q.premium_estimate) || 0), 0);
 
   return (
-    <div className="h-[calc(100vh-180px)]">
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 bg-card border border-border/70 rounded-xl p-3">
+        <div className="flex items-center gap-2">
+          <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+          <span className="text-xs font-semibold text-foreground">Filtros</span>
+          <span className="text-[11px] text-muted-foreground">{filteredQuotes.length} de {quotes.length} negócios</span>
+          {hasFilters && (
+            <button type="button" onClick={clearFilters} className="text-[11px] text-primary hover:underline ml-auto">
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
+            <SelectTrigger className="w-52 h-8 text-xs bg-muted/40"><SelectValue placeholder="Todos os corretores" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os corretores</SelectItem>
+              {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={colFilter || "all"} onValueChange={(v) => setColFilter(v === "all" ? "" : v)}>
+            <SelectTrigger className="w-60 h-8 text-xs bg-muted/40"><SelectValue placeholder="Todas as etapas" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as etapas</SelectItem>
+              {COLUMNS.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
+        </div>
+      </div>
+      <div className="h-[calc(100vh-300px)] min-h-[360px]">
       {loading ? (
         <div className="flex items-center justify-center h-full text-muted-foreground gap-2">
           <Loader2 className="h-5 w-5 animate-spin" /> Carregando cotações…
@@ -121,7 +185,7 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
       ) : (
         <DragDropContext onDragEnd={onDragEnd}>
           <div className="flex gap-3 h-full overflow-x-auto kanban-scrollbar pb-2">
-            {COLUMNS.map((col) => {
+            {visibleColumns.map((col) => {
               const items = grouped(col.id);
               // "AGUARDANDO ATRIBUIÇÃO" é a única coluna de ação imediata dos operadores:
               // quando há itens na fila, ganha destaque visual (borda primary + cabeçalho
@@ -193,6 +257,7 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
           </div>
         </DragDropContext>
       )}
+      </div>
       {moving && (
         <div className="fixed bottom-4 right-4 bg-primary text-primary-foreground text-xs px-3 py-2 rounded-lg shadow-lg flex items-center gap-2 z-50">
           <Loader2 className="h-3 w-3 animate-spin" /> Movendo cotação…
