@@ -9,6 +9,10 @@ import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
+// Filtros de período e corretor são compartilhados com a visão em lista (controlados
+// pelo parent Quotes.jsx) para que alternar entre_lista/Kanban preserve o filtro ativo.
+// O filtro de etapa (coluna) é específico do Kanban e permanece local.
+
 // Cada coluna do Kanban agrupa um ou mais status reais do Quote. O status
 // exibido/setado ao arrastar é o `primary` da coluna; status vizinhos ficam
 // agrupados visualmente sem修改r seu valor real no banco (exceto quando
@@ -32,25 +36,23 @@ COLUMNS.forEach((c) => c.statuses.forEach((s) => { STATUS_TO_COL[s] = c.id; }));
 
 const brl = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 
-export default function QuoteKanbanBoard({ onOpenQuote }) {
+export default function QuoteKanbanBoard({
+  onOpenQuote,
+  // Filtros compartilhados com a visão em lista (lift do state para o parent).
+  vendedores = [],
+  vendedorEmail = "",
+  setVendedorEmail = () => {},
+  periodKey = "all",
+  setPeriodKey = () => {},
+  customRange,
+  setCustomRange = () => {},
+}) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [moving, setMoving] = useState(false);
 
-  // Filtros locais do Kanban: período, corretor (vendedor) e status (coluna).
-  // Mantém o quadro navegável, mas permite isolar negócios de um mês/vendedor/
-  // etapa sem misturar com dados de outros períodos.
-  const [periodKey, setPeriodKey] = useState("all");
-  const [customRange, setCustomRange] = useState({ start: "", end: "" });
-  const [vendedorEmail, setVendedorEmail] = useState("");
+  // Filtro de etapa (coluna) é específico do Kanban — mantém state local.
   const [colFilter, setColFilter] = useState("");
-  const [vendedores, setVendedores] = useState([]);
-
-  useEffect(() => {
-    base44.functions.invoke("listUsersByRole", { role: "vendedor" })
-      .then((res) => setVendedores(res.data?.users || []))
-      .catch(() => {});
-  }, []);
 
   // Data de referência para o período: prioriza o momento em que o negócio foi
   // efetivado (vigência), depois o início de vigência, e por fim a criação —
@@ -65,7 +67,13 @@ export default function QuoteKanbanBoard({ onOpenQuote }) {
     return true;
   });
   const visibleColumns = colFilter ? COLUMNS.filter((c) => c.id === colFilter) : COLUMNS;
-  const clearFilters = () => { setPeriodKey("all"); setCustomRange({ start: "", end: "" }); setVendedorEmail(""); setColFilter(""); };
+  // Limpa filtros compartilhados (período + corretor, no parent) e a etapa local.
+  const clearFilters = () => {
+    setPeriodKey("all");
+    setCustomRange({ start: "", end: "" });
+    setVendedorEmail("");
+    setColFilter("");
+  };
 
   const load = useCallback(async () => {
     try {

@@ -3,6 +3,7 @@ import { useOutletContext, useNavigate } from "react-router-dom";
 import { Plus, Search, Hash, Trash2, Download, List, KanbanSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
@@ -13,6 +14,7 @@ import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
 import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
+import { getUserDisplayName } from "@/lib/userDisplay";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
@@ -29,6 +31,11 @@ export default function Quotes() {
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [viewMode, setViewMode] = useState("lista"); // 'lista' | 'kanban'
+  // Filtros compartilhados entre Lista e Kanban — mantêm-se ativos ao alternar
+  // a visualização. `corretor` filtra por `salesperson_email`. A lista de
+  // vendedores vem do backend `listUsersByRole` para ligar nome → e-mail.
+  const [vendedorEmail, setVendedorEmail] = useState("");
+  const [vendedores, setVendedores] = useState([]);
 
   const isOperator = userRole === "backoffice" || userRole === "master";
 
@@ -84,6 +91,14 @@ export default function Quotes() {
     return () => clearInterval(interval);
   }, []);
 
+  // Lista de vendedores para o filtro de corretor (compartilhado Lista/Kanban).
+  // Best-effort: falhas de permissão não bloqueiam a renderização do quadro.
+  useEffect(() => {
+    base44.functions.invoke("listUsersByRole", { role: "vendedor" })
+      .then((res) => setVendedores(res.data?.users || []))
+      .catch(() => {});
+  }, []);
+
   // Criação unificada (operadores e vendedores): recebe o payload rico do
   // NewQuoteKanbanDialog (ramo + cliente + vendedor + escolha de operador).
   const handleCreate = async ({ type, client_name, salesperson_email, salesperson_name, self_operator, operator_email, operator_name }) => {
@@ -121,6 +136,7 @@ export default function Quotes() {
   const filtered = quotes.filter((q) => {
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
+    if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
     // Para cotações fechadas usa `effectuated_at` (data de efetivação, marcada no schema
     // como "usada para relatórios e filtros de período") em vez de `created_date` —
     // fallback para created_date mantém o comportamento das demais abas (negócios em
@@ -244,13 +260,31 @@ export default function Quotes() {
       )}
 
       {quickFilter !== "solicitadas" && viewMode === "lista" && (
-        <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
+            <SelectTrigger className="w-56 h-8 text-xs bg-muted/40"><SelectValue placeholder="Todos os corretores" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os corretores</SelectItem>
+              {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
+        </div>
       )}
 
       {quickFilter === "solicitadas" ? (
         <QuoteRequestsQueue user={user} userRole={userRole} />
       ) : viewMode === "kanban" ? (
-        <QuoteKanbanBoard onOpenQuote={(q) => navigate(`/quote-process?id=${q.id}`)} />
+        <QuoteKanbanBoard
+          onOpenQuote={(q) => navigate(`/quote-process?id=${q.id}`)}
+          vendedores={vendedores}
+          vendedorEmail={vendedorEmail}
+          setVendedorEmail={setVendedorEmail}
+          periodKey={periodKey}
+          setPeriodKey={setPeriodKey}
+          customRange={customRange}
+          setCustomRange={setCustomRange}
+        />
       ) : loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : loadError ? (
