@@ -76,8 +76,12 @@ export default function Closings() {
     const quotesResolved = quoteData.map((q) => ({
       ...q,
       salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
-      effectuated_at: q.effectuated_at || q.updated_date,
-      base_closing_date: q.effectuated_at || q.updated_date,
+      // Fallback em 2 níveis: efetivação → início de vigência → última atualização.
+      // Sem o fallback de vigência, registros antigos sem `effectuated_at` caem só em
+      // `updated_date`, que pode ter sido regravada depois (e.g. uma edição reabre em
+      // outro mês), jogando o fechamento no mês errado do filtro de período.
+      effectuated_at: q.effectuated_at || q.closing_coverage_start || q.updated_date,
+      base_closing_date: q.effectuated_at || q.closing_coverage_start || q.updated_date,
     }));
     setQuotes([...quotesResolved, ...policiesAsClosings]);
     setLoading(false);

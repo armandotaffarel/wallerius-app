@@ -121,7 +121,11 @@ export default function Quotes() {
   const filtered = quotes.filter((q) => {
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
-    if (!isDateInRange(q.created_date, periodRange)) return false;
+    // Para cotações fechadas usa `effectuated_at` (data de efetivação, marcada no schema
+    // como "usada para relatórios e filtros de período") em vez de `created_date` —
+    // fallback para created_date mantém o comportamento das demais abas (negócios em
+    // andamento não têm effectuated_at preenchido).
+    if (!isDateInRange(q.effectuated_at || q.created_date, periodRange)) return false;
     if (!term) return true;
     return (
       q.process_number?.includes(numericTerm) ||

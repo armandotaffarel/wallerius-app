@@ -16,14 +16,22 @@ export default function ClosedQuotesReportTab({ quotes, salesperson, onSalespers
     return Array.from(names).sort();
   }, [quotes]);
 
+  // Data de referência do fechamento: prioriza `effectuated_at` (marcada no schema como
+  // "usada para relatórios e filtros de período"), com fallback para `closing_coverage_start`
+  // (início de vigência), `negotiation_closed_at` e `updated_date`. Antes usávamos apenas
+  // `negotiation_closed_at`, que quase nunca é preenchido — o relatório exibia zero registros.
+  const closeDate = (q) => q.effectuated_at || q.closing_coverage_start || q.negotiation_closed_at || q.updated_date;
+
   const closedQuotes = useMemo(() => {
     const monthsLimit = parseInt(period);
     const cutoff = new Date();
     cutoff.setMonth(cutoff.getMonth() - monthsLimit);
     return quotes.filter((q) => {
-      if (!q.negotiation_closed_at) return false;
+      if (q.status !== "negocio_efetivado") return false;
+      const ref = closeDate(q);
+      if (!ref) return false;
       if (salesperson !== "todos" && q.salesperson_name !== salesperson) return false;
-      return new Date(q.negotiation_closed_at) >= cutoff;
+      return new Date(ref) >= cutoff;
     });
   }, [quotes, salesperson, period]);
 
@@ -39,7 +47,9 @@ export default function ClosedQuotesReportTab({ quotes, salesperson, onSalespers
   const byMonth = useMemo(() => {
     const map = {};
     closedQuotes.forEach((q) => {
-      const key = q.negotiation_closed_at.slice(0, 7);
+      const ref = closeDate(q);
+      if (!ref) return;
+      const key = ref.slice(0, 7);
       map[key] = (map[key] || 0) + 1;
     });
     return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0])).map(([key, count]) => ({ key, month: monthLabel(key), count }));
@@ -55,7 +65,7 @@ export default function ClosedQuotesReportTab({ quotes, salesperson, onSalespers
       "Prêmio Total": q.total_premium || 0,
       "Comissão Trabalhada": q.worked_commission || 0,
       "Vendedor": q.salesperson_name || q.salesperson_email || "",
-      "Fechada em": q.negotiation_closed_at ? new Date(q.negotiation_closed_at).toLocaleDateString("pt-BR") : "",
+      "Fechada em": closeDate(q) ? new Date(closeDate(q)).toLocaleDateString("pt-BR") : "",
     }));
     exportToCsv(`cotacoes_fechadas_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
