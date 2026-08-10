@@ -35,6 +35,9 @@ const STATUS_TO_COL = {};
 COLUMNS.forEach((c) => c.statuses.forEach((s) => { STATUS_TO_COL[s] = c.id; }));
 
 const brl = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+// Valor Total da cotação: prioriza o prêmio total efetivado (>líquido>estimado),
+// exibindo "o valor descrito dentro de cada cotação" quando houver.
+const quoteTotal = (q) => Number(q.total_premium) || Number(q.net_premium) || Number(q.premium_estimate) || 0;
 
 export default function QuoteKanbanBoard({
   onOpenQuote,
@@ -152,7 +155,7 @@ export default function QuoteKanbanBoard({
 
   const inCol = (colId, status) => COLUMNS.find((c) => c.id === colId)?.statuses.includes(status);
   const grouped = (colId) => filteredQuotes.filter((q) => inCol(colId, q.status));
-  const total = (colId) => grouped(colId).reduce((s, q) => s + (Number(q.premium_estimate) || 0), 0);
+  const total = (colId) => grouped(colId).reduce((s, q) => s + quoteTotal(q), 0);
 
   return (
     <div className="space-y-3">
@@ -256,7 +259,7 @@ export default function QuoteKanbanBoard({
                   </Droppable>
                   {items.length > 0 && (
                     <div className="px-3 py-2 border-t border-border/60 text-[11px] text-muted-foreground">
-                      Total: <span className="font-semibold text-foreground">{brl(total(col.id))}</span>
+                      <span className="uppercase tracking-wide">Total geral</span>: <span className="font-semibold text-foreground tabular-nums">{brl(total(col.id))}</span>
                     </div>
                   )}
                 </div>

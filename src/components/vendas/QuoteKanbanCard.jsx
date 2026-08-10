@@ -38,11 +38,22 @@ export default function QuoteKanbanCard({ quote, index, onOpen }) {
             <span className="truncate">{quote.type || "—"}</span>
             {quote.insurer && <span className="truncate font-medium text-foreground/80">{quote.insurer}</span>}
           </div>
-          {quote.premium_estimate ? (
-            <p className="text-xs font-semibold text-foreground mt-1.5">
-              R$ {Number(quote.premium_estimate).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-            </p>
-          ) : null}
+          {(() => {
+            // Exibe o valor total real quando existir (total_premium > net_premium > premium_estimate),
+            // para o rodapé da coluna somar sempre o mesmo valor exibido no card.
+            const total = Number(quote.total_premium) || Number(quote.net_premium) || Number(quote.premium_estimate) || 0;
+            const etiqueta = Number(quote.total_premium) ? "Total"
+              : Number(quote.net_premium) ? "Líquido"
+              : Number(quote.premium_estimate) ? "Estimado"
+              : null;
+            if (!total) return null;
+            return (
+              <p className="text-xs font-semibold text-foreground mt-1.5">
+                {etiqueta && <span className="text-[10px] text-muted-foreground font-medium mr-1">{etiqueta}:</span>}
+                R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              </p>
+            );
+          })()}
         </div>
       )}
     </Draggable>
