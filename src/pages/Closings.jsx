@@ -126,10 +126,32 @@ export default function Closings() {
     () => [...new Set(quotes.map((q) => q.salesperson_name).filter(Boolean))].sort(),
     [quotes]
   );
-  const insurers = useMemo(
-    () => [...new Set(quotes.map((q) => q.closed_insurer).filter(Boolean))].sort(),
-    [quotes]
-  );
+  // Normaliza nomes de seguradora para evitar duplicatas tipo "HDI" / "HDI SEGUROS":
+  // remove sufixos redundantes (SEGUROS, SEGURO, S/A, S.A., BRASIL) e compara em caixa alta.
+  const normalizeInsurer = (raw) =>
+    String(raw || "")
+      .trim()
+      .toUpperCase()
+      .replace(/\s+(SEGUROS?|SEGURO|SEGURADORA|S\/A|S\.A\.|BRASIL)$/i, "")
+      .replace(/[.\-/]/g, "")
+      .trim();
+  const insurers = useMemo(() => {
+    const canonToDisplay = new Map();
+    const canonToCount = new Map();
+    quotes.forEach((q) => {
+      const raw = q.closed_insurer;
+      if (!raw) return;
+      const canon = normalizeInsurer(raw);
+      if (!canon) return;
+      canonToCount.set(canon, (canonToCount.get(canon) || 0) + 1);
+      const cur = canonToDisplay.get(canon);
+      // Mantém a forma mais curta como rótulo canônico ("HDI" em vez de "HDI SEGUROS").
+      if (!cur || raw.length < cur.length) canonToDisplay.set(canon, raw);
+    });
+    return Array.from(canonToDisplay.entries())
+      .map(([canon, display]) => display)
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }, [quotes]);
   const prepostos = useMemo(
     () => [...new Set(quotes.flatMap((q) => [q.preposto1_vendedor_name, q.preposto2_vendedor_name]).filter(Boolean))].sort(),
     [quotes]
@@ -144,7 +166,7 @@ export default function Closings() {
   const filtered = quotes
     .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
-    .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
+    .filter((q) => insurerFilter === "all" || normalizeInsurer(q.closed_insurer) === normalizeInsurer(insurerFilter))
     .filter((q) => prepostoFilter === "all" || q.preposto1_vendedor_name === prepostoFilter || q.preposto2_vendedor_name === prepostoFilter)
     .filter((q) => resellerFilter === "all" || q.reseller_name === resellerFilter)
     .filter((q) => isDateInRange(q.base_closing_date || q.effectuated_at, periodRange))
