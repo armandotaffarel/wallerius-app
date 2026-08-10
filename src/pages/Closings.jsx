@@ -16,6 +16,7 @@ export default function Closings() {
   const [salespersonFilter, setSalespersonFilter] = useState("all");
   const [insurerFilter, setInsurerFilter] = useState("all");
   const [prepostoFilter, setPrepostoFilter] = useState("all");
+  const [resellerFilter, setResellerFilter] = useState("all");
   const [editQuote, setEditQuote] = useState(null);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
@@ -30,13 +31,34 @@ export default function Closings() {
       setSortDir("desc");
     }
   };
+  // Ordenação alfabética dedicada para Cliente (não-numérica).
+  const handleSortClient = () => {
+    if (sortKey === "client_name") {
+      setSortDir(d => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey("client_name");
+      setSortDir("asc");
+    }
+  };
+  // Ciclar filtro: "all" → v1 → v2 → ... → "all". Lista deve estar ordenada.
+  const cycleFilter = (current, list) => {
+    if (!list.length) return "all";
+    if (current === "all" || !current) return list[0];
+    const idx = list.indexOf(current);
+    if (idx === -1 || idx === list.length - 1) return "all";
+    return list[idx + 1];
+  };
+  const handleCycleVendedor = () => setSalespersonFilter(cycleFilter(salespersonFilter, salespeople));
+  const handleCycleSeguradora = () => setInsurerFilter(cycleFilter(insurerFilter, insurers));
+  const handleCycleRevenda = () => setResellerFilter(cycleFilter(resellerFilter, resellers));
 
   const load = async () => {
     setLoading(true);
-    const [quoteData, policyData, usersRes] = await Promise.all([
+    const [quoteData, policyData, usersRes, resellerData] = await Promise.all([
       base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
       base44.entities.Policy.list("-start_date", 1000),
       base44.functions.invoke("listAllUsersBasic", {}),
+      base44.entities.Reseller.list("-created_date", 500),
     ]);
     // Mapa e-mail -> nome de exibição atual (apelido > nome cadastrado > nome da conta), para não depender
     // do texto de vendedor gravado no momento do fechamento (que pode estar desatualizado ou divergente).
@@ -45,6 +67,9 @@ export default function Closings() {
       userMap[u.email] = u.nickname || u.display_name || u.full_name;
     });
     const resolveName = (email, fallbackName) => (email && userMap[email]) || fallbackName || email || "Não atribuído";
+    // Mapa reseller_id -> nome da revenda (para a coluna Revenda e o ciclo por revenda no cabeçalho).
+    const resellerMap = {};
+    (resellerData || []).forEach((r) => { resellerMap[r.id] = r.name; });
 
     // Apólices registradas pelo fluxo do sistema ou importadas via Excel também são negócios fechados.
     // Políticas importadas via Excel (prefixos FCH- e LEG-) usam o início de vigência (start_date) como
@@ -61,6 +86,7 @@ export default function Closings() {
         closed_insurer: p.insurer,
         type: p.insurance_line,
         salesperson_name: resolveName(p.salesperson_email, p.salesperson_name),
+        reseller_name: resellerMap[p.reseller_id] || null,
         net_premium: p.net_premium || p.premium || 0,
         total_premium: p.premium || p.net_premium || 0,
         installments_count: null,
@@ -75,6 +101,7 @@ export default function Closings() {
     // antigos, usamos updated_date como melhor aproximação da data real do fechamento.
     const quotesResolved = quoteData.map((q) => ({
       ...q,
+      reseller_name: resellerMap[q.reseller_id] || null,
       salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
       // Fallback em 2 níveis: efetivação → início de vigência → última atualização.
       // Sem o fallback de vigência, registros antigos sem `effectuated_at` caem só em
@@ -107,6 +134,10 @@ export default function Closings() {
     () => [...new Set(quotes.flatMap((q) => [q.preposto1_vendedor_name, q.preposto2_vendedor_name]).filter(Boolean))].sort(),
     [quotes]
   );
+  const resellers = useMemo(
+    () => [...new Set(quotes.map((q) => q.reseller_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [quotes]
+  );
 
   const periodRange = getPeriodRange(periodKey, customRange);
   const term = search.trim().toLowerCase();
@@ -115,9 +146,14 @@ export default function Closings() {
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
     .filter((q) => insurerFilter === "all" || q.closed_insurer === insurerFilter)
     .filter((q) => prepostoFilter === "all" || q.preposto1_vendedor_name === prepostoFilter || q.preposto2_vendedor_name === prepostoFilter)
+    .filter((q) => resellerFilter === "all" || q.reseller_name === resellerFilter)
     .filter((q) => isDateInRange(q.base_closing_date || q.effectuated_at, periodRange))
     .sort((a, b) => {
       if (!sortKey) return 0;
+      if (sortKey === "client_name") {
+        const cmp = String(a.client_name || "").localeCompare(String(b.client_name || ""), "pt-BR");
+        return sortDir === "asc" ? cmp : -cmp;
+      }
       const diff = (a[sortKey] || 0) - (b[sortKey] || 0);
       return sortDir === "asc" ? diff : -diff;
     });
@@ -168,7 +204,21 @@ export default function Closings() {
           <p className="text-sm text-muted-foreground">Nenhum fechamento registrado ainda</p>
         </div>
       ) : (
-        <ClosingsTable quotes={filtered} onEdit={setEditQuote} userRole={userRole} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+        <ClosingsTable
+          quotes={filtered}
+          onEdit={setEditQuote}
+          userRole={userRole}
+          sortKey={sortKey}
+          sortDir={sortDir}
+          onSort={handleSort}
+          onSortClient={handleSortClient}
+          onCycleVendedor={handleCycleVendedor}
+          onCycleSeguradora={handleCycleSeguradora}
+          onCycleRevenda={handleCycleRevenda}
+          salespersonFilter={salespersonFilter}
+          insurerFilter={insurerFilter}
+          resellerFilter={resellerFilter}
+        />
       )}
 
       {editQuote && (
