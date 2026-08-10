@@ -6,6 +6,7 @@ import {
   RefreshCcw, BellRing, Target, Trophy, AlertTriangle, Coins, RotateCw
 } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
+import { getInsurerColor } from "@/lib/insurerColors";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -374,7 +375,7 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
                   labelStyle={{ color: "#64748b", fontWeight: 600 }}
                 />
                 <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={18}>
-                  {chartData.map((_, i) => <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />)}
+                  {chartData.map((entry, i) => <Cell key={i} fill={groupBy === "seguradora" ? getInsurerColor(entry.label) : BAR_COLORS[i % BAR_COLORS.length]} />)}
                 </Bar>
               </BarChart>
             )}
@@ -435,11 +436,11 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
                     filterInsurer === s.name ? "bg-primary/10 ring-1 ring-primary/30" : "hover:bg-accent/40")}
                   title={filterInsurer === s.name ? "Remover filtro desta seguradora" : "Filtrar dashboard por esta seguradora"}
                 >
-                  <div className="h-2 w-2 rounded-full shrink-0" style={{ background: BAR_COLORS[i % BAR_COLORS.length] }} />
+                  <div className="h-2 w-2 rounded-full shrink-0" style={{ background: getInsurerColor(s.name) }} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-foreground truncate">{s.name}</p>
                     <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-1">
-                      <div className="h-full rounded-full" style={{ width: `${(s.value / insurerRanking[0].value) * 100}%`, background: BAR_COLORS[i % BAR_COLORS.length] }} />
+                      <div className="h-full rounded-full" style={{ width: `${(s.value / insurerRanking[0].value) * 100}%`, background: getInsurerColor(s.name) }} />
                     </div>
                   </div>
                   <span className="text-xs font-semibold text-foreground shrink-0">{fmt(s.value)}</span>

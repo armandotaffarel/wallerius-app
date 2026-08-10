@@ -1,5 +1,4 @@
-// Paleta padrão do sistema (tokens chart-1..5 + variações).
-const COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316", "#64748b"];
+import { getInsurerColor } from "@/lib/insurerColors";
 
 export default function InsurerDistribution({ policies }) {
   const totals = {};
@@ -9,7 +8,7 @@ export default function InsurerDistribution({ policies }) {
   });
   const total = Object.values(totals).reduce((s, v) => s + v, 0);
   const data = Object.entries(totals)
-    .map(([name, count], i) => ({ name, count, pct: total > 0 ? Math.round((count / total) * 100) : 0, color: COLORS[i % COLORS.length] }))
+    .map(([name, count]) => ({ name, count, pct: total > 0 ? Math.round((count / total) * 100) : 0, color: getInsurerColor(name) }))
     .sort((a, b) => b.count - a.count);
 
   return (

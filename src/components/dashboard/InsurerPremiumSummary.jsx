@@ -1,3 +1,4 @@
+import InsurerBadge from "@/components/shared/InsurerBadge";
 const fmt = (v) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function InsurerPremiumSummary({ policies }) {
@@ -31,7 +32,7 @@ export default function InsurerPremiumSummary({ policies }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.name} className="border-b border-border/60 hover:bg-muted/40 last:border-0">
-                  <td className="py-2.5 text-foreground font-medium">{r.name}</td>
+                  <td className="py-2.5"><InsurerBadge name={r.name} /></td>
                   <td className="py-2.5 text-right text-foreground font-semibold">{fmt(r.premium)}</td>
                   <td className="py-2.5 text-right text-muted-foreground">{r.pct}% · {r.count}</td>
                 </tr>

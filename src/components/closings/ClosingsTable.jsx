@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Pencil, ArrowUpDown, ArrowUp, ArrowDown, Filter } from "lucide-react";
 import SortableTh from "@/components/shared/SortableTh";
+import InsurerBadge from "@/components/shared/InsurerBadge";
 
 const fmtCurrency = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // Aceita tanto datas simples ("YYYY-MM-DD") quanto datas/horas completas em ISO (com "T"),
@@ -91,7 +92,7 @@ export default function ClosingsTable({
             <tr key={q.id} className="hover:bg-muted/20">
               <td className="px-4 py-3 font-medium text-foreground">{q.process_number}</td>
               <td className="px-4 py-3">{q.client_name}</td>
-              <td className="px-4 py-3">{q.closed_insurer || "-"}</td>
+              <td className="px-4 py-3">{q.closed_insurer ? <InsurerBadge name={q.closed_insurer} /> : "-"}</td>
               <td className="px-4 py-3">{q.type}</td>
               <td className="px-4 py-3">{q.salesperson_name}</td>
               <td className="px-4 py-3">

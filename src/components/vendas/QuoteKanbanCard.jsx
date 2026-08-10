@@ -1,5 +1,6 @@
 import { Draggable } from "@hello-pangea/dnd";
 import { cn } from "@/lib/utils";
+import InsurerBadge from "@/components/shared/InsurerBadge";
 
 const PRIORITY_STYLES = {
   urgente: "bg-destructive/15 text-destructive border-destructive/30",
@@ -36,7 +37,7 @@ export default function QuoteKanbanCard({ quote, index, onOpen }) {
           <p className="text-sm font-medium text-foreground truncate mb-1">{quote.client_name || "Cliente não informado"}</p>
           <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span className="truncate">{quote.type || "—"}</span>
-            {quote.insurer && <span className="truncate font-medium text-foreground/80">{quote.insurer}</span>}
+            {quote.insurer && <InsurerBadge name={quote.insurer} />}
           </div>
           {(() => {
             // Exibe o valor total real quando existir (total_premium > net_premium > premium_estimate),
