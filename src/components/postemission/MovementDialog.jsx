@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { base44 } from "@/api/base44Client";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { logChange } from "@/lib/auditLog";
-import { MOVEMENT_TYPES, originalCommission, round } from "@/lib/postEmission";
+import { MOVEMENT_TYPES, originalCommission, round, fmtBRL } from "@/lib/postEmission";
+import { calcCancellation } from "@/lib/cancellationCalc";
 
 // Dialog genérico para registrar movimentações pós-emissão (endosso, cancelamento,
 // estorno, reativação, etc.). Nunca altera a apólice original; cria uma
@@ -24,15 +25,55 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
   const [documentUrl, setDocumentUrl] = useState("");
   const [notes, setNotes] = useState("");
   const [cancelFrom, setCancelFrom] = useState(1);
+  const [cancelTotalInstallments, setCancelTotalInstallments] = useState(policy?.installments_count || 12);
+  const [cancelPaidInstallments, setCancelPaidInstallments] = useState(0);
+  const [cancelStartDate, setCancelStartDate] = useState(policy?.start_date || "");
+  const [cancelEndDate, setCancelEndDate] = useState(policy?.end_date || "");
+  // 'auto' = regra padrão (prorrata temporária para solicitação; prorrata por parcela
+  // para inadimplência). Opções manuais sobrepõem quando a seguradora envia fator próprio.
+  const [cancelRule, setCancelRule] = useState("auto");
+  const [cancelManualFactorPct, setCancelManualFactorPct] = useState(50);
   const [saving, setSaving] = useState(false);
 
   const isEndosso = type === "endosso_aumento" || type === "endosso_reducao";
   const isCancel = type === "cancelamento_solicitado" || type === "cancelamento_inadimplencia";
   const isEstorno = type === "estorno";
 
+  // Pré-cálculo do cancelamento conforme a regra selecionada — alimenta o
+  // resumo do formulário e os deltas que serão gravados na PolicyMovement.
+  const cancelResult = useMemo(() => {
+    if (!isCancel) return null;
+    const reason_type = type === "cancelamento_inadimplencia" ? "inadimplencia" : "solicitado";
+    const method =
+      cancelRule === "manual_factor" ? "manual"
+      : cancelRule === "pro_rata_temporal" ? "pro_rata_temporal"
+      : cancelRule === "pro_rata_parcela" ? "pro_rata_parcela"
+      : undefined;
+    return calcCancellation({
+      reason_type,
+      method,
+      total_premium: policy?.premium || policy?.net_premium || 0,
+      net_premium: policy?.net_premium || policy?.premium || 0,
+      commission_rate: policy?.commission_rate || 0,
+      commission_value: policy?.commission_value || 0,
+      total_installments: Number(cancelTotalInstallments) || 1,
+      paid_installments: Number(cancelPaidInstallments) || 0,
+      start_date: cancelStartDate,
+      end_date: cancelEndDate,
+      cancellation_date: effectDate,
+      manual_factor: cancelRule === "manual_factor" ? Number(cancelManualFactorPct) / 100 : undefined,
+    });
+  }, [isCancel, type, cancelRule, cancelTotalInstallments, cancelPaidInstallments, cancelStartDate, cancelEndDate, effectDate, cancelManualFactorPct, policy]);
+
   const reset = () => {
     setReason(""); setEndorsementNumber(""); setPremiumDelta(0); setCommissionDelta(0);
     setValue(0); setDocumentUrl(""); setNotes(""); setCancelFrom(1);
+    setCancelTotalInstallments(policy?.installments_count || 12);
+    setCancelPaidInstallments(0);
+    setCancelStartDate(policy?.start_date || "");
+    setCancelEndDate(policy?.end_date || "");
+    setCancelRule("auto");
+    setCancelManualFactorPct(50);
   };
 
   const close = (v) => { if (!v) reset(); onOpenChange(v); };
@@ -50,8 +91,14 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
         cDelta = direction === "positivo" ? Math.abs(Number(commissionDelta)) : -Math.abs(Number(commissionDelta));
         amount = Math.abs(Number(premiumDelta));
       } else if (isCancel) {
-        cDelta = -Math.abs(Number(commissionDelta));
-        amount = Math.abs(Number(commissionDelta));
+        // Deltas provêm da regra de cancelamento (cancellationCalc.js) — sempre
+        // algébricos (negativos). `cancelResult` é estável durante o submit.
+        if (cancelResult) {
+          pDelta = cancelResult.premium_delta;
+          cDelta = cancelResult.commission_delta;
+          amount = Math.abs(cancelResult.premium_delta) || Math.abs(cancelResult.commission_delta);
+          setCancelFrom(cancelResult.cancel_from_installment);
+        }
       } else if (isEstorno) {
         cDelta = -Math.abs(Number(value));
         amount = Math.abs(Number(value));
@@ -172,21 +219,65 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
               </div>
             </>
           )}
-          {(isCancel) && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Cancelar parcelas a partir de</Label>
-                <Select value={String(cancelFrom)} onValueChange={(v) => setCancelFrom(Number(v))}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+          {isCancel && (
+            <div className="space-y-3 border border-border rounded-md p-3 bg-muted/20">
+              <p className="text-xs font-medium text-foreground">Parâmetros do fechamento</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Total de parcelas</Label>
+                  <Input type="number" min="1" max="36" value={cancelTotalInstallments} onChange={(e) => setCancelTotalInstallments(e.target.value)} className="bg-muted/50" />
+                </div>
+                <div>
+                  <Label className="text-xs">Parcelas pagas</Label>
+                  <Input type="number" min="0" max={cancelTotalInstallments || 1} value={cancelPaidInstallments} onChange={(e) => setCancelPaidInstallments(e.target.value)} className="bg-muted/50" />
+                </div>
+                <div>
+                  <Label className="text-xs">Início da vigência</Label>
+                  <Input type="date" value={cancelStartDate} onChange={(e) => setCancelStartDate(e.target.value)} className="bg-muted/50" />
+                </div>
+                <div>
+                  <Label className="text-xs">Fim da vigência</Label>
+                  <Input type="date" value={cancelEndDate} onChange={(e) => setCancelEndDate(e.target.value)} className="bg-muted/50" />
+                </div>
               </div>
-              <div>
-                <Label className="text-xs">Comissão cancelada (R$)</Label>
-                <Input type="number" step="0.01" value={commissionDelta} onChange={(e) => setCommissionDelta(e.target.value)} className="bg-muted/50" placeholder="0,00" />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Regra de retenção</Label>
+                  <Select value={cancelRule} onValueChange={setCancelRule}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">Automática (padrão)</SelectItem>
+                      <SelectItem value="pro_rata_temporal">Prorrata temporária (vigência)</SelectItem>
+                      <SelectItem value="pro_rata_parcela">Prorrata por parcelas (pago)</SelectItem>
+                      <SelectItem value="manual_factor">Fator manual (%)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {cancelRule === "manual_factor" && (
+                  <div>
+                    <Label className="text-xs">Fator de retenção (%)</Label>
+                    <Input type="number" min="0" max="100" value={cancelManualFactorPct} onChange={(e) => setCancelManualFactorPct(e.target.value)} className="bg-muted/50" />
+                  </div>
+                )}
               </div>
+              {cancelResult && (
+                <div className="text-xs space-y-1.5 bg-background/60 border border-border/60 rounded p-2.5">
+                  <div className="font-medium text-foreground mb-1.5">Resumo do cancelamento</div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    <div>Prêmio total: <span className="font-medium text-foreground">{fmtBRL(cancelResult.total_premium)}</span></div>
+                    <div>Parcela unitária: <span className="font-medium text-foreground">{fmtBRL(cancelResult.parcela)}</span></div>
+                    <div>Total pago: <span className="font-medium text-foreground">{fmtBRL(cancelResult.paid_amount)}</span></div>
+                    <div>Fator de retenção: <span className="font-medium text-foreground">{cancelResult.summary.fator_retencao}</span></div>
+                    <div>Prêmio retido (seguradora): <span className="font-medium text-foreground">{cancelResult.summary.retido_seguradora}</span></div>
+                    <div>Devolvido ao segurado: <span className="font-medium text-foreground">{cancelResult.summary.devolvido_segurado}</span></div>
+                    <div>Comissão retida (corretor): <span className="font-medium text-foreground">{cancelResult.summary.comissao_retencao}</span></div>
+                    <div>Comissão a cancelar: <span className="font-medium text-destructive">{cancelResult.summary.comissao_devolucao}</span></div>
+                    <div className="text-muted-foreground">Δ Prêmio: <span className="font-medium text-destructive">{fmtBRL(cancelResult.premium_delta)}</span></div>
+                    <div className="text-muted-foreground">Δ Comissão: <span className="font-medium text-destructive">{fmtBRL(cancelResult.commission_delta)}</span></div>
+                    <div className="col-span-2 text-muted-foreground">Parcelas a cancelar (agenda): a partir de <span className="font-medium text-foreground">{cancelResult.cancel_from_installment}</span> · {cancelResult.future_installments_cancelled} restante{cancelResult.future_installments_cancelled === 1 ? "" : "s"}</div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
           {isEstorno && (
