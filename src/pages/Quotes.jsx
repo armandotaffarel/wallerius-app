@@ -137,11 +137,18 @@ export default function Quotes() {
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
     if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
-    // Para cotações fechadas usa `effectuated_at` (data de efetivação, marcada no schema
-    // como "usada para relatórios e filtros de período") em vez de `created_date` —
-    // fallback para created_date mantém o comportamento das demais abas (negócios em
-    // andamento não têm effectuated_at preenchido).
-    if (!isDateInRange(q.effectuated_at || q.created_date, periodRange)) return false;
+    // Métricas de "fechamento" (cotações fechadas) devem usar a data de "fechamento"
+    // da cotação (effectuated_at) como base, com fallback para o início de vigência
+    // (closing_coverage_start) em registros legados sem effectuated_at — alinhado à
+    // tela de Fechamentos e ao Relatório de Cotações Fechadas. O Dashboard usa a
+    // vigência como base (via quoteToPolicyLike.js), então fechamento e vigência
+    // são bases distintas e divergentes por design: aqui só alinhamos as telas de
+    // fechamento entre si. Em andamento (sem efetivação/vigência) mantém created_date.
+    const isFechada = q.status === "negocio_efetivado";
+    const periodRef = isFechada
+      ? (q.effectuated_at || q.closing_coverage_start || q.updated_date || q.created_date)
+      : q.created_date;
+    if (!isDateInRange(periodRef, periodRange)) return false;
     if (!term) return true;
     return (
       q.process_number?.includes(numericTerm) ||
