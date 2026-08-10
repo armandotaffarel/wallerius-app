@@ -22,13 +22,15 @@ export const round = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
 // Diferença em DIAS entre duas datas (vigência -> cancelamento). Pro-rata
 // temporária SUSEP é dia-a-dia: f = dias_decorridos / dias_total_vigência.
+// Contagem INCLUSIVA (+1 dia): uma vigência 01/01 a 31/12 conta 365 dias
+// (não 364), alinhado à convenção SUSEP/seguradoras para prorrata temporária.
 const daysBetween = (startISO, endISO) => {
   if (!startISO || !endISO) return 0;
   const a = new Date(`${startISO}T00:00:00`);
   const b = new Date(`${endISO}T00:00:00`);
   if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
   const ms = b.getTime() - a.getTime();
-  return Math.max(0, Math.round(ms / 86400000));
+  return Math.max(0, Math.round(ms / 86400000) + 1);
 };
 
 // Quantos meses completos de vigência (apenas para exibição no resumo).
@@ -48,15 +50,22 @@ const retentionFactor = (params) => {
   if (typeof manual_factor === "number" && !isNaN(manual_factor)) {
     return Math.max(0, Math.min(1, manual_factor));
   }
-  if (reason_type === "inadimplencia" && method !== "pro_rata_temporal") {
-    // Inadimplência: retém tudo que foi pago (f = pago / total de parcelas).
+  // Prorrata por parcelas EXPLÍCITA: sempre K/N, independente de datas ou motivo.
+  if (method === "pro_rata_parcela") {
     const t = Math.max(1, Number(total_installments) || 1);
     const k = Math.max(0, Math.min(t, Number(paid_installments) || 0));
     return k / t;
   }
-  // Solicitação: prorrata temporária (dias decorridos / dias totais de vigência).
-  // Se não houver vigência informada, cai no prorrata por parcelas como fallback.
-  if (!start_date || !cancellation_date) {
+  // Inadimplência com método automático (não forçou prorrata temporal): retém
+  // tudo que foi pago (f = pago / total de parcelas).
+  if (reason_type === "inadimplencia" && method !== "pro_rata_temporal") {
+    const t = Math.max(1, Number(total_installments) || 1);
+    const k = Math.max(0, Math.min(t, Number(paid_installments) || 0));
+    return k / t;
+  }
+  // Solicitação (prorrata temporal): dia-a-dia. Se faltar vigência ou data de
+  // cancelamento, cai no prorrata por parcelas como fallback.
+  if (!start_date || !cancellation_date || !params.end_date) {
     const t = Math.max(1, Number(total_installments) || 1);
     const k = Math.max(0, Math.min(t, Number(paid_installments) || 0));
     return k / t;
