@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import { getInsurerColor } from "@/lib/insurerColors";
+import InsurerMonthlyChart from "@/components/dashboard/InsurerMonthlyChart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -382,6 +383,9 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
           </ResponsiveContainer>
         )}
       </div>
+
+      {/* === Comparativo mensal por seguradora === */}
+      <InsurerMonthlyChart policies={filteredPolicies} />
 
       {/* === ResumosLaterais === */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
