@@ -1,0 +1,40 @@
+{
+  "name": "SystemUpdate",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Vers\u00e3o/identificador da atualiza\u00e7\u00e3o (ex.: timestamp ISO)"
+    },
+    "forced_at": {
+      "type": "string",
+      "description": "Data/hora ISO em que a recarga for\u00e7ada foi disparada para todos os usu\u00e1rios conectados"
+    },
+    "label": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o opcional da atualiza\u00e7\u00e3o (ex.: redesign UI, nova feature)"
+    }
+  },
+  "required": [
+    "version",
+    "forced_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": null,
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

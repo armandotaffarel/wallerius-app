@@ -5,6 +5,7 @@ import { DeleteGuardProvider } from "@/lib/DeleteGuardContext";
 import NewQuoteAlertListener from "./NewQuoteAlertListener";
 import FaviconBadgeNotifier from "./FaviconBadgeNotifier";
 import QuoteSoundAlertNotifier from "./QuoteSoundAlertNotifier";
+import ForceReloadListener from "./ForceReloadListener";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function AppLayout() {
@@ -20,6 +21,7 @@ export default function AppLayout() {
       <NewQuoteAlertListener user={user} />
       <FaviconBadgeNotifier user={user} />
       <QuoteSoundAlertNotifier user={user} />
+      <ForceReloadListener />
       <div className="flex h-screen overflow-hidden bg-background">
         <Sidebar user={user} userRole={userRole} />
         <div className="flex flex-col flex-1 overflow-hidden">
