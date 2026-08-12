@@ -28,7 +28,8 @@ export const ENTITY_PERMS = [
   { key: "ai_commercial",     label: "IA Comercial",           ops: ["read"] },
   { key: "trainings",         label: "Treinamentos",          ops: ["read"] },
   { key: "tools",             label: "Ferramentas",           ops: ["read"] },
-  { key: "client_portal",     label: "Portal do Cliente",     ops: ["read"] }
+  { key: "client_portal",     label: "Portal do Cliente",     ops: ["read"] },
+  { key: "portal_gestor",     label: "Portal do Gestor",      ops: ["read"] }
 ];
 
 export const OP_LABEL = {
@@ -58,7 +59,7 @@ const ROLE_DEFAULTS = {
   gestor_grupo: {
     dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
     closings: ["read"], commissions: ["read"], reports: ["read"], gestao_apolices: ["read"],
-    goals: ["read"], vinculacoes: ["read","update"]
+    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"]
   },
   vendedor: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
