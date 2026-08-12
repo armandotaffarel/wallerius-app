@@ -25,12 +25,13 @@ import {
   SelectItem
 } from "@/components/ui/select";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
+import { toUtcDate } from "@/lib/dateFormat";
 
 const fmtDateTime = (dtStr) => {
   if (!dtStr) return "—";
   try {
-    const d = new Date(dtStr);
-    return d.toLocaleString("pt-BR", {
+    return toUtcDate(dtStr).toLocaleString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
       day: "2-digit",
       month: "2-digit",
       year: "2-digit",
