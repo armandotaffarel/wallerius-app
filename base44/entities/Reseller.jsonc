@@ -75,6 +75,18 @@
         },
         {
           "id": "{{user.data.reseller_id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "gestor_grupo"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
         }
       ]
     },
