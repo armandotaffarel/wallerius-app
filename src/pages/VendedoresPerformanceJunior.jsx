@@ -742,15 +742,15 @@ export default function VendedoresPerformanceJunior() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="pb-2 font-medium">Vendedor</th>
-                <th className="pb-2 font-medium">Revenda</th>
-                <th className="pb-2 font-medium text-right">Apólices</th>
-                <th className="pb-2 font-medium text-right">Prêmio</th>
-                <th className="pb-2 font-medium text-right">Ticket médio</th>
-                <th className="pb-2 font-medium">Ramo principal</th>
-                <th className="pb-2 font-medium text-right">Meta</th>
-                <th className="pb-2 font-medium text-right">Atingimento</th>
-                <th className="pb-2 font-medium text-center">Status</th>
+                <th className="pb-2 px-3 font-medium">Vendedor</th>
+                <th className="pb-2 px-3 font-medium">Revenda</th>
+                <th className="pb-2 px-3 font-medium text-right">Apólices</th>
+                <th className="pb-2 px-3 font-medium text-right">Prêmio</th>
+                <th className="pb-2 px-3 font-medium text-right min-w-[110px]">Ticket médio</th>
+                <th className="pb-2 px-3 font-medium min-w-[120px]">Ramo principal</th>
+                <th className="pb-2 px-3 font-medium text-right">Meta</th>
+                <th className="pb-2 px-3 font-medium text-right">Atingimento</th>
+                <th className="pb-2 px-3 font-medium text-center">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -768,19 +768,19 @@ export default function VendedoresPerformanceJunior() {
                   const sm = STATUS_META[v.status];
                   return (
                     <tr key={v.email} className="border-b border-border/50 last:border-0">
-                      <td className="py-2.5 font-medium">{v.name}</td>
-                      <td className="py-2.5 text-muted-foreground">{v.reseller}</td>
-                      <td className="py-2.5 text-right">{v.apolices}</td>
-                      <td className="py-2.5 text-right font-medium">{fmtBRL(v.premio)}</td>
-                      <td className="py-2.5 text-right text-muted-foreground">
+                      <td className="py-2.5 px-3 font-medium">{v.name}</td>
+                      <td className="py-2.5 px-3 text-muted-foreground">{v.reseller}</td>
+                      <td className="py-2.5 px-3 text-right">{v.apolices}</td>
+                      <td className="py-2.5 px-3 text-right font-medium">{fmtBRL(v.premio)}</td>
+                      <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
                         {fmtBRL(v.ticket)}
                       </td>
-                      <td className="py-2.5 text-muted-foreground">{v.ramoPrincipal}</td>
-                      <td className="py-2.5 text-right">{fmtBRL(v.meta)}</td>
-                      <td className="py-2.5 text-right text-muted-foreground">
+                      <td className="py-2.5 px-3 text-muted-foreground">{v.ramoPrincipal}</td>
+                      <td className="py-2.5 px-3 text-right">{fmtBRL(v.meta)}</td>
+                      <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
                         {v.atingido.toFixed(1)}%
                       </td>
-                      <td className="py-2.5 text-center">
+                      <td className="py-2.5 px-3 text-center">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${sm.cls}`}
                         >
@@ -794,16 +794,16 @@ export default function VendedoresPerformanceJunior() {
             </tbody>
             <tfoot>
               <tr className="text-xs font-semibold border-t-2 border-border">
-                <td className="pt-2.5" colSpan={2}>
+                <td className="pt-2.5 px-3" colSpan={2}>
                   Totais ({totais.total} vendedores)
                 </td>
-                <td className="pt-2.5 text-right">{totais.totalApolices}</td>
-                <td className="pt-2.5 text-right">{fmtBRL(totais.totalPremio)}</td>
-                <td className="pt-2.5 text-right">{fmtBRL(totais.ticketMedio)}</td>
-                <td className="pt-2.5" />
-                <td className="pt-2.5 text-right">{fmtBRL(totais.totalMeta)}</td>
-                <td className="pt-2.5 text-right">{totais.atingGeral.toFixed(1)}%</td>
-                <td className="pt-2.5" />
+                <td className="pt-2.5 px-3 text-right">{totais.totalApolices}</td>
+                <td className="pt-2.5 px-3 text-right">{fmtBRL(totais.totalPremio)}</td>
+                <td className="pt-2.5 px-3 text-right tabular-nums">{fmtBRL(totais.ticketMedio)}</td>
+                <td className="pt-2.5 px-3 text-muted-foreground text-xs font-normal">—</td>
+                <td className="pt-2.5 px-3 text-right">{fmtBRL(totais.totalMeta)}</td>
+                <td className="pt-2.5 px-3 text-right tabular-nums">{totais.atingGeral.toFixed(1)}%</td>
+                <td className="pt-2.5 px-3" />
               </tr>
             </tfoot>
           </table>
