@@ -4,7 +4,7 @@ import {
   LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, Network, Building2 } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
 
@@ -55,7 +55,8 @@ const navGroups = [
     label: "Ferramentas",
     items: [
       { path: "/tools", icon: Wrench, label: "Ferramentas", permKey: "tools" },
-      { path: "/ai-commercial", icon: Zap, label: "IA Comercial", permKey: "ai_commercial" }
+      { path: "/ai-commercial", icon: Zap, label: "IA Comercial", permKey: "ai_commercial" },
+      { path: "/sales-coach", icon: MessageSquare, label: "Coach de Vendas", permKey: "sales_coach" }
     ]
   },
   {

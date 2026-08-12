@@ -26,6 +26,7 @@ export const ENTITY_PERMS = [
   { key: "vinculacoes",       label: "Gestão de Vinculações", ops: ["read","update"] },
   { key: "rural",             label: "Seguro Rural",           ops: ["read"] },
   { key: "ai_commercial",     label: "IA Comercial",           ops: ["read"] },
+  { key: "sales_coach",      label: "Coach de Vendas",        ops: ["read"] },
   { key: "trainings",         label: "Treinamentos",          ops: ["read"] },
   { key: "tools",             label: "Ferramentas",           ops: ["read"] },
   { key: "client_portal",     label: "Portal do Cliente",     ops: ["read"] },
@@ -47,25 +48,26 @@ const ROLE_DEFAULTS = {
     dashboard: ["read"], tasks: ["read","create","update","delete"], quotes: ["read","create","update","delete"],
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     closings: ["read","create","update","delete"], commissions: ["read"], reports: ["read"],
-    gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"]
+    gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
+    sales_coach: ["read"]
   },
   admin_revenda: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read","create","update","delete"],
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
     clients: ["read","create","update","delete"], insurance_lines: ["read"], insurers: ["read"],
-    trainings: ["read"], tools: ["read"], ai_commercial: ["read"]
+    trainings: ["read"], tools: ["read"], ai_commercial: ["read"], sales_coach: ["read"]
   },
   gestor_grupo: {
     dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
     closings: ["read"], commissions: ["read"], reports: ["read"], gestao_apolices: ["read"],
-    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"]
+    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"]
   },
   vendedor: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
     documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
-    ai_commercial: ["read"], rural: ["read"]
+    ai_commercial: ["read"], rural: ["read"], sales_coach: ["read"]
   },
   preposto: {
     dashboard: ["read"], quotes: ["read","create","update"], tasks: ["read","create","update"]
