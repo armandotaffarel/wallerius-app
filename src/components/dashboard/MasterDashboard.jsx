@@ -254,7 +254,7 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
       </div>
 
       {/* === Gráfico único com filtros === */}
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div className="bg-card border border-border rounded-xl p-5 shadow-soft">
         {/* Barra de filtros */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <div className="flex items-center gap-1.5 text-xs font-medium text-foreground shrink-0 mr-1">
@@ -390,7 +390,7 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
       {/* === ResumosLaterais === */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Ranking Top 5 Revendas */}
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-soft">
           <div className="flex items-center gap-2 mb-3">
             <Trophy className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-heading font-semibold text-foreground">Top 5 Revendas (Prêmio)</h3>
@@ -423,7 +423,7 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
         </div>
 
         {/* Top 5 Seguradoras */}
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-soft">
           <div className="flex items-center gap-2 mb-3">
             <Building2 className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-heading font-semibold text-foreground">Top 5 Seguradoras (Prêmio)</h3>
@@ -455,7 +455,7 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
         </div>
 
         {/* Alertas automáticos */}
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-soft">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-heading font-semibold text-foreground">Alertas Automáticos</h3>
@@ -503,16 +503,16 @@ function KpiCard({ icon: Icon, label, value, accent, iconBg, to }) {
   return (
     <div
       onClick={interactive ? () => navigate(to) : undefined}
-      className={cn("bg-card border border-border rounded-lg p-3.5 flex items-start gap-3 transition-colors",
-        interactive && "cursor-pointer hover:border-primary/40 hover:bg-accent/30")}
+      className={cn("bg-card border border-border rounded-xl p-4 flex items-center gap-3.5 shadow-soft transition-all",
+        interactive && "cursor-pointer hover:shadow-soft-lg hover:border-primary/40 hover:-translate-y-0.5")}
       title={interactive ? `Abrir ${label}` : undefined}
     >
-      <div className={cn("h-9 w-9 rounded-md flex items-center justify-center shrink-0 border border-border", iconBg)}>
-        <Icon className={cn("h-4 w-4", accent)} />
+      <div className={cn("h-11 w-11 rounded-xl flex items-center justify-center shrink-0", iconBg)}>
+        <Icon className={cn("h-5 w-5", accent)} />
       </div>
       <div className="min-w-0">
         <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.12em] truncate">{label}</p>
-        <p className="text-lg font-heading font-semibold text-foreground leading-tight mt-0.5 truncate">{value}</p>
+        <p className="text-[19px] font-heading font-bold text-foreground leading-tight mt-0.5 truncate">{value}</p>
       </div>
     </div>
   );

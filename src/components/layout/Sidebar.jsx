@@ -87,34 +87,34 @@ export default function Sidebar({ user, userRole }) {
 
   return (
     <aside className={cn(
-      "flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-200 shrink-0 h-screen sticky top-0",
-      collapsed ? "w-14" : "w-56"
+      "sidebar-topo flex flex-col border-r border-sidebar-border transition-all duration-200 shrink-0 h-screen sticky top-0",
+      collapsed ? "w-16" : "w-60"
     )}>
       <div className={cn(
-        "flex items-center gap-2.5 border-b border-sidebar-border h-14 px-4",
+        "flex items-center gap-2.5 border-b border-sidebar-border/60 h-16 px-4",
         collapsed && "justify-center px-0"
       )}>
         <img
           src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/3492cec74_logo_wallerius_fundo_preto-removebg-preview.png"
           alt="Wallerius App"
-          className="h-7 w-7 rounded-lg shrink-0 object-contain"
+          className="h-8 w-8 rounded-lg shrink-0 object-contain"
         />
         {!collapsed && (
           <div>
-            <p className="text-[13px] font-heading font-semibold text-foreground leading-tight">Wallerius App</p>
+            <p className="text-[13px] font-heading font-semibold text-white leading-tight tracking-tight">Wallerius App</p>
           </div>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
+      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 kanban-scrollbar">
         {filteredGroups.map((group) => (
           <div key={group.label}>
             {!collapsed && (
-              <p className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest px-2 mb-1.5">
+              <p className="text-[10px] font-semibold text-slate-400/70 uppercase tracking-[0.18em] px-2 mb-2">
                 {group.label}
               </p>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = location.pathname === item.path;
@@ -124,14 +124,14 @@ export default function Sidebar({ user, userRole }) {
                     to={item.path}
                     title={collapsed ? item.label : undefined}
                     className={cn(
-                      "flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all",
+                      "flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-all",
                       active
-                        ? "bg-primary/10 text-primary font-medium"
-                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                      collapsed && "justify-center px-0 py-2.5"
+                        ? "bg-primary text-primary-foreground font-semibold shadow-soft"
+                        : "text-slate-300/90 hover:bg-white/5 hover:text-white",
+                      collapsed && "justify-center px-0"
                     )}
                   >
-                    <Icon className={cn("shrink-0 h-4 w-4", active && "text-primary")} />
+                    <Icon className={cn("shrink-0 h-4 w-4", !active && "text-slate-400")} />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                     {!collapsed && item.isNew && (
                       <span className="ml-auto text-[9px] font-bold uppercase tracking-wide bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">Novo</span>
@@ -144,11 +144,11 @@ export default function Sidebar({ user, userRole }) {
         ))}
       </nav>
 
-      <div className="p-2 border-t border-sidebar-border">
+      <div className="p-3 border-t border-sidebar-border/60">
         <button
           onClick={() => setCollapsed(!collapsed)}
           className={cn(
-            "flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-colors",
+            "flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-slate-400 hover:bg-white/5 hover:text-white transition-colors",
             collapsed && "justify-center"
           )}>
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <><ChevronLeft className="h-4 w-4" /><span>Recolher</span></>}

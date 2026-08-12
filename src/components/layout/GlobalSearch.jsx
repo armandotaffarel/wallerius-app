@@ -64,14 +64,14 @@ export default function GlobalSearch() {
   const hasResults = results.clients.length > 0 || results.policies.length > 0 || results.quotes.length > 0;
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-sm">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <div ref={containerRef} className="relative w-full max-w-xl">
+      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
       <Input
         value={query}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         placeholder="Buscar cliente, apólice ou cotação (nome ou nº processo)..."
-        className="pl-9 bg-muted/50 h-9"
+        className="pl-10 bg-card border border-border rounded-full h-10 text-sm focus-visible:ring-2 focus-visible:ring-primary/40"
       />
 
       {open && query.trim().length >= 2 && (

@@ -24,7 +24,7 @@ export default function AppLayout() {
         <Sidebar user={user} userRole={userRole} />
         <div className="flex flex-col flex-1 overflow-hidden">
           <Header user={user} />
-          <main className="flex-1 overflow-y-auto p-6 kanban-scrollbar">
+          <main className="flex-1 overflow-y-auto p-6 lg:p-8 kanban-scrollbar">
             <Outlet context={{ user, userRole }} />
           </main>
         </div>

@@ -10,8 +10,8 @@ module.exports = {
       },
       borderRadius: {
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'calc(var(--radius) - 4px)',
+        sm: 'calc(var(--radius) - 8px)',
       },
       colors: {
         background: 'hsl(var(--background))',
@@ -38,20 +38,27 @@ module.exports = {
           ring: 'hsl(var(--sidebar-ring))',
         },
       },
+      boxShadow: {
+        soft: '0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06)',
+        'soft-lg': '0 4px 8px -2px rgba(16, 24, 40, 0.06), 0 2px 4px -2px rgba(16, 24, 40, 0.04)',
+      },
       keyframes: {
         'accordion-down': { from: { height: '0' }, to: { height: 'var(--radix-accordion-content-height)' } },
         'accordion-up': { from: { height: 'var(--radix-accordion-content-height)' }, to: { height: '0' } },
+        'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'fade-in': 'fade-in 0.2s ease-out',
       },
     },
   },
   plugins: [require("tailwindcss-animate")],
   safelist: [
-    'bg-primary/10', 'bg-secondary/10', 'bg-destructive/10', 'bg-chart-3/10', 'bg-chart-4/10',
-    'text-primary', 'text-secondary', 'text-destructive', 'text-chart-3', 'text-chart-4',
-    'border-primary/20', 'border-secondary/20', 'border-destructive/20', 'border-chart-3/20',
+    'bg-primary/10', 'bg-secondary/10', 'bg-destructive/10', 'bg-chart-3/10', 'bg-chart-4/10', 'bg-chart-5/10',
+    'text-primary', 'text-secondary', 'text-destructive', 'text-chart-3', 'text-chart-4', 'text-chart-5',
+    'border-primary/20', 'border-secondary/20', 'border-destructive/20', 'border-chart-3/20', 'border-chart-4/20',
+    'shadow-soft', 'shadow-soft-lg',
   ],
 };
