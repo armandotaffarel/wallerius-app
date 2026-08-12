@@ -1,21 +1,119 @@
 import { useState, useEffect, useMemo } from "react";
-import { Target, TrendingUp, Award, AlertTriangle, Users } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { useOutletContext } from "react-router-dom";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer
+  Target, TrendingUp, Award, AlertTriangle, Users,
+  FileText, Layers, Lock, ArrowUpRight, ArrowDownRight
+} from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from "recharts";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
-import PeriodFilter from "@/components/shared/PeriodFilter";
-import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
+import { isDateInRange } from "@/lib/periodPresets";
+
+const PERF_PRESETS = [
+  { key: "this_week", label: "Semanal" },
+  { key: "this_month", label: "Mensal" },
+  { key: "this_quarter", label: "Trimestral" },
+  { key: "this_half", label: "Semestral" },
+  { key: "this_year", label: "Anual" },
+  { key: "custom", label: "Personalizado" }
+];
+
+// Calcula { start, end } para o preset escolhido. default: Trimestral (corrente).
+function getPerfRange(key, customRange) {
+  if (key === "custom") {
+    if (!customRange?.start || !customRange?.end) return null;
+    return {
+      start: new Date(customRange.start + "T00:00:00"),
+      end: new Date(customRange.end + "T23:59:59")
+    };
+  }
+  const now = new Date();
+  if (key === "this_week") {
+    const day = (now.getDay() + 6) % 7; // segunda-feira = 0
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+    return {
+      start,
+      end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_month") {
+    return {
+      start: new Date(now.getFullYear(), now.getMonth(), 1),
+      end: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_quarter") {
+    const q = Math.floor(now.getMonth() / 3);
+    return {
+      start: new Date(now.getFullYear(), q * 3, 1),
+      end: new Date(now.getFullYear(), q * 3 + 3, 0, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_half") {
+    const h = now.getMonth() < 6 ? 0 : 6;
+    return {
+      start: new Date(now.getFullYear(), h, 1),
+      end: new Date(now.getFullYear(), h + 6, 0, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_year") {
+    return {
+      start: new Date(now.getFullYear(), 0, 1),
+      end: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999)
+    };
+  }
+  return null;
+}
+
+// Período anterior equivalente (para cálculo de delta vs período corrente).
+function getPreviousRange(key, customRange) {
+  const cur = getPerfRange(key, customRange);
+  if (!cur) return null;
+  const start = cur.start;
+  const end = cur.end;
+  if (key === "this_week") {
+    return {
+      start: new Date(start.getFullYear(), start.getMonth(), start.getDate() - 7),
+      end: new Date(end.getFullYear(), end.getMonth(), end.getDate() - 7, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_month") {
+    return {
+      start: new Date(start.getFullYear(), start.getMonth() - 1, 1),
+      end: new Date(end.getFullYear(), end.getMonth(), 0, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_quarter") {
+    return {
+      start: new Date(start.getFullYear(), start.getMonth() - 3, 1),
+      end: new Date(end.getFullYear(), end.getMonth(), 0, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_half") {
+    return {
+      start: new Date(start.getFullYear(), start.getMonth() - 6, 1),
+      end: new Date(end.getFullYear(), end.getMonth(), 0, 23, 59, 59, 999)
+    };
+  }
+  if (key === "this_year") {
+    return {
+      start: new Date(start.getFullYear() - 1, 0, 1),
+      end: new Date(end.getFullYear() - 1, 11, 31, 23, 59, 59, 999)
+    };
+  }
+  // custom: desloca pela duração exata mais 1 dia
+  const durMs = end.getTime() - start.getTime();
+  return {
+    start: new Date(start.getTime() - durMs - 86400000),
+    end: new Date(start.getTime() - 1)
+  };
+}
 
 const fmtBRL = (n) =>
   `R$ ${(Number(n) || 0).toLocaleString("pt-BR", {
@@ -30,24 +128,28 @@ const STATUS_META = {
   sem_meta: { label: "Sem meta", cls: "bg-muted text-muted-foreground border-border" }
 };
 
-// Painel de performance dos vendedores júnior: metas (Goal.value) × prêmios
-// emitidos (Policy.premium). Escopo automático por perfil:
-//   master/admin/backoffice → todos os vendedores e metas
-//   admin_revenda           → vendedores vinculados à própria revenda (RLS)
-//   gestor_grupo            → vendedores com produção no próprio grupo (RLS Policy)
 export default function VendedoresPerformanceJunior() {
   const { user } = useOutletContext() || {};
   const role = user?.role;
+
   const [loading, setLoading] = useState(true);
   const [policies, setPolicies] = useState([]);
   const [goals, setGoals] = useState([]);
   const [users, setUsers] = useState([]);
   const [resellers, setResellers] = useState([]);
-  const [periodKey, setPeriodKey] = useState("all");
+  const [periodKey, setPeriodKey] = useState("this_month");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
+  const [ramoFilter, setRamoFilter] = useState("all");
+
+  // Restrição: somente Master (ou admin) podem ver
+  const isMaster = role === "master" || role === "admin";
 
   useEffect(() => {
     const load = async () => {
+      if (user && !isMaster) {
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const [polData, goalData, resData] = await Promise.all([
@@ -61,14 +163,7 @@ export default function VendedoresPerformanceJunior() {
 
         let uData = [];
         try {
-          if (role === "admin_revenda" && user?.reseller_id) {
-            uData = await base44.entities.User.filter({
-              reseller_id: user.reseller_id,
-              role: "vendedor"
-            });
-          } else if (["master", "admin", "backoffice"].includes(role)) {
-            uData = await base44.entities.User.list("-created_date", 1000);
-          }
+          uData = await base44.entities.User.list("-created_date", 1000);
         } catch (e) {
           uData = [];
         }
@@ -80,12 +175,52 @@ export default function VendedoresPerformanceJunior() {
       }
     };
     if (user) load();
-  }, [user, role]);
+  }, [user, isMaster]);
+
+  const range = useMemo(
+    () => getPerfRange(periodKey, customRange),
+    [periodKey, customRange]
+  );
+  const prevRange = useMemo(
+    () => getPreviousRange(periodKey, customRange),
+    [periodKey, customRange]
+  );
+
+  // Apólices dentro do período + ramo selecionado
+  const polsInPeriod = useMemo(
+    () =>
+      policies.filter(
+        (p) =>
+          p.premium > 0 &&
+          (ramoFilter === "all" || p.insurance_line === ramoFilter) &&
+          isDateInRange(p.effectuated_at || p.start_date || p.created_date, range)
+      ),
+    [policies, range, ramoFilter]
+  );
+
+  // Apólices do período anterior (mesmo ramo) — usado só para delta de prêmio
+  const polsPrevPeriod = useMemo(
+    () =>
+      policies.filter(
+        (p) =>
+          p.premium > 0 &&
+          (ramoFilter === "all" || p.insurance_line === ramoFilter) &&
+          isDateInRange(p.effectuated_at || p.start_date || p.created_date, prevRange)
+      ),
+    [policies, prevRange, ramoFilter]
+  );
+
+  // Lista de ramos disponíveis para o filtro (a partir de todas as apólices)
+  const ramosOptions = useMemo(() => {
+    const set = new Set();
+    policies.forEach((p) => {
+      if (p.insurance_line) set.add(p.insurance_line);
+    });
+    return Array.from(set).sort();
+  }, [policies]);
 
   const vendedores = useMemo(() => {
-    const periodRange = getPeriodRange(periodKey, customRange);
-
-    // Mapa de vendedores em escopo
+    // Mapa de vendedores em escopo (todos do master)
     const vendedorMap = new Map();
 
     (users || []).forEach((u) => {
@@ -98,8 +233,8 @@ export default function VendedoresPerformanceJunior() {
       }
     });
 
-    // Complementa nome/revenda a partir das policies (RLS já filtra escopo)
-    policies.forEach((p) => {
+    // Complementa com vendedores que produziram no período (não cadastrados)
+    polsInPeriod.forEach((p) => {
       if (!p.salesperson_email) return;
       if (!vendedorMap.has(p.salesperson_email)) {
         vendedorMap.set(p.salesperson_email, {
@@ -114,7 +249,7 @@ export default function VendedoresPerformanceJunior() {
       }
     });
 
-    // Filtra metas relevantes (escopo automático: só as dos vendedores visíveis)
+    // Soma metas dos vendedores visíveis
     const mySellerEmails = new Set(vendedorMap.keys());
     const relevantGoals = goals.filter(
       (g) =>
@@ -128,21 +263,24 @@ export default function VendedoresPerformanceJunior() {
     });
 
     const resellerNameById = {};
-    resellers.forEach((r) => { resellerNameById[r.id] = r.name; });
+    resellers.forEach((r) => {
+      resellerNameById[r.id] = r.name;
+    });
 
     const lista = Array.from(vendedorMap.values()).map((v) => {
+      const polsV = polsInPeriod.filter((p) => p.salesperson_email === v.email);
+      const apolices = polsV.length;
+      const premio = polsV.reduce((s, p) => s + (p.premium || 0), 0);
+      const ticket = apolices > 0 ? premio / apolices : 0;
+      const ramoCounts = {};
+      polsV.forEach((p) => {
+        const r = p.insurance_line || "(sem ramo)";
+        ramoCounts[r] = (ramoCounts[r] || 0) + 1;
+      });
+      const ramoPrincipal =
+        Object.entries(ramoCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+
       const meta = metaByEmail[v.email] || 0;
-      const premio = policies
-        .filter(
-          (p) =>
-            p.salesperson_email === v.email &&
-            p.premium > 0 &&
-            isDateInRange(
-              p.effectuated_at || p.start_date || p.created_date,
-              periodRange
-            )
-        )
-        .reduce((s, p) => s + (p.premium || 0), 0);
       const atingido = meta > 0 ? (premio / meta) * 100 : premio > 0 ? 100 : 0;
       const status =
         meta === 0
@@ -152,10 +290,14 @@ export default function VendedoresPerformanceJunior() {
           : atingido >= 70
           ? "risco"
           : "abaixo";
+
       return {
         email: v.email,
         name: v.name,
         reseller: resellerNameById[v.reseller_id] || "—",
+        apolices,
+        ticket,
+        ramoPrincipal,
         meta,
         premio,
         atingido,
@@ -164,9 +306,9 @@ export default function VendedoresPerformanceJunior() {
     });
 
     return lista
-      .filter((v) => v.meta > 0 || v.premio > 0)
-      .sort((a, b) => b.atingido - a.atingido);
-  }, [users, policies, goals, resellers, periodKey, customRange]);
+      .filter((v) => v.apolices > 0 || v.meta > 0)
+      .sort((a, b) => b.premio - a.premio || b.atingido - a.atingido);
+  }, [users, polsInPeriod, goals, resellers]);
 
   const totais = useMemo(() => {
     const totalMeta = vendedores.reduce((s, v) => s + v.meta, 0);
@@ -174,20 +316,71 @@ export default function VendedoresPerformanceJunior() {
     const atingGeral = totalMeta > 0 ? (totalPremio / totalMeta) * 100 : 0;
     const atingidos = vendedores.filter((v) => v.status === "atingido").length;
     const abaixo = vendedores.filter((v) => v.status === "abaixo").length;
-    return { totalMeta, totalPremio, atingGeral, atingidos, abaixo, total: vendedores.length };
-  }, [vendedores]);
+    const risco = vendedores.filter((v) => v.status === "risco").length;
+    const totalApolices = vendedores.reduce((s, v) => s + v.apolices, 0);
+    const ticketMedio = totalApolices > 0 ? totalPremio / totalApolices : 0;
+    const premioMedio = vendedores.length > 0 ? totalPremio / vendedores.length : 0;
+    const premioPrev = polsPrevPeriod.reduce((s, p) => s + (p.premium || 0), 0);
+    const delta =
+      premioPrev > 0 ? ((totalPremio - premioPrev) / premioPrev) * 100 : null;
+    return {
+      totalMeta,
+      totalPremio,
+      atingGeral,
+      atingidos,
+      abaixo,
+      risco,
+      total: vendedores.length,
+      totalApolices,
+      ticketMedio,
+      premioMedio,
+      delta
+    };
+  }, [vendedores, polsPrevPeriod]);
 
-  const chartData = useMemo(() => {
-    return vendedores
-      .slice()
-      .sort((a, b) => b.meta + b.premio - (a.meta + a.premio))
-      .slice(0, 15)
-      .map((v) => ({
-        name: (v.name.split(" ")[0] || v.email).slice(0, 14),
-        meta: Math.round(v.meta),
-        premio: Math.round(v.premio)
-      }));
-  }, [vendedores]);
+  const ramosStats = useMemo(() => {
+    const map = {};
+    polsInPeriod.forEach((p) => {
+      const ramo = p.insurance_line || "(sem ramo)";
+      if (!map[ramo]) {
+        map[ramo] = { ramo, apolices: 0, premio: 0, vendedoresSet: new Set() };
+      }
+      map[ramo].apolices++;
+      map[ramo].premio += p.premium || 0;
+      if (p.salesperson_email) map[ramo].vendedoresSet.add(p.salesperson_email);
+    });
+    return Object.values(map)
+      .map((r) => ({
+        ramo: r.ramo,
+        apolices: r.apolices,
+        premio: r.premio,
+        ticketMedio: r.apolices > 0 ? r.premio / r.apolices : 0,
+        vendedores: r.vendedoresSet.size
+      }))
+      .sort((a, b) => b.premio - a.premio);
+  }, [polsInPeriod]);
+
+  const ramosChartData = useMemo(
+    () =>
+      ramosStats.slice(0, 10).map((r) => ({
+        name: (r.ramo || "").slice(0, 18),
+        premio: Math.round(r.premio),
+        apolices: r.apolices
+      })),
+    [ramosStats]
+  );
+
+  const chartData = useMemo(
+    () =>
+      vendedores
+        .slice(0, 15)
+        .map((v) => ({
+          name: (v.name.split(" ")[0] || v.email).slice(0, 14),
+          meta: Math.round(v.meta),
+          premio: Math.round(v.premio)
+        })),
+    [vendedores]
+  );
 
   if (loading) {
     return (
@@ -197,54 +390,253 @@ export default function VendedoresPerformanceJunior() {
     );
   }
 
+  if (!isMaster) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Performance dos Vendedores"
+          subtitle="Comparativo de metas × prêmios emitidos, segmentado por período e ramo"
+        />
+        <div className="flex flex-col items-center justify-center h-64 space-y-3">
+          <div className="h-14 w-14 rounded-2xl bg-muted flex items-center justify-center">
+            <Lock className="h-7 w-7 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-semibold">Acesso restrito</p>
+          <p className="text-xs text-muted-foreground max-w-md text-center">
+            Esta tela é exclusiva do gestor Master. Vendedores, backoffice e
+            demais perfis não possuem permissão de visualização.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const DeltaLabel = ({ delta }) => {
+    if (delta === null || Number.isNaN(delta)) return <span className="text-[11px] text-muted-foreground">sem período anterior</span>;
+    const up = delta >= 0;
+    const Icon = up ? ArrowUpRight : ArrowDownRight;
+    return (
+      <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${up ? "text-secondary" : "text-destructive"}`}>
+        <Icon className="h-3 w-3" />
+        {Math.abs(delta).toFixed(0)}% vs período anterior
+      </span>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Performance dos Vendedores"
-        subtitle="Comparativo de metas × prêmios emitidos, com escopo automático por perfil"
+        subtitle="Comparativo de metas × prêmios emitidos, segmentado por período e ramo"
       />
 
-      <PeriodFilter
-        value={periodKey}
-        onChange={setPeriodKey}
-        customRange={customRange}
-        onCustomRangeChange={setCustomRange}
-      />
+      {/* Filtro de período + ramo */}
+      <div className="flex flex-wrap items-center gap-2">
+        {PERF_PRESETS.map((p) => (
+          <Button
+            key={p.key}
+            size="sm"
+            variant={periodKey === p.key ? "default" : "outline"}
+            className={
+              periodKey === p.key
+                ? "bg-primary text-primary-foreground h-7 px-3 text-xs"
+                : "h-7 px-3 text-xs"
+            }
+            onClick={() => setPeriodKey(p.key)}
+          >
+            {p.label}
+          </Button>
+        ))}
+        {periodKey === "custom" && (
+          <div className="flex items-center gap-1.5 ml-1">
+            <Input
+              type="date"
+              value={customRange.start || ""}
+              onChange={(e) => setCustomRange({ ...customRange, start: e.target.value })}
+              className="h-7 w-36 text-xs bg-muted/50"
+            />
+            <span className="text-xs text-muted-foreground">até</span>
+            <Input
+              type="date"
+              value={customRange.end || ""}
+              onChange={(e) => setCustomRange({ ...customRange, end: e.target.value })}
+              className="h-7 w-36 text-xs bg-muted/50"
+            />
+          </div>
+        )}
 
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Ramo:</span>
+          <Select value={ramoFilter} onValueChange={setRamoFilter}>
+            <SelectTrigger className="h-8 w-56 text-xs">
+              <SelectValue placeholder="Todos os ramos" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os ramos</SelectItem>
+              {ramosOptions.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {r}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* KPIs principais */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={Target}
           label="Meta Total"
           value={fmtBRL(totais.totalMeta)}
-          sub={`contra ${totais.total} vendedores`}
+          sub={`${totais.total} vendedores`}
           color="primary"
         />
         <StatCard
           icon={TrendingUp}
           label="Prêmio Emitido"
           value={fmtBRL(totais.totalPremio)}
-          sub="no período"
+          sub={<DeltaLabel delta={totais.delta} />}
           color="secondary"
+        />
+        <StatCard
+          icon={FileText}
+          label="Apólices no período"
+          value={totais.totalApolices}
+          sub={`ticket médio: ${fmtBRL(totais.ticketMedio)}`}
+          color="chart3"
         />
         <StatCard
           icon={Award}
           label="Atingimento Geral"
           value={`${totais.atingGeral.toFixed(1)}%`}
-          sub={totais.atingGeral >= 100 ? "meta batida" : totais.atingGeral >= 70 ? "em risco" : "abaixo"}
-          color="chart3"
-        />
-        <StatCard
-          icon={AlertTriangle}
-          label="Vendedores Abaixo"
-          value={totais.abaixo}
-          sub={`${totais.atingidos} acima da meta`}
-          color="destructive"
+          sub={
+            totais.atingGeral >= 100
+              ? "meta batida"
+              : totais.atingGeral >= 70
+              ? "em risco"
+              : "abaixo"
+          }
+          color="primary"
         />
       </div>
 
+      {/* KPIs secundários */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          icon={AlertTriangle}
+          label="Abaixo da meta"
+          value={totais.abaixo}
+          sub={`${totais.risco} em risco · ${totais.atingidos} no alvo`}
+          color="destructive"
+        />
+        <StatCard
+          icon={Users}
+          label="Prêmio médio/vendedor"
+          value={fmtBRL(totais.premioMedio)}
+          sub={`${totais.total} vendedores ativos`}
+          color="primary"
+        />
+        <StatCard
+          icon={Layers}
+          label="Ramos no período"
+          value={ramosStats.length}
+          sub={ramosStats.length > 0 ? `${ramosStats[0].ramo} líder` : "—"}
+          color="chart3"
+        />
+        <StatCard
+          icon={Award}
+          label="Ticket médio geral"
+          value={fmtBRL(totais.ticketMedio)}
+          sub="por apólice emitida"
+          color="secondary"
+        />
+      </div>
+
+      {/* Distribuição por Ramo */}
       <div className="bg-card border border-border rounded-xl p-5">
         <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-primary" /> Meta × Prêmio Emitido (Top 15)
+          <Layers className="h-4 w-4 text-primary" /> Distribuição por Ramo (Top 10)
+        </h3>
+        {ramosStats.length === 0 ? (
+          <p className="text-xs text-muted-foreground py-8 text-center">
+            Sem apólices emitidas no período/ramo selecionado.
+          </p>
+        ) : (
+          <>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={ramosChartData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11 }}
+                  stroke="hsl(var(--muted-foreground))"
+                />
+                <YAxis
+                  tickFormatter={(v) =>
+                    `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}k`
+                  }
+                  tick={{ fontSize: 11 }}
+                  stroke="hsl(var(--muted-foreground))"
+                />
+                <Tooltip
+                  formatter={(v) => fmtBRL(v)}
+                  contentStyle={{
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: 8,
+                    fontSize: 12
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar
+                  dataKey="premio"
+                  name="Prêmio Emitido"
+                  fill="hsl(var(--primary))"
+                  radius={[6, 6, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+
+            <div className="overflow-x-auto mt-4">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                    <th className="pb-2 font-medium">Ramo</th>
+                    <th className="pb-2 font-medium text-right">Apólices</th>
+                    <th className="pb-2 font-medium text-right">Prêmio</th>
+                    <th className="pb-2 font-medium text-right">Ticket Médio</th>
+                    <th className="pb-2 font-medium text-right">Vendedores</th>
+                    <th className="pb-2 font-medium text-right">% do total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ramosStats.map((r) => (
+                    <tr key={r.ramo} className="border-b border-border/50 last:border-0">
+                      <td className="py-2.5 font-medium">{r.ramo}</td>
+                      <td className="py-2.5 text-right">{r.apolices}</td>
+                      <td className="py-2.5 text-right font-medium">{fmtBRL(r.premio)}</td>
+                      <td className="py-2.5 text-right">{fmtBRL(r.ticketMedio)}</td>
+                      <td className="py-2.5 text-right text-muted-foreground">{r.vendedores}</td>
+                      <td className="py-2.5 text-right text-muted-foreground">
+                        {totais.totalPremio > 0
+                          ? ((r.premio / totais.totalPremio) * 100).toFixed(1)
+                          : 0}
+                        %
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Meta × Prêmio por vendedor */}
+      <div className="bg-card border border-border rounded-xl p-5">
+        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+          <TrendingUp className="h-4 w-4 text-primary" /> Meta × Prêmio Emitido (Top 15 vendedores)
         </h3>
         {chartData.length === 0 ? (
           <p className="text-xs text-muted-foreground py-8 text-center">
@@ -254,7 +646,11 @@ export default function VendedoresPerformanceJunior() {
           <ResponsiveContainer width="100%" height={320}>
             <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 11 }}
+                stroke="hsl(var(--muted-foreground))"
+              />
               <YAxis
                 tickFormatter={(v) =>
                   `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}k`
@@ -279,6 +675,7 @@ export default function VendedoresPerformanceJunior() {
         )}
       </div>
 
+      {/* Detalhe por vendedor */}
       <div className="bg-card border border-border rounded-xl p-5">
         <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
           <Users className="h-4 w-4 text-primary" /> Detalhe por Vendedor
@@ -289,8 +686,11 @@ export default function VendedoresPerformanceJunior() {
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
                 <th className="pb-2 font-medium">Vendedor</th>
                 <th className="pb-2 font-medium">Revenda</th>
+                <th className="pb-2 font-medium text-right">Apólices</th>
+                <th className="pb-2 font-medium text-right">Prêmio</th>
+                <th className="pb-2 font-medium text-right">Ticket médio</th>
+                <th className="pb-2 font-medium">Ramo principal</th>
                 <th className="pb-2 font-medium text-right">Meta</th>
-                <th className="pb-2 font-medium text-right">Prêmio Emitido</th>
                 <th className="pb-2 font-medium text-right">Atingimento</th>
                 <th className="pb-2 font-medium text-center">Status</th>
               </tr>
@@ -298,8 +698,11 @@ export default function VendedoresPerformanceJunior() {
             <tbody>
               {vendedores.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-muted-foreground text-xs">
-                    Nenhum vendedor com meta ou prêmio no período selecionado.
+                  <td
+                    colSpan={9}
+                    className="py-6 text-center text-muted-foreground text-xs"
+                  >
+                    Nenhum vendedor com apólice no período/filtro selecionado.
                   </td>
                 </tr>
               ) : (
@@ -309,9 +712,16 @@ export default function VendedoresPerformanceJunior() {
                     <tr key={v.email} className="border-b border-border/50 last:border-0">
                       <td className="py-2.5 font-medium">{v.name}</td>
                       <td className="py-2.5 text-muted-foreground">{v.reseller}</td>
-                      <td className="py-2.5 text-right">{fmtBRL(v.meta)}</td>
+                      <td className="py-2.5 text-right">{v.apolices}</td>
                       <td className="py-2.5 text-right font-medium">{fmtBRL(v.premio)}</td>
-                      <td className="py-2.5 text-right text-muted-foreground">{v.atingido.toFixed(1)}%</td>
+                      <td className="py-2.5 text-right text-muted-foreground">
+                        {fmtBRL(v.ticket)}
+                      </td>
+                      <td className="py-2.5 text-muted-foreground">{v.ramoPrincipal}</td>
+                      <td className="py-2.5 text-right">{fmtBRL(v.meta)}</td>
+                      <td className="py-2.5 text-right text-muted-foreground">
+                        {v.atingido.toFixed(1)}%
+                      </td>
                       <td className="py-2.5 text-center">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${sm.cls}`}
@@ -326,9 +736,14 @@ export default function VendedoresPerformanceJunior() {
             </tbody>
             <tfoot>
               <tr className="text-xs font-semibold border-t-2 border-border">
-                <td className="pt-2.5" colSpan={2}>Totais</td>
-                <td className="pt-2.5 text-right">{fmtBRL(totais.totalMeta)}</td>
+                <td className="pt-2.5" colSpan={2}>
+                  Totais ({totais.total} vendedores)
+                </td>
+                <td className="pt-2.5 text-right">{totais.totalApolices}</td>
                 <td className="pt-2.5 text-right">{fmtBRL(totais.totalPremio)}</td>
+                <td className="pt-2.5 text-right">{fmtBRL(totais.ticketMedio)}</td>
+                <td className="pt-2.5" />
+                <td className="pt-2.5 text-right">{fmtBRL(totais.totalMeta)}</td>
                 <td className="pt-2.5 text-right">{totais.atingGeral.toFixed(1)}%</td>
                 <td className="pt-2.5" />
               </tr>

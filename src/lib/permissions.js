@@ -50,21 +50,19 @@ const ROLE_DEFAULTS = {
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     closings: ["read","create","update","delete"], commissions: ["read"], reports: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
-    sales_coach: ["read"], performance_junior: ["read"]
+    sales_coach: ["read"]
   },
   admin_revenda: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read","create","update","delete"],
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
     clients: ["read","create","update","delete"], insurance_lines: ["read"], insurers: ["read"],
-    trainings: ["read"], tools: ["read"], ai_commercial: ["read"], sales_coach: ["read"],
-    performance_junior: ["read"]
+    trainings: ["read"], tools: ["read"], ai_commercial: ["read"], sales_coach: ["read"]
   },
   gestor_grupo: {
     dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
     closings: ["read"], commissions: ["read"], reports: ["read"], gestao_apolices: ["read"],
-    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"],
-    performance_junior: ["read"]
+    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"]
   },
   vendedor: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
