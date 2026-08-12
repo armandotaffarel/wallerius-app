@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import ClientFormDialog from "../components/clients/ClientFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
@@ -13,6 +14,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 
 export default function Clients() {
   const { user } = useOutletContext();
+  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,21 +31,38 @@ export default function Clients() {
 
   useEffect(() => { load(); }, []);
 
+  // Subscrição realtime: quando qualquer cliente é criado/atualizado/removido por
+  // outro usuário, recarrega a lista — todos os usuários ficam sincronizados.
+  useEffect(() => {
+    const unsub = base44.entities.Client.subscribe((ev) => { if (ev && ev.type) load(); });
+    return () => unsub && typeof unsub === "function" && unsub();
+  }, []);
+
   const handleSave = async (form) => {
-    if (editing) {
-      await base44.entities.Client.update(editing.id, form);
-      await logChange({ user, entityType: "client", entityId: editing.id, recordLabel: form.name, action: "update", oldData: editing, newData: form });
-    } else {
-      const created = await base44.entities.Client.create({ ...form, salesperson_email: user?.email, reseller_id: user?.reseller_id || "" });
-      await logChange({ user, entityType: "client", entityId: created.id, recordLabel: created.name, action: "create", newData: form });
+    try {
+      if (editing) {
+        await base44.entities.Client.update(editing.id, form);
+        await logChange({ user, entityType: "client", entityId: editing.id, recordLabel: form.name, action: "update", oldData: editing, newData: form });
+      } else {
+        const created = await base44.entities.Client.create({ ...form, salesperson_email: user?.email, reseller_id: user?.reseller_id || "" });
+        await logChange({ user, entityType: "client", entityId: created.id, recordLabel: created.name, action: "create", newData: form });
+      }
+      load();
+      setEditing(null);
+    } catch (err) {
+      console.error("Erro ao salvar cliente:", err);
+      toast({ title: "Erro ao salvar", description: `Não foi possível salvar o cliente. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
     }
-    load();
-    setEditing(null);
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Client.delete(id);
-    load();
+    try {
+      await base44.entities.Client.delete(id);
+      load();
+    } catch (err) {
+      console.error("Erro ao excluir cliente:", err);
+      toast({ title: "Erro ao excluir", description: `Não foi possível excluir o cliente. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
+    }
   };
 
   const filtered = clients.filter(c => !search || c.name?.toLowerCase().includes(search.toLowerCase()) || c.cpf_cnpj?.includes(search));

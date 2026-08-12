@@ -66,6 +66,14 @@ export default function CRM() {
 
   useEffect(() => { load(); }, []);
 
+  // Subscrição realtime: quando qualquer oportunidade é criada/atualizada/removida
+  // por outro usuário, recarrega a lista — mantém todos os usuários sincronizados
+  // quando alguém publica uma mudança (sem precisar recarregar a página manualmente).
+  useEffect(() => {
+    const unsub = base44.entities.CRMOpportunity.subscribe((ev) => { if (ev && ev.type) load(); });
+    return () => unsub && typeof unsub === "function" && unsub();
+  }, []);
+
   const STAGES = useMemo(() => [
     ...BASE_STAGES,
     ...customStages.map(cs => ({ id: cs.id, label: cs.label, color: CUSTOM_COLOR, custom: true })),
@@ -97,18 +105,28 @@ export default function CRM() {
   };
 
   const handleSave = async (form) => {
-    if (editing) {
-      await base44.entities.CRMOpportunity.update(editing.id, form);
-    } else {
-      await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: user?.email, salesperson_name: getUserDisplayName(user), reseller_id: user?.reseller_id || "" });
+    try {
+      if (editing) {
+        await base44.entities.CRMOpportunity.update(editing.id, form);
+      } else {
+        await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: user?.email, salesperson_name: getUserDisplayName(user), reseller_id: user?.reseller_id || "" });
+      }
+      load();
+      setEditing(null);
+    } catch (err) {
+      console.error("Erro ao salvar oportunidade:", err);
+      toast({ title: "Erro ao salvar", description: `Não foi possível salvar a oportunidade. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
     }
-    load();
-    setEditing(null);
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.CRMOpportunity.delete(id);
-    load();
+    try {
+      await base44.entities.CRMOpportunity.delete(id);
+      load();
+    } catch (err) {
+      console.error("Erro ao excluir oportunidade:", err);
+      toast({ title: "Erro ao excluir", description: `Não foi possível excluir a oportunidade. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
+    }
   };
 
   const handleCreateStage = async (label) => {

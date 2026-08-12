@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DollarSign, ShieldAlert } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import ClosingsTable from "@/components/closings/ClosingsTable";
 import ClosingsFilters from "@/components/closings/ClosingsFilters";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
@@ -10,6 +11,7 @@ import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 export default function Closings() {
   const { userRole } = useOutletContext();
+  const { toast } = useToast();
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -116,10 +118,29 @@ export default function Closings() {
 
   useEffect(() => { load(); }, []);
 
+  // Subscrição realtime: quando qualquer negócio efetivado (Quote) ou Apólice é
+  // alterado por outro usuário, recarrega os Fechamentos — mantém todos
+  // sincronizados sem precisar recarregar a página manualmente.
+  useEffect(() => {
+    const reloadQuotes = async () => load();
+    const unsubQuote = base44.entities.Quote.subscribe((ev) => { if (ev && ev.type) reloadQuotes(); });
+    const unsubPolicy = base44.entities.Policy.subscribe((ev) => { if (ev && ev.type) reloadQuotes(); });
+    return () => {
+      if (typeof unsubQuote === "function") unsubQuote();
+      if (typeof unsubPolicy === "function") unsubPolicy();
+    };
+  }, []);
+
   const handleEditSubmit = async (data) => {
-    await base44.functions.invoke("quoteProcessAction", { action: "mark_effectuated", quote_id: editQuote.id, ...data });
-    setEditQuote(null);
-    await load();
+    try {
+      await base44.functions.invoke("quoteProcessAction", { action: "mark_effectuated", quote_id: editQuote.id, ...data });
+      setEditQuote(null);
+      await load();
+      toast({ title: "Fechamento atualizado", description: "As alterações foram salvas e sincronizadas com todos os usuários." });
+    } catch (err) {
+      console.error("Erro ao atualizar fechamento:", err);
+      toast({ title: "Erro ao atualizar", description: `Não foi possível salvar as alterações. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
+    }
   };
 
   const salespeople = useMemo(
