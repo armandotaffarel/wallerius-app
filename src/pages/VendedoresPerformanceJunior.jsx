@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
 import { isDateInRange } from "@/lib/periodPresets";
+import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 
 const PERF_PRESETS = [
   { key: "this_week", label: "Semanal" },
@@ -137,7 +138,7 @@ export default function VendedoresPerformanceJunior() {
   const [goals, setGoals] = useState([]);
   const [users, setUsers] = useState([]);
   const [resellers, setResellers] = useState([]);
-  const [periodKey, setPeriodKey] = useState("this_month");
+  const [periodKey, setPeriodKey] = useState("this_year");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [ramoFilter, setRamoFilter] = useState("all");
   const [vendedorFilter, setVendedorFilter] = useState("all");
@@ -158,7 +159,20 @@ export default function VendedoresPerformanceJunior() {
           base44.entities.Goal.list("-created_date", 1000),
           base44.entities.Reseller.list("-created_date", 500)
         ]);
-        setPolicies(polData || []);
+        // Negócios fechados que ainda não viraram apólice formal (status
+        // "negocio_efetivado") — processo leve, sem transmissão. Sem isso, vendas
+        // de vendedores que fecharam negócios ainda sem apólice emitida não
+        // apareciam nos totais/ranque de performance (ex.: Nayra, Lucas, Mateus).
+        let quoteData = [];
+        try {
+          quoteData = await base44.entities.Quote.list("-created_date", 2000);
+        } catch (e) {
+          quoteData = [];
+        }
+        const efetivados = (quoteData || [])
+          .filter((q) => q.status === "negocio_efetivado")
+          .map(quoteToPolicyLike);
+        setPolicies([...(polData || []), ...efetivados]);
         setGoals(goalData || []);
         setResellers(resData || []);
 
