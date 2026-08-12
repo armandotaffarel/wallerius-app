@@ -64,12 +64,6 @@ const navGroups = [
       { path: "/client-portal", icon: Shield, label: "Portal do Cliente", permKey: "client_portal" }
     ]
   },
-  {
-    label: "Portal do Gestor",
-    items: [
-      { path: "/portal-gestor", icon: Building2, label: "Portal do Gestor Parceiro", permKey: "portal_gestor" }
-    ]
-  }
 ];
 
 export default function Sidebar({ user, userRole }) {
