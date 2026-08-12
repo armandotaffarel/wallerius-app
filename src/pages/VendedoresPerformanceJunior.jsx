@@ -201,12 +201,14 @@ export default function VendedoresPerformanceJunior() {
     [periodKey, customRange]
   );
 
-  // Apólices dentro do período + ramo + vendedor selecionado
+  // Apólices dentro do período + ramo + vendedor selecionado.
+  // Sem filtro de `p.premium > 0` — conta todas as apólices (inclusive as com
+  // prêmio <= 0, p.ex. cancelamentos/endossos), na mesma metodologia do
+  // Dashboard Master, evitando divergência dos KPIs entre as duas telas.
   const polsInPeriod = useMemo(
     () =>
       policies.filter(
         (p) =>
-          p.premium > 0 &&
           (ramoFilter === "all" || p.insurance_line === ramoFilter) &&
           (vendedorFilter === "all" || p.salesperson_email === vendedorFilter) &&
           isDateInRange(p.effectuated_at || p.start_date || p.created_date, range)
@@ -356,12 +358,16 @@ export default function VendedoresPerformanceJunior() {
 
   const totais = useMemo(() => {
     const totalMeta = vendedores.reduce((s, v) => s + v.meta, 0);
-    const totalPremio = vendedores.reduce((s, v) => s + v.premio, 0);
+    // Total de apólices/prêmio baseado em polsInPeriod (mesma fonte do "Distribuição
+    // por Ramo"), não na soma dos vendedores — apólices sem salesperson_email não
+    // entram no detalhe por vendedor, mas fazem parte do total do período (mesma
+    // metodologia do Dashboard Master, evitando divergência de KPIs).
+    const totalPremio = polsInPeriod.reduce((s, p) => s + (p.premium || 0), 0);
     const atingGeral = totalMeta > 0 ? (totalPremio / totalMeta) * 100 : 0;
     const atingidos = vendedores.filter((v) => v.status === "atingido").length;
     const abaixo = vendedores.filter((v) => v.status === "abaixo").length;
     const risco = vendedores.filter((v) => v.status === "risco").length;
-    const totalApolices = vendedores.reduce((s, v) => s + v.apolices, 0);
+    const totalApolices = polsInPeriod.length;
     const ticketMedio = totalApolices > 0 ? totalPremio / totalApolices : 0;
     const premioMedio = vendedores.length > 0 ? totalPremio / vendedores.length : 0;
     const premioPrev = polsPrevPeriod.reduce((s, p) => s + (p.premium || 0), 0);
@@ -380,7 +386,7 @@ export default function VendedoresPerformanceJunior() {
       premioMedio,
       delta
     };
-  }, [vendedores, polsPrevPeriod]);
+  }, [vendedores, polsPrevPeriod, polsInPeriod]);
 
   const ramosStats = useMemo(() => {
     const map = {};
