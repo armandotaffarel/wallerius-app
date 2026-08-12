@@ -8,6 +8,7 @@ import MasterDashboard from "../components/dashboard/MasterDashboard";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import OperatorDashboard from "../components/dashboard/OperatorDashboard";
+import GestorGrupoDashboard from "../components/dashboard/GestorGrupoDashboard";
 import RenewalsPanel from "../components/dashboard/RenewalsPanel";
 import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
@@ -183,7 +184,8 @@ export default function Dashboard() {
       {userRole === "master" && <MasterDashboard data={data} allResellersData={allResellersData} user={user} onRefresh={loadAll} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
-      {!["master", "admin_revenda", "backoffice"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}
+      {userRole === "gestor_grupo" && <GestorGrupoDashboard user={user} />}
+      {!["master", "admin_revenda", "backoffice", "gestor_grupo"].includes(userRole) && <SalespersonDashboard data={data} user={user} />}
 
       {userRole !== "admin_revenda" && <RenewalTaskAssistantChat user={user} />}
     </div>
