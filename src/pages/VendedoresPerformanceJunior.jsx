@@ -140,6 +140,7 @@ export default function VendedoresPerformanceJunior() {
   const [periodKey, setPeriodKey] = useState("this_month");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [ramoFilter, setRamoFilter] = useState("all");
+  const [vendedorFilter, setVendedorFilter] = useState("all");
 
   // Restrição: somente Master (ou admin) podem ver
   const isMaster = role === "master" || role === "admin";
@@ -186,28 +187,30 @@ export default function VendedoresPerformanceJunior() {
     [periodKey, customRange]
   );
 
-  // Apólices dentro do período + ramo selecionado
+  // Apólices dentro do período + ramo + vendedor selecionado
   const polsInPeriod = useMemo(
     () =>
       policies.filter(
         (p) =>
           p.premium > 0 &&
           (ramoFilter === "all" || p.insurance_line === ramoFilter) &&
+          (vendedorFilter === "all" || p.salesperson_email === vendedorFilter) &&
           isDateInRange(p.effectuated_at || p.start_date || p.created_date, range)
       ),
-    [policies, range, ramoFilter]
+    [policies, range, ramoFilter, vendedorFilter]
   );
 
-  // Apólices do período anterior (mesmo ramo) — usado só para delta de prêmio
+  // Apólices do período anterior (mesmo ramo + vendedor) — usado só para delta
   const polsPrevPeriod = useMemo(
     () =>
       policies.filter(
         (p) =>
           p.premium > 0 &&
           (ramoFilter === "all" || p.insurance_line === ramoFilter) &&
+          (vendedorFilter === "all" || p.salesperson_email === vendedorFilter) &&
           isDateInRange(p.effectuated_at || p.start_date || p.created_date, prevRange)
       ),
-    [policies, prevRange, ramoFilter]
+    [policies, prevRange, ramoFilter, vendedorFilter]
   );
 
   // Lista de ramos disponíveis para o filtro (a partir de todas as apólices)
@@ -219,12 +222,34 @@ export default function VendedoresPerformanceJunior() {
     return Array.from(set).sort();
   }, [policies]);
 
+  // Lista completa de vendedores para o filtro (todos, inclusive gestores de
+  // revenda que também vendem e salesperson_email já presentes em apólices —
+  // para garantir que apareçam mesmo sem produção no período selecionado).
+  const vendedorOptions = useMemo(() => {
+    const set = new Map();
+    (users || []).forEach((u) => {
+      if ((u.role === "vendedor" || u.role === "admin_revenda") && u.email) {
+        set.set(u.email, u.nickname || u.display_name || u.full_name || u.email);
+      }
+    });
+    policies.forEach((p) => {
+      if (p.salesperson_email && !set.has(p.salesperson_email)) {
+        set.set(p.salesperson_email, p.salesperson_name || p.salesperson_email);
+      }
+    });
+    return Array.from(set.entries())
+      .map(([email, name]) => ({ email, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }, [users, policies]);
+
   const vendedores = useMemo(() => {
-    // Mapa de vendedores em escopo (todos do master)
+    // Mapa de vendedores em escopo — inclui:
+    //   - usuários com role vendedor ou admin_revenda (gestor de revenda que também vende)
+    //   - qualquer salesperson_email que apareceu em apólice alguma (mesmo fora do período)
     const vendedorMap = new Map();
 
     (users || []).forEach((u) => {
-      if (u.role === "vendedor" && u.email) {
+      if ((u.role === "vendedor" || u.role === "admin_revenda") && u.email) {
         vendedorMap.set(u.email, {
           email: u.email,
           name: u.nickname || u.display_name || u.full_name || u.email,
@@ -233,8 +258,9 @@ export default function VendedoresPerformanceJunior() {
       }
     });
 
-    // Complementa com vendedores que produziram no período (não cadastrados)
-    polsInPeriod.forEach((p) => {
+    // Inclui todo salesperson_email já registrado em alguma apólice (garante
+    // que apareçam no combo/filtro mesmo sem produção neste período).
+    policies.forEach((p) => {
       if (!p.salesperson_email) return;
       if (!vendedorMap.has(p.salesperson_email)) {
         vendedorMap.set(p.salesperson_email, {
@@ -306,9 +332,13 @@ export default function VendedoresPerformanceJunior() {
     });
 
     return lista
-      .filter((v) => v.apolices > 0 || v.meta > 0)
+      .filter((v) =>
+        vendedorFilter !== "all"
+          ? v.email === vendedorFilter
+          : v.apolices > 0 || v.meta > 0
+      )
       .sort((a, b) => b.premio - a.premio || b.atingido - a.atingido);
-  }, [users, polsInPeriod, goals, resellers]);
+  }, [users, policies, polsInPeriod, goals, resellers, vendedorFilter]);
 
   const totais = useMemo(() => {
     const totalMeta = vendedores.reduce((s, v) => s + v.meta, 0);
@@ -466,6 +496,20 @@ export default function VendedoresPerformanceJunior() {
         )}
 
         <div className="ml-auto flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Vendedor:</span>
+          <Select value={vendedorFilter} onValueChange={setVendedorFilter}>
+            <SelectTrigger className="h-8 w-60 text-xs">
+              <SelectValue placeholder="Todos os vendedores" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os vendedores</SelectItem>
+              {vendedorOptions.map((v) => (
+                <SelectItem key={v.email} value={v.email}>
+                  {v.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <span className="text-xs text-muted-foreground">Ramo:</span>
           <Select value={ramoFilter} onValueChange={setRamoFilter}>
             <SelectTrigger className="h-8 w-56 text-xs">
