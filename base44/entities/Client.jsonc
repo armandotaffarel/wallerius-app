@@ -60,7 +60,7 @@
     },
     "salesperson_email": {
       "type": "string",
-      "description": "Vendedor respons\u00e1vel (email)"
+      "description": "Vendedor respons\u00e1vel (email) \u2014 define a carteira do vendedor (RLS estrito)"
     },
     "tags": {
       "type": "array",
@@ -108,13 +108,19 @@
           }
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
-        },
-        {
           "data.salesperson_email": "{{user.email}}"
         },
         {
-          "created_by_id": "{{user.id}}"
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         }
       ]
     },
@@ -126,18 +132,19 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        },
-        {
           "data.salesperson_email": "{{user.email}}"
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         }
       ]
     },
