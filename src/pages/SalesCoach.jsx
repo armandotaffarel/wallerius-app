@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import {
   Brain, Send, Loader2, RotateCcw, Target, Shield, Zap,
-  Search, MessageCircle, Award
+  Search, MessageCircle, Award, Paperclip, Mic, FileImage, X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,7 +155,53 @@ export default function SalesCoach() {
   const [sending, setSending] = useState(false);
   const [cases, setCases] = useState([]);
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [attached, setAttached] = useState(null); // { tipo, url, name, transcript? }
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
   const bottomRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const handleChooseFile = () => fileInputRef.current?.click();
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const isImage = file.type.startsWith("image/");
+    const isAudio = file.type.startsWith("audio/");
+    if (!isImage && !isAudio) {
+      toast({
+        title: "Formato não suportado",
+        description: "Anexe imagem (print) ou arquivo de áudio.",
+        variant: "destructive"
+      });
+      return;
+    }
+    setIsProcessingFile(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      let transcript = null;
+      if (isAudio) {
+        try {
+          const t = await base44.integrations.Core.TranscribeAudio({ audio_url: file_url });
+          transcript = typeof t === "string" ? t : t?.text || "";
+        } catch {
+          transcript = "(transcrição indisponível — reenvie o áudio ou escreva o contexto)";
+        }
+      }
+      setAttached({
+        tipo: isImage ? "image" : "audio",
+        url: file_url,
+        name: file.name,
+        transcript
+      });
+    } catch {
+      toast({ title: "Falha ao enviar arquivo", variant: "destructive" });
+    } finally {
+      setIsProcessingFile(false);
+    }
+  };
+
+  const removeAttachment = () => setAttached(null);
 
   useEffect(() => {
     base44.entities.CoachSuccessCase.list("-created_date", 50)
@@ -169,20 +215,39 @@ export default function SalesCoach() {
 
   const send = async (text) => {
     const trimmed = (text ?? input).trim();
-    if (!trimmed || sending) return;
+    if ((!trimmed && !attached) || sending || isProcessingFile) return;
     const history = messages;
     const pendingCases = cases;
+    const currentAttached = attached;
+
+    // Conteúdo exibido no chat (com marcadores) e conteúdo enviado ao LLM
+    // (inclui referência à imagem e transcrição completa do áudio).
+    let displayContent = trimmed;
+    let llmContent = trimmed;
+    let fileUrls = undefined;
+
+    if (currentAttached?.tipo === "image") {
+      displayContent = `${trimmed ? trimmed + "\n\n" : ""}🖼️ Imagem anexada: ${currentAttached.name}`;
+      llmContent = `${trimmed ? trimmed + "\n\n" : ""}[IMAGEM ANEXADA — leia e analise o print anexado, de uma conversa com o cliente, e considere o que está em evidência: objeção, cenário e tom]${trimmed ? "\n\n" + trimmed : "\nAnalise o print anexado."}`;
+      fileUrls = [currentAttached.url];
+    } else if (currentAttached?.tipo === "audio") {
+      const tx = currentAttached.transcript || "(transcrição indisponível)";
+      displayContent = `${trimmed ? trimmed + "\n\n" : ""}🎤 Áudio anexado: ${currentAttached.name}${currentAttached.transcript ? "\n\n_Transcrição: " + tx : ""}`;
+      llmContent = `${trimmed ? trimmed + "\n\n" : ""}[ÁUDIO ANEXADO — transcrição automática da conversa do vendedor com o cliente]\nTRANSCRIÇÃO:\n${tx}\n\nLeia a transcrição, identifique a cena, o que o cliente realmente quis dizer, e responda conforme a estrutura de Coaching (Leitura da cena, Embasamento, 3 alternativas de condução, Pergunta de descoberta, Sinal de alerta).`;
+    }
+
     setMessages((m) => [
       ...m,
-      { role: "user", content: trimmed },
+      { role: "user", content: displayContent },
       { role: "assistant", content: "" }
     ]);
     setInput("");
+    setAttached(null);
     setSending(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: buildPrompt(history, trimmed, pendingCases)
-      });
+      const params = { prompt: buildPrompt(history, llmContent, pendingCases) };
+      if (fileUrls) params.file_urls = fileUrls;
+      const res = await base44.integrations.Core.InvokeLLM(params);
       const answer =
         typeof res === "string"
           ? res
@@ -311,6 +376,31 @@ export default function SalesCoach() {
         <div ref={bottomRef} />
       </div>
 
+      {/* Preview do anexo pendente */}
+      {attached && (
+        <div className="mt-2 flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/30 bg-primary/5 text-xs">
+          {attached.tipo === "image" ? (
+            <FileImage className="h-4 w-4 text-primary shrink-0" />
+          ) : (
+            <Mic className="h-4 w-4 text-primary shrink-0" />
+          )}
+          <span className="flex-1 truncate text-foreground">{attached.name}</span>
+          {attached.tipo === "audio" && !attached.transcript && (
+            <span className="text-muted-foreground animate-pulse">transcrevendo…</span>
+          )}
+          {attached.tipo === "audio" && attached.transcript && (
+            <span className="text-secondary text-[11px]">transcrito ✓</span>
+          )}
+          <button
+            type="button"
+            onClick={removeAttachment}
+            className="text-muted-foreground hover:text-destructive transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -318,13 +408,31 @@ export default function SalesCoach() {
         }}
         className="mt-3 flex items-center gap-2"
       >
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          onClick={handleChooseFile}
+          disabled={isProcessingFile || sending}
+          title="Anexar print (imagem) ou áudio da conversa com o cliente"
+        >
+          {isProcessingFile ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Paperclip className="h-4 w-4" />
+          )}
+        </Button>
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Descreva a objeção, cole a conversa com o cliente, peça método de prospecção ou roteiro de condução..."
+          placeholder="Escreva, cole a conversa, ou anexe print/áudio (clipe) para o Coach ler..."
           disabled={sending}
         />
-        <Button type="submit" size="icon" disabled={sending || !input.trim()}>
+        <Button
+          type="submit"
+          size="icon"
+          disabled={sending || isProcessingFile || (!input.trim() && !attached)}
+        >
           {sending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -332,6 +440,14 @@ export default function SalesCoach() {
           )}
         </Button>
       </form>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,audio/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
       <SuccessCaseFormDialog
         open={registerOpen}
