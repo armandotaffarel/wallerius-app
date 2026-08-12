@@ -4,7 +4,7 @@ import {
   LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
 
@@ -31,6 +31,7 @@ const navGroups = [
     items: [
       { path: "/goals", icon: Target, label: "Metas", permKey: "goals" },
       { path: "/performance-junior", icon: BarChart3, label: "Performance Vendedores", permKey: "performance_junior" },
+      { path: "/mentor-usage", icon: History, label: "Histórico Mentor IA", permKey: "mentor_usage" },
       { path: "/vinculacoes", icon: Network, label: "Gestão de Acessos", permKey: "vinculacoes" },
       { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" },
       { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", permKey: "insurance_lines" },
@@ -57,7 +58,7 @@ const navGroups = [
     items: [
       { path: "/tools", icon: Wrench, label: "Ferramentas", permKey: "tools" },
       { path: "/ai-commercial", icon: Zap, label: "IA Comercial", permKey: "ai_commercial" },
-      { path: "/sales-coach", icon: MessageSquare, label: "Coach de Vendas", permKey: "sales_coach" }
+      { path: "/sales-coach", icon: MessageSquare, label: "Mentor Comercial", permKey: "sales_coach" }
     ]
   },
   {

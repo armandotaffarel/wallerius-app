@@ -19,6 +19,7 @@ import RuralInsurance from './pages/RuralInsurance';
 import AICommercial from './pages/AICommercial';
 import SalesCoach from './pages/SalesCoach';
 import VendedoresPerformanceJunior from './pages/VendedoresPerformanceJunior';
+import MentorUsage from './pages/MentorUsage';
 import CRM from './pages/CRM';
 import Goals from './pages/Goals';
 import Trainings from './pages/Trainings';
@@ -87,6 +88,7 @@ const AuthenticatedApp = () => {
         <Route path="/rural" element={<RuralInsurance />} />
         <Route path="/ai-commercial" element={<AICommercial />} />
       <Route path="/sales-coach" element={<SalesCoach />} />
+      <Route path="/mentor-usage" element={<MentorUsage />} />
         <Route path="/performance-junior" element={<VendedoresPerformanceJunior />} />
         <Route path="/crm" element={<CRM />} />
         <Route path="/goals" element={<Goals />} />

@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import PageHeader from "../components/shared/PageHeader";
 import SuccessCaseFormDialog from "@/components/salescoach/SuccessCaseFormDialog";
 
-const SYSTEM_PROMPT = `Você é o **Coach Wallerius**, mentor comercial de vendedores JÚNIOR/iniciantes da Wallerius App — corretora de seguros do agronegócio brasileiro. Seu aluno é novo na venda e ainda não conhece o cliente nem o ramo a fundo: seu papel é dar mão na massa, embasamento sólido baseado em literatura clássica de vendas, e alternativas ESPECÍFICAS (nunca genéricas) para a cena exata que ele descreveu.
+const SYSTEM_PROMPT = `Você é o **Mentor Comercial Wallerius**, mentor de vendedores JÚNIOR/iniciantes da Wallerius App — corretora de seguros do agronegócio brasileiro. Seu aluno é novo na venda e ainda não conhece o cliente nem o ramo a fundo: seu papel é dar mão na massa, embasamento sólido baseado em literatura clássica de vendas, e alternativas ESPECÍFICAS (nunca genéricas) para a cena exata que ele descreveu.
 
 ### Base interna (use, mas jamais cite os nomes no texto final)
 Você opera internamente com métodos consolidados de literatura de vendas. NÃO escreva em hipótese alguma "SPIN", "A PONTE", "48 Leis do Poder", "PNL", "Challenger", "Sandler", "linguagem metafísica" nem nomes de autores (Og Mandino, Gitomer, Carnegie, Ziglar). APLIQUE-OS apenas na lógica da resposta.
@@ -257,15 +257,41 @@ export default function SalesCoach() {
         next[next.length - 1] = { role: "assistant", content: answer };
         return next;
       });
+
+      // Registro de uso: histórico visível ao gestor Master (MentorUsageLog)
+      try {
+        await base44.entities.MentorUsageLog.create({
+          user_email: user?.email,
+          user_name: user?.nickname || user?.display_name || user?.full_name,
+          user_role: user?.role,
+          message_snippet: (displayContent || "").slice(0, 600),
+          response_snippet: (answer || "").slice(0, 1500),
+          has_image: currentAttached?.tipo === "image",
+          has_audio: currentAttached?.tipo === "audio",
+          success: true
+        });
+      } catch (e) {}
     } catch (e) {
       setMessages((m) => {
         const next = [...m];
         next[next.length - 1] = {
           role: "assistant",
-          content: "❌ Erro ao chamar o coach. Tente novamente em instantes."
+          content: "❌ Erro ao chamar o mentor. Tente novamente em instantes."
         };
         return next;
       });
+      try {
+        await base44.entities.MentorUsageLog.create({
+          user_email: user?.email,
+          user_name: user?.nickname || user?.display_name || user?.full_name,
+          user_role: user?.role,
+          message_snippet: (displayContent || "").slice(0, 600),
+          response_snippet: "",
+          has_image: currentAttached?.tipo === "image",
+          has_audio: currentAttached?.tipo === "audio",
+          success: false
+        });
+      } catch (e2) {}
     } finally {
       setSending(false);
     }
@@ -288,14 +314,14 @@ export default function SalesCoach() {
     setRegisterOpen(false);
     toast({
       title: "Caso registrado!",
-      description: "O Coach aprendeu com este fechamento."
+      description: "O Mentor aprendeu com este fechamento."
     });
   };
 
   return (
     <div className="flex flex-col h-[calc(100vh-160px)]">
       <PageHeader
-        title="Coach de Vendas"
+        title="Mentor Comercial"
         subtitle="Treine objeções, leitura de cena e condução de venda com IA, em tempo real"
       >
         <Button variant="default" size="sm" onClick={() => setRegisterOpen(true)}>
@@ -315,7 +341,7 @@ export default function SalesCoach() {
               <Brain className="h-6 w-6 text-primary" />
             </div>
             <p className="text-sm font-heading font-semibold text-foreground mb-1">
-              Olá! Sou o seu Coach de Vendas
+              Olá! Sou o seu Mentor Comercial
             </p>
             <p className="text-xs text-muted-foreground max-w-md mb-5">
               Pergunte sobre objeções, cole a conversa com o cliente ou peça um método de prospecção.
@@ -425,7 +451,7 @@ export default function SalesCoach() {
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Escreva, cole a conversa, ou anexe print/áudio (clipe) para o Coach ler..."
+          placeholder="Escreva, cole a conversa, ou anexe print/áudio (clipe) para o Mentor ler..."
           disabled={sending}
         />
         <Button
