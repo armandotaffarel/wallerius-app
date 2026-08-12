@@ -185,20 +185,20 @@ export default function Commissions() {
           { icon: Calculator, label: "Negócios Fechados", value: deals.length, color: "text-primary bg-primary/10" },
           { icon: Building2, label: "Revenda Recebe (30%)", value: fmt(totalReseller), color: "text-muted-foreground bg-muted" },
         ].map(k => (
-          <div key={k.label} className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
-            <div className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
+          <div key={k.label} className="bg-card border border-border rounded-xl p-5 flex items-center gap-3 shadow-soft hover:shadow-soft-lg hover:border-primary/30 transition-all">
+            <div className={`h-12 w-12 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
               <k.icon className="h-5 w-5" />
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{k.label}</p>
-              <p className="text-lg font-heading font-bold text-foreground">{k.value}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.12em] truncate">{k.label}</p>
+              <p className="text-xl font-heading font-bold text-foreground truncate">{k.value}</p>
             </div>
           </div>
         ))}
       </div>
 
       {/* Fórmula */}
-      <div className="bg-card border border-border rounded-xl p-4 flex items-start gap-3">
+      <div className="bg-card border border-border rounded-xl p-4 flex items-start gap-3 shadow-soft">
         <Calculator className="h-4 w-4 text-primary mt-0.5 shrink-0" />
         <div>
           <p className="text-xs font-semibold text-foreground mb-1">Como calculamos a comissão</p>
@@ -213,7 +213,7 @@ export default function Commissions() {
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-soft">
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap">
               <thead>
