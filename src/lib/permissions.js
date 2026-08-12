@@ -14,23 +14,24 @@ export const ENTITY_PERMS = [
   { key: "quotes",            label: "Cotações",               ops: ["read","create","update","delete"] },
   { key: "policies",          label: "Apólices",               ops: ["read","create","update","delete"] },
   { key: "renewals",          label: "Renovações",             ops: ["read","update"] },
-  { key: "documents",         label: "Documentos",             ops: ["read"] },
-  { key: "goals",             label: "Metas",                  ops: ["read","create","update"] },
+  { key: "documents",         label: "Documentos",            ops: ["read"] },
+  { key: "goals",             label: "Metas",                 ops: ["read","create","update"] },
   { key: "closings",          label: "Fechamentos",            ops: ["read","create","update"] },
   { key: "commissions",       label: "Comissões",              ops: ["read","update"] },
   { key: "reports",           label: "Relatórios",             ops: ["read"] },
   { key: "gestao_apolices",   label: "Gestão de Apólices",     ops: ["read","create","update","delete"] },
   { key: "clients",           label: "Clientes",               ops: ["read","create","update","delete"] },
-  { key: "insurance_lines",  label: "Ramos de Seguro",        ops: ["read","create","update"] },
+  { key: "insurance_lines",   label: "Ramos de Seguro",        ops: ["read","create","update"] },
   { key: "insurers",          label: "Seguradoras",            ops: ["read","create","update"] },
   { key: "vinculacoes",       label: "Gestão de Vinculações", ops: ["read","update"] },
-  { key: "rural",             label: "Seguro Rural",           ops: ["read"] },
+  { key: "rural",             label: "Seguro Rural",            ops: ["read"] },
   { key: "ai_commercial",     label: "IA Comercial",           ops: ["read"] },
-  { key: "sales_coach",      label: "Coach de Vendas",        ops: ["read"] },
-  { key: "trainings",         label: "Treinamentos",          ops: ["read"] },
-  { key: "tools",             label: "Ferramentas",           ops: ["read"] },
-  { key: "client_portal",     label: "Portal do Cliente",     ops: ["read"] },
-  { key: "portal_gestor",     label: "Portal do Gestor",      ops: ["read"] }
+  { key: "sales_coach",       label: "Coach de Vendas",        ops: ["read"] },
+  { key: "performance_junior",label: "Performance Vendedores", ops: ["read"] },
+  { key: "trainings",         label: "Treinamentos",           ops: ["read"] },
+  { key: "tools",             label: "Ferramentas",            ops: ["read"] },
+  { key: "client_portal",     label: "Portal do Cliente",      ops: ["read"] },
+  { key: "portal_gestor",     label: "Portal do Gestor",       ops: ["read"] }
 ];
 
 export const OP_LABEL = {
@@ -49,19 +50,21 @@ const ROLE_DEFAULTS = {
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     closings: ["read","create","update","delete"], commissions: ["read"], reports: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
-    sales_coach: ["read"]
+    sales_coach: ["read"], performance_junior: ["read"]
   },
   admin_revenda: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read","create","update","delete"],
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
     clients: ["read","create","update","delete"], insurance_lines: ["read"], insurers: ["read"],
-    trainings: ["read"], tools: ["read"], ai_commercial: ["read"], sales_coach: ["read"]
+    trainings: ["read"], tools: ["read"], ai_commercial: ["read"], sales_coach: ["read"],
+    performance_junior: ["read"]
   },
   gestor_grupo: {
     dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
     closings: ["read"], commissions: ["read"], reports: ["read"], gestao_apolices: ["read"],
-    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"]
+    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"],
+    performance_junior: ["read"]
   },
   vendedor: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],

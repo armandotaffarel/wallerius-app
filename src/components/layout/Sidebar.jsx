@@ -30,6 +30,7 @@ const navGroups = [
     label: "Gestão",
     items: [
       { path: "/goals", icon: Target, label: "Metas", permKey: "goals" },
+      { path: "/performance-junior", icon: BarChart3, label: "Performance Vendedores", permKey: "performance_junior" },
       { path: "/vinculacoes", icon: Network, label: "Gestão de Acessos", permKey: "vinculacoes" },
       { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" },
       { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", permKey: "insurance_lines" },
