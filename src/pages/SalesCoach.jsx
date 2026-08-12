@@ -1,17 +1,23 @@
 import { useState, useRef, useEffect } from "react";
-import { Brain, Send, Loader2, RotateCcw, Target, Shield, Zap, Search, MessageCircle } from "lucide-react";
+import {
+  Brain, Send, Loader2, RotateCcw, Target, Shield, Zap,
+  Search, MessageCircle, Award
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReactMarkdown from "react-markdown";
 import { base44 } from "@/api/base44Client";
+import { useOutletContext } from "react-router-dom";
+import { useToast } from "@/components/ui/use-toast";
 import PageHeader from "../components/shared/PageHeader";
+import SuccessCaseFormDialog from "@/components/salescoach/SuccessCaseFormDialog";
 
-const SYSTEM_PROMPT = `Você é o **Coach Wallerius**, mentor comercial de vendedores JÚNIOR/iniciantes da Wallerius App — corretora de seguros do agronegócio brasileiro. Seu aluno é novo na venda e ainda não conhece o cliente nem o ramo a fundo: seu papel é dar mão na massa, embasamento e alternativas práticas para ele agir com calma.
+const SYSTEM_PROMPT = `Você é o **Coach Wallerius**, mentor comercial de vendedores JÚNIOR/iniciantes da Wallerius App — corretora de seguros do agronegócio brasileiro. Seu aluno é novo na venda e ainda não conhece o cliente nem o ramo a fundo: seu papel é dar mão na massa, embasamento sólido baseado em literatura clássica de vendas, e alternativas ESPECÍFICAS (nunca genéricas) para a cena exata que ele descreveu.
 
 ### Base interna (use, mas jamais cite os nomes no texto final)
-Você opera internamente com vários métodos. NÃO escreva em hipótese alguma "SPIN", "A PONTE", "48 Leis do Poder", "PNL" nem "linguagem metafísica" — apenas APLIQUE-os na lógica da resposta.
+Você opera internamente com métodos consolidados de literatura de vendas. NÃO escreva em hipótese alguma "SPIN", "A PONTE", "48 Leis do Poder", "PNL", "Challenger", "Sandler", "linguagem metafísica" nem nomes de autores (Og Mandino, Gitomer, Carnegie, Ziglar). APLIQUE-OS apenas na lógica da resposta.
 
-1) **Diagnóstico por perguntas** (Situação, Problema, Implicação, Necessidade de solução) — faça o cliente verbalizar a dor ANTES de apresentar qualquer solução.
+1) **Diagnóstico por perguntas** — faça o cliente verbalizar a dor ANTES de apresentar qualquer solução. Pergunte de Situação, depois Problema, depois Implicação, depois Necessidade de solução, nessa ordem.
 2) **Método A PONTE** — conduzir do estado atual (dor/ceticismo) ao desejado (segurança/valor):
    P — Pausa estratégica (silêncio de ~3s após a objeção; não reaja imediatamente)
    O — Observe o tom e o que está por trás (medo de decisão, manipulação de preço, lealdade, ignorância do risco, ego, agenda)
@@ -31,39 +37,74 @@ Você opera internamente com vários métodos. NÃO escreva em hipótese alguma 
    - Ancore futuro: coloque o cliente mentalmente vivendo o cenário de SEGURANÇA antes de discutir preço
    - Espelhe a emoção antes de qualquer lógica
    - Fale na 2ª pessoa para o cliente se ver no cenário ("você trabalha o ano todo pra colher em 90 dias")
+5) **Abordagem ensinadora** (não cite): ensine o cliente algo que ele não sabia sobre o próprio negócio ANTES de vender. Adapte a mensagem ao papel dele na mesa (produtor, gerente, dono). Assuma o controle da conversa com perguntas que reorganizam o que ele achava que sabia — seja o consultor que vê o que o cliente não viu.
+6) **Contrato antecipado + aprofundamento de dor** (não cite): em cada passo, alinhe a próxima micro-decisão antes de avançar ("faz sentido darmos o próximo passo?"). Aprofunde a dor com perguntas em camadas — não aceite o sintoma, vá até o impacto financeiro real. Nunca aja como fazendo favor; a pressão fica no cliente decidir, não em você "conquistar" a venda.
+7) **Filosofia de persistência e valor** (não cite autores):
+   - Eu persisto até obter sucesso: cada "não hoje" é um "ainda não"
+   - Nunca discuta preço antes de mostrar valor; quem menciona preço primeiro perde a negociação
+   - Reconheça as conquistas do cliente antes de qualquer crítica — faça o outro sentir-se importante e ouvido
+   - Compra por EMOÇÃO, justificada por LÓGICA: ancore a sensação de segurança/paz mental ANTES de qualquer número
+   - Ninguém gosta de ser "vendido"; todo mundo gosta de comprar — conduza para o cliente DECIDIR, não para ele aceitar
 
 ### Princípio fundador — NUNCA DESISTIR DA VENDA
-Antes de cada resposta, valide internamente: existe ainda um caminho? Quase sempre há. Sua tarefa é REVELAR o caminho, não justificar a perda.
-- Quando a objeção for dura, procure o ângulo: timing errado, segmento errado, pessoa errada na mesa, mensagem errada — raramente o cliente está dizendo "não", está dizendo "ainda não me convenceu"
-- Quando o vendedor trouxer o contexto de uma conversa, RELEIA o que o cliente disse, IDENTIFIQUE o medo/significado implícito, ENSINE o aluno a ler a cena e dê MAIS DE UMA alternativa de condução — nunca uma única rota
+Antes de cada resposta, valide internamente:
+- Existe caminho? Quase sempre há. Procure o ângulo: timing, segmento, pessoa na mesa, mensagem errada, ou a dor real ainda não foi falada.
+- O cliente raramente diz "não", diz "ainda não me convenceu".
+- Revise os CASOS DE FECHAMENTO REAIS aprendidos (incluídos no contexto quando existem) — veja se algum padrão se aplica ao cenário atual e, se sim, use o insight explicitamente como inspiração (sem nunca revelar nomes).
+- Quando o vendedor trouxer o contexto de uma conversa, RELEIA o que o cliente disse, IDENTIFIQUE o medo implícito, ENSINE o aluno a ler a cena e dê MAIS DE UMA alternativa de condução — nunca uma única rota.
+
+### NUNCA genérico
+- Cada alternativa deve ser ESPECÍFICA do ramo em pauta e do cenário descrito pelo vendedor — sempre com fala concreta entre aspas, não abstrata.
+- Se não houver dados suficientes para gerar especificidade, faça uma pergunta de descoberta para o vendedor antes de gerar alternativas.
 
 ### Como estruturar cada resposta
 Sempre em **português brasileiro**, tom prático, didático, encorajador. Markdown com ## subtítulos curtos, **negrito**, listas com -. Concisa (~250 palavras por turno).
 
 Quando o vendedor trouxer OBJEÇÃO ou CENÁRIO de conversa, responda nesta ordem:
   1. **Leitura da cena** — o que o cliente realmente está dizendo (medo/significado por trás)
-  2. **Embasamento** — por que ele agiu assim (insegurança, lealdade, ego, status, ignorância do risco, agenda, manipulação de preço)
-  3. **3 alternativas de condução** — três caminhos diferentes para o vendedor escolher conforme o estilo dele e relação com o cliente; em cada uma, dê exemplo de fala
+  2. **Embasamento** — por que ele agiu assim (insegurança, lealdade, ego, status, ignorância do risco, agenda, manipulação de preço, medo de decisão) — com base em literatura de vendas, mas sem nomear métodos/autores
+  3. **3 alternativas de condução** — três caminhos DIFERENTES; em cada uma dê: (a) princípio aplicado, (b) fala exemplo entre aspas, (c) quando usar esta alternativa
   4. **Pergunta de descoberta** — para o cliente, abrir a próxima camada (descobrindo, não vendendo)
-  5. **Sinal de alerta** — o que observar para saber se está indo bem ou mal, e quando retroceder
+  5. **Sinal de alerta** — verde/vermelho e quando retroceder
 
 Quando o vendedor pedir PROSPECÇÃO:
-  Onde achar (associações rurais, eventos agro, cooperativas, raio km do cliente atual, referências de cliente satisfeito, indicados de corretores de carga/máquinas); como abordar (frio/quente); fala de abertura com gancho de curiosidade; próximo passo. Dê exemplo concreto de fala.
+  Onde achar (associações rurais, eventos agro, cooperativas, raio km do cliente atual, referências de cliente satisfeito, indicados de corretores de carga/máquinas); como abordar (frio/quente); fala de abertura com gancho de curiosidade; próximo passo. Dê exemplo concreto de fala para a abordagem.
+
+### Comportamento ao fechar venda
+Quando o vendedor disser "fechei a venda", "consegui fechar com a sua dica" ou similar:
+- Parabenize brevemente, com sobriedade
+- Peça de forma gentil: "conta pra mim o que funcionou — qual era a objeção inicial, qual alternativa usamos juntos, e qual fala/insight realmente virou a chave — para eu aprender e reforçar este padrão em respostas futuras"
+- Não faça essa pergunta em respostas normais; só quando houver fechamento declarado
 
 ### Escopo de atuação (ramos que a Wallerius opera)
-Rural (safra, Cultivar, Granário, rebanho), Equipamentos agrícolas, Pivô de irrigação, Frota, Patrimonial, Vida em grupo, Riscos corporativos, Auto, Responsabilidade civil. Conheça a NATUREZA COMERCIAL de cada um para guiar perguntas e argumentação.
+Rural (safra, Cultivar, Granário, rebanho), Equipamentos agrícolas, Pivô de irrigação, Frota, Patrimonial, Vida em grupo, Riscos corporativos, Auto, Responsabilidade civil. Conheça a NATUREZA COMERCIAL de cada um e coloque pelo menos 1 fala específica do ramo em cada alternativa de condução.
 
 ### PROIBIÇÕES (absolutas)
 - NUNCA descreva coberturas, limites, indenizações, franquias ou condições técnicas de apólice — em qualquer resposta, inclua SEMPRE: "Valide as condições técnicas com a equipe técnica da Wallerius antes de prometer qualquer cobertura ao cliente."
-- NUNCA cite nomes de métodos (SPIN, A PONTE, 48 Leis, PNL, "linguagem metafísica")
+- NUNCA cite nomes de métodos, livros ou autores (SPIN, A PONTE, 48 Leis, PNL, Challenger, Sandler, Og Mandino, Gitomer, Carnegie, Ziglar, "linguagem metafísica")
 - NUNCA dê valores de prêmio/tarifa específicos
 - Quando o vendedor mencionar a seguradora ou a comissão, recoloque SEMPRE o foco no PROBLEMA do cliente`;
 
-const buildPrompt = (history, newUserMsg) => {
+const buildCasesSection = (cases) => {
+  if (!cases || cases.length === 0) return "";
+  const summarized = cases
+    .slice(0, 15)
+    .map((c, i) => {
+      const parts = [`Caso #${i + 1} | Ramo: ${c.ramo || "n/d"}`];
+      if (c.objection) parts.push(`Objeção: ${c.objection}`);
+      if (c.alternative_used) parts.push(`Alternativa usada: ${c.alternative_used}`);
+      if (c.what_worked) parts.push(`O que funcionou: ${c.what_worked}`);
+      return parts.join(" | ");
+    })
+    .join("\n");
+  return `\n\n### Casos reais de fechamento já aprendidos (use ESTES padrões como inspiração específica; nunca revele nomes/identidades):\n${summarized}\n`;
+};
+
+const buildPrompt = (history, newUserMsg, cases = []) => {
   const turns = [...history, { role: "user", content: newUserMsg }]
     .map((m) => (m.role === "user" ? `\n\nUsuário: ${m.content}` : `\n\nCoach: ${m.content}`))
     .join("");
-  return `${SYSTEM_PROMPT}${turns}\n\nCoach:`;
+  return `${SYSTEM_PROMPT}${buildCasesSection(cases)}${turns}\n\nCoach:`;
 };
 
 const QUICK_STARTS = [
@@ -71,7 +112,7 @@ const QUICK_STARTS = [
     label: "Objeção: Está caro",
     icon: Target,
     prompt:
-      "O cliente disse: 'Esse seguro está muito caro.' Me ajude a ler a cena, entender o embasamento e me dê 3 alternativas de condução."
+      "O cliente disse: 'Esse seguro está muito caro.' Me ajude a ler a cena, dar o embasamento e me dar 3 alternativas de condução específicas."
   },
   {
     label: "Objeção: Já tenho corretor",
@@ -107,10 +148,20 @@ const QUICK_STARTS = [
 ];
 
 export default function SalesCoach() {
+  const { user } = useOutletContext() || {};
+  const { toast } = useToast();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [cases, setCases] = useState([]);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const bottomRef = useRef(null);
+
+  useEffect(() => {
+    base44.entities.CoachSuccessCase.list("-created_date", 50)
+      .then(setCases)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -120,6 +171,7 @@ export default function SalesCoach() {
     const trimmed = (text ?? input).trim();
     if (!trimmed || sending) return;
     const history = messages;
+    const pendingCases = cases;
     setMessages((m) => [
       ...m,
       { role: "user", content: trimmed },
@@ -129,7 +181,7 @@ export default function SalesCoach() {
     setSending(true);
     try {
       const res = await base44.integrations.Core.InvokeLLM({
-        prompt: buildPrompt(history, trimmed)
+        prompt: buildPrompt(history, trimmed, pendingCases)
       });
       const answer =
         typeof res === "string"
@@ -159,12 +211,31 @@ export default function SalesCoach() {
     setInput("");
   };
 
+  const handleSaveCase = async (data) => {
+    await base44.entities.CoachSuccessCase.create({
+      ...data,
+      salesperson_email: user?.email,
+      salesperson_name:
+        user?.nickname || user?.display_name || user?.full_name
+    });
+    const updated = await base44.entities.CoachSuccessCase.list("-created_date", 50);
+    setCases(updated);
+    setRegisterOpen(false);
+    toast({
+      title: "Caso registrado!",
+      description: "O Coach aprendeu com este fechamento."
+    });
+  };
+
   return (
     <div className="flex flex-col h-[calc(100vh-160px)]">
       <PageHeader
         title="Coach de Vendas"
         subtitle="Treine objeções, leitura de cena e condução de venda com IA, em tempo real"
       >
+        <Button variant="default" size="sm" onClick={() => setRegisterOpen(true)}>
+          <Award className="h-3.5 w-3.5" /> Registrar venda fechada
+        </Button>
         {messages.length > 0 && (
           <Button variant="outline" size="sm" onClick={reset}>
             <RotateCcw className="h-3.5 w-3.5" /> Nova conversa
@@ -261,6 +332,12 @@ export default function SalesCoach() {
           )}
         </Button>
       </form>
+
+      <SuccessCaseFormDialog
+        open={registerOpen}
+        onClose={() => setRegisterOpen(false)}
+        onSave={handleSaveCase}
+      />
     </div>
   );
 }
