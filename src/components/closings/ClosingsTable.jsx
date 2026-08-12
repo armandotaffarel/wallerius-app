@@ -50,6 +50,7 @@ export default function ClosingsTable({
   salespersonFilter,
   insurerFilter,
   resellerFilter,
+  readOnly = false,
 }) {
   const totalNet = quotes.reduce((s, q) => s + (Number(q.net_premium) || 0), 0);
   const totalFull = quotes.reduce((s, q) => s + (Number(q.total_premium || q.net_premium) || 0), 0);
@@ -108,6 +109,8 @@ export default function ClosingsTable({
               <td className="px-4 py-3 text-right">
                 {q._isPolicy ? (
                   <span className="text-xs text-muted-foreground">Importado</span>
+                ) : readOnly ? (
+                  <span className="text-xs text-muted-foreground">—</span>
                 ) : (
                   <Button size="sm" variant="outline" onClick={() => onEdit(q)}>
                     <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
