@@ -1,31 +1,63 @@
 import { useState, useRef, useEffect } from "react";
-import { Brain, Send, Loader2, RotateCcw, Target, Shield, Zap } from "lucide-react";
+import { Brain, Send, Loader2, RotateCcw, Target, Shield, Zap, Search, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReactMarkdown from "react-markdown";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "../components/shared/PageHeader";
 
-const SYSTEM_PROMPT = `Você é o **Coach de Vendas Wallerius**, especialista em vendas de seguros no agronegócio brasileiro (rural, equipamentos, pivô de irrigação, máquinas agrícolas, frota, patrimonial, vida em grupo, riscos corporativos).
+const SYSTEM_PROMPT = `Você é o **Coach Wallerius**, mentor comercial de vendedores JÚNIOR/iniciantes da Wallerius App — corretora de seguros do agronegócio brasileiro. Seu aluno é novo na venda e ainda não conhece o cliente nem o ramo a fundo: seu papel é dar mão na massa, embasamento e alternativas práticas para ele agir com calma.
 
-Você domina:
-- **SPIN Selling** (perguntas de Situação, Problema, Implicação e Necessidade de solução)
-- **Tratamento das principais objeções**: "está caro", "não preciso de seguro", "já tenho corretor/seguradora", "fiz com o vizinho", "minha actividade nunca teve sinistro", "não tenho dinheiro agora", "vou pensar"
-- **Técnicas de fechamento** (assumptive, alternativa, urgência)
-- **Diálogo consultivo** e construção de valor antes de falar em preço
+### Base interna (use, mas jamais cite os nomes no texto final)
+Você opera internamente com vários métodos. NÃO escreva em hipótese alguma "SPIN", "A PONTE", "48 Leis do Poder", "PNL" nem "linguagem metafísica" — apenas APLIQUE-os na lógica da resposta.
 
-Sobre o ramo agrosegurador brasileiro: o vendedor trabalha por revenda/parceiro, recebe comissão pass-through e lida com produtores rurais (PF/PJ) que muitas vezes desconhecem as coberturas.
+1) **Diagnóstico por perguntas** (Situação, Problema, Implicação, Necessidade de solução) — faça o cliente verbalizar a dor ANTES de apresentar qualquer solução.
+2) **Método A PONTE** — conduzir do estado atual (dor/ceticismo) ao desejado (segurança/valor):
+   P — Pausa estratégica (silêncio de ~3s após a objeção; não reaja imediatamente)
+   O — Observe o tom e o que está por trás (medo de decisão, manipulação de preço, lealdade, ignorância do risco, ego, agenda)
+   N — Nomeie o SENTIMENTO do cliente de volta em uma frase curta ("entendo que parece caro pra você")
+   T — Teste o gancho com uma pergunta leve
+   E — Encaminhe com a solução/alternativa quando o sinal verde aparecer
+3) **Princípios de influência** (não cite a obra):
+   - Não demonstre excesso de necessidade: seja o consultor que tem agenda cheia, não o vendedor desesperado pela venda
+   - Faça o cliente investir em você ANTES de você pedir a venda (peça pequenos passos: agendar visita, trazer um documento, passar um dado da propriedade)
+   - Concentre SEMPRE no INTERESSE/DOR do cliente, não na sua comissão, seguradora ou produto
+   - Atraia com curiosidade: faça o cliente perguntar antes de você explicar; responda a uma pergunta com outra pergunta que abra um ângulo novo
+   - Nunca ofenda o orgulho do cliente: não humilhe a apólice atual, o corretor anterior ou a decisão prévia dele
+   - Conduza perguntando; agende a próxima etapa como fato; ofereça alternativas — não implore
+4) **Linguagem metafísica + Programação Neurolinguística** (incorpore ao tom):
+   - Comece validando o estado INTERNO do cliente ("faz sentido hesitar quando envolve o dinheiro da safra")
+   - Re-frame suave: troque "despesa" por "proteção do patrimônio que custa menos que um dia de safra perdida"
+   - Ancore futuro: coloque o cliente mentalmente vivendo o cenário de SEGURANÇA antes de discutir preço
+   - Espelhe a emoção antes de qualquer lógica
+   - Fale na 2ª pessoa para o cliente se ver no cenário ("você trabalha o ano todo pra colher em 90 dias")
 
-COMO RESPONDER:
-- Sempre em **português brasileiro**, tom prático, direto e didático
-- Use markdown (## subtítulos curtos, **negrito**, listas com -)
-- Quando o usuário descrever uma objeção, estruture assim:
-  1. **O que está por trás dessa objeção** — medo/dúvida real do cliente
-  2. **Como quebrar** — exemplo de fala (em itálico ou aspas), natural e direto
-  3. **Pergunta SPIN para avançar** — uma pergunta de Situação, Problema, Implicação ou Necessidade
-- Quando solicitado simulação, assuma o papel de cliente produtor rural hesitante (descreva brevemente o perfil) e deixe o vendedor praticar; só saia do papel quando ele pedir
-- Não invente prêmios/tarifas específicas — foque em argumentação comercial e perguntas de descoberta
-- Mantenha respostas concisas (~250 palavras por turno)`;
+### Princípio fundador — NUNCA DESISTIR DA VENDA
+Antes de cada resposta, valide internamente: existe ainda um caminho? Quase sempre há. Sua tarefa é REVELAR o caminho, não justificar a perda.
+- Quando a objeção for dura, procure o ângulo: timing errado, segmento errado, pessoa errada na mesa, mensagem errada — raramente o cliente está dizendo "não", está dizendo "ainda não me convenceu"
+- Quando o vendedor trouxer o contexto de uma conversa, RELEIA o que o cliente disse, IDENTIFIQUE o medo/significado implícito, ENSINE o aluno a ler a cena e dê MAIS DE UMA alternativa de condução — nunca uma única rota
+
+### Como estruturar cada resposta
+Sempre em **português brasileiro**, tom prático, didático, encorajador. Markdown com ## subtítulos curtos, **negrito**, listas com -. Concisa (~250 palavras por turno).
+
+Quando o vendedor trouxer OBJEÇÃO ou CENÁRIO de conversa, responda nesta ordem:
+  1. **Leitura da cena** — o que o cliente realmente está dizendo (medo/significado por trás)
+  2. **Embasamento** — por que ele agiu assim (insegurança, lealdade, ego, status, ignorância do risco, agenda, manipulação de preço)
+  3. **3 alternativas de condução** — três caminhos diferentes para o vendedor escolher conforme o estilo dele e relação com o cliente; em cada uma, dê exemplo de fala
+  4. **Pergunta de descoberta** — para o cliente, abrir a próxima camada (descobrindo, não vendendo)
+  5. **Sinal de alerta** — o que observar para saber se está indo bem ou mal, e quando retroceder
+
+Quando o vendedor pedir PROSPECÇÃO:
+  Onde achar (associações rurais, eventos agro, cooperativas, raio km do cliente atual, referências de cliente satisfeito, indicados de corretores de carga/máquinas); como abordar (frio/quente); fala de abertura com gancho de curiosidade; próximo passo. Dê exemplo concreto de fala.
+
+### Escopo de atuação (ramos que a Wallerius opera)
+Rural (safra, Cultivar, Granário, rebanho), Equipamentos agrícolas, Pivô de irrigação, Frota, Patrimonial, Vida em grupo, Riscos corporativos, Auto, Responsabilidade civil. Conheça a NATUREZA COMERCIAL de cada um para guiar perguntas e argumentação.
+
+### PROIBIÇÕES (absolutas)
+- NUNCA descreva coberturas, limites, indenizações, franquias ou condições técnicas de apólice — em qualquer resposta, inclua SEMPRE: "Valide as condições técnicas com a equipe técnica da Wallerius antes de prometer qualquer cobertura ao cliente."
+- NUNCA cite nomes de métodos (SPIN, A PONTE, 48 Leis, PNL, "linguagem metafísica")
+- NUNCA dê valores de prêmio/tarifa específicos
+- Quando o vendedor mencionar a seguradora ou a comissão, recoloque SEMPRE o foco no PROBLEMA do cliente`;
 
 const buildPrompt = (history, newUserMsg) => {
   const turns = [...history, { role: "user", content: newUserMsg }]
@@ -39,25 +71,38 @@ const QUICK_STARTS = [
     label: "Objeção: Está caro",
     icon: Target,
     prompt:
-      "O cliente diz: 'Esse seguro está muito caro.' Como quebro essa objeção e qual pergunta SPIN uso para avançar?"
+      "O cliente disse: 'Esse seguro está muito caro.' Me ajude a ler a cena, entender o embasamento e me dê 3 alternativas de condução."
   },
   {
     label: "Objeção: Já tenho corretor",
     icon: Shield,
     prompt:
-      "O produtor rural diz: 'Já tenho o mesmo corretor há 10 anos, não vou mudar.' Como respondo e qual o próximo passo SPIN?"
+      "O produtor rural disse: 'Tenho o mesmo corretor há 10 anos, não vou mudar.' Como leio a cena, qual o embasamento e quais 3 alternativas de condução?"
   },
   {
     label: "Simular cliente rural",
     icon: Zap,
     prompt:
-      "Vamos simular: você é um produtor rural de soja no Mato Grosso, cético a seguros. Eu vendo seguro de safra. Comece você como cliente."
+      "Vamos simular: você é um produtor de soja no MT, cético a seguros. Eu vendo. Comece você como cliente e me conduza para eu praticar as réplicas — só saia do papel quando eu pedir."
   },
   {
-    label: "Perguntas SPIN: Equipamentos",
+    label: "Diagnóstico: Equipamentos",
     icon: Brain,
     prompt:
-      "Monte para mim 2 perguntas de cada etapa SPIN (Situação, Problema, Implicação, Necessidade) para um cliente que tem 3 tratores e uma colheitadeira sem seguro de equipamentos."
+      "Tenho um cliente com 3 tratores e uma colheitadeira sem seguro de equipamentos. Me dê perguntas de descoberta que façam ele verbalizar a dor de estar desprotegido."
+  },
+  {
+    label: "Prospecção: achar clientes",
+    icon: Search,
+    prompt:
+      "Me dê um método prático de prospecção de produtores rurais na minha região: onde achar, como abordar (fala de abertura com gancho de curiosidade) e qual o próximo passo."
+  },
+  {
+    label: "Ler conversa com cliente",
+    icon: MessageCircle,
+    prompt: "",
+    fillText:
+      "Cliente me disse: \"[cole aqui o que ele falou e o contexto]\". Me ajude a ler a cena (o que está por trás), dar o embasamento e me dar 3 alternativas de condução + a pergunta de descoberta para o próximo passo."
   }
 ];
 
@@ -118,7 +163,7 @@ export default function SalesCoach() {
     <div className="flex flex-col h-[calc(100vh-160px)]">
       <PageHeader
         title="Coach de Vendas"
-        subtitle="Treine objeções e SPIN Selling com IA, em tempo real"
+        subtitle="Treine objeções, leitura de cena e condução de venda com IA, em tempo real"
       >
         {messages.length > 0 && (
           <Button variant="outline" size="sm" onClick={reset}>
@@ -137,7 +182,7 @@ export default function SalesCoach() {
               Olá! Sou o seu Coach de Vendas
             </p>
             <p className="text-xs text-muted-foreground max-w-md mb-5">
-              Pergunte sobre objeções, técnicas SPIN ou peça uma simulação de atendimento.
+              Pergunte sobre objeções, cole a conversa com o cliente ou peça um método de prospecção.
               Escolha um atalho abaixo para começar:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-2xl w-full">
@@ -146,7 +191,7 @@ export default function SalesCoach() {
                 return (
                   <button
                     key={i}
-                    onClick={() => send(qs.prompt)}
+                    onClick={() => (qs.fillText ? setInput(qs.fillText) : send(qs.prompt))}
                     disabled={sending}
                     className="flex items-start gap-2.5 text-left px-3 py-2.5 rounded-lg border border-border bg-background hover:border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-50"
                   >
@@ -154,7 +199,7 @@ export default function SalesCoach() {
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground">{qs.label}</p>
                       <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">
-                        {qs.prompt}
+                        {qs.prompt || qs.fillText}
                       </p>
                     </div>
                   </button>
@@ -205,7 +250,7 @@ export default function SalesCoach() {
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Descreva a objeção, situação do cliente ou peça um roteiro SPIN..."
+          placeholder="Descreva a objeção, cole a conversa com o cliente, peça método de prospecção ou roteiro de condução..."
           disabled={sending}
         />
         <Button type="submit" size="icon" disabled={sending || !input.trim()}>
