@@ -119,6 +119,11 @@
           "user_condition": {
             "role": "master"
           }
+        },
+        {
+          "user_condition": {
+            "role": "gestor_grupo"
+          }
         }
       ]
     },
