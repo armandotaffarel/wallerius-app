@@ -8,6 +8,8 @@ import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { Upload, FileText, Loader2, X } from "lucide-react";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import { validateCoverageStart, validatePremiumConsistency, validateCommissionRate } from "@/lib/dateValidation";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ClosingRegistrationDialog({ quote, open, onOpenChange, onSubmit, hideCommission }) {
   // No modo de edição (negócio já efetivado), avisamos a conferência da vigência — reprocessos
@@ -36,6 +38,8 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [preposto1RevendaId, setPreposto1RevendaId] = useState(quote?.preposto1_revenda_id || "");
   const [preposto2Email, setPreposto2Email] = useState(quote?.preposto2_vendedor_email || "");
   const [preposto2RevendaId, setPreposto2RevendaId] = useState(quote?.preposto2_revenda_id || "");
+  const [validationError, setValidationError] = useState("");
+  const { toast } = useToast();
 
   useEffect(() => {
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
@@ -86,10 +90,42 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const handleSubmit = async (e) => {
     e.preventDefault();
     const rate = parseFloat(commissionRate);
-    if (!clientName || !netPremium || !totalPremium || (!hideCommission && !rate)) {
-      alert("Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%).");
+    if (!clientName || !netPremium || !totalPremium) {
+      const msg = "Preencha nome do segurado, prêmio líquido e prêmio total.";
+      setValidationError(msg);
+      toast({ title: "Campos obrigatórios", description: msg, variant: "destructive" });
       return;
     }
+    if (!hideCommission && !rate) {
+      const msg = "Informe a taxa de comissão (%).";
+      setValidationError(msg);
+      toast({ title: "Comissão obrigatória", description: msg, variant: "destructive" });
+      return;
+    }
+    // Validações de coerência de datas e valores — bloqueiam erros de digitação que
+    // criam registros defasados no dashboard (vigência no passado/futuro distante,
+    // prêmio total < líquido, taxa de comissão fora de 0-100%).
+    const covErr = validateCoverageStart(coverageStart);
+    if (covErr) {
+      setValidationError(covErr);
+      toast({ title: "Vigência inválida", description: covErr, variant: "destructive" });
+      return;
+    }
+    const premErr = validatePremiumConsistency(netPremium, totalPremium);
+    if (premErr) {
+      setValidationError(premErr);
+      toast({ title: "Prêmio inválido", description: premErr, variant: "destructive" });
+      return;
+    }
+    if (!hideCommission) {
+      const rateErr = validateCommissionRate(commissionRate);
+      if (rateErr) {
+        setValidationError(rateErr);
+        toast({ title: "Comissão inválida", description: rateErr, variant: "destructive" });
+        return;
+      }
+    }
+    setValidationError("");
     setSaving(true);
     const preposto1 = vendedores.find((v) => v.email === preposto1Email);
     const preposto1Revenda = revendas.find((r) => r.id === preposto1RevendaId);
@@ -281,6 +317,11 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
             </div>
           </div>
 
+          {validationError && (
+            <div className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-md px-3 py-2">
+              {validationError}
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2 border-t border-border">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">

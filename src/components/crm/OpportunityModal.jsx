@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import OpportunityDocumentsUpload from "./OpportunityDocumentsUpload";
+import { useToast } from "@/components/ui/use-toast";
+import { validateNextFollowup } from "@/lib/dateValidation";
 
 const empty = { client_name: "", client_phone: "", client_email: "", product: "rural", stage: "lead", estimated_premium: "", next_followup: "", origin: "prospecting", notes: "", documents: [] };
 
@@ -29,15 +31,26 @@ const origins = [
 export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
+  const [validationError, setValidationError] = useState("");
+  const { toast } = useToast();
 
   useEffect(() => {
     setForm(opp ? { ...empty, ...opp, estimated_premium: opp.estimated_premium?.toString() || "" } : empty);
+    setValidationError("");
   }, [opp, open]);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Validação de data de retorno — bloqueia salvar se no passado.
+    const dateErr = validateNextFollowup(form.next_followup);
+    if (dateErr) {
+      setValidationError(dateErr);
+      toast({ title: "Data inválida", description: dateErr, variant: "destructive" });
+      return;
+    }
+    setValidationError("");
     setSaving(true);
     await onSave({ ...form, estimated_premium: parseFloat(form.estimated_premium) || 0 });
     setSaving(false);
@@ -88,7 +101,10 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
             </div>
             <div>
               <Label className="text-xs">Data de Retorno (opcional)</Label>
-              <Input type="date" value={form.next_followup} onChange={e => set("next_followup", e.target.value)} className="bg-muted/50" />
+              <Input type="date" value={form.next_followup} onChange={e => { set("next_followup", e.target.value); setValidationError(""); }} className="bg-muted/50" />
+              {form.next_followup && form.next_followup < new Date().toISOString().slice(0, 10) && (
+                <p className="text-[11px] text-destructive mt-1">Data no passado não é permitida.</p>
+              )}
             </div>
           </div>
           <div>
@@ -103,6 +119,11 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
             <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={2} className="bg-muted/50" />
           </div>
           <OpportunityDocumentsUpload documents={form.documents} onChange={(docs) => set("documents", docs)} />
+          {validationError && (
+            <p className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-md px-3 py-2">
+              {validationError}
+            </p>
+          )}
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar"}</Button>
