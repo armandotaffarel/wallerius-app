@@ -29,6 +29,7 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
     insurance_line: "",
     risk_type: "",
     due_date: "",
+    prazo_resolucao: "",
     etapa: "planejamento",
     bloqueio: "sem_bloqueio",
     priority: "media",
@@ -84,7 +85,7 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
       toast({ title: "Processo criado", description: `Nº ${res.data?.renovation?.process_number || ""}` });
       onCreated?.(res.data?.renovation);
       setForm({
-        client_id: "", policy_id: "", insurance_line: "", risk_type: "", due_date: "",
+        client_id: "", policy_id: "", insurance_line: "", risk_type: "", due_date: "", prazo_resolucao: "",
         etapa: "planejamento", bloqueio: "sem_bloqueio", priority: "media",
         responsible_email: user?.email || "", notes: "",
       });
@@ -143,6 +144,10 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
           <div className="space-y-1.5">
             <Label>Vencimento da apólice *</Label>
             <Input type="date" value={form.due_date} onChange={(e) => setF("due_date", e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Prazo de resolução (cliente)</Label>
+            <Input type="date" value={form.prazo_resolucao} onChange={(e) => setF("prazo_resolucao", e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label>Responsável</Label>

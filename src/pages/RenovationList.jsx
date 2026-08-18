@@ -97,8 +97,8 @@ export default function RenovationList() {
         if (kpiFilter === "pendencia_seguradora" && r.bloqueio !== "aguardando_seguradora") return false;
         if (kpiFilter === "sem_proposta" && !(r.propostas === 0 && !["renovado", "nao_renovado", "cancelado"].includes(r.etapa))) return false;
         if (kpiFilter === "propostas_recebidas" && r.propostas === 0) return false;
-        if (kpiFilter === "hoje" && r.next_action_date !== TODAY) return false;
-        if (kpiFilter === "semana" && !(r.next_action_date && r.next_action_date >= TODAY && r.next_action_date <= WEEK_END)) return false;
+        if (kpiFilter === "hoje" && r.prazo_resolucao !== TODAY) return false;
+        if (kpiFilter === "semana" && !(r.prazo_resolucao && r.prazo_resolucao >= TODAY && r.prazo_resolucao <= WEEK_END)) return false;
         if (kpiFilter === "renovados_mes") {
           const m = (r.last_movement_at || "").slice(0, 7);
           const cur = new Date().toISOString().slice(0, 7);
@@ -144,13 +144,13 @@ export default function RenovationList() {
   }, [enriched]);
 
   const demandToday = useMemo(
-    () => enriched.filter((r) => r.status_geral === "ativo" && r.next_action_date === TODAY).slice(0, 20),
+    () => enriched.filter((r) => r.status_geral === "ativo" && r.prazo_resolucao === TODAY).slice(0, 20),
     [enriched, TODAY]
   );
   const demandWeek = useMemo(
     () => enriched
-      .filter((r) => r.status_geral === "ativo" && r.next_action_date && r.next_action_date >= TODAY && r.next_action_date <= WEEK_END && r.next_action_date !== TODAY)
-      .sort((a, b) => (a.next_action_date || "").localeCompare(b.next_action_date || ""))
+      .filter((r) => r.status_geral === "ativo" && r.prazo_resolucao && r.prazo_resolucao >= TODAY && r.prazo_resolucao <= WEEK_END && r.prazo_resolucao !== TODAY)
+      .sort((a, b) => (a.prazo_resolucao || "").localeCompare(b.prazo_resolucao || ""))
       .slice(0, 30),
     [enriched, TODAY, WEEK_END]
   );
@@ -310,6 +310,7 @@ export default function RenovationList() {
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Cliente</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Processo</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Vencimento</th>
+                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Prazo rés.</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Dias rest.</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Etapa</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Bloqueio</th>
@@ -334,6 +335,7 @@ export default function RenovationList() {
                     <td className="px-3 py-2.5 font-medium max-w-[180px] truncate">{r.client_name || "—"}</td>
                     <td className="px-3 py-2.5 font-mono text-muted-foreground whitespace-nowrap">{r.process_number}</td>
                     <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(r.due_date)}</td>
+                    <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.prazo_resolucao && r.prazo_resolucao < TODAY ? "text-destructive" : "text-foreground"}`}>{r.prazo_resolucao ? fmtDate(r.prazo_resolucao) : "—"}</td>
                     <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.days < 0 ? "text-destructive" : r.days <= 30 ? "text-chart-3" : "text-foreground"}`}>
                       {r.days === null ? "—" : r.days}
                     </td>
@@ -449,7 +451,7 @@ function DemandPanel({ title, count, range, items, onOpen, onAll }) {
               </div>
               <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
                 <span className={`${priorityColor[r.priority] || ""} truncate`}>{r.next_action || "Sem ação definida"}</span>
-                {r.next_action_date && <span className="shrink-0 ml-2">{fmtDate(r.next_action_date)}</span>}
+                {r.prazo_resolucao && <span className="shrink-0 ml-2 font-semibold text-destructive">{fmtDate(r.prazo_resolucao)}</span>}
               </div>
             </button>
           ))}

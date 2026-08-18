@@ -57,6 +57,10 @@
       "type": "string",
       "description": "Data de vencimento da ap\u00f3lice (refer\u00eancia para c\u00e1lculo de dias restantes)"
     },
+    "prazo_resolucao": {
+      "type": "string",
+      "description": "Prazo de resolu\u00e7\u00e3o definido pelo cliente (data limite para solucionar a demanda, distinto do vencimento da ap\u00f3lice)"
+    },
     "etapa": {
       "type": "string",
       "enum": [

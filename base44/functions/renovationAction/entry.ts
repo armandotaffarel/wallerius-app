@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
         coverage_start: body.coverage_start || '',
         coverage_end: body.coverage_end || '',
         due_date: body.due_date || '',
+        prazo_resolucao: body.prazo_resolucao || '',
         etapa: body.etapa || 'planejamento',
         bloqueio: body.bloqueio || 'sem_bloqueio',
         priority: body.priority || 'media',
@@ -130,7 +131,7 @@ Deno.serve(async (req) => {
         const allowed = [
           'client_id', 'client_name', 'client_cpf_cnpj', 'policy_id', 'policy_number',
           'insurer', 'insurance_line', 'risk_type', 'premium_current', 'commission_current',
-          'coverage_start', 'coverage_end', 'due_date', 'etapa', 'bloqueio',
+          'coverage_start', 'coverage_end', 'due_date', 'prazo_resolucao', 'etapa', 'bloqueio',
           'next_action', 'next_action_date', 'priority', 'status_geral',
           'responsible_email', 'responsible_name', 'notes',
           'salesperson_email', 'salesperson_name',

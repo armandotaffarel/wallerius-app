@@ -186,6 +186,7 @@ function GeneralTab({ renovation, users, setR, onSave, toast, currentUser }) {
           <Field label="Início da vigência"><Input type="date" value={form.coverage_start || ""} onChange={(e) => setF("coverage_start", e.target.value)} /></Field>
           <Field label="Fim da vigência"><Input type="date" value={form.coverage_end || ""} onChange={(e) => setF("coverage_end", e.target.value)} /></Field>
           <Field label="Vencimento da apólice"><Input type="date" value={form.due_date || ""} onChange={(e) => setF("due_date", e.target.value)} /></Field>
+          <Field label="Prazo de resolução (cliente)"><Input type="date" value={form.prazo_resolucao || ""} onChange={(e) => setF("prazo_resolucao", e.target.value)} /></Field>
           <Field label="Etapa">
             <Select value={form.etapa} onValueChange={(v) => setF("etapa", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>

@@ -114,7 +114,13 @@ export function faixaOf(days) {
 export const fmtDate = (s) => {
   if (!s) return "—";
   try {
-    const d = new Date(s.length === 10 ? `${s}T00:00:00` : s);
+    // Data-only (YYYY-MM-DD): formata direto, sem shift de timezone, para
+    // prazos/vencimentos não aparecerem com um dia a menos.
+    if (s.length === 10) {
+      const [y, m, d] = s.split("-");
+      if (y && m && d) return `${d}/${m}/${y}`;
+    }
+    const d = new Date(s);
     if (isNaN(d.getTime())) return s;
     return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   } catch {
