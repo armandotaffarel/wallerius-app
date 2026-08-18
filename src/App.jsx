@@ -11,6 +11,8 @@ import Clients from './pages/Clients';
 import Policies from './pages/Policies';
 import Quotes from './pages/Quotes';
 import Renewals from './pages/Renewals';
+import RenovationList from './pages/RenovationList';
+import RenovationDetail from './pages/RenovationDetail';
 import Commissions from './pages/Commissions';
 import Resellers from './pages/Resellers';
 import Salespeople from './pages/Salespeople';
@@ -81,6 +83,8 @@ const AuthenticatedApp = () => {
         <Route path="/policies" element={<Policies />} />
         <Route path="/quotes" element={<Quotes />} />
         <Route path="/renewals" element={<Renewals />} />
+        <Route path="/renovacoes-empresariais" element={<RenovationList />} />
+        <Route path="/renovacoes-empresariais/:id" element={<RenovationDetail />} />
         <Route path="/commissions" element={<Commissions />} />
         <Route path="/resellers" element={<Resellers />} />
         <Route path="/salespeople" element={<Salespeople />} />

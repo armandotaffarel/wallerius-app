@@ -1,0 +1,197 @@
+import { useState, useMemo } from "react";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select, SelectTrigger, SelectValue, SelectContent, SelectItem
+} from "@/components/ui/select";
+import { Loader2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
+import { useOutletContext } from "react-router-dom";
+import { ETAPAS, BLOQUEIOS, PRIORIDADES } from "@/lib/renovationConstants";
+
+// Diálogo de novo processo de renovação empresarial.
+// Reutiliza Client, Policy, Insurer, InsuranceLine e User já existentes —
+// nenhum cadastro paralelo é criado. O nº de processo é gerado automaticamente
+// pela função backend renovationAction (Counter incremental), imutável.
+export default function RenovationFormDialog({ open, onClose, onCreated, clients, policies, insurers, insuranceLines, users }) {
+  const { user } = useOutletContext() || {};
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    client_id: "",
+    policy_id: "",
+    insurance_line: "",
+    risk_type: "",
+    due_date: "",
+    etapa: "planejamento",
+    bloqueio: "sem_bloqueio",
+    priority: "media",
+    responsible_email: user?.email || "",
+    notes: "",
+  });
+
+  const client = useMemo(() => clients.find((c) => c.id === form.client_id), [clients, form.client_id]);
+  const policyOptions = useMemo(
+    () => (form.client_id ? policies.filter((p) => p.client_id === form.client_id) : policies),
+    [policies, form.client_id]
+  );
+  const policy = useMemo(() => policyOptions.find((p) => p.id === form.policy_id), [policyOptions, form.policy_id]);
+  const responsibleUser = users.find((u) => u.email === form.responsible_email);
+
+  const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const onPolicyChange = (pid) => {
+    const p = policyOptions.find((x) => x.id === pid);
+    setForm((f) => ({
+      ...f,
+      policy_id: pid,
+      insurer: p?.insurer || f.insurer || "",
+      premium_current: p?.premium || p?.net_premium || 0,
+      coverage_start: p?.start_date || "",
+      coverage_end: p?.end_date || "",
+      due_date: p?.end_date || f.due_date || "",
+    }));
+  };
+
+  const submit = async () => {
+    if (!form.client_id) {
+      toast({ title: "Selecione o cliente", variant: "destructive" });
+      return;
+    }
+    if (!form.due_date) {
+      toast({ title: "Informe a data de vencimento da apólice", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        client_name: client?.name || "",
+        client_cpf_cnpj: client?.cpf_cnpj || "",
+        policy_number: policy?.policy_number || "",
+        responsible_name: responsibleUser?.nickname || responsibleUser?.display_name || responsibleUser?.full_name || responsibleUser?.email || user?.email,
+        reseller_id: client?.reseller_id || user?.reseller_id || "",
+        grupo_id: user?.grupo_id || "",
+      };
+      const res = await base44.functions.invoke("renovationAction", { action: "create", ...payload });
+      if (res.data?.error) throw new Error(res.data.error);
+      toast({ title: "Processo criado", description: `Nº ${res.data?.renovation?.process_number || ""}` });
+      onCreated?.(res.data?.renovation);
+      setForm({
+        client_id: "", policy_id: "", insurance_line: "", risk_type: "", due_date: "",
+        etapa: "planejamento", bloqueio: "sem_bloqueio", priority: "media",
+        responsible_email: user?.email || "", notes: "",
+      });
+      onClose?.();
+    } catch (e) {
+      toast({ title: "Erro ao criar processo", description: e.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose?.()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Novo processo de renovação empresarial</DialogTitle>
+          <DialogDescription>
+            Vincula cliente e apólice já cadastrados. O número do processo é gerado automaticamente.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Cliente *</Label>
+            <Select value={form.client_id} onValueChange={(v) => setF("client_id", v)}>
+              <SelectTrigger><SelectValue placeholder="Selecione o cliente" /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {clients.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name} {c.cpf_cnpj ? `· ${c.cpf_cnpj}` : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Apólice vigente</Label>
+            <Select value={form.policy_id} onValueChange={onPolicyChange} disabled={!form.client_id}>
+              <SelectTrigger><SelectValue placeholder={form.client_id ? "Selecione a apólice vigente" : "Selecione o cliente primeiro"} /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {policyOptions.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.policy_number || p.id} {p.insurer ? `· ${p.insurer}` : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Ramo</Label>
+            <Input value={form.insurance_line} readOnly placeholder={policy?.insurance_line || "—"} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Tipo de risco</Label>
+            <Input value={form.risk_type} onChange={(e) => setF("risk_type", e.target.value)} placeholder="Ex: Incêndio, Equipamentos, RC..." />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Vencimento da apólice *</Label>
+            <Input type="date" value={form.due_date} onChange={(e) => setF("due_date", e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Responsável</Label>
+            <Select value={form.responsible_email} onValueChange={(v) => setF("responsible_email", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {users.map((u) => (
+                  <SelectItem key={u.email} value={u.email}>{u.nickname || u.display_name || u.full_name || u.email}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Etapa inicial</Label>
+            <Select value={form.etapa} onValueChange={(v) => setF("etapa", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{ETAPAS.map((e) => <SelectItem key={e.key} value={e.key}>{e.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Bloqueio atual</Label>
+            <Select value={form.bloqueio} onValueChange={(v) => setF("bloqueio", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{BLOQUEIOS.map((b) => <SelectItem key={b.key} value={b.key}>{b.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Prioridade</Label>
+            <Select value={form.priority} onValueChange={(v) => setF("priority", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{PRIORIDADES.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Observações</Label>
+            <Textarea rows={2} value={form.notes} onChange={(e) => setF("notes", e.target.value)} />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
+          <Button onClick={submit} disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
+            Criar processo
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

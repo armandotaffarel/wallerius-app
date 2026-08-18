@@ -1,0 +1,493 @@
+{
+  "name": "Renovation",
+  "type": "object",
+  "properties": {
+    "process_number": {
+      "type": "string",
+      "description": "N\u00famero \u00fanico e imut\u00e1vel do processo de renova\u00e7\u00e3o empresarial (ex: R000123)"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "Cliente vinculado (cadastro \u00fanico, refer\u00eancia a Client)"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente (denormalizado)"
+    },
+    "client_cpf_cnpj": {
+      "type": "string"
+    },
+    "policy_id": {
+      "type": "string",
+      "description": "Ap\u00f3lice vigente vinculada (refer\u00eancia a Policy)"
+    },
+    "policy_number": {
+      "type": "string",
+      "description": "N\u00ba da ap\u00f3lice vigente (denormalizado)"
+    },
+    "insurer": {
+      "type": "string",
+      "description": "Seguradora atual"
+    },
+    "insurance_line": {
+      "type": "string",
+      "description": "Ramo do seguro"
+    },
+    "risk_type": {
+      "type": "string",
+      "description": "Tipo de risco"
+    },
+    "premium_current": {
+      "type": "number",
+      "description": "Pr\u00eamio atual (R$)"
+    },
+    "commission_current": {
+      "type": "number",
+      "description": "Comiss\u00e3o atual (R$)"
+    },
+    "coverage_start": {
+      "type": "string",
+      "description": "In\u00edcio da vig\u00eancia atual"
+    },
+    "coverage_end": {
+      "type": "string",
+      "description": "Fim da vig\u00eancia atual"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "Data de vencimento da ap\u00f3lice (refer\u00eancia para c\u00e1lculo de dias restantes)"
+    },
+    "etapa": {
+      "type": "string",
+      "enum": [
+        "planejamento",
+        "levantamento_inicial",
+        "atualizacao_qar",
+        "coleta_documental",
+        "reserva_mercado",
+        "cotacao_andamento",
+        "pendencias_subscricao",
+        "propostas_recebidas",
+        "comparativo_tecnico",
+        "apresentacao",
+        "negociacao",
+        "renovado",
+        "nao_renovado",
+        "cancelado"
+      ],
+      "default": "planejamento",
+      "description": "Etapa atual do processo (distinta do bloqueio)"
+    },
+    "bloqueio": {
+      "type": "string",
+      "enum": [
+        "sem_bloqueio",
+        "aguardando_cliente",
+        "aguardando_seguradora",
+        "aguardando_qar",
+        "aguardando_documento",
+        "aguardando_decisao_comercial",
+        "aguardando_emissao",
+        "outro"
+      ],
+      "default": "sem_bloqueio",
+      "description": "Bloqueio atual (separado da etapa)"
+    },
+    "next_action": {
+      "type": "string",
+      "description": "Pr\u00f3xima a\u00e7\u00e3o"
+    },
+    "next_action_date": {
+      "type": "string",
+      "description": "Data da pr\u00f3xima a\u00e7\u00e3o"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "baixa",
+        "media",
+        "alta",
+        "urgente"
+      ],
+      "default": "media"
+    },
+    "status_geral": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "renovado",
+        "nao_renovado",
+        "cancelado",
+        "pausado"
+      ],
+      "default": "ativo",
+      "description": "Status geral do processo"
+    },
+    "responsible_email": {
+      "type": "string",
+      "description": "Usu\u00e1rio respons\u00e1vel (e-mail)"
+    },
+    "responsible_name": {
+      "type": "string"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda (denormalizado para RLS)"
+    },
+    "grupo_id": {
+      "type": "string",
+      "description": "Grupo/parceiro (denormalizado para RLS)"
+    },
+    "salesperson_email": {
+      "type": "string"
+    },
+    "salesperson_name": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es gerais"
+    },
+    "last_movement_at": {
+      "type": "string",
+      "description": "Data/hora da \u00faltima movimenta\u00e7\u00e3o do processo"
+    },
+    "mercado_segurador": {
+      "type": "array",
+      "description": "Seguradoras consultadas para a renova\u00e7\u00e3o",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "insurer_name": {
+            "type": "string",
+            "description": "Seguradora"
+          },
+          "contact": {
+            "type": "string",
+            "description": "Subscritor ou contato"
+          },
+          "email": {
+            "type": "string"
+          },
+          "send_channel": {
+            "type": "string",
+            "description": "Canal de envio"
+          },
+          "market_reservation_date": {
+            "type": "string"
+          },
+          "reservation_status": {
+            "type": "string"
+          },
+          "quotation_sent_date": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "last_return_date": {
+            "type": "string"
+          },
+          "additional_info_requested": {
+            "type": "string"
+          },
+          "current_pendency": {
+            "type": "string"
+          },
+          "pendency_responsible": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "last_followup_date": {
+            "type": "string"
+          },
+          "proposal_number": {
+            "type": "string"
+          },
+          "premium": {
+            "type": "number"
+          },
+          "commission": {
+            "type": "number"
+          },
+          "deductibles": {
+            "type": "string"
+          },
+          "validity": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "negation_reason": {
+            "type": "string",
+            "description": "Obrigat\u00f3rio quando status = negativa"
+          }
+        },
+        "required": [
+          "id",
+          "insurer_name"
+        ]
+      }
+    },
+    "qar_items": {
+      "type": "array",
+      "description": "Checklist de QAR e documentos (configur\u00e1vel, com versionamento)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Tipo do checklist"
+          },
+          "label": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "default": 1
+          },
+          "last_update": {
+            "type": "string"
+          },
+          "validity": {
+            "type": "string"
+          },
+          "responsible_email": {
+            "type": "string"
+          },
+          "responsible_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "file_url": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "number"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "responsible": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status"
+        ]
+      }
+    },
+    "comparativo": {
+      "type": "object",
+      "description": "Proposta recomendada + justificativa t\u00e9cnica",
+      "properties": {
+        "selected_insurer": {
+          "type": "string"
+        },
+        "selected_premium": {
+          "type": "number"
+        },
+        "selected_commission": {
+          "type": "number"
+        },
+        "justification": {
+          "type": "string"
+        },
+        "selected_at": {
+          "type": "string"
+        }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "Timeline completa do processo (eventos ordenados por rec\u00eancia)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "user_email": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "user_role": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "process_number",
+    "etapa"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.reseller_id": "{{user.data.reseller_id}}"
+        },
+        {
+          "data.responsible_email": "{{user.email}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "gestor_grupo"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.responsible_email": "{{user.email}}"
+        },
+        {
+          "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    }
+  }
+}
