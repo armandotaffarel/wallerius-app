@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   Building2, Plus, Search, List, Columns3, AlertTriangle, FileCheck2,
-  CalendarClock, Users, ShieldQuestion, FileWarning, Inbox, Trophy, RotateCw
+  CalendarClock, Users, ShieldQuestion, FileWarning, Inbox, Trophy, RotateCw,
+  AlarmClock, Lock
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,9 @@ const countQarTotal = (r) => (r.qar_items || []).length;
 export default function RenovationList() {
   const { user } = useOutletContext() || {};
   const navigate = useNavigate();
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const _wk = new Date(); _wk.setDate(_wk.getDate() + 7);
+  const WEEK_END = _wk.toISOString().slice(0, 10);
   const [loading, setLoading] = useState(true);
   const [renovations, setRenovations] = useState([]);
   const [clients, setClients] = useState([]);
@@ -93,6 +97,8 @@ export default function RenovationList() {
         if (kpiFilter === "pendencia_seguradora" && r.bloqueio !== "aguardando_seguradora") return false;
         if (kpiFilter === "sem_proposta" && !(r.propostas === 0 && !["renovado", "nao_renovado", "cancelado"].includes(r.etapa))) return false;
         if (kpiFilter === "propostas_recebidas" && r.propostas === 0) return false;
+        if (kpiFilter === "hoje" && r.next_action_date !== TODAY) return false;
+        if (kpiFilter === "semana" && !(r.next_action_date && r.next_action_date >= TODAY && r.next_action_date <= WEEK_END)) return false;
         if (kpiFilter === "renovados_mes") {
           const m = (r.last_movement_at || "").slice(0, 7);
           const cur = new Date().toISOString().slice(0, 7);
@@ -137,7 +143,36 @@ export default function RenovationList() {
     return counts;
   }, [enriched]);
 
+  const demandToday = useMemo(
+    () => enriched.filter((r) => r.status_geral === "ativo" && r.next_action_date === TODAY).slice(0, 20),
+    [enriched, TODAY]
+  );
+  const demandWeek = useMemo(
+    () => enriched
+      .filter((r) => r.status_geral === "ativo" && r.next_action_date && r.next_action_date >= TODAY && r.next_action_date <= WEEK_END && r.next_action_date !== TODAY)
+      .sort((a, b) => (a.next_action_date || "").localeCompare(b.next_action_date || ""))
+      .slice(0, 30),
+    [enriched, TODAY, WEEK_END]
+  );
+
   const clearFilters = () => { setFaixaFilter(null); setKpiFilter(null); setSearch(""); };
+
+  if (user && user.role !== "master") {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Renovações Empresariais" subtitle="Acesso restrito a gestores Master" />
+        <div className="flex flex-col items-center justify-center h-72 gap-3 text-center">
+          <div className="h-14 w-14 rounded-2xl bg-muted flex items-center justify-center">
+            <Lock className="h-7 w-7 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-semibold">Acesso restrito</p>
+          <p className="text-xs text-muted-foreground max-w-md">
+            Apenas gestores Master podem visualizar e operar as Renovações Empresariais. Todas as informações deste módulo ficam isoladas dos demais usuários.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -179,6 +214,25 @@ export default function RenovationList() {
         <button onClick={() => setKpiFilter("renovados_mes")} className="text-left">
           <StatCard icon={Trophy} label="Renovadas no mês" value={kpis.renovadosMes} sub="concluídas" color="secondary" />
         </button>
+      </div>
+
+      {/* Demandas — Hoje / Esta semana */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <DemandPanel
+          title="Demandas para HOJE"
+          count={demandToday.length}
+          items={demandToday}
+          onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
+          onAll={() => setKpiFilter("hoje")}
+        />
+        <DemandPanel
+          title="Demandas da SEMANA"
+          count={demandWeek.length}
+          range={`${fmtDate(TODAY)} → ${fmtDate(WEEK_END)}`}
+          items={demandWeek}
+          onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
+          onAll={() => setKpiFilter("semana")}
+        />
       </div>
 
       {/* Faixas de vencimento — clicáveis */}
@@ -365,6 +419,47 @@ function KanbanView({ renovations, onOpen }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function DemandPanel({ title, count, range, items, onOpen, onAll }) {
+  return (
+    <div className="bg-card border border-border rounded-xl p-4">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <AlarmClock className="h-4 w-4 text-primary" /> {title}
+        </h3>
+        <span className="text-[11px] bg-muted rounded px-2 py-0.5 font-medium">{count}</span>
+      </div>
+      {range && <p className="text-[11px] text-muted-foreground -mt-1 mb-2">{range}</p>}
+      {count === 0 ? (
+        <p className="text-xs text-muted-foreground text-center py-6">Sem demandas para o período.</p>
+      ) : (
+        <div className="space-y-1.5 max-h-52 overflow-y-auto kanban-scrollbar">
+          {items.map((r) => (
+            <button
+              key={r.id}
+              onClick={() => onOpen(r.id)}
+              className="w-full text-left p-2 rounded-lg border border-border/60 hover:border-primary/40 hover:bg-accent/40 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium truncate">{r.client_name || "—"}</span>
+                <span className="text-[10px] font-mono text-muted-foreground">{r.process_number}</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
+                <span className={`${priorityColor[r.priority] || ""} truncate`}>{r.next_action || "Sem ação definida"}</span>
+                {r.next_action_date && <span className="shrink-0 ml-2">{fmtDate(r.next_action_date)}</span>}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {count > 0 && (
+        <button onClick={onAll} className="mt-2 text-[11px] text-primary hover:underline">
+          ver todos no painel →
+        </button>
+      )}
     </div>
   );
 }

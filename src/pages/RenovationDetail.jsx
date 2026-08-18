@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate, useParams, useOutletContext, Link } from "react-router-dom";
 import {
   ArrowLeft, Plus, Pencil, Trash2, Save, Loader2, Clock,
-  CheckCircle2, AlertCircle, FileText, ListChecks, ExternalLink
+  CheckCircle2, AlertCircle, FileText, ListChecks, ExternalLink, Lock
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,22 @@ export default function RenovationDetail() {
   };
 
   useEffect(() => { load(); }, [id]);
+
+  if (user && user.role !== "master") {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Renovações Empresariais" subtitle="Acesso restrito" />
+        <div className="flex flex-col items-center justify-center h-72 gap-3 text-center">
+          <div className="h-14 w-14 rounded-2xl bg-muted flex items-center justify-center">
+            <Lock className="h-7 w-7 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-semibold">Acesso restrito</p>
+          <p className="text-xs text-muted-foreground max-w-md">Apenas gestores Master podem acessar as Renovações Empresariais.</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/renovacoes-empresariais")}>Voltar à lista</Button>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
