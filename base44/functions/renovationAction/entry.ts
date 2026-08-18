@@ -69,6 +69,8 @@ Deno.serve(async (req) => {
     const svc = base44.asServiceRole;
     const body = await req.json();
     const { action } = body;
+    // Módulo isolado: somente Master pode operar Renovações Empresariais.
+    if (user.role !== 'master') return Response.json({ error: 'Acesso restrito a Master.' }, { status: 403 });
 
     if (action === 'create') {
       const process_number = await nextRenovationNumber(svc);

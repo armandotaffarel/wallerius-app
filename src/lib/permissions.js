@@ -52,7 +52,7 @@ const ROLE_DEFAULTS = {
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     closings: ["read","create","update","delete"], commissions: ["read"], reports: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
-    sales_coach: ["read"], renovations_empresariais: ["read","create","update","delete"]
+    sales_coach: ["read"]
   },
   admin_revenda: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],

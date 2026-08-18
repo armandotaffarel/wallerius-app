@@ -21,7 +21,7 @@ const navGroups = [
       { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", permKey: "crm" },
       { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", permKey: "tasks" },
       { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
-      { path: "/renovacoes-empresariais", icon: Building2, label: "Renovações Empresariais", permKey: "renovations_empresariais" },
+      { path: "/renovacoes-empresariais", icon: Building2, label: "Renovações Empresariais", permKey: "renovations_empresariais", roles: ["master"] },
       { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
       { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
       { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" }
@@ -79,7 +79,10 @@ export default function Sidebar({ user, userRole }) {
   const filteredGroups = navGroups
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => canUser(filterUser, i.permKey, "read"))
+      items: g.items.filter((i) => {
+        if (i.roles && !i.roles.includes(filterUser.role)) return false;
+        return canUser(filterUser, i.permKey, "read");
+      })
     }))
     .filter((g) => g.items.length > 0);
 
