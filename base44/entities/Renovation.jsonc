@@ -379,115 +379,24 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     },
     "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        },
-        {
-          "data.reseller_id": "{{user.data.reseller_id}}"
-        },
-        {
-          "data.responsible_email": "{{user.email}}"
-        },
-        {
-          "data.salesperson_email": "{{user.email}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "role": "admin_revenda"
-              }
-            },
-            {
-              "data.grupo_id": "{{user.data.grupo_id}}"
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "role": "gestor_grupo"
-              }
-            },
-            {
-              "data.grupo_id": "{{user.data.grupo_id}}"
-            }
-          ]
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     },
     "update": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        },
-        {
-          "data.responsible_email": "{{user.email}}"
-        },
-        {
-          "data.salesperson_email": "{{user.email}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     },
     "delete": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "backoffice"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "master"
+      }
     }
   }
 }
