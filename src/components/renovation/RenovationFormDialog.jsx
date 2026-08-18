@@ -24,7 +24,7 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    client_id: "",
+    client_name: "",
     policy_id: "",
     insurance_line: "",
     risk_type: "",
@@ -37,11 +37,9 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
     notes: "",
   });
 
-  const client = useMemo(() => clients.find((c) => c.id === form.client_id), [clients, form.client_id]);
-  const policyOptions = useMemo(
-    () => (form.client_id ? policies.filter((p) => p.client_id === form.client_id) : policies),
-    [policies, form.client_id]
-  );
+  // Cliente é digitado livremente — nem todo cliente tem cadastro no sistema.
+  // A apólice, quando selecionada, continua opcional e preenche ramo/seguradora/vigência.
+  const policyOptions = policies;
   const policy = useMemo(() => policyOptions.find((p) => p.id === form.policy_id), [policyOptions, form.policy_id]);
   const responsibleUser = users.find((u) => u.email === form.responsible_email);
 
@@ -61,8 +59,8 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
   };
 
   const submit = async () => {
-    if (!form.client_id) {
-      toast({ title: "Selecione o cliente", variant: "destructive" });
+    if (!form.client_name.trim()) {
+      toast({ title: "Informe o nome do cliente", variant: "destructive" });
       return;
     }
     if (!form.due_date) {
@@ -73,11 +71,11 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
     try {
       const payload = {
         ...form,
-        client_name: client?.name || "",
-        client_cpf_cnpj: client?.cpf_cnpj || "",
+        client_id: "",
+        client_cpf_cnpj: "",
         policy_number: policy?.policy_number || "",
         responsible_name: responsibleUser?.nickname || responsibleUser?.display_name || responsibleUser?.full_name || responsibleUser?.email || user?.email,
-        reseller_id: client?.reseller_id || user?.reseller_id || "",
+        reseller_id: user?.reseller_id || "",
         grupo_id: user?.grupo_id || "",
       };
       const res = await base44.functions.invoke("renovationAction", { action: "create", ...payload });
@@ -85,7 +83,7 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
       toast({ title: "Processo criado", description: `Nº ${res.data?.renovation?.process_number || ""}` });
       onCreated?.(res.data?.renovation);
       setForm({
-        client_id: "", policy_id: "", insurance_line: "", risk_type: "", due_date: "", prazo_resolucao: "",
+        client_name: "", policy_id: "", insurance_line: "", risk_type: "", due_date: "", prazo_resolucao: "",
         etapa: "planejamento", bloqueio: "sem_bloqueio", priority: "media",
         responsible_email: user?.email || "", notes: "",
       });
@@ -103,27 +101,24 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
         <DialogHeader>
           <DialogTitle>Novo processo de renovação empresarial</DialogTitle>
           <DialogDescription>
-            Vincula cliente e apólice já cadastrados. O número do processo é gerado automaticamente.
+            Digite o nome do cliente (não é necessário cadastro prévio). A apólice vigente é opcional. O número do processo é gerado automaticamente.
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Cliente *</Label>
-            <Select value={form.client_id} onValueChange={(v) => setF("client_id", v)}>
-              <SelectTrigger><SelectValue placeholder="Selecione o cliente" /></SelectTrigger>
-              <SelectContent className="max-h-72">
-                {clients.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>{c.name} {c.cpf_cnpj ? `· ${c.cpf_cnpj}` : ""}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              value={form.client_name}
+              onChange={(e) => setF("client_name", e.target.value)}
+              placeholder="Digite o nome do cliente"
+            />
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
-            <Label>Apólice vigente</Label>
-            <Select value={form.policy_id} onValueChange={onPolicyChange} disabled={!form.client_id}>
-              <SelectTrigger><SelectValue placeholder={form.client_id ? "Selecione a apólice vigente" : "Selecione o cliente primeiro"} /></SelectTrigger>
+            <Label>Apólice vigente (opcional)</Label>
+            <Select value={form.policy_id} onValueChange={onPolicyChange}>
+              <SelectTrigger><SelectValue placeholder="Selecione a apólice vigente (opcional)" /></SelectTrigger>
               <SelectContent className="max-h-72">
                 {policyOptions.map((p) => (
                   <SelectItem key={p.id} value={p.id}>{p.policy_number || p.id} {p.insurer ? `· ${p.insurer}` : ""}</SelectItem>
