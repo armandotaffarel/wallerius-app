@@ -187,7 +187,7 @@ export default function Quotes() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 -m-6 lg:-m-8 p-6 lg:p-8 bg-white min-h-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Cotações</h1>
