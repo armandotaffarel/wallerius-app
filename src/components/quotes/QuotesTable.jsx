@@ -24,8 +24,16 @@ function relativeUpdated(d) {
 // Tabela de cotações — cabeçalhos de coluna destacados acima de cada campo,
 // indicadores visuais mínimos por linha (ponto de SLA no cliente e no prazo),
 // data relativa em "Atualizado" e ações compactas em ícones.
-export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
-  const COLS = ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
+// closingDateMode: exibe a coluna "Fechado em" (data do fechamento) em vez de
+// "Atualizado", usada na aba "Cotações Fechadas". A ordenação por essa data é
+// responsabilidade da página (Quotes.jsx) — aqui só renderizamos o valor.
+const closingDateOf = (q) => q.effectuated_at || q.closing_coverage_start || q.updated_date;
+const fmtDate = (d) => (d ? new Date(typeof d === "string" && d.includes("T") ? d : `${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
+
+export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closingDateMode = false }) {
+  const COLS = closingDateMode
+    ? ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Fechado em", "Ações"]
+    : ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
   return (
     <div className="bg-white border border-border rounded-xl overflow-hidden shadow-soft">
       <div className="overflow-x-auto">
@@ -80,7 +88,9 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
                       ) : "-"}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                    {closingDateMode ? fmtDate(closingDateOf(q)) : (q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-")}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
                       <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-foreground hover:text-primary" onClick={() => onOpen(q)} title="Abrir processo">

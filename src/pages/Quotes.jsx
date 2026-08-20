@@ -165,10 +165,18 @@ export default function Quotes() {
     );
   });
 
+  const closingDateOf = (q) => q.effectuated_at || q.closing_coverage_start || q.updated_date;
+
+  // Na aba "Cotações Fechadas", ordena pela data do fechamento (efetivação),
+  // e não pela vigência ou pela data de criação do processo.
+  const sorted = quickFilter === "fechadas"
+    ? [...filtered].sort((a, b) => new Date(closingDateOf(b) || 0) - new Date(closingDateOf(a) || 0))
+    : filtered;
+
   const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-");
 
   const handleExport = () => {
-    const rows = filtered.map((q) => ({
+    const rows = sorted.map((q) => ({
       "Processo": q.process_number || "",
       "Cliente": q.client_name || "",
       "CPF/CNPJ": q.client_cpf_cnpj || "",
@@ -301,7 +309,7 @@ export default function Quotes() {
           <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
         </div>
       ) : (
-        <QuotesTable quotes={filtered} userMap={userMap} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
+        <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
       )}
     </div>
   );
