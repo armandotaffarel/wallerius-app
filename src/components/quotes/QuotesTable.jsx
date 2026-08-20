@@ -33,7 +33,7 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
           <thead>
             <tr className="border-b border-border bg-muted/30">
               {COLS.map((h) => (
-                <th key={h} className="text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
+                <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
