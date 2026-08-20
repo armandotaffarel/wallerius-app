@@ -1,0 +1,105 @@
+import { Hash, Trash2, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import StatusBadge from "@/components/shared/StatusBadge";
+import { cn } from "@/lib/utils";
+
+const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
+const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
+
+// Data relativa para a coluna "Atualizado" — Hoje / Ontem / N dias atrás,
+// caindo para a data absoluta quando fica muito antigo.
+function relativeUpdated(d) {
+  if (!d) return "-";
+  const date = new Date(d);
+  const today = new Date();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const sod = (x) => { const c = new Date(x); c.setHours(0, 0, 0, 0); return c; };
+  const diff = Math.floor((sod(today) - sod(date)) / dayMs);
+  if (diff === 0) return "Hoje";
+  if (diff === 1) return "Ontem";
+  if (diff > 1 && diff < 7) return `${diff} dias atrás`;
+  return date.toLocaleDateString("pt-BR");
+}
+
+// Tabela de cotações — cabeçalhos de coluna destacados acima de cada campo,
+// indicadores visuais mínimos por linha (ponto de SLA no cliente e no prazo),
+// data relativa em "Atualizado" e ações compactas em ícones.
+export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
+  const COLS = ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-border bg-muted/30">
+              {COLS.map((h) => (
+                <th key={h} className="text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {quotes.map((q) => {
+              const isFinalized = FINALIZADAS_STATUSES.includes(q.status);
+              const isOverdue = q.sla_deadline && !isFinalized && new Date(q.sla_deadline) < new Date();
+              const isDueSoon = q.sla_deadline && !isFinalized && !isOverdue && (new Date(q.sla_deadline) - new Date()) <= DUE_SOON_MS;
+              return (
+                <tr
+                  key={q.id}
+                  className={cn(
+                    "border-b border-border/50 transition-colors",
+                    isOverdue ? "bg-destructive/5 hover:bg-destructive/10" : isDueSoon ? "bg-chart-3/5 hover:bg-chart-3/10" : "hover:bg-muted/30"
+                  )}
+                >
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                      <Hash className="h-3.5 w-3.5 text-primary/60" />
+                      {q.process_number || "-"}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2 text-sm text-foreground">
+                      {(isOverdue || isDueSoon) && (
+                        <span className={cn("h-2 w-2 rounded-full shrink-0", isOverdue ? "bg-destructive" : "bg-chart-3")} />
+                      )}
+                      {q.client_name || "-"}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">{q.type || "-"}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.operator_email] || q.operator_name || q.operator_email || "-"}</td>
+                  <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
+                  <td className="px-4 py-3">
+                    <div className={cn("flex items-center gap-1.5 text-xs whitespace-nowrap", isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground")}>
+                      {q.sla_deadline ? (
+                        <>
+                          {(isOverdue || isDueSoon) && <span className={cn("h-1.5 w-1.5 rounded-full", isOverdue ? "bg-destructive" : "bg-chart-3")} />}
+                          {new Date(q.sla_deadline).toLocaleDateString("pt-BR")}
+                          {isOverdue && " · Vencido"}
+                          {isDueSoon && " · Vence em breve"}
+                        </>
+                      ) : "-"}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{relativeUpdated(q.updated_date)}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-foreground hover:text-primary" onClick={() => onOpen(q)} title="Abrir processo">
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => onDelete(q)} title="Excluir">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {quotes.length === 0 && (
+        <div className="py-12 text-center text-sm text-muted-foreground">Nenhum processo encontrado</div>
+      )}
+    </div>
+  );
+}

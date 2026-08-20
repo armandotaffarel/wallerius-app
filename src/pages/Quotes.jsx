@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { Plus, Search, Hash, Trash2, Download, List, KanbanSquare } from "lucide-react";
+import { Plus, Search, Download, List, KanbanSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +9,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
+import QuotesTable from "@/components/quotes/QuotesTable";
 import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
 import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
 import { cn } from "@/lib/utils";
@@ -300,51 +301,7 @@ export default function Quotes() {
           <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", ""].map((h) => (
-                    <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((q) => {
-                  const isFinalized = FINALIZADAS_STATUSES.includes(q.status);
-                  const isOverdue = q.sla_deadline && !isFinalized && new Date(q.sla_deadline) < new Date();
-                  const isDueSoon = q.sla_deadline && !isFinalized && !isOverdue && (new Date(q.sla_deadline) - new Date()) <= DUE_SOON_MS;
-                  return (
-                  <tr key={q.id} className={`border-b border-border/50 transition-colors ${isOverdue ? "bg-destructive/10 hover:bg-destructive/15" : isDueSoon ? "bg-chart-3/10 hover:bg-chart-3/15" : "hover:bg-muted/20"}`}>
-                    <td className="px-4 py-3"><div className="flex items-center gap-1.5 text-sm font-semibold"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number || "-"}</div></td>
-                    <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.type}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.operator_email] || q.operator_name || q.operator_email || "-"}</td>
-                    <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
-                    <td className={`px-4 py-3 text-xs whitespace-nowrap ${isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground"}`}>
-                      {q.sla_deadline ? new Date(q.sla_deadline).toLocaleDateString("pt-BR") : "-"}
-                      {isOverdue && " · Vencido"}
-                      {isDueSoon && " · Vence em breve"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1.5">
-                        <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => navigate(`/quote-process?id=${q.id}`)}>Abrir processo</Button>
-                        <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {filtered.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">Nenhum processo encontrado</div>}
-        </div>
+        <QuotesTable quotes={filtered} userMap={userMap} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
       )}
     </div>
   );
