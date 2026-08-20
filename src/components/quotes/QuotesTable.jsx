@@ -31,7 +31,7 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border bg-muted/30">
+            <tr className="border-b border-border">
               {COLS.map((h) => (
                 <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
               ))}
@@ -80,7 +80,7 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
                       ) : "-"}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{relativeUpdated(q.updated_date)}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
                       <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-foreground hover:text-primary" onClick={() => onOpen(q)} title="Abrir processo">
