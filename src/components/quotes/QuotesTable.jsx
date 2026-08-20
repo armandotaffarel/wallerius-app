@@ -27,7 +27,7 @@ function relativeUpdated(d) {
 export default function QuotesTable({ quotes, userMap, onOpen, onDelete }) {
   const COLS = ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
   return (
-    <div className="dark bg-card border border-border rounded-xl overflow-hidden">
+    <div className="bg-white border border-border rounded-xl overflow-hidden shadow-soft">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
