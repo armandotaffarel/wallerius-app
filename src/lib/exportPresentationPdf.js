@@ -1,39 +1,128 @@
 import { jsPDF } from "jspdf";
 import { loadImageAsDataUrl } from "./exportQuotePdf";
 
-const AGRO_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/a8cccdb53_image-removebg-preview.png";
+// ── Logos ────────────────────────────────────────────────────────────────────
+const AGRO_LOGO_URL    = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/a8cccdb53_image-removebg-preview.png";
 const SEGUROS_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png";
 
-export const DEFAULT_TECHNICAL_NOTICE = "Esta apresentação possui caráter informativo e comercial, baseada nas condições e informações disponíveis no momento da cotação. A contratação do seguro está sujeita à análise, aceitação e emissão pela seguradora. Em caso de divergência, prevalecerão as condições gerais, especiais e particulares da apólice emitida pela seguradora.";
+// ── Cores institucionais ──────────────────────────────────────────────────────
+const C_NAVY   = [18, 40, 80];    // azul-marinho
+const C_BLUE   = [18, 104, 243];  // azul principal
+const C_GREEN  = [22, 160, 93];   // verde Wallerius Agro
+const C_LIGHT  = [235, 241, 253]; // fundo azul-claro
+const C_GRAY   = [110, 112, 133]; // texto secundário
+const C_WHITE  = [255, 255, 255];
+const C_BLACK  = [20, 24, 40];
+const C_BORDER = [220, 225, 235];
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR") : "-");
+export const DEFAULT_TECHNICAL_NOTICE =
+  "Esta proposta é uma simulação e está sujeita à análise de risco, inspeção, validação cadastral e às condições gerais da seguradora. Os valores poderão ser alterados até a efetiva transmissão e aceitação do risco.";
 
-function drawHeader(doc, segurosLogo, agroLogo, subtitle) {
-  try { doc.addImage(segurosLogo, "PNG", 14, 8, 46, 16); } catch (e) { /* ignore */ }
-  try { doc.addImage(agroLogo, "PNG", 150, 8, 46, 16); } catch (e) { /* ignore */ }
-  let y = 34;
-  doc.setDrawColor(220, 220, 220);
-  doc.line(14, y, 196, y);
-  y += 10;
-  doc.setFillColor(27, 63, 160);
-  doc.rect(0, y - 8, 210, 14, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
-  doc.setFont(undefined, "bold");
-  doc.text("Apresentação de Cotação", 105, y, { align: "center" });
-  y += 14;
-  doc.setTextColor(90, 90, 90);
-  doc.setFontSize(9);
-  doc.setFont(undefined, "normal");
-  doc.text(subtitle, 105, y, { align: "center" });
-  doc.setTextColor(0, 0, 0);
-  y += 12;
-  return y;
+// ── Utilitários ───────────────────────────────────────────────────────────────
+const fmtDate = (d) => {
+  if (!d) return "";
+  const s = String(d);
+  // yyyy-mm-dd → dd/mm/yyyy
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const [y, m, dd] = s.split("T")[0].split("-");
+    return `${dd}/${m}/${y}`;
+  }
+  return s;
+};
+
+const fmtCurrency = (v) => {
+  if (!v && v !== 0) return "";
+  const n = typeof v === "string" ? parseFloat(v.replace(/[^\d,.-]/g, "").replace(",", ".")) : Number(v);
+  if (isNaN(n)) return String(v);
+  return `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const visible = (item) => item.show_in_pdf !== false;
+
+// ── Helpers de desenho ────────────────────────────────────────────────────────
+function setColor(doc, rgb, target = "text") {
+  if (target === "fill") doc.setFillColor(...rgb);
+  else if (target === "draw") doc.setDrawColor(...rgb);
+  else doc.setTextColor(...rgb);
 }
 
-// Monta o documento jsPDF da apresentação de cotação, ocultando seções e campos vazios,
-// seguindo a ordem obrigatória: capa, dados básicos, objeto do seguro, opções, coberturas,
-// assistências, cláusulas, informações adicionais, observações, aviso técnico e rodapé.
+// Cabeçalho padronizado (logos + linha azul + metadados)
+function drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNumber) {
+  // Logos
+  const headerH = 26;
+  try { doc.addImage(segurosLogo, "PNG", 14, 6, 44, 14); } catch (_) {}
+  try { doc.addImage(agroLogo,    "PNG", 152, 5, 44, 16); } catch (_) {}
+
+  // Linha de separação
+  setColor(doc, C_BLUE, "draw");
+  doc.setLineWidth(0.8);
+  doc.line(14, headerH, 196, headerH);
+  doc.setLineWidth(0.2);
+
+  // Metadados no canto superior direito (antes do logo)
+  setColor(doc, C_GRAY);
+  doc.setFontSize(7);
+  doc.setFont(undefined, "normal");
+  doc.text(rightLabel, 196, 8, { align: "right" });
+  setColor(doc, C_NAVY);
+  doc.setFontSize(8);
+  doc.setFont(undefined, "bold");
+  doc.text(processNumber || "", 196, 13, { align: "right" });
+
+  return headerH + 5;
+}
+
+// Rodapé padronizado
+function drawPageFooter(doc, pageNum, totalPages, processNumber, presentationId) {
+  const y = 290;
+  setColor(doc, C_BORDER, "draw");
+  doc.setLineWidth(0.2);
+  doc.line(14, y - 3, 196, y - 3);
+  setColor(doc, C_GRAY);
+  doc.setFontSize(7);
+  doc.setFont(undefined, "normal");
+  doc.text(`Wallerius Corretora de Seguros  |  Proposta ${processNumber || ""}`, 14, y + 1);
+  doc.text(`Página ${pageNum} de ${totalPages}`, 196, y + 1, { align: "right" });
+}
+
+// Título de seção com barra lateral azul
+function sectionTitle(doc, title, y) {
+  setColor(doc, C_BLUE, "fill");
+  doc.rect(14, y - 4, 3, 9, "F");
+  setColor(doc, C_BLACK);
+  doc.setFont(undefined, "bold");
+  doc.setFontSize(10);
+  doc.text(title.toUpperCase(), 20, y + 2);
+  return y + 12;
+}
+
+// Bloco cinza-azulado para seção
+function sectionBlock(doc, title, y) {
+  setColor(doc, C_LIGHT, "fill");
+  doc.rect(14, y - 1, 182, 9, "F");
+  setColor(doc, C_NAVY);
+  doc.setFont(undefined, "bold");
+  doc.setFontSize(9.5);
+  doc.text(title.toUpperCase(), 17, y + 5);
+  return y + 14;
+}
+
+// Linha label / valor no estilo do mockup
+function infoRow(doc, label, value, x1, x2, y, width = 80) {
+  if (!value && value !== 0) return y;
+  setColor(doc, C_GRAY);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "normal");
+  doc.text(label.toUpperCase(), x1, y);
+  setColor(doc, C_BLACK);
+  doc.setFontSize(9);
+  doc.setFont(undefined, "bold");
+  const lines = doc.splitTextToSize(String(value), width);
+  doc.text(lines, x1, y + 4.5);
+  return y + 4.5 + lines.length * 4.5 + 2;
+}
+
+// ── Gerador principal ─────────────────────────────────────────────────────────
 export async function buildPresentationPdf(presentation, quote, settings = {}) {
   const [segurosLogo, agroLogo] = await Promise.all([
     loadImageAsDataUrl(SEGUROS_LOGO_URL),
@@ -41,233 +130,545 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   ]);
 
   const p = presentation || {};
-  const doc = new jsPDF();
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const processNum = p.process_number || quote?.process_number || "";
+  const presentationId = `Apresentação v${p.version || 1}`;
+  const generatedAt = new Date().toLocaleDateString("pt-BR");
 
-  // ===== CAPA =====
-  let cy = drawHeader(doc, segurosLogo, agroLogo, `Processo Nº ${p.process_number || quote?.process_number || "-"}  •  Gerado em ${new Date().toLocaleString("pt-BR")}`);
-  cy += 6;
-  doc.setFontSize(11);
-  const coverLine = (label, value) => {
-    if (!value) return;
+  const rightLabel = `PROPOSTA DE SEGURO  •  Gerada em ${generatedAt}`;
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PÁGINA 1 — CAPA
+  // ═══════════════════════════════════════════════════════════════════════════
+  let y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
+
+  // Bloco hero — azul-marinho
+  setColor(doc, C_NAVY, "fill");
+  doc.rect(0, y, 210, 52, "F");
+
+  // Ramo (badge verde)
+  if (p.branch || p.insurance_type) {
+    setColor(doc, C_GREEN, "fill");
+    doc.roundedRect(14, y + 6, 50, 7, 2, 2, "F");
+    setColor(doc, C_WHITE);
+    doc.setFontSize(7.5);
     doc.setFont(undefined, "bold");
-    doc.text(`${label}:`, 55, cy);
+    doc.text(`RAMO  •  ${(p.branch || p.insurance_type || "").toUpperCase()}`, 17, y + 11.5);
+  }
+
+  // Vigência (box branco à direita)
+  if (p.coverage_start || p.coverage_end) {
+    setColor(doc, C_WHITE, "fill");
+    doc.roundedRect(134, y + 3, 62, 20, 3, 3, "F");
+    setColor(doc, C_GRAY);
+    doc.setFontSize(7);
     doc.setFont(undefined, "normal");
-    doc.text(String(value), 95, cy);
-    cy += 9;
-  };
-  coverLine("Processo nº", p.process_number || quote?.process_number);
-  coverLine("Segurado", p.insured_name);
-  coverLine("Tipo de Seguro", p.insurance_type || p.branch);
-  coverLine("Data", fmtDate(p.presentation_date || new Date().toISOString()));
-  coverLine("Vendedor", p.salesperson_name);
-  doc.setFontSize(10);
-  doc.setTextColor(90, 90, 90);
-  doc.text(settings.broker_name || "Wallerius Corretora de Seguros", 105, 275, { align: "center" });
-  doc.setTextColor(0, 0, 0);
+    doc.text("VIGÊNCIA", 137, y + 9.5);
+    setColor(doc, C_NAVY);
+    doc.setFontSize(9);
+    doc.setFont(undefined, "bold");
+    const vig = [fmtDate(p.coverage_start), fmtDate(p.coverage_end)].filter(Boolean).join(" → ");
+    doc.text(vig, 137, y + 16.5);
+  }
 
+  // Título principal e subtítulo
+  setColor(doc, C_WHITE);
+  doc.setFontSize(22);
+  doc.setFont(undefined, "bold");
+  const heroTitle = p.title || "Proposta de Seguro";
+  const heroLines = doc.splitTextToSize(heroTitle, 115);
+  heroLines.forEach((line, i) => doc.text(line, 14, y + 23 + i * 9));
+  if (p.subtitle) {
+    setColor(doc, [180, 200, 235]);
+    doc.setFontSize(11);
+    doc.setFont(undefined, "normal");
+    doc.text(p.subtitle, 14, y + 23 + heroLines.length * 9 + 2);
+  }
+  y += 57;
+
+  // ── DADOS DO CLIENTE ──────────────────────────────────────────────────────
+  y += 5;
+  y = sectionTitle(doc, "Dados do Cliente", y);
+
+  setColor(doc, C_BORDER, "draw");
+  doc.roundedRect(14, y - 2, 182, 30, 2, 2, "S");
+  let ry = y + 5;
+
+  infoRow(doc, "Nome / Razão Social", p.insured_name, 18, 80, ry, 80);
+  infoRow(doc, "CPF / CNPJ", p.insured_document, 105, 165, ry, 80);
+  ry += 14;
+  infoRow(doc, "Endereço", p.insured_address || p.insured_city, 18, 80, ry, 80);
+  infoRow(doc, "CEP", p.insured_cep, 105, 165, ry, 50);
+  y += 35;
+
+  // ── DADOS DO RISCO ────────────────────────────────────────────────────────
+  const items = (p.items || []).filter(visible).filter((it) => it.label && it.value);
+  if (items.length) {
+    y += 4;
+    y = sectionTitle(doc, "Dados do Risco", y);
+    setColor(doc, C_BORDER, "draw");
+    const rowsH = Math.ceil(items.length / 2) * 14 + 8;
+    doc.roundedRect(14, y - 2, 182, rowsH, 2, 2, "S");
+    let ix = 0;
+    for (let row = 0; row < Math.ceil(items.length / 2); row++) {
+      const a = items[ix];
+      const b = items[ix + 1];
+      const rowY = y + 4 + row * 14;
+      if (a) infoRow(doc, a.label, a.value, 18, 80, rowY, 80);
+      if (b) infoRow(doc, b.label, b.value, 105, 165, rowY, 80);
+      ix += 2;
+    }
+    y += rowsH + 8;
+  }
+
+  // ── OPÇÃO PRINCIPAL (resumo na capa) ─────────────────────────────────────
+  const activeOptions = (p.options || []).filter(visible);
+  if (activeOptions.length) {
+    const opt = activeOptions[0];
+    y += 2;
+    y = sectionTitle(doc, `Opção 1  •  ${opt.insurer || ""}`, y);
+
+    // Card escuro (azul-marinho)
+    setColor(doc, C_NAVY, "fill");
+    doc.roundedRect(14, y - 2, 182, 26, 3, 3, "F");
+
+    // Seguradora
+    setColor(doc, C_GREEN, "fill");
+    doc.circle(19, y + 7, 2, "F");
+    setColor(doc, C_WHITE);
+    doc.setFontSize(8.5);
+    doc.setFont(undefined, "bold");
+    doc.text((opt.insurer || "").toUpperCase(), 24, y + 9);
+
+    // Prêmio Total
+    setColor(doc, [160, 180, 220]);
+    doc.setFontSize(7.5);
+    doc.setFont(undefined, "normal");
+    doc.text("PRÊMIO TOTAL", 18, y + 17);
+    setColor(doc, C_WHITE);
+    doc.setFontSize(18);
+    doc.setFont(undefined, "bold");
+    doc.text(opt.total_premium || p.premium_value || "—", 18, y + 26);
+
+    // Franquia
+    setColor(doc, [160, 180, 220]);
+    doc.setFontSize(7.5);
+    doc.setFont(undefined, "normal");
+    doc.text(`FRANQUIA ${(opt.deductible_type || "").toUpperCase()}`, 85, y + 17);
+    setColor(doc, C_WHITE);
+    doc.setFontSize(12);
+    doc.setFont(undefined, "bold");
+    doc.text(opt.deductible || "—", 85, y + 26);
+
+    // Forma sugerida
+    setColor(doc, [160, 180, 220]);
+    doc.setFontSize(7.5);
+    doc.setFont(undefined, "normal");
+    doc.text("FORMA SUGERIDA", 140, y + 17);
+    setColor(doc, C_WHITE);
+    doc.setFontSize(11);
+    doc.setFont(undefined, "bold");
+    const payText = opt.installments_count && opt.installment_value
+      ? `${opt.installments_count}x de ${opt.installment_value}`
+      : opt.payment_method || "—";
+    doc.text(payText, 140, y + 24);
+    if (opt.payment_notes) {
+      setColor(doc, [160, 180, 220]);
+      doc.setFontSize(7);
+      doc.setFont(undefined, "normal");
+      doc.text(opt.payment_notes, 140, y + 28);
+    }
+
+    y += 32;
+
+    // Destaques
+    const highlights = (opt.highlights || "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (highlights.length) {
+      y += 4;
+      setColor(doc, C_GRAY);
+      doc.setFontSize(7.5);
+      doc.setFont(undefined, "bold");
+      doc.text("DESTAQUES DA PROTEÇÃO", 14, y);
+      y += 5;
+      const colW = 57;
+      highlights.slice(0, 3).forEach((h, hi) => {
+        const hx = 14 + hi * (colW + 4);
+        setColor(doc, C_LIGHT, "fill");
+        doc.roundedRect(hx, y, colW, 18, 2, 2, "F");
+        setColor(doc, C_BLUE, "fill");
+        doc.rect(hx, y, 2.5, 18, "F");
+        // Split into main / sub
+        const parts = h.split(/\s(.+)/);
+        setColor(doc, C_NAVY);
+        doc.setFontSize(9.5);
+        doc.setFont(undefined, "bold");
+        doc.text(parts[0], hx + 6, y + 7);
+        if (parts[1]) {
+          setColor(doc, C_GRAY);
+          doc.setFontSize(7);
+          doc.setFont(undefined, "normal");
+          doc.text(parts[1], hx + 6, y + 13);
+        }
+      });
+      y += 22;
+    }
+  }
+
+  // ── Nota rodapé capa ──────────────────────────────────────────────────────
+  setColor(doc, C_LIGHT, "fill");
+  doc.roundedRect(14, y + 2, 182, 12, 2, 2, "F");
+  setColor(doc, C_BLUE, "fill");
+  doc.circle(21, y + 8.5, 3, "F");
+  setColor(doc, C_WHITE);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "bold");
+  doc.text("i", 21, y + 10, { align: "center" });
+  setColor(doc, C_NAVY);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "bold");
+  doc.text("Resumo executivo", 27, y + 7);
+  setColor(doc, C_GRAY);
+  doc.setFont(undefined, "normal");
+  doc.text("Os limites, coberturas, assistências e condições completas estão detalhados na página seguinte.", 27, y + 11.5);
+  y += 20;
+
+  drawPageFooter(doc, 1, "?", processNum, presentationId);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PÁGINAS SEGUINTES — COBERTURAS E CONDIÇÕES
+  // ═══════════════════════════════════════════════════════════════════════════
   doc.addPage();
-  let y = drawHeader(doc, segurosLogo, agroLogo, `Processo Nº ${p.process_number || quote?.process_number || "-"}  •  Gerado em ${new Date().toLocaleString("pt-BR")}`);
+  y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
 
-  const checkPageBreak = (needed = 10) => {
-    if (y + needed > 280) {
+  // Título da 2ª página
+  setColor(doc, C_BLACK);
+  doc.setFontSize(18);
+  doc.setFont(undefined, "bold");
+  doc.text("Coberturas e condições", 14, y + 8);
+  setColor(doc, C_GRAY);
+  doc.setFontSize(8.5);
+  doc.setFont(undefined, "normal");
+  if (activeOptions.length) {
+    const opt0 = activeOptions[0];
+    doc.text(`Opção 1  •  ${opt0.insurer || ""}  •  Prêmio total de ${opt0.total_premium || p.premium_value || ""}`, 14, y + 15);
+  }
+
+  // Badge "SIMULAÇÃO COMERCIAL"
+  setColor(doc, C_LIGHT, "fill");
+  doc.roundedRect(155, y + 2, 41, 8, 2, 2, "F");
+  setColor(doc, C_BLUE);
+  doc.setFontSize(7);
+  doc.setFont(undefined, "bold");
+  doc.text("SIMULAÇÃO COMERCIAL", 175.5, y + 7.5, { align: "center" });
+  y += 25;
+
+  // Função para garantir quebra de página automática
+  const checkBreak = (needed = 12) => {
+    if (y + needed > 278) {
+      drawPageFooter(doc, doc.internal.getNumberOfPages(), "?", processNum, presentationId);
       doc.addPage();
-      y = drawHeader(doc, segurosLogo, agroLogo, `Processo Nº ${p.process_number || quote?.process_number || "-"} (continuação)`);
+      y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
     }
   };
 
-  const addSectionTitle = (title) => {
-    checkPageBreak(16);
-    y += 2;
-    doc.setFillColor(235, 239, 249);
-    doc.rect(14, y - 5, 182, 8, "F");
-    doc.setTextColor(27, 63, 160);
+  // ── QUADRO DE COBERTURAS ───────────────────────────────────────────────────
+  const coverages = (p.coverages || []).filter(visible).filter((c) => c.name);
+  if (coverages.length) {
+    checkBreak(20);
+    y = sectionBlock(doc, "Quadro Comparativo", y);
+
+    // Cabeçalho da tabela
+    setColor(doc, C_NAVY, "fill");
+    doc.rect(14, y, 182, 8, "F");
+    setColor(doc, C_WHITE);
+    doc.setFontSize(8);
     doc.setFont(undefined, "bold");
-    doc.setFontSize(11);
-    doc.text(title, 18, y);
-    doc.setTextColor(0, 0, 0);
-    doc.setFontSize(10);
-    y += 10;
-  };
+    doc.text("COBERTURA", 17, y + 5.5);
+    doc.text("LIMITE / CONDIÇÃO", 105, y + 5.5);
+    y += 8;
 
-  const addLine = (label, value) => {
-    if (value === undefined || value === null || value === "") return;
-    checkPageBreak();
-    doc.setFont(undefined, "bold");
-    doc.setFontSize(10);
-    doc.text(`${label}:`, 18, y);
-    doc.setFont(undefined, "normal");
-    const lines = doc.splitTextToSize(String(value), 112);
-    doc.text(lines, 70, y);
-    y += 6.5 * lines.length;
-  };
+    // Agrupar por categoria
+    const categories = {};
+    coverages.forEach((c) => {
+      const cat = c.category || "Coberturas";
+      if (!categories[cat]) categories[cat] = [];
+      categories[cat].push(c);
+    });
 
-  const addParagraph = (text) => {
-    if (!text) return;
-    checkPageBreak(16);
-    doc.setFontSize(10);
-    doc.setFont(undefined, "normal");
-    const lines = doc.splitTextToSize(text, 178);
-    doc.text(lines, 18, y);
-    y += lines.length * 5.5 + 3;
-  };
-
-  // ===== 2) DADOS BÁSICOS =====
-  addSectionTitle("Dados Básicos");
-  addLine("Segurado", p.insured_name);
-  addLine("CPF/CNPJ", p.insured_document);
-  addLine("Tipo de Seguro", p.insurance_type);
-  addLine("Ramo", p.branch);
-  addLine("Seguradora", p.insurer);
-  addLine("Produto", p.product);
-  addLine("Nº da Proposta", p.proposal_number);
-  addLine("Valor do Seguro", p.premium_value);
-  addLine("Forma de Pagamento", p.payment_method);
-  addLine("Validade da Cotação", p.validity_date ? fmtDate(p.validity_date) : null);
-  addLine("Data da Apresentação", p.presentation_date ? fmtDate(p.presentation_date) : null);
-  addLine("Vendedor Responsável", p.salesperson_name);
-  addLine("Revenda/Canal", p.reseller_name);
-
-  // ===== 3) OBJETO DO SEGURO =====
-  const items = (p.items || []).filter((it) => Object.values(it).some((v) => v));
-  if (items.length) {
-    addSectionTitle("Objeto do Seguro");
-    items.forEach((it, i) => {
-      checkPageBreak(14);
+    Object.entries(categories).forEach(([cat, items]) => {
+      checkBreak(12);
+      // Linha de categoria
+      setColor(doc, [240, 243, 250], "fill");
+      doc.rect(14, y, 182, 7, "F");
+      setColor(doc, C_BLUE);
+      doc.setFontSize(8);
       doc.setFont(undefined, "bold");
-      doc.setFontSize(10);
-      doc.text(`Item ${i + 1} — ${[it.type, it.description].filter(Boolean).join(": ") || "-"}`, 18, y);
-      y += 6.5;
-      doc.setFont(undefined, "normal");
-      const details = [
-        it.brand && `Marca: ${it.brand}`,
-        it.model && `Modelo: ${it.model}`,
-        it.year && `Ano: ${it.year}`,
-        it.plate && `Placa: ${it.plate}`,
-        it.serial_number && `Série: ${it.serial_number}`,
-        it.location && `Localização: ${it.location}`,
-        it.insured_value && `Valor Segurado: ${it.insured_value}`,
-      ].filter(Boolean).join("   •   ");
-      if (details) { checkPageBreak(); const lines = doc.splitTextToSize(details, 178); doc.text(lines, 18, y); y += lines.length * 5.5; }
-      if (it.notes) { checkPageBreak(); const lines = doc.splitTextToSize(it.notes, 178); doc.text(lines, 18, y); y += lines.length * 5.5; }
+      doc.text(cat.toUpperCase(), 17, y + 5);
+      y += 7;
+
+      items.forEach((c, ci) => {
+        const nameLines = doc.splitTextToSize(c.name || "-", 80);
+        const limLines  = doc.splitTextToSize(c.limit || c.notes || "-", 80);
+        const rowH = Math.max(nameLines.length, limLines.length) * 5 + 5;
+        checkBreak(rowH + 2);
+        const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
+        setColor(doc, rowBg, "fill");
+        doc.rect(14, y, 182, rowH, "F");
+        setColor(doc, C_BORDER, "draw");
+        doc.rect(14, y, 182, rowH, "S");
+        setColor(doc, C_BLACK);
+        doc.setFontSize(8.5);
+        doc.setFont(undefined, "normal");
+        doc.text(nameLines, 17, y + 5);
+        doc.text(limLines, 105, y + 5);
+        y += rowH;
+      });
+    });
+    y += 8;
+  }
+
+  // ── ASSISTÊNCIAS ───────────────────────────────────────────────────────────
+  const assistances = (p.assistances || []).filter(visible).filter((a) => a.name);
+  if (assistances.length) {
+    checkBreak(20);
+    y = sectionBlock(doc, "Assistências e Serviços", y);
+    assistances.forEach((a) => {
+      checkBreak(10);
+      setColor(doc, C_NAVY);
+      doc.setFontSize(8.5);
+      doc.setFont(undefined, "bold");
+      doc.text(`• ${a.name}`, 17, y);
+      const detail = [a.limit, a.uses, a.description].filter(Boolean).join("  —  ");
+      if (detail) {
+        setColor(doc, C_GRAY);
+        doc.setFontSize(8);
+        doc.setFont(undefined, "normal");
+        const dl = doc.splitTextToSize(detail, 170);
+        doc.text(dl, 22, y + 4.5);
+        y += 4.5 + dl.length * 4 + 3;
+      } else {
+        y += 7;
+      }
+    });
+    y += 5;
+  }
+
+  // ── FORMAS DE PAGAMENTO ────────────────────────────────────────────────────
+  if (activeOptions.length) {
+    const allPaymentOpts = activeOptions.filter((o) => o.payment_method || (o.installments_count && o.installment_value));
+    if (allPaymentOpts.length) {
+      checkBreak(28);
+      setColor(doc, C_GRAY);
+      doc.setFontSize(7.5);
+      doc.setFont(undefined, "bold");
+      doc.text("FORMAS DE PAGAMENTO DISPONÍVEIS", 14, y);
+      y += 7;
+
+      const colW = 56;
+      allPaymentOpts.slice(0, 3).forEach((o, oi) => {
+        const cx = 14 + oi * (colW + 4);
+        setColor(doc, C_LIGHT, "fill");
+        doc.roundedRect(cx, y, colW, 18, 2, 2, "F");
+        // check icon
+        setColor(doc, C_BLUE, "fill");
+        doc.roundedRect(cx + 3, y + 3, 6, 6, 1, 1, "F");
+        setColor(doc, C_WHITE);
+        doc.setFontSize(7);
+        doc.setFont(undefined, "bold");
+        doc.text("✓", cx + 4.5, y + 7.5);
+        setColor(doc, C_NAVY);
+        doc.setFontSize(8.5);
+        doc.setFont(undefined, "bold");
+        const pm = o.payment_method || `Opção ${oi + 1}`;
+        doc.text(pm, cx + 12, y + 7);
+        setColor(doc, C_GRAY);
+        doc.setFontSize(7.5);
+        doc.setFont(undefined, "normal");
+        const payStr = o.installments_count && o.installment_value
+          ? `${o.installments_count}x de ${o.installment_value}${o.payment_notes ? " " + o.payment_notes : ""}`
+          : "";
+        if (payStr) doc.text(payStr, cx + 12, y + 13);
+      });
+      y += 24;
+    }
+  }
+
+  // ── CLÁUSULAS ─────────────────────────────────────────────────────────────
+  const clauses = (p.clauses || []).filter(visible).filter((c) => c.title || c.text);
+  if (clauses.length) {
+    checkBreak(16);
+    y = sectionTitle(doc, "Cláusulas", y);
+    clauses.forEach((c) => {
+      checkBreak(12);
+      setColor(doc, C_NAVY);
+      doc.setFontSize(8.5);
+      doc.setFont(undefined, "bold");
+      doc.text(`• ${c.title || "Cláusula"}`, 17, y);
+      y += 5.5;
+      if (c.text) {
+        setColor(doc, C_BLACK);
+        doc.setFontSize(8);
+        doc.setFont(undefined, "normal");
+        const tl = doc.splitTextToSize(c.text, 174);
+        tl.forEach((line) => { checkBreak(5); doc.text(line, 22, y); y += 4.5; });
+      }
       y += 3;
     });
+    y += 4;
   }
 
-  // ===== 4) OPÇÕES APRESENTADAS =====
-  const options = (p.options || []).filter((o) => Object.values(o).some((v) => v));
-  if (options.length) {
-    addSectionTitle("Opções Apresentadas");
-    options.forEach((o, i) => {
-      checkPageBreak(14);
-      doc.setFont(undefined, "bold");
-      doc.setFontSize(10.5);
-      doc.setTextColor(27, 63, 160);
-      doc.text(`Opção ${i + 1}${o.name ? ` — ${o.name}` : ""}${o.recommended ? "  ★ Recomendada" : ""}`, 18, y);
-      doc.setTextColor(0, 0, 0);
-      y += 7;
-      doc.setFontSize(10);
-      const fields = [
-        o.insurer && `Seguradora: ${o.insurer}`,
-        o.product && `Produto: ${o.product}`,
-        o.net_premium && `Prêmio Líquido: ${o.net_premium}`,
-        o.total_premium && `Prêmio Total: ${o.total_premium}`,
-        o.payment_method && `Pagamento: ${o.payment_method}`,
-        o.installments_count && `Parcelas: ${o.installments_count}x`,
-        o.installment_value && `Valor da Parcela: ${o.installment_value}`,
-        o.deductible && `Franquia: ${o.deductible}`,
-      ].filter(Boolean);
-      fields.forEach((f) => { checkPageBreak(); doc.setFont(undefined, "normal"); doc.text(f, 18, y); y += 6; });
-      if (o.notes) { checkPageBreak(); const lines = doc.splitTextToSize(o.notes, 178); doc.text(lines, 18, y); y += lines.length * 5.5; }
-      y += 4;
-    });
-  }
-
-  // ===== 5) COBERTURAS =====
-  const coverages = (p.coverages || []).filter((c) => c.name || c.description);
-  if (coverages.length) {
-    addSectionTitle("Coberturas");
-    coverages.forEach((c) => {
-      checkPageBreak(10);
-      doc.setFont(undefined, "bold");
-      doc.text(`•  ${c.name || "-"}${c.limit ? ` (Limite: ${c.limit})` : ""}`, 18, y);
-      y += 6;
-      doc.setFont(undefined, "normal");
-      if (c.description) { const l = doc.splitTextToSize(c.description, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-      if (c.notes) { const l = doc.splitTextToSize(c.notes, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-    });
-  }
-
-  // ===== 6) ASSISTÊNCIAS =====
-  const assistances = (p.assistances || []).filter((a) => a.name || a.description);
-  if (assistances.length) {
-    addSectionTitle("Assistências");
-    assistances.forEach((a) => {
-      checkPageBreak(10);
-      doc.setFont(undefined, "bold");
-      doc.text(`•  ${a.name || "-"}${a.limit ? ` (Limite: ${a.limit})` : ""}`, 18, y);
-      y += 6;
-      doc.setFont(undefined, "normal");
-      if (a.description) { const l = doc.splitTextToSize(a.description, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-      if (a.notes) { const l = doc.splitTextToSize(a.notes, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-    });
-  }
-
-  // ===== 7) CLÁUSULAS AMPARADAS =====
-  const clauses = (p.clauses || []).filter((c) => c.name || c.description);
-  if (clauses.length) {
-    addSectionTitle("Cláusulas Amparadas");
-    clauses.forEach((c) => {
-      checkPageBreak(10);
-      doc.setFont(undefined, "bold");
-      doc.text(`•  ${c.name || "-"}`, 18, y);
-      y += 6;
-      doc.setFont(undefined, "normal");
-      if (c.condition) { doc.text(`Condição: ${c.condition}`, 22, y); y += 6; }
-      if (c.description) { const l = doc.splitTextToSize(c.description, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-      if (c.notes) { const l = doc.splitTextToSize(c.notes, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-    });
-  }
-
-  // ===== 8) INFORMAÇÕES ADICIONAIS =====
-  const infos = (p.additional_infos || []).filter((i) => i.title || i.description);
+  // ── INFORMAÇÕES ADICIONAIS ────────────────────────────────────────────────
+  const infos = (p.additional_infos || []).filter(visible).filter((i) => i.title || i.description);
   if (infos.length) {
-    addSectionTitle("Informações Adicionais");
+    checkBreak(16);
+    y = sectionTitle(doc, "Informações Adicionais", y);
     infos.forEach((i) => {
-      checkPageBreak(10);
+      checkBreak(10);
+      if (i.title) {
+        setColor(doc, C_NAVY);
+        doc.setFontSize(8.5);
+        doc.setFont(undefined, "bold");
+        doc.text(`• ${i.title}`, 17, y);
+        y += 5.5;
+      }
+      if (i.description) {
+        setColor(doc, C_BLACK);
+        doc.setFontSize(8);
+        doc.setFont(undefined, "normal");
+        const dl = doc.splitTextToSize(i.description, 174);
+        dl.forEach((line) => { checkBreak(5); doc.text(line, 22, y); y += 4.5; });
+      }
+      y += 3;
+    });
+    y += 4;
+  }
+
+  // ── BLOCO INFERIOR: Informações Importantes + Atendimento ────────────────
+  checkBreak(45);
+  const bottomY = y + 2;
+  const noticeText = p.technical_notice || settings.technical_notice || DEFAULT_TECHNICAL_NOTICE;
+  const noticeLines = doc.splitTextToSize(noticeText, 88);
+  const blockH = Math.max(noticeLines.length * 4.5 + 18, 36);
+
+  // Box Informações Importantes (esquerda)
+  setColor(doc, C_LIGHT, "fill");
+  doc.roundedRect(14, bottomY, 100, blockH, 2, 2, "F");
+  setColor(doc, C_BLUE);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "bold");
+  doc.text("INFORMAÇÕES IMPORTANTES", 18, bottomY + 7);
+  setColor(doc, C_BLACK);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "normal");
+  noticeLines.forEach((line, li) => doc.text(line, 18, bottomY + 14 + li * 4.5));
+
+  // Box Atendimento (direita)
+  setColor(doc, C_NAVY, "fill");
+  doc.roundedRect(118, bottomY, 78, blockH, 2, 2, "F");
+  setColor(doc, C_GRAY);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "normal");
+  doc.text("SEU ATENDIMENTO", 122, bottomY + 7);
+  setColor(doc, C_WHITE);
+  doc.setFontSize(11);
+  doc.setFont(undefined, "bold");
+  doc.text(settings.broker_name || "Wallerius Seguros", 122, bottomY + 15);
+  setColor(doc, [180, 200, 235]);
+  doc.setFontSize(8);
+  doc.setFont(undefined, "normal");
+  doc.text("Consultoria e gestão de riscos", 122, bottomY + 21);
+  if (p.salesperson_name) {
+    setColor(doc, [160, 190, 220]);
+    doc.setFontSize(7.5);
+    doc.text(p.salesperson_name, 122, bottomY + 27);
+  }
+  // Botão "FALE COM SEU CONSULTOR"
+  setColor(doc, C_GREEN, "fill");
+  doc.roundedRect(122, bottomY + blockH - 12, 70, 8, 2, 2, "F");
+  setColor(doc, C_WHITE);
+  doc.setFontSize(7.5);
+  doc.setFont(undefined, "bold");
+  doc.text("FALE COM SEU CONSULTOR", 157, bottomY + blockH - 7, { align: "center" });
+
+  y += blockH + 8;
+
+  // ── RODAPÉ GERADO PELO APP ────────────────────────────────────────────────
+  checkBreak(10);
+  setColor(doc, C_LIGHT, "fill");
+  doc.rect(14, y, 182, 8, "F");
+  setColor(doc, C_BLUE);
+  doc.setFontSize(8);
+  doc.setFont(undefined, "bold");
+  doc.text(`COTAÇÃO GERADA PELO WALLERIUS APP EM ${generatedAt.toUpperCase()}`, 105, y + 5.5, { align: "center" });
+  y += 14;
+
+  // ── PÁGINAS COM MÚLTIPLAS OPÇÕES (se houver mais de 1) ───────────────────
+  if (activeOptions.length > 1) {
+    doc.addPage();
+    y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
+    y += 5;
+    setColor(doc, C_BLACK);
+    doc.setFontSize(16);
+    doc.setFont(undefined, "bold");
+    doc.text("Comparativo de Opções", 14, y + 6);
+    y += 18;
+
+    activeOptions.forEach((opt, oi) => {
+      checkBreak(60);
+      // Header da opção
+      setColor(doc, C_NAVY, "fill");
+      doc.roundedRect(14, y, 182, 10, 2, 2, "F");
+      setColor(doc, C_WHITE);
+      doc.setFontSize(9.5);
       doc.setFont(undefined, "bold");
-      doc.text(`•  ${i.title || "-"}`, 18, y);
-      y += 6;
-      doc.setFont(undefined, "normal");
-      if (i.description) { const l = doc.splitTextToSize(i.description, 172); doc.text(l, 22, y); y += l.length * 5.5; }
-      if (i.notes) { const l = doc.splitTextToSize(i.notes, 172); doc.text(l, 22, y); y += l.length * 5.5; }
+      doc.text(`OPÇÃO ${oi + 1}  •  ${(opt.insurer || "").toUpperCase()}${opt.recommended ? "  ★ RECOMENDADA" : ""}`, 18, y + 7);
+      y += 12;
+
+      // Linha de valores
+      setColor(doc, C_LIGHT, "fill");
+      doc.roundedRect(14, y, 182, 20, 2, 2, "F");
+      const fields3 = [
+        { label: "PRÊMIO TOTAL", val: opt.total_premium || "" },
+        { label: "FRANQUIA", val: `${opt.deductible || ""} ${opt.deductible_type ? `(${opt.deductible_type})` : ""}`.trim() },
+        { label: "PARCELAMENTO", val: opt.installments_count && opt.installment_value ? `${opt.installments_count}x de ${opt.installment_value}` : opt.payment_method || "" },
+      ];
+      fields3.forEach((f, fi) => {
+        const fx = 18 + fi * 60;
+        setColor(doc, C_GRAY);
+        doc.setFontSize(7);
+        doc.setFont(undefined, "normal");
+        doc.text(f.label, fx, y + 6);
+        setColor(doc, C_NAVY);
+        doc.setFontSize(10.5);
+        doc.setFont(undefined, "bold");
+        doc.text(f.val || "—", fx, y + 14);
+      });
+      y += 24;
+
+      // Observação comercial
+      if (opt.commercial_note) {
+        setColor(doc, C_GRAY);
+        doc.setFontSize(8);
+        doc.setFont(undefined, "normal");
+        const ol = doc.splitTextToSize(opt.commercial_note, 174);
+        ol.forEach((line) => { checkBreak(5); doc.text(line, 17, y); y += 4.5; });
+      }
+      y += 8;
     });
   }
 
-  // ===== 9) OBSERVAÇÕES E PRÓXIMOS PASSOS =====
-  if (p.general_notes) {
-    addSectionTitle("Observações e Próximos Passos");
-    addParagraph(p.general_notes);
-  }
-
-  // ===== 10) AVISO TÉCNICO =====
-  addSectionTitle("Aviso Técnico");
-  addParagraph(p.technical_notice || settings.technical_notice || DEFAULT_TECHNICAL_NOTICE);
-
-  // ===== 11) RODAPÉ INSTITUCIONAL =====
-  const pageCount = doc.internal.getNumberOfPages();
-  for (let i = 2; i <= pageCount; i++) {
-    doc.setPage(i);
-    doc.setFontSize(8);
-    doc.setTextColor(120, 120, 120);
-    doc.text(settings.contact_text || "Wallerius Corretora de Seguros", 14, 292);
-    doc.text(`Página ${i - 1} de ${pageCount - 1}`, 196, 292, { align: "right" });
-    doc.setTextColor(0, 0, 0);
+  // ── Adicionar rodapés a todas as páginas ─────────────────────────────────
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let pg = 1; pg <= totalPages; pg++) {
+    doc.setPage(pg);
+    drawPageFooter(doc, pg, totalPages, processNum, presentationId);
   }
 
   return doc;
 }
 
 export function presentationFileName(presentation, quote) {
-  const name = (presentation.insured_name || quote?.client_name || "Segurado").replace(/[^\w]+/g, "_");
-  return `Apresentacao_Cotacao_${presentation.process_number || quote?.process_number || "processo"}_${name}.pdf`;
+  const name = (presentation.insured_name || quote?.client_name || "Segurado").replace(/[^\w\s]/g, "").replace(/\s+/g, "_");
+  const proc = presentation.process_number || quote?.process_number || "processo";
+  return `Proposta_${proc}_${name}_v${presentation.version || 1}.pdf`;
 }

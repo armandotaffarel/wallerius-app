@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -6,57 +6,123 @@ import { base44 } from "@/api/base44Client";
 import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } from "@/lib/exportPresentationPdf";
 import PresentationBasicFields from "./PresentationBasicFields";
 import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
-import { Eye, FileDown, Loader2 } from "lucide-react";
+import { Eye, FileDown, Loader2, Save } from "lucide-react";
 
-const ITEM_FIELDS = [
-  { key: "type", label: "Tipo" }, { key: "description", label: "Descrição" },
-  { key: "brand", label: "Marca" }, { key: "model", label: "Modelo" },
-  { key: "year", label: "Ano" }, { key: "plate", label: "Placa" },
-  { key: "serial_number", label: "Número de Série" }, { key: "location", label: "Localização" },
-  { key: "insured_value", label: "Valor Segurado" }, { key: "notes", label: "Observações", type: "textarea" },
+// ── Definição de campos por aba ─────────────────────────────────────────────
+
+// Objeto do Seguro: campos dinâmicos genéricos com nome/valor editável
+const OBJETO_FIELDS = [
+  { key: "label", label: "Nome do Campo", placeholder: "Ex: Veículo, Equipamento, Cultura…" },
+  { key: "value", label: "Valor / Conteúdo", placeholder: "Ex: Toyota Corolla 2024", col2: false },
 ];
+
 const OPTION_FIELDS = [
-  { key: "name", label: "Nome da Opção" }, { key: "insurer", label: "Seguradora" },
-  { key: "product", label: "Produto" }, { key: "net_premium", label: "Prêmio Líquido" },
-  { key: "total_premium", label: "Prêmio Total" }, { key: "payment_method", label: "Forma de Pagamento" },
-  { key: "installments_count", label: "Nº de Parcelas" }, { key: "installment_value", label: "Valor da Parcela" },
-  { key: "deductible", label: "Franquia" }, { key: "commission_rate", label: "Comissão (%)" },
-  { key: "notes", label: "Observações", type: "textarea" }, { key: "recommended", label: "Opção Recomendada", type: "checkbox" },
+  { key: "name", label: "Nome da Opção", placeholder: "Ex: Opção 1 — Bradesco" },
+  { key: "insurer", label: "Seguradora" },
+  { key: "product", label: "Produto" },
+  { key: "proposal_number", label: "Nº da Proposta" },
+  { key: "total_premium", label: "Prêmio Total", placeholder: "R$ 0,00" },
+  { key: "net_premium", label: "Prêmio Líquido", placeholder: "R$ 0,00" },
+  { key: "deductible", label: "Franquia Principal", placeholder: "R$ 0,00" },
+  { key: "deductible_type", label: "Tipo de Franquia", placeholder: "Ex: Normal, Reduzida" },
+  { key: "installments_count", label: "Nº de Parcelas", placeholder: "Ex: 10" },
+  { key: "installment_value", label: "Valor da Parcela", placeholder: "R$ 0,00" },
+  { key: "payment_method", label: "Forma de Pagamento", placeholder: "Ex: Cartão, Boleto" },
+  { key: "payment_notes", label: "Informação sobre Juros / Taxas", placeholder: "Ex: sem juros" },
+  { key: "validity", label: "Validade da Opção", placeholder: "Ex: 21/08/2026" },
+  { key: "highlights", label: "Destaques (separe por vírgula)", placeholder: "100% FIPE, R$ 400 mil RCF, 400 km Guincho", col2: true },
+  { key: "commercial_note", label: "Observação Comercial", type: "textarea" },
+  { key: "recommended", label: "⭐ Marcar como Recomendada", type: "checkbox" },
 ];
-const NAME_DESC_FIELDS = [
-  { key: "name", label: "Nome" }, { key: "limit", label: "Limite Contratado" },
-  { key: "description", label: "Descrição", type: "textarea" }, { key: "notes", label: "Observações", type: "textarea" },
+
+const COVERAGE_FIELDS = [
+  { key: "category", label: "Categoria", placeholder: "Ex: Coberturas do Veículo, RCF…" },
+  { key: "name", label: "Nome da Cobertura" },
+  { key: "limit", label: "Limite / Condição", placeholder: "Ex: R$ 400.000,00 ou 100% FIPE" },
+  { key: "deductible", label: "Franquia", placeholder: "Ex: R$ 2.000,00" },
+  { key: "notes", label: "Observação", type: "textarea" },
 ];
+
+const ASSISTANCE_FIELDS = [
+  { key: "name", label: "Nome da Assistência" },
+  { key: "limit", label: "Limite / Distância", placeholder: "Ex: 400 km" },
+  { key: "uses", label: "Utilizações", placeholder: "Ex: Ilimitado" },
+  { key: "description", label: "Descrição", type: "textarea" },
+];
+
 const CLAUSE_FIELDS = [
-  { key: "name", label: "Nome da Cláusula" }, { key: "condition", label: "Condição" },
-  { key: "description", label: "Descrição", type: "textarea" }, { key: "notes", label: "Observações", type: "textarea" },
+  { key: "title", label: "Título da Cláusula" },
+  { key: "text", label: "Texto Completo", type: "textarea" },
 ];
+
 const INFO_FIELDS = [
-  { key: "title", label: "Título" },
-  { key: "description", label: "Descrição", type: "textarea" }, { key: "notes", label: "Observações", type: "textarea" },
+  { key: "title", label: "Título do Bloco" },
+  { key: "description", label: "Conteúdo", type: "textarea" },
 ];
+
+// ── Inicialização do formulário ──────────────────────────────────────────────
 
 function buildInitialForm(quote, base, settings) {
   if (base) {
-    const { id, created_date, updated_date, created_by_id, ...rest } = base;
+    // Reaproveita os dados da versão anterior sem os metadados de ID
+    const { id, created_date, updated_date, created_by_id, pdf_url, status, is_current, ...rest } = base;
     return { ...rest };
   }
+  // Carrega automaticamente da cotação — sem alterar a cotação original
+  const closing = quote.closing || {};
   return {
-    insured_name: quote.client_name || "", insured_document: quote.client_cpf_cnpj || "",
-    insurance_type: quote.type || "", branch: quote.type || "", insurer: quote.closed_insurer || quote.insurer || "",
-    product: "", proposal_number: "", premium_value: "", payment_method: "", validity_date: "", presentation_date: new Date().toISOString().slice(0, 10),
-    salesperson_name: quote.salesperson_name || "", reseller_name: quote.preposto_revenda_name || "",
-    general_notes: "", technical_notice: settings?.technical_notice || DEFAULT_TECHNICAL_NOTICE,
-    items: [], options: [], coverages: [], assistances: [], clauses: [], additional_infos: [],
+    // Dados Básicos — Cliente
+    insured_name: quote.client_name || "",
+    insured_document: quote.client_cpf_cnpj || "",
+    insured_phone: quote.insured_phone || "",
+    insured_email: quote.insured_email || "",
+    insured_address: closing.address || "",
+    insured_city: closing.city || "",
+    insured_cep: closing.cep || "",
+    // Identificação da apresentação
+    title: "",
+    subtitle: "",
+    branch: quote.type || "",
+    insurance_type: quote.type || "",
+    process_number: quote.process_number || "",
+    presentation_date: new Date().toISOString().slice(0, 10),
+    validity_date: "",
+    coverage_start: closing.coverage_start || quote.closing_coverage_start || "",
+    coverage_end: closing.coverage_end || "",
+    // Responsáveis
+    salesperson_name: quote.salesperson_name || "",
+    operator_name: quote.operator_name || "",
+    preposto_name: quote.preposto_name || "",
+    reseller_name: quote.preposto_revenda_name || "",
+    // Comercial
+    insurer: quote.closed_insurer || quote.insurer || "",
+    product: "",
+    proposal_number: "",
+    premium_value: quote.total_premium ? `R$ ${Number(quote.total_premium).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "",
+    payment_method: "",
+    // Listas dinâmicas
+    items: [],
+    options: [],
+    coverages: [],
+    assistances: [],
+    clauses: [],
+    additional_infos: [],
+    // Texto de encerramento
+    general_notes: "",
+    technical_notice: settings?.technical_notice || DEFAULT_TECHNICAL_NOTICE,
   };
 }
+
+// ── Componente principal ─────────────────────────────────────────────────────
 
 export default function PresentationFormDialog({ open, onOpenChange, quote, baseVersion, nextVersion, settings, user, onSaved }) {
   const [form, setForm] = useState(() => buildInitialForm(quote, baseVersion, settings));
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState(false);
+  const [activeTab, setActiveTab] = useState("basico");
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = useCallback((k, v) => setForm((f) => ({ ...f, [k]: v })), []);
 
   const currentPresentation = () => ({
     ...form,
@@ -68,92 +134,229 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
 
   const handlePreview = async () => {
     setPreviewing(true);
-    const doc = await buildPresentationPdf(currentPresentation(), quote, settings || {});
-    window.open(doc.output("bloburl"), "_blank");
-    setPreviewing(false);
+    try {
+      const doc = await buildPresentationPdf(currentPresentation(), quote, settings || {});
+      window.open(doc.output("bloburl"), "_blank");
+    } finally {
+      setPreviewing(false);
+    }
+  };
+
+  const persist = async (status) => {
+    const presentationData = currentPresentation();
+    let pdfUrl = null;
+
+    if (status === "generated") {
+      const doc = await buildPresentationPdf(presentationData, quote, settings || {});
+      const blob = doc.output("blob");
+      const filename = presentationFileName(presentationData, quote);
+      const file = new File([blob], filename, { type: "application/pdf" });
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      pdfUrl = file_url;
+
+      await base44.entities.QuotePresentation.updateMany(
+        { quote_id: quote.id, is_current: true },
+        { $set: { is_current: false } }
+      );
+    }
+
+    const record = await base44.entities.QuotePresentation.create({
+      ...presentationData,
+      status,
+      is_current: status === "generated",
+      ...(pdfUrl ? { pdf_url: pdfUrl } : {}),
+      created_by_email: user?.email || "",
+      created_by_name: user?.full_name || user?.email || "",
+    });
+
+    await base44.entities.QuoteTimeline.create({
+      quote_id: quote.id,
+      process_number: quote.process_number,
+      user_email: user?.email || "",
+      user_role: user?.role || "",
+      event_type: status === "generated" ? "apresentacao_gerada" : "apresentacao_rascunho",
+      description: `Apresentação ${status === "generated" ? "gerada" : "salva como rascunho"} (versão ${nextVersion}) por ${user?.full_name || user?.email}`,
+    });
+
+    return record;
+  };
+
+  const handleSaveDraft = async () => {
+    setDraft(true);
+    try {
+      const record = await persist("draft");
+      onSaved && onSaved(record);
+      onOpenChange(false);
+    } finally {
+      setDraft(false);
+    }
   };
 
   const handleGenerate = async () => {
     setSaving(true);
-    const presentationData = currentPresentation();
-    const doc = await buildPresentationPdf(presentationData, quote, settings || {});
-    const blob = doc.output("blob");
-    const filename = presentationFileName(presentationData, quote);
-    const file = new File([blob], filename, { type: "application/pdf" });
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-
-    await base44.entities.QuotePresentation.updateMany(
-      { quote_id: quote.id, is_current: true },
-      { $set: { is_current: false } }
-    );
-    const created = await base44.entities.QuotePresentation.create({
-      ...presentationData, status: "generated", is_current: true, pdf_url: file_url,
-      created_by_email: user?.email || "", created_by_name: user?.full_name || "",
-    });
-    await base44.entities.QuoteTimeline.create({
-      quote_id: quote.id, process_number: quote.process_number, user_email: user?.email || "", user_role: user?.role || "",
-      event_type: "apresentacao_gerada", description: `Apresentação da cotação gerada (versão ${nextVersion}) por ${user?.full_name || user?.email}`,
-    });
-    setSaving(false);
-    onSaved && onSaved(created);
-    onOpenChange(false);
+    try {
+      const record = await persist("generated");
+      onSaved && onSaved(record);
+      onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const busy = saving || previewing || draft;
+
+  const TABS = [
+    { value: "basico", label: "Dados Básicos" },
+    { value: "objeto", label: "Objeto do Seguro" },
+    { value: "opcoes", label: "Opções" },
+    { value: "coberturas", label: "Coberturas" },
+    { value: "assistencias", label: "Assistências" },
+    { value: "clausulas", label: "Cláusulas" },
+    { value: "adicionais", label: "Info. Adicionais" },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card border-border max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-heading">Criar Apresentação da Cotação</DialogTitle>
-          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 pt-1">
+      <DialogContent className="bg-card border-border max-w-4xl w-[95vw] flex flex-col p-0 gap-0" style={{ maxHeight: "92vh" }}>
+        {/* Header */}
+        <DialogHeader className="px-5 pt-5 pb-3 border-b border-border shrink-0">
+          <DialogTitle className="font-heading text-base">
+            {baseVersion ? `Editar Apresentação — Versão ${nextVersion}` : "Criar Apresentação da Cotação"}
+          </DialogTitle>
+          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 pt-0.5">
             <span>Processo nº {quote.process_number}</span>
             <span>Segurado: {quote.client_name || "-"}</span>
             <span>Ramo: {quote.type || "-"}</span>
-            <span>Vendedor: {quote.salesperson_name || "-"}</span>
-            <span>Operador: {quote.operator_name || "-"}</span>
             <span>Versão {nextVersion}</span>
           </div>
         </DialogHeader>
 
-        <Tabs defaultValue="basico" className="w-full">
-          <TabsList className="flex-wrap h-auto">
-            <TabsTrigger value="basico">Dados Básicos</TabsTrigger>
-            <TabsTrigger value="objeto">Objeto do Seguro</TabsTrigger>
-            <TabsTrigger value="opcoes">Opções</TabsTrigger>
-            <TabsTrigger value="coberturas">Coberturas</TabsTrigger>
-            <TabsTrigger value="assistencias">Assistências</TabsTrigger>
-            <TabsTrigger value="clausulas">Cláusulas</TabsTrigger>
-            <TabsTrigger value="adicionais">Info. Adicionais</TabsTrigger>
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden">
+          <TabsList className="flex flex-wrap h-auto gap-0 rounded-none border-b border-border bg-transparent px-4 pt-0 pb-0 shrink-0">
+            {TABS.map((t) => (
+              <TabsTrigger
+                key={t.value}
+                value={t.value}
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent text-xs px-3 py-2.5"
+              >
+                {t.label}
+              </TabsTrigger>
+            ))}
           </TabsList>
 
-          <TabsContent value="basico" className="pt-3"><PresentationBasicFields form={form} set={set} /></TabsContent>
-          <TabsContent value="objeto" className="pt-3">
-            <PresentationRepeatableEditor label="Objeto do Seguro" addLabel="Adicionar Item" fields={ITEM_FIELDS} items={form.items} setItems={(v) => set("items", v)} />
-          </TabsContent>
-          <TabsContent value="opcoes" className="pt-3">
-            <PresentationRepeatableEditor label="Opções Apresentadas" addLabel="Adicionar Opção" fields={OPTION_FIELDS} items={form.options} setItems={(v) => set("options", v)} />
-          </TabsContent>
-          <TabsContent value="coberturas" className="pt-3">
-            <PresentationRepeatableEditor label="Coberturas" addLabel="Adicionar Cobertura" fields={NAME_DESC_FIELDS} items={form.coverages} setItems={(v) => set("coverages", v)} />
-          </TabsContent>
-          <TabsContent value="assistencias" className="pt-3">
-            <PresentationRepeatableEditor label="Assistências" addLabel="Adicionar Assistência" fields={NAME_DESC_FIELDS} items={form.assistances} setItems={(v) => set("assistances", v)} />
-          </TabsContent>
-          <TabsContent value="clausulas" className="pt-3">
-            <PresentationRepeatableEditor label="Cláusulas Amparadas" addLabel="Adicionar Cláusula" fields={CLAUSE_FIELDS} items={form.clauses} setItems={(v) => set("clauses", v)} />
-          </TabsContent>
-          <TabsContent value="adicionais" className="pt-3">
-            <PresentationRepeatableEditor label="Informações Adicionais" addLabel="Adicionar Informação" fields={INFO_FIELDS} items={form.additional_infos} setItems={(v) => set("additional_infos", v)} />
-          </TabsContent>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <TabsContent value="basico" className="mt-0">
+              <PresentationBasicFields form={form} set={set} />
+            </TabsContent>
+
+            <TabsContent value="objeto" className="mt-0">
+              <div className="mb-3">
+                <p className="text-xs text-muted-foreground">
+                  Adicione os dados do bem/risco segurado. Cada linha é um campo que aparecerá no PDF. Use os botões para reordenar, duplicar ou ocultar.
+                </p>
+              </div>
+              <PresentationRepeatableEditor
+                label="Campos do Objeto do Seguro"
+                addLabel="Adicionar Campo"
+                fields={OBJETO_FIELDS}
+                items={form.items}
+                setItems={(v) => set("items", v)}
+              />
+            </TabsContent>
+
+            <TabsContent value="opcoes" className="mt-0">
+              <div className="mb-3">
+                <p className="text-xs text-muted-foreground">
+                  Configure as opções comerciais que aparecerão no PDF. Marque "Recomendada" para destacar uma opção. Oculte opções sem removê-las.
+                </p>
+              </div>
+              <PresentationRepeatableEditor
+                label="Opções Apresentadas"
+                addLabel="Adicionar Opção"
+                fields={OPTION_FIELDS}
+                items={form.options}
+                setItems={(v) => set("options", v)}
+              />
+            </TabsContent>
+
+            <TabsContent value="coberturas" className="mt-0">
+              <div className="mb-3">
+                <p className="text-xs text-muted-foreground">
+                  Liste as coberturas da proposta com seus limites. Use o campo "Categoria" para agrupar (ex: Coberturas do Veículo, RCF, Assistências).
+                </p>
+              </div>
+              <PresentationRepeatableEditor
+                label="Coberturas"
+                addLabel="Adicionar Cobertura"
+                fields={COVERAGE_FIELDS}
+                items={form.coverages}
+                setItems={(v) => set("coverages", v)}
+              />
+            </TabsContent>
+
+            <TabsContent value="assistencias" className="mt-0">
+              <PresentationRepeatableEditor
+                label="Assistências"
+                addLabel="Adicionar Assistência"
+                fields={ASSISTANCE_FIELDS}
+                items={form.assistances}
+                setItems={(v) => set("assistances", v)}
+              />
+            </TabsContent>
+
+            <TabsContent value="clausulas" className="mt-0">
+              <PresentationRepeatableEditor
+                label="Cláusulas"
+                addLabel="Adicionar Cláusula"
+                fields={CLAUSE_FIELDS}
+                items={form.clauses}
+                setItems={(v) => set("clauses", v)}
+              />
+            </TabsContent>
+
+            <TabsContent value="adicionais" className="mt-0">
+              <div className="space-y-3">
+                <PresentationRepeatableEditor
+                  label="Informações Adicionais"
+                  addLabel="Adicionar Bloco"
+                  fields={INFO_FIELDS}
+                  items={form.additional_infos}
+                  setItems={(v) => set("additional_infos", v)}
+                />
+                <div className="pt-2 border-t border-border">
+                  <label className="text-xs text-muted-foreground block mb-1">Aviso Legal / Nota Técnica (editável)</label>
+                  <textarea
+                    rows={4}
+                    value={form.technical_notice || ""}
+                    onChange={(e) => set("technical_notice", e.target.value)}
+                    className="w-full rounded-md border border-input bg-muted/40 px-3 py-2 text-sm resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  />
+                </div>
+              </div>
+            </TabsContent>
+          </div>
         </Tabs>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-border">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="button" variant="outline" disabled={previewing || saving} onClick={handlePreview} className="gap-1.5">
-            {previewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} Pré-visualizar
+        {/* Footer fixo */}
+        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-card shrink-0">
+          <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
+            Cancelar
           </Button>
-          <Button type="button" disabled={saving || previewing} onClick={handleGenerate} className="bg-primary text-primary-foreground gap-1.5">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} {saving ? "Gerando..." : "Gerar PDF"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleSaveDraft} className="gap-1.5">
+              {draft ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              Salvar Rascunho
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handlePreview} className="gap-1.5">
+              {previewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+              Pré-visualizar
+            </Button>
+            <Button type="button" size="sm" disabled={busy} onClick={handleGenerate} className="bg-primary text-primary-foreground gap-1.5">
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
+              {saving ? "Gerando PDF…" : "Gerar PDF"}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
