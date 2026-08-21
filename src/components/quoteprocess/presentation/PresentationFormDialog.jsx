@@ -217,7 +217,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card border-border max-w-4xl w-[95vw] flex flex-col p-0 gap-0" style={{ maxHeight: "92vh" }}>
+      <DialogContent className="bg-card border-border inset-0 left-0 top-0 translate-x-0 translate-y-0 max-w-none w-full h-full sm:rounded-none flex flex-col p-0 gap-0">
         {/* Header */}
         <DialogHeader className="px-5 pt-5 pb-3 border-b border-border shrink-0">
           <DialogTitle className="font-heading text-base">
