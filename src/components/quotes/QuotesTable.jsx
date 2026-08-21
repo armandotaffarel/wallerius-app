@@ -53,8 +53,9 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
               return (
                 <tr
                   key={q.id}
+                  onClick={() => onOpen(q)}
                   className={cn(
-                    "border-b border-border/50 transition-colors",
+                    "border-b border-border/50 transition-colors cursor-pointer",
                     isOverdue ? "bg-destructive/5 hover:bg-destructive/10" : isDueSoon ? "bg-chart-3/5 hover:bg-chart-3/10" : "hover:bg-muted/30"
                   )}
                 >
@@ -96,7 +97,7 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
                       <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-foreground hover:text-primary" onClick={() => onOpen(q)} title="Abrir processo">
                         <ExternalLink className="h-4 w-4" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => onDelete(q)} title="Excluir">
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(q); }} title="Excluir">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
