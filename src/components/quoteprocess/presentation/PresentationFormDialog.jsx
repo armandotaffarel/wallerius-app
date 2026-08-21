@@ -218,12 +218,25 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-card border-border inset-0 left-0 top-0 translate-x-0 translate-y-0 max-w-none w-full h-full sm:rounded-none flex flex-col p-0 gap-0">
-        {/* Header */}
-        <DialogHeader className="px-5 pt-5 pb-3 border-b border-border shrink-0">
-          <DialogTitle className="font-heading text-base">
-            {baseVersion ? `Editar Apresentação — Versão ${nextVersion}` : "Criar Apresentação da Cotação"}
-          </DialogTitle>
-          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 pt-0.5">
+        {/* Header — identidade Sistema de Propostas */}
+        <DialogHeader className="px-6 pt-4 pb-3 border-b border-border shrink-0 bg-card">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <img
+                src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png"
+                alt="Wallerius Corretora de Seguros"
+                className="h-9 w-auto object-contain"
+              />
+              <div className="hidden sm:flex flex-col leading-tight pl-3 border-l border-border">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Sistema de Propostas</span>
+                <span className="text-[11px] text-foreground/80">Apresentação Comercial</span>
+              </div>
+            </div>
+            <DialogTitle className="font-heading text-base text-right">
+              {baseVersion ? `Editar Apresentação — Versão ${nextVersion}` : "Criar Apresentação da Cotação"}
+            </DialogTitle>
+          </div>
+          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 pt-2">
             <span>Processo nº {quote.process_number}</span>
             <span>Segurado: {quote.client_name || "-"}</span>
             <span>Ramo: {quote.type || "-"}</span>
@@ -245,7 +258,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
             ))}
           </TabsList>
 
-          <div className="flex-1 overflow-y-auto px-5 py-4">
+          <div className="flex-1 overflow-y-auto px-6 py-5 bg-background">
             <TabsContent value="basico" className="mt-0">
               <PresentationBasicFields form={form} set={set} />
             </TabsContent>
