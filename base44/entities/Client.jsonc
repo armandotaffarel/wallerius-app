@@ -35,6 +35,10 @@
     "address": {
       "type": "string"
     },
+    "cep_pernoite": {
+      "type": "string",
+      "description": "CEP de pernoite (m\u00f3dulo Propostas)"
+    },
     "economic_activity": {
       "type": "string",
       "description": "Atividade econ\u00f4mica"

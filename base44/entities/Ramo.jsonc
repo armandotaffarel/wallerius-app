@@ -1,0 +1,79 @@
+{
+  "name": "Ramo",
+  "type": "object",
+  "properties": {
+    "codigo": {
+      "type": "string",
+      "description": "C\u00f3digo curto do ramo (ex: AUT, VG, FROT, REN, PAT)"
+    },
+    "nome": {
+      "type": "string",
+      "description": "Nome por extenso do ramo (ex: AUTOM\u00d3VEL)"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Se o ramo est\u00e1 dispon\u00edvel para novas propostas"
+    }
+  },
+  "required": [
+    "codigo",
+    "nome"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor_grupo"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "preposto"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

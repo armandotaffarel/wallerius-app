@@ -1,0 +1,309 @@
+{
+  "name": "Proposta",
+  "type": "object",
+  "properties": {
+    "numero": {
+      "type": "string",
+      "description": "N\u00famero \u00fanico da proposta (RAMO ANO SEQUENCIAL, ex: AUT 2026 04552)"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "REN",
+        "NOV"
+      ],
+      "description": "Tipo de seguro: REN = Renova\u00e7\u00e3o, NOV = Novo"
+    },
+    "ramo_codigo": {
+      "type": "string",
+      "description": "C\u00f3digo do ramo (ex: AUT)"
+    },
+    "ramo_nome": {
+      "type": "string",
+      "description": "Nome do ramo (denormalizado)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aberta",
+        "fechada",
+        "perdida",
+        "cancelada"
+      ],
+      "default": "aberta"
+    },
+    "data_inicio": {
+      "type": "string",
+      "description": "In\u00edcio da vig\u00eancia"
+    },
+    "data_fim": {
+      "type": "string",
+      "description": "Fim da vig\u00eancia"
+    },
+    "cliente_id": {
+      "type": "string",
+      "description": "Cliente vinculado"
+    },
+    "cliente_nome": {
+      "type": "string",
+      "description": "Nome/raz\u00e3o social do cliente (denormalizado)"
+    },
+    "cliente_cpf_cnpj": {
+      "type": "string"
+    },
+    "telefone": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "cep_pernoite": {
+      "type": "string"
+    },
+    "endereco": {
+      "type": "string"
+    },
+    "cidade": {
+      "type": "string"
+    },
+    "documento_origem_numero": {
+      "type": "string",
+      "description": "N\u00famero do documento/ap\u00f3lice de origem (somente tipo REN)"
+    },
+    "vigencia_anterior": {
+      "type": "string",
+      "description": "Vig\u00eancia anterior (somente tipo REN)"
+    },
+    "seguradora_anterior": {
+      "type": "string"
+    },
+    "premio_anterior": {
+      "type": "number",
+      "description": "Pr\u00eamio anterior (somente leitura, tipo REN)"
+    },
+    "dados_ramo": {
+      "type": "object",
+      "description": "Dados espec\u00edficos do ramo (placa, chassi, veiculo, uso, etc.)"
+    },
+    "opcoes": {
+      "type": "array",
+      "description": "Op\u00e7\u00f5es de cota\u00e7\u00e3o (Op\u00e7\u00e3o 1 e Op\u00e7\u00e3o 2)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "number"
+          },
+          "seguradora": {
+            "type": "string"
+          },
+          "exibir_na_proposta": {
+            "type": "boolean",
+            "default": true
+          },
+          "premio_total": {
+            "type": "number"
+          },
+          "premio_liquido": {
+            "type": "number"
+          },
+          "iof": {
+            "type": "number"
+          },
+          "cartao_credito": {
+            "type": "boolean",
+            "default": false
+          },
+          "boleto": {
+            "type": "boolean",
+            "default": false
+          },
+          "debito_automatico": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    "prepostos": {
+      "type": "array",
+      "description": "Prepostos vinculados \u00e0 proposta",
+      "items": {
+        "type": "object",
+        "properties": {
+          "preposto_id": {
+            "type": "string"
+          },
+          "preposto_codigo": {
+            "type": "string"
+          },
+          "preposto_nome": {
+            "type": "string"
+          },
+          "is_principal": {
+            "type": "boolean",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "inativo"
+            ],
+            "default": "ativo"
+          }
+        }
+      }
+    },
+    "preposto_principal_id": {
+      "type": "string"
+    },
+    "prepostos_nomes": {
+      "type": "string",
+      "description": "Nomes dos prepostos separados por v\u00edrgula (denormalizado p/ lista)"
+    },
+    "observacoes": {
+      "type": "string"
+    },
+    "created_by_email": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "numero",
+    "tipo",
+    "ramo_codigo",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "preposto"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor_grupo"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "preposto"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_revenda"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "preposto"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    }
+  }
+}

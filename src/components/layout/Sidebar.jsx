@@ -7,8 +7,18 @@ import {
   Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
+import PrepostoSelector from "./PrepostoSelector";
 
 const navGroups = [
+  {
+    label: "Propostas",
+    items: [
+      { path: "/propostas", icon: LayoutDashboard, label: "Dashboard", permKey: "propostas" },
+      { path: "/propostas/lista", icon: FileText, label: "Propostas", permKey: "propostas" },
+      { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" },
+      { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" }
+    ]
+  },
   {
     label: "Principal",
     items: [
@@ -145,15 +155,18 @@ export default function Sidebar({ user, userRole }) {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-sidebar-border/60">
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn(
-            "flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-slate-400 hover:bg-white/5 hover:text-white transition-colors",
-            collapsed && "justify-center"
-          )}>
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <><ChevronLeft className="h-4 w-4" /><span>Recolher</span></>}
-        </button>
+      <div className="border-t border-sidebar-border/60">
+        <PrepostoSelector collapsed={collapsed} />
+        <div className="p-3">
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className={cn(
+              "flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-slate-400 hover:bg-white/5 hover:text-white transition-colors",
+              collapsed && "justify-center"
+            )}>
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <><ChevronLeft className="h-4 w-4" /><span>Recolher</span></>}
+          </button>
+        </div>
       </div>
     </aside>
   );
