@@ -11,10 +11,11 @@ import { cn } from "@/lib/utils";
 // - duplicar item
 // - reordenar (↑ ↓)
 // - excluir com confirmação
-export default function PresentationRepeatableEditor({ label, addLabel, fields, items, setItems, defaultItem }) {
+export default function PresentationRepeatableEditor({ label, addLabel, fields, items, setItems, defaultItem, nestedEditor }) {
   const [removing, setRemoving] = useState(null);
 
   const update = (i, key, value) => setItems(items.map((it, idx) => idx === i ? { ...it, [key]: value } : it));
+  const updateItem = (i, newItem) => setItems(items.map((it, idx) => idx === i ? newItem : it));
   const remove = (i) => { setItems(items.filter((_, idx) => idx !== i)); setRemoving(null); };
   const add = () => {
     const base = defaultItem || Object.fromEntries(fields.map((f) => [f.key, f.type === "checkbox" ? false : ""]));
@@ -93,6 +94,13 @@ export default function PresentationRepeatableEditor({ label, addLabel, fields, 
                 )
               )}
             </div>
+
+            {/* Editor aninhado — ex.: coberturas associadas a esta opção */}
+            {nestedEditor && (
+              <div className="mt-3 pt-3 border-t border-border/60">
+                {nestedEditor(it, (newItem) => updateItem(i, newItem))}
+              </div>
+            )}
           </div>
         );
       })}

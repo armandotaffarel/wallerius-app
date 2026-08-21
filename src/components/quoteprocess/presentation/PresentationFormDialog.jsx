@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } from "@/lib/exportPresentationPdf";
 import PresentationBasicFields from "./PresentationBasicFields";
 import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
-import { Eye, FileDown, Loader2, Save } from "lucide-react";
+import { Eye, FileDown, Loader2, Save, Shield } from "lucide-react";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -268,7 +268,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
             <TabsContent value="opcoes" className="mt-0">
               <div className="mb-3">
                 <p className="text-xs text-muted-foreground">
-                  Configure as opções comerciais que aparecerão no PDF. Marque "Recomendada" para destacar uma opção. Oculte opções sem removê-las.
+                  Configure as opções comerciais que aparecerão no PDF. Marque "Recomendada" para destacar uma opção. Inclua as coberturas de cada opção no próprio card — elas aparecerão agrupadas no PDF. Oculte opções sem removê-las.
                 </p>
               </div>
               <PresentationRepeatableEditor
@@ -277,6 +277,25 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                 fields={OPTION_FIELDS}
                 items={form.options}
                 setItems={(v) => set("options", v)}
+                defaultItem={{ coverages: [] }}
+                nestedEditor={(item, updateItem) => (
+                  <div className="rounded-lg bg-muted/30 p-3 border border-border/50">
+                    <div className="flex items-center gap-1.5 mb-1.5">
+                      <Shield className="h-3.5 w-3.5 text-primary" />
+                      <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">Coberturas desta Opção</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mb-2">
+                      Liste as coberturas específicas deste produto/seguradora. Use o campo "Categoria" para agrupar no PDF.
+                    </p>
+                    <PresentationRepeatableEditor
+                      label="Coberturas da Opção"
+                      addLabel="Adicionar Cobertura"
+                      fields={COVERAGE_FIELDS}
+                      items={item.coverages || []}
+                      setItems={(v) => updateItem({ ...item, coverages: v })}
+                    />
+                  </div>
+                )}
               />
             </TabsContent>
 

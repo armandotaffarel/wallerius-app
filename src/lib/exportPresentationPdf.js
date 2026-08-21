@@ -122,6 +122,67 @@ function infoRow(doc, label, value, x1, x2, y, width = 80) {
   return y + 4.5 + lines.length * 4.5 + 2;
 }
 
+// Tabela de coberturas agrupada por categoria.
+// Reutilizada tanto no Quadro Comparativo da 2ª página (coberturas por opção)
+// quanto no quadro global de fallback.
+function drawCoveragesTable(doc, covList, startY, blockTitle, checkBreak) {
+  let y = startY;
+  const coverages = (covList || []).filter(visible).filter((c) => c.name);
+  if (!coverages.length) return y;
+
+  checkBreak(20);
+  y = sectionBlock(doc, blockTitle, y);
+
+  // Cabeçalho
+  setColor(doc, C_NAVY, "fill");
+  doc.rect(14, y, 182, 8, "F");
+  setColor(doc, C_WHITE);
+  doc.setFontSize(8);
+  doc.setFont(undefined, "bold");
+  doc.text("COBERTURA", 17, y + 5.5);
+  doc.text("LIMITE / CONDIÇÃO", 105, y + 5.5);
+  y += 8;
+
+  // Agrupar por categoria
+  const categories = {};
+  coverages.forEach((c) => {
+    const cat = c.category || "Coberturas";
+    if (!categories[cat]) categories[cat] = [];
+    categories[cat].push(c);
+  });
+
+  Object.entries(categories).forEach(([cat, catItems]) => {
+    checkBreak(12);
+    setColor(doc, [240, 243, 250], "fill");
+    doc.rect(14, y, 182, 7, "F");
+    setColor(doc, C_BLUE);
+    doc.setFontSize(8);
+    doc.setFont(undefined, "bold");
+    doc.text(cat.toUpperCase(), 17, y + 5);
+    y += 7;
+
+    catItems.forEach((c, ci) => {
+      const nameLines = doc.splitTextToSize(c.name || "-", 80);
+      const limLines  = doc.splitTextToSize(c.limit || c.notes || "-", 80);
+      const rowH = Math.max(nameLines.length, limLines.length) * 5 + 5;
+      checkBreak(rowH + 2);
+      const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
+      setColor(doc, rowBg, "fill");
+      doc.rect(14, y, 182, rowH, "F");
+      setColor(doc, C_BORDER, "draw");
+      doc.rect(14, y, 182, rowH, "S");
+      setColor(doc, C_BLACK);
+      doc.setFontSize(8.5);
+      doc.setFont(undefined, "normal");
+      doc.text(nameLines, 17, y + 5);
+      doc.text(limLines, 105, y + 5);
+      y += rowH;
+    });
+  });
+  y += 8;
+  return y;
+}
+
 // ── Gerador principal ─────────────────────────────────────────────────────────
 export async function buildPresentationPdf(presentation, quote, settings = {}) {
   const [segurosLogo, agroLogo] = await Promise.all([
@@ -372,59 +433,18 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   };
 
   // ── QUADRO DE COBERTURAS ───────────────────────────────────────────────────
-  const coverages = (p.coverages || []).filter(visible).filter((c) => c.name);
-  if (coverages.length) {
-    checkBreak(20);
-    y = sectionBlock(doc, "Quadro Comparativo", y);
-
-    // Cabeçalho da tabela
-    setColor(doc, C_NAVY, "fill");
-    doc.rect(14, y, 182, 8, "F");
-    setColor(doc, C_WHITE);
-    doc.setFontSize(8);
-    doc.setFont(undefined, "bold");
-    doc.text("COBERTURA", 17, y + 5.5);
-    doc.text("LIMITE / CONDIÇÃO", 105, y + 5.5);
-    y += 8;
-
-    // Agrupar por categoria
-    const categories = {};
-    coverages.forEach((c) => {
-      const cat = c.category || "Coberturas";
-      if (!categories[cat]) categories[cat] = [];
-      categories[cat].push(c);
+  // Preferência: coberturas associadas a cada Opção (preenchidas no card da opção).
+  // Fallback: lista global p.coverages (compatibilidade).
+  const hasOptionCoverages = activeOptions.some((o) => (o.coverages || []).some((c) => c.name && c.show_in_pdf !== false));
+  if (hasOptionCoverages) {
+    activeOptions.forEach((opt, oi) => {
+      const optCovs = (opt.coverages || []).filter((c) => c.name && c.show_in_pdf !== false);
+      if (!optCovs.length) return;
+      const title = `Coberturas • Opção ${oi + 1}${opt.recommended ? " (Recomendada)" : ""}${opt.insurer ? ` — ${opt.insurer}` : ""}`;
+      y = drawCoveragesTable(doc, optCovs, y, title, checkBreak);
     });
-
-    Object.entries(categories).forEach(([cat, items]) => {
-      checkBreak(12);
-      // Linha de categoria
-      setColor(doc, [240, 243, 250], "fill");
-      doc.rect(14, y, 182, 7, "F");
-      setColor(doc, C_BLUE);
-      doc.setFontSize(8);
-      doc.setFont(undefined, "bold");
-      doc.text(cat.toUpperCase(), 17, y + 5);
-      y += 7;
-
-      items.forEach((c, ci) => {
-        const nameLines = doc.splitTextToSize(c.name || "-", 80);
-        const limLines  = doc.splitTextToSize(c.limit || c.notes || "-", 80);
-        const rowH = Math.max(nameLines.length, limLines.length) * 5 + 5;
-        checkBreak(rowH + 2);
-        const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
-        setColor(doc, rowBg, "fill");
-        doc.rect(14, y, 182, rowH, "F");
-        setColor(doc, C_BORDER, "draw");
-        doc.rect(14, y, 182, rowH, "S");
-        setColor(doc, C_BLACK);
-        doc.setFontSize(8.5);
-        doc.setFont(undefined, "normal");
-        doc.text(nameLines, 17, y + 5);
-        doc.text(limLines, 105, y + 5);
-        y += rowH;
-      });
-    });
-    y += 8;
+  } else {
+    y = drawCoveragesTable(doc, p.coverages || [], y, "Quadro Comparativo", checkBreak);
   }
 
   // ── ASSISTÊNCIAS ───────────────────────────────────────────────────────────
