@@ -7,18 +7,8 @@ import {
   Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
-import PrepostoSelector from "./PrepostoSelector";
 
 const navGroups = [
-  {
-    label: "Propostas",
-    items: [
-      { path: "/propostas", icon: LayoutDashboard, label: "Dashboard", permKey: "propostas" },
-      { path: "/propostas/lista", icon: FileText, label: "Propostas", permKey: "propostas" },
-      { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" },
-      { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" }
-    ]
-  },
   {
     label: "Principal",
     items: [
@@ -156,7 +146,6 @@ export default function Sidebar({ user, userRole }) {
       </nav>
 
       <div className="border-t border-sidebar-border/60">
-        <PrepostoSelector collapsed={collapsed} />
         <div className="p-3">
           <button
             onClick={() => setCollapsed(!collapsed)}
