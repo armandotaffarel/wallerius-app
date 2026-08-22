@@ -35,6 +35,7 @@ import Documents from './pages/Documents';
 import QuoteProcess from './pages/QuoteProcess';
 import Closings from './pages/Closings';
 import GestaoApolices from './pages/GestaoApolices';
+import ClosingAssistant from './pages/ClosingAssistant';
 import ApoliceDetail from './pages/ApoliceDetail';
 import Vinculacoes from './pages/Vinculacoes';
 
@@ -105,6 +106,7 @@ const AuthenticatedApp = () => {
         <Route path="/insurers" element={<Insurers />} />
         <Route path="/documents" element={<Documents />} />
         <Route path="/quote-process" element={<QuoteProcess />} />
+        <Route path="/closing-assistant" element={<ClosingAssistant />} />
         <Route path="/closings" element={<Closings />} />
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
