@@ -92,12 +92,6 @@ function buildInitialForm(quote, base, settings) {
     operator_name: quote.operator_name || "",
     preposto_name: quote.preposto_name || "",
     reseller_name: quote.preposto_revenda_name || "",
-    // Comercial
-    insurer: quote.closed_insurer || quote.insurer || "",
-    product: "",
-    proposal_number: "",
-    premium_value: quote.total_premium ? `R$ ${Number(quote.total_premium).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "",
-    payment_method: "",
     // Listas dinâmicas
     items: [],
     options: [],
@@ -115,7 +109,7 @@ function buildInitialForm(quote, base, settings) {
 function extractTemplate(form, name) {
   return {
     name,
-    ramo: form.branch || form.insurance_type || "",
+    ramo: form.branch || "",
     description: "",
     items: Array.isArray(form.items) ? form.items : [],
     options: Array.isArray(form.options) ? form.options : [],
@@ -497,7 +491,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
             />
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Ramo vinculado: <span className="font-medium text-foreground">{form.branch || form.insurance_type || "—"}</span>.<br />
+            Ramo vinculado: <span className="font-medium text-foreground">{form.branch || "—"}</span>.<br />
             Os dados do cliente <span className="font-medium">não</span> são salvos no modelo — apenas estrutura, opções, coberturas, assistências, cláusulas e observações.
           </p>
         </div>
