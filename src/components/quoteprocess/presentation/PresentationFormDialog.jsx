@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } from "@/lib/exportPresentationPdf";
 import PresentationBasicFields from "./PresentationBasicFields";
 import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
-import { Eye, FileDown, Loader2, Save, Shield } from "lucide-react";
+import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText } from "lucide-react";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -206,59 +206,73 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const busy = saving || previewing || draft;
 
   const TABS = [
-    { value: "basico", label: "Dados Básicos" },
-    { value: "objeto", label: "Objeto do Seguro" },
-    { value: "opcoes", label: "Opções" },
-    { value: "coberturas", label: "Coberturas" },
-    { value: "assistencias", label: "Assistências" },
-    { value: "clausulas", label: "Cláusulas" },
-    { value: "adicionais", label: "Info. Adicionais" },
+    { value: "basico", label: "Dados Básicos", icon: User },
+    { value: "objeto", label: "Objeto do Seguro", icon: Package },
+    { value: "opcoes", label: "Opções", icon: Layers },
+    { value: "coberturas", label: "Coberturas", icon: Shield },
+    { value: "assistencias", label: "Assistências", icon: LifeBuoy },
+    { value: "clausulas", label: "Cláusulas", icon: ScrollText },
+    { value: "adicionais", label: "Info. Adicionais", icon: Info },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-card border-border inset-0 left-0 top-0 translate-x-0 translate-y-0 max-w-none w-full h-full sm:rounded-none flex flex-col p-0 gap-0">
         {/* Header — identidade Sistema de Propostas */}
-        <DialogHeader className="px-6 pt-4 pb-3 border-b border-border shrink-0 bg-card">
+        <DialogHeader className="relative px-6 pt-4 pb-3 border-b border-border shrink-0 bg-card overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-primary/70 to-secondary" />
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <img
-                src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png"
-                alt="Wallerius Corretora de Seguros"
-                className="h-9 w-auto object-contain"
-              />
+              <div className="h-10 w-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden">
+                <img
+                  src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png"
+                  alt="Wallerius Corretora de Seguros"
+                  className="h-7 w-auto object-contain"
+                />
+              </div>
               <div className="hidden sm:flex flex-col leading-tight pl-3 border-l border-border">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Sistema de Propostas</span>
-                <span className="text-[11px] text-foreground/80">Apresentação Comercial</span>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-primary font-semibold">Sistema de Propostas</span>
+                <span className="text-[12px] text-foreground/80 font-medium">Apresentação Comercial</span>
               </div>
             </div>
-            <DialogTitle className="font-heading text-base text-right">
-              {baseVersion ? `Editar Apresentação — Versão ${nextVersion}` : "Criar Apresentação da Cotação"}
-            </DialogTitle>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1">
+                <Hash className="h-3 w-3" /> Versão {nextVersion}
+              </span>
+              <DialogTitle className="font-heading text-base text-right">
+                {baseVersion ? "Editar Apresentação" : "Criar Apresentação da Cotação"}
+              </DialogTitle>
+            </div>
           </div>
-          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 pt-2">
-            <span>Processo nº {quote.process_number}</span>
-            <span>Segurado: {quote.client_name || "-"}</span>
-            <span>Ramo: {quote.type || "-"}</span>
-            <span>Versão {nextVersion}</span>
+          <div className="flex flex-wrap gap-2 pt-3">
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground/80 bg-muted/60 border border-border rounded-md px-2 py-1"><FileText className="h-3 w-3 text-muted-foreground" />Processo nº {quote.process_number}</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground/80 bg-muted/60 border border-border rounded-md px-2 py-1"><User className="h-3 w-3 text-muted-foreground" />Segurado: {quote.client_name || "-"}</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground/80 bg-muted/60 border border-border rounded-md px-2 py-1"><Package className="h-3 w-3 text-muted-foreground" />Ramo: {quote.type || "-"}</span>
           </div>
         </DialogHeader>
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden">
-          <TabsList className="flex flex-wrap h-auto gap-0 rounded-none border-b border-border bg-transparent px-4 pt-0 pb-0 shrink-0">
-            {TABS.map((t) => (
-              <TabsTrigger
-                key={t.value}
-                value={t.value}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent text-xs px-3 py-2.5"
-              >
-                {t.label}
-              </TabsTrigger>
-            ))}
+        <div className="shrink-0 border-b border-border bg-muted/40 px-3 py-2">
+          <TabsList className="flex flex-wrap h-auto gap-1 rounded-lg bg-transparent p-0">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              return (
+                <TabsTrigger
+                  key={t.value}
+                  value={t.value}
+                  className="rounded-md border border-transparent data-[state=active]:border-primary/20 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft bg-transparent text-xs px-2.5 py-1.5 gap-1.5"
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {t.label}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
+        </div>
 
-          <div className="flex-1 overflow-y-auto px-6 py-5 bg-background">
+          <div className="flex-1 overflow-y-auto px-6 py-6 bg-gradient-to-b from-background to-muted/30">
+           <div className="max-w-5xl mx-auto">
             <TabsContent value="basico" className="mt-0">
               <PresentationBasicFields form={form} set={set} />
             </TabsContent>
@@ -367,6 +381,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                 </div>
               </div>
             </TabsContent>
+           </div>
           </div>
         </Tabs>
 
