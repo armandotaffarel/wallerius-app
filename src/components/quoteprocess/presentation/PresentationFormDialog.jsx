@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } from "@/lib/exportPresentationPdf";
 import PresentationBasicFields from "./PresentationBasicFields";
@@ -15,8 +16,8 @@ import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, 
 
 // Objeto do Seguro: campos dinâmicos genéricos com nome/valor editável
 const OBJETO_FIELDS = [
-  { key: "label", label: "Nome do Campo", placeholder: "Ex: Veículo, Equipamento, Cultura…" },
-  { key: "value", label: "Valor / Conteúdo", placeholder: "Ex: Toyota Corolla 2024", col2: false },
+  { key: "name", label: "Nome do Objeto", placeholder: "Ex: Pivô de Irrigação Krebs 2025", col2: true },
+  { key: "description", label: "Detalhes / Atributos", type: "textarea" },
 ];
 
 const OPTION_FIELDS = [
@@ -34,6 +35,7 @@ const OPTION_FIELDS = [
 ];
 
 const COVERAGE_FIELDS = [
+  { key: "objeto", label: "Objeto do Seguro", type: "objeto_select", col2: true, placeholder: "Selecione o objeto criado" },
   { key: "category", label: "Categoria", placeholder: "Ex: Coberturas do Veículo, RCF…" },
   { key: "name", label: "Nome da Cobertura" },
   { key: "limit", label: "Limite / Condição", placeholder: "Ex: R$ 400.000,00 ou 100% FIPE" },
@@ -133,11 +135,28 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const [tplModalOpen, setTplModalOpen] = useState(false);
   const [tplName, setTplName] = useState("");
   const [tplSaving, setTplSaving] = useState(false);
+  const [templates, setTemplates] = useState([]);
   const tplLoadedRef = useRef(false);
 
   const set = useCallback((k, v) => setForm((f) => ({ ...f, [k]: v })), []);
 
-  // Carrega automaticamente o modelo de proposta do ramo selecionado na cotação (apenas em nova apresentação)
+  const applyTemplate = useCallback((tpl) => {
+    if (!tpl) return;
+    setForm((f) => ({
+      ...f,
+      branch: tpl.ramo || f.branch,
+      items: Array.isArray(tpl.items) && tpl.items.length ? tpl.items : f.items,
+      options: Array.isArray(tpl.options) && tpl.options.length ? tpl.options : f.options,
+      coverages: Array.isArray(tpl.coverages) && tpl.coverages.length ? tpl.coverages : f.coverages,
+      assistances: Array.isArray(tpl.assistances) && tpl.assistances.length ? tpl.assistances : f.assistances,
+      clauses: Array.isArray(tpl.clauses) && tpl.clauses.length ? tpl.clauses : f.clauses,
+      additional_infos: Array.isArray(tpl.additional_infos) && tpl.additional_infos.length ? tpl.additional_infos : f.additional_infos,
+      general_notes: tpl.general_notes || f.general_notes,
+      technical_notice: tpl.technical_notice || f.technical_notice,
+    }));
+  }, []);
+
+  // Carrega a lista de modelos do ramo e aplica o primeiro automaticamente (apenas em nova apresentação)
   useEffect(() => {
     if (baseVersion || tplLoadedRef.current) return;
     tplLoadedRef.current = true;
@@ -146,25 +165,14 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
       try {
         const ramo = quote.type;
         if (!ramo) return;
-        const list = await base44.entities.PropostaTemplate.filter({ ramo }, "-updated_date", 5);
-        if (cancel || !list || !list.length) return;
-        const tpl = list[0];
-        setForm((f) => ({
-          ...f,
-          branch: ramo,
-          items: Array.isArray(tpl.items) && tpl.items.length ? tpl.items : f.items,
-          options: Array.isArray(tpl.options) && tpl.options.length ? tpl.options : f.options,
-          coverages: Array.isArray(tpl.coverages) && tpl.coverages.length ? tpl.coverages : f.coverages,
-          assistances: Array.isArray(tpl.assistances) && tpl.assistances.length ? tpl.assistances : f.assistances,
-          clauses: Array.isArray(tpl.clauses) && tpl.clauses.length ? tpl.clauses : f.clauses,
-          additional_infos: Array.isArray(tpl.additional_infos) && tpl.additional_infos.length ? tpl.additional_infos : f.additional_infos,
-          general_notes: tpl.general_notes || f.general_notes,
-          technical_notice: tpl.technical_notice || f.technical_notice,
-        }));
+        const list = await base44.entities.PropostaTemplate.filter({ ramo }, "-updated_date", 20);
+        if (cancel) return;
+        setTemplates(list || []);
+        if (list && list.length) applyTemplate(list[0]);
       } catch (e) { /* ignora erro de carregamento de modelo */ }
     })();
     return () => { cancel = true; };
-  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [applyTemplate]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentPresentation = () => ({
     ...form,
@@ -296,6 +304,24 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
               <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1">
                 <Hash className="h-3 w-3" /> Versão {nextVersion}
               </span>
+              {templates.length > 0 && (
+                <Select
+                  onValueChange={(id) => {
+                    const tpl = templates.find((t) => t.id === id);
+                    if (!tpl) return;
+                    if (confirm("Carregar o modelo selecionado? As opções/coberturas atuais serão substituídas (dados do cliente e da cotação são mantidos).")) applyTemplate(tpl);
+                  }}
+                >
+                  <SelectTrigger className="h-7 w-44 text-[11px] bg-muted/60 border-border">
+                    <SelectValue placeholder="Trocar Modelo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {templates.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               <DialogTitle className="font-heading text-base text-right">
                 {baseVersion ? "Editar Apresentação" : "Criar Apresentação da Cotação"}
               </DialogTitle>
@@ -380,6 +406,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                         fields={COVERAGE_FIELDS}
                         items={item.coverages || []}
                         setItems={(v) => updateItem({ ...item, coverages: v })}
+                        ctx={{ objetos: form.items }}
                       />
                     </div>
                     <div className="rounded-lg bg-muted/30 p-3 border border-border/50">

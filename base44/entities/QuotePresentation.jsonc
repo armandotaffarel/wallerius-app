@@ -131,6 +131,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome do objeto (ex.: Piv\u00f4 de Irriga\u00e7\u00e3o Krebs 2025) \u2014 usado para vincular coberturas"
+          },
           "type": {
             "type": "string"
           },
@@ -201,6 +205,9 @@
           "product": {
             "type": "string"
           },
+          "proposal_number": {
+            "type": "string"
+          },
           "net_premium": {
             "type": "string"
           },
@@ -228,6 +235,15 @@
           "deductible": {
             "type": "string"
           },
+          "deductible_type": {
+            "type": "string"
+          },
+          "highlights": {
+            "type": "string"
+          },
+          "commercial_note": {
+            "type": "string"
+          },
           "commission_rate": {
             "type": "string"
           },
@@ -236,6 +252,86 @@
           },
           "recommended": {
             "type": "boolean"
+          },
+          "payment_forms": {
+            "type": "array",
+            "description": "At\u00e9 3 formas de pagamento da op\u00e7\u00e3o",
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "installments_count": {
+                  "type": "string"
+                },
+                "installment_value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "coverages": {
+            "type": "array",
+            "description": "Coberturas desta op\u00e7\u00e3o (vinculadas a um Objeto do Seguro)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "objeto": {
+                  "type": "string",
+                  "description": "Nome do Objeto do Seguro ao qual a cobertura est\u00e1 vinculada (vazio = Geral)"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "deductible": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "assistances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "uses": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "clauses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -255,6 +351,9 @@
             "type": "string"
           },
           "notes": {
+            "type": "string"
+          },
+          "objeto": {
             "type": "string"
           }
         }

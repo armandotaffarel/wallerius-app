@@ -70,7 +70,7 @@ const INSTALLMENT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 // - reordenar (↑ ↓)
 // - excluir com confirmação
 // - campos de moeda (BRL), seletor de parcelas e botões de forma de pagamento
-export default function PresentationRepeatableEditor({ label, addLabel, fields, items, setItems, defaultItem, nestedEditor }) {
+export default function PresentationRepeatableEditor({ label, addLabel, fields, items, setItems, defaultItem, nestedEditor, ctx }) {
   const [removing, setRemoving] = useState(null);
 
   const recalcInstallment = (item) => {
@@ -208,6 +208,26 @@ export default function PresentationRepeatableEditor({ label, addLabel, fields, 
                         {INSTALLMENT_OPTIONS.map((n) => (
                           <SelectItem key={n} value={String(n)}>{n}x sem juros</SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : f.type === "objeto_select" ? (
+                  <div key={f.key} className="col-span-2">
+                    <Label className="text-[11px] text-muted-foreground">{f.label}</Label>
+                    <Select
+                      value={it[f.key] ? it[f.key] : "(geral)"}
+                      onValueChange={(v) => update(i, f.key, v === "(geral)" ? "" : v)}
+                    >
+                      <SelectTrigger className="bg-muted/40 text-sm h-9 mt-0.5">
+                        <SelectValue placeholder={f.placeholder || "Selecione o objeto"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="(geral)">(Geral / Sem objeto)</SelectItem>
+                        {((ctx && ctx.objetos) || []).map((o, k) => {
+                          const label = o && (o.name || o.label);
+                          if (!label) return null;
+                          return <SelectItem key={k} value={label}>{label}</SelectItem>;
+                        })}
                       </SelectContent>
                     </Select>
                   </div>
