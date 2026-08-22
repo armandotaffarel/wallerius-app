@@ -15,12 +15,13 @@
     },
     "items": {
       "type": "array",
-      "description": "Objeto do seguro do modelo (m\u00faltiplos itens segurados)",
+      "description": "Objetos do seguro do modelo (m\u00faltiplos itens segurados). O 'name' vincula as coberturas (coverage.objeto).",
       "items": {
         "type": "object",
         "properties": {
-          "type": {
-            "type": "string"
+          "name": {
+            "type": "string",
+            "description": "Nome do objeto (ex.: Piv\u00f4 de Irriga\u00e7\u00e3o Krebs 2025) \u2014 usado para vincular coberturas"
           },
           "description": {
             "type": "string"
@@ -74,6 +75,10 @@
           },
           "value": {
             "type": "string"
+          },
+          "show_in_pdf": {
+            "type": "boolean",
+            "default": true
           }
         }
       }
@@ -156,9 +161,14 @@
           },
           "coverages": {
             "type": "array",
+            "description": "Coberturas da op\u00e7\u00e3o (vinculadas a um Objeto do Seguro via 'objeto')",
             "items": {
               "type": "object",
               "properties": {
+                "objeto": {
+                  "type": "string",
+                  "description": "Nome do Objeto do Seguro ao qual a cobertura est\u00e1 vinculada (vazio = Geral)"
+                },
                 "category": {
                   "type": "string"
                 },
@@ -237,6 +247,10 @@
           },
           "deductible": {
             "type": "string"
+          },
+          "objeto": {
+            "type": "string",
+            "description": "Nome do Objeto do Seguro vinculado (vazio = Geral)"
           }
         }
       }
