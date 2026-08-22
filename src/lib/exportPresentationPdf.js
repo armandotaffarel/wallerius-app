@@ -47,29 +47,39 @@ function setColor(doc, rgb, target = "text") {
 }
 
 // Cabeçalho padronizado (logos + linha azul + metadados)
+// Layout em 2 linhas, sem overlap:
+//  Linha 1 (topo): metadados (rightLabel + nº da proposta) alinhados à direita, ACIMA dos logos
+//  Linha 2 (abaixo): os dois logos lado a lado, tamanho reduzido, com proporção preservada e gap
 function drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNumber) {
-  // Logos
-  const headerH = 26;
-  try { doc.addImage(segurosLogo, "PNG", 14, 6, 44, 14); } catch (_) {}
-  try { doc.addImage(agroLogo,    "PNG", 152, 5, 44, 16); } catch (_) {}
+  const HEADER_W = 196;
+  const RIGHT_X = 196;
 
-  // Linha de separação
-  setColor(doc, C_BLUE, "draw");
-  doc.setLineWidth(0.8);
-  doc.line(14, headerH, 196, headerH);
-  doc.setLineWidth(0.2);
-
-  // Metadados no canto superior direito (antes do logo)
+  // ── Linha 1: metadados no topo, alinhados à direita (acima dos logos) ──
   setColor(doc, C_GRAY);
   doc.setFontSize(7);
   doc.setFont(undefined, "normal");
-  doc.text(rightLabel, 196, 8, { align: "right" });
+  doc.text(rightLabel, RIGHT_X, 7, { align: "right" });
   setColor(doc, C_NAVY);
   doc.setFontSize(8);
   doc.setFont(undefined, "bold");
-  doc.text(processNumber || "", 196, 13, { align: "right" });
+  doc.text(processNumber || "", RIGHT_X, 11.5, { align: "right" });
 
-  return headerH + 5;
+  // ── Linha 2: logos lado a lado, reduzidos, sem se tocar (gap grande no centro) ──
+  // Altura reduzida; largura calculada a partir da proporção original p/ não distorcer.
+  const logoH = 10;
+  const segurosW = 44 * (logoH / 14); // ≈ 31,4mm
+  const agroW    = 44 * (logoH / 16); // ≈ 27,5mm
+  try { doc.addImage(segurosLogo, "PNG", 14, 14, segurosW, logoH); } catch (_) {}
+  try { doc.addImage(agroLogo,    "PNG", RIGHT_X - agroW, 14, agroW, logoH); } catch (_) {}
+
+  // Linha de separação abaixo de tudo (texto + logos)
+  const headerH = 27;
+  setColor(doc, C_BLUE, "draw");
+  doc.setLineWidth(0.8);
+  doc.line(14, headerH, HEADER_W, headerH);
+  doc.setLineWidth(0.2);
+
+  return headerH + 4; // 31 — mesma posição de início do restante do documento
 }
 
 // Rodapé padronizado
