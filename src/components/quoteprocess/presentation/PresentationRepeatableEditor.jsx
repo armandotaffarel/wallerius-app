@@ -1,20 +1,97 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Copy, ChevronUp, ChevronDown, Eye, EyeOff } from "lucide-react";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Plus, Trash2, Copy, ChevronUp, ChevronDown, Eye, EyeOff, CreditCard, Wallet, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+// ── Moeda BRL com suporte a sufixo "k"/"m" ─────────────────────────────────
+function parseBRL(raw) {
+  if (raw == null) return 0;
+  let s = String(raw).trim();
+  if (!s) return 0;
+  const low = s.toLowerCase();
+  let mult = 1;
+  const kx = low.match(/^(\d+)\s*([km])$/);
+  if (kx) {
+    s = kx[1];
+    mult = kx[2] === "k" ? 1000 : 1000000;
+  }
+  s = s.replace(/r\$/gi, "").trim();
+  const hasComma = s.includes(",");
+  let cleaned;
+  if (hasComma) {
+    cleaned = s.replace(/\./g, "").replace(",", ".");
+  } else {
+    cleaned = s.replace(/\./g, "");
+  }
+  const num = parseFloat(cleaned) || 0;
+  return num * mult;
+}
+
+function formatBRL(num) {
+  const n = Number(num) || 0;
+  return `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// Campo de moeda com identidade estável (não remonta / não perde foco)
+function BrlInput({ value, onChange, placeholder }) {
+  const [text, setText] = useState(value || "");
+  useEffect(() => { setText(value || ""); }, [value]);
+  const handleBlur = () => {
+    const parsed = parseBRL(text);
+    onChange(parsed ? formatBRL(parsed) : "");
+  };
+  return (
+    <Input
+      inputMode="decimal"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={handleBlur}
+      placeholder={placeholder}
+      className="bg-muted/40 text-sm h-9 mt-0.5"
+    />
+  );
+}
+
+const PAYMENT_METHODS = [
+  { value: "Cartão de Crédito", icon: CreditCard },
+  { value: "Débito em Conta Corrente", icon: Wallet },
+  { value: "Boleto Bancário", icon: FileText },
+];
+
+const INSTALLMENT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 // Editor genérico de listas repetíveis com suporte a:
 // - toggle "Exibir no PDF"
 // - duplicar item
 // - reordenar (↑ ↓)
 // - excluir com confirmação
+// - campos de moeda (BRL), seletor de parcelas e botões de forma de pagamento
 export default function PresentationRepeatableEditor({ label, addLabel, fields, items, setItems, defaultItem, nestedEditor }) {
   const [removing, setRemoving] = useState(null);
 
-  const update = (i, key, value) => setItems(items.map((it, idx) => idx === i ? { ...it, [key]: value } : it));
+  const recalcInstallment = (item) => {
+    const total = parseBRL(item.total_premium);
+    const count = parseInt(String(item.installments_count).replace(/\D/g, ""), 10) || 0;
+    if (total > 0 && count > 0) {
+      return { ...item, installment_value: formatBRL(total / count) };
+    }
+    return item;
+  };
+
+  const update = (i, key, value) => {
+    const next = items.map((it, idx) => {
+      if (idx !== i) return it;
+      let updated = { ...it, [key]: value };
+      const field = fields.find((fl) => fl.key === key);
+      if (field?.recalcInstallment) updated = recalcInstallment(updated);
+      return updated;
+    });
+    setItems(next);
+  };
   const updateItem = (i, newItem) => setItems(items.map((it, idx) => idx === i ? newItem : it));
   const remove = (i) => { setItems(items.filter((_, idx) => idx !== i)); setRemoving(null); };
   const add = () => {
@@ -86,6 +163,54 @@ export default function PresentationRepeatableEditor({ label, addLabel, fields, 
                   </label>
                 ) : f.type === "separator" ? (
                   <div key={f.key} className="col-span-2"><Label className="text-[11px] font-semibold text-primary uppercase tracking-wide">{f.label}</Label></div>
+                ) : f.type === "currency" ? (
+                  <div key={f.key} className={f.col2 ? "col-span-2" : ""}>
+                    <Label className="text-[11px] text-muted-foreground">{f.label}</Label>
+                    <BrlInput value={it[f.key]} onChange={(v) => update(i, f.key, v)} placeholder={f.placeholder} />
+                  </div>
+                ) : f.type === "payment_method" ? (
+                  <div key={f.key} className="col-span-2">
+                    <Label className="text-[11px] text-muted-foreground block mb-1">{f.label}</Label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {PAYMENT_METHODS.map((pm) => {
+                        const Icon = pm.icon;
+                        const active = (it[f.key] || "").toLowerCase() === pm.value.toLowerCase();
+                        return (
+                          <button
+                            key={pm.value}
+                            type="button"
+                            onClick={() => update(i, f.key, pm.value)}
+                            className={cn(
+                              "flex items-center justify-center gap-1.5 text-[11px] font-medium px-2 py-2 rounded-lg border transition-all",
+                              active
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-muted/30 text-muted-foreground hover:bg-muted/60"
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            <span className="truncate">{pm.value}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : f.type === "installments" ? (
+                  <div key={f.key}>
+                    <Label className="text-[11px] text-muted-foreground">{f.label}</Label>
+                    <Select
+                      value={it[f.key] ? String(it[f.key]) : undefined}
+                      onValueChange={(v) => update(i, f.key, v)}
+                    >
+                      <SelectTrigger className="bg-muted/40 text-sm h-9 mt-0.5">
+                        <SelectValue placeholder="Selecione" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {INSTALLMENT_OPTIONS.map((n) => (
+                          <SelectItem key={n} value={String(n)}>{n}x sem juros</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 ) : (
                   <div key={f.key} className={f.col2 ? "col-span-2" : ""}>
                     <Label className="text-[11px] text-muted-foreground">{f.label}</Label>
