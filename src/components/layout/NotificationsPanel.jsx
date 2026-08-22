@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Bell, CheckCircle2, Clock, AlertCircle, RefreshCw, Target, X } from "lucide-react";
+import { Bell, CheckCircle2, Clock, AlertCircle, RefreshCw, Target, X, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 
@@ -72,6 +72,17 @@ export default function NotificationsPanel() {
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm ${isUnread ? "font-semibold" : "font-medium text-foreground/80"}`}>{n.title}</p>
                       <p className="text-xs text-muted-foreground">{n.message}</p>
+                      {typeof n.link === "string" && n.link.startsWith("https://wa.me/") && (
+                        <a
+                          href={n.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => { e.stopPropagation(); markOne(n.id); }}
+                          className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-secondary/10 text-secondary px-2 py-1 text-[11px] font-medium hover:bg-secondary/20"
+                        >
+                          <MessageCircle className="h-3 w-3" /> WhatsApp
+                        </a>
+                      )}
                     </div>
                     {isUnread && <span className="h-2 w-2 rounded-full bg-secondary shrink-0 mt-1.5" />}
                   </div>

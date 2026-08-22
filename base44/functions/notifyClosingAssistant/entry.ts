@@ -68,6 +68,24 @@ Deno.serve(async (req) => {
 
     const summary = buildSummary(q, resellerName);
 
+    // Link de 1 clique (wa.me) para o Master enviar o resumo ao vendedor via WhatsApp.
+    let waLink = null;
+    try {
+      if (q.salesperson_email) {
+        const vends = await base44.asServiceRole.entities.User.filter({ email: q.salesperson_email });
+        const vphone = vends?.[0]?.phone;
+        const digits = vphone ? String(vphone).replace(/\D/g, '') : '';
+        const norm = digits.startsWith('55') && (digits.length === 12 || digits.length === 13) ? digits
+          : (digits.length === 10 || digits.length === 11) ? ('55' + digits)
+          : digits.startsWith('0') ? ('55' + digits.slice(1)) : '';
+        if (norm) {
+          const firstName = (q.salesperson_name || '').split(' ')[0];
+          const waText = `Olá${firstName ? ' ' + firstName : ''}! Segue o resumo do fechamento registrado (processo ${q.process_number || ''}):\n\n${summary}\n\n— Wallerius Corretora de Seguros`;
+          waLink = `https://wa.me/${norm}?text=${encodeURIComponent(waText)}`;
+        }
+      }
+    } catch (_) { /* ignore */ }
+
     // Best-effort: seed an in-app agent conversation for closing_assistant.
     let conversationId = null;
     try {
@@ -93,7 +111,7 @@ Deno.serve(async (req) => {
     try {
       const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
       const title = `Fechamento registrado — ${q.process_number || ''}`;
-      const link = `/closing-assistant?quote_id=${q.id}`;
+      const fallbackLink = `/closing-assistant?quote_id=${q.id}`;
       for (const m of masters) {
         if (!m.email) continue;
         try {
@@ -102,7 +120,7 @@ Deno.serve(async (req) => {
             type: 'system',
             title,
             message: summary.slice(0, 600),
-            link
+            link: waLink || fallbackLink
           });
           notified++;
         } catch (_) { /* per-user failure ignored */ }
