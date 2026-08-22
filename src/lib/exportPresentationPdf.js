@@ -381,24 +381,54 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   finRow("IOF", fmtCurrency(iofTotal));
   finRow("Prêmio Total", fmtCurrency(totalTotal));
 
-  // Parcelamento (opção recomendada / primeira exibida)
-  if (pago.payment_method || pago.installments_count) {
-    checkBreak(12);
+  // Parcelamento — quadro limpo das formas de pagamento da opção recomendada / 1ª exibida
+  const payRows = [];
+  if (Array.isArray(pago.payment_forms) && pago.payment_forms.length) {
+    pago.payment_forms.forEach((pf) => {
+      if (pf && (pf.method || pf.installments_count)) {
+        payRows.push({ method: pf.method || "—", count: pf.installments_count || "—", value: pf.installment_value || "" });
+      }
+    });
+  } else if (pago.payment_method || pago.installments_count) {
+    payRows.push({ method: pago.payment_method || "—", count: pago.installments_count || "—", value: pago.installment_value || "" });
+  }
+  if (payRows.length) {
+    checkBreak(22);
     setColor(doc, C_GRAY);
     doc.setFontSize(8);
     doc.setFont(undefined, "bold");
     doc.text("PARCELAMENTO", 18, y + 4);
-    y += 6;
-    const pm = [
-      pago.payment_method,
-      pago.installments_count ? `${parseNum(pago.installments_count)}x` : "",
-      pago.installment_value ? `de ${pago.installment_value}` : "",
-    ].filter(Boolean).join("   •   ");
-    setColor(doc, C_NAVY);
-    doc.setFontSize(10);
+    y += 8;
+    // cabeçalho da sub-tabela
+    setColor(doc, C_NAVY, "fill");
+    doc.rect(14, y, 182, 8, "F");
+    setColor(doc, C_WHITE);
+    doc.setFontSize(8);
     doc.setFont(undefined, "bold");
-    doc.text(pm || "—", 18, y + 3);
-    y += 9;
+    doc.text("FORMA DE PAGAMENTO", 17, y + 5.5);
+    doc.text("Nº PARCELAS", 132, y + 5.5);
+    doc.text("VALOR DA PARCELA", 164, y + 5.5);
+    y += 8;
+    payRows.forEach((r, ri) => {
+      const methodLines = doc.splitTextToSize(String(r.method || "—"), 112);
+      const countStr = r.count && String(r.count) !== "—" ? `${parseNum(r.count)}x` : "—";
+      const valueLines = doc.splitTextToSize(String(r.value || "—"), 30);
+      const rowH = Math.max(methodLines.length, valueLines.length) * 5 + 4;
+      checkBreak(rowH + 2);
+      const rowBg = ri % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
+      setColor(doc, rowBg, "fill");
+      doc.rect(14, y, 182, rowH, "F");
+      setColor(doc, C_BORDER, "draw");
+      doc.rect(14, y, 182, rowH, "S");
+      setColor(doc, C_BLACK);
+      doc.setFontSize(8.5);
+      doc.setFont(undefined, "normal");
+      doc.text(methodLines, 17, y + 5);
+      doc.text(countStr, 132, y + 5);
+      doc.text(valueLines, 164, y + 5);
+      y += rowH;
+    });
+    y += 5;
   }
 
   // Franquia (texto descritivo dos itens, se aplicável)
