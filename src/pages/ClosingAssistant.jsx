@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Plus, Loader2, MessageSquare, ExternalLink } from "lucide-react";
+import { Plus, Loader2, MessageSquare, ExternalLink, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/AuthContext";
 import ClosingConversation from "@/components/closingassistant/ClosingConversation";
 
 const brl = (v) => {
@@ -10,23 +11,36 @@ const brl = (v) => {
   return isNaN(n) ? String(v ?? "-") : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 };
 
-function buildSummary(q) {
-  const rows = [];
-  rows.push(`- Processo: ${q.process_number || "-"}`);
-  rows.push(`- Ramo: ${q.type || "-"}`);
-  rows.push(`- Cliente: ${q.client_name || "-"}${q.client_cpf_cnpj ? " (" + q.client_cpf_cnpj + ")" : ""}`);
-  rows.push(`- Seguradora: ${q.closed_insurer || q.insurer || "-"}`);
-  rows.push(`- Prêmio líquido: ${brl(q.net_premium)}`);
-  rows.push(`- Prêmio total: ${brl(q.total_premium)}`);
-  if (q.worked_commission) rows.push(`- Comissão trabalhada: ${brl(q.worked_commission)}${q.commission_rate_worked ? " (" + q.commission_rate_worked + "%)" : ""}`);
-  if (q.payment_method) rows.push(`- Pagamento: ${q.payment_method}${q.installments_count ? " em " + q.installments_count + "x" : ""}`);
-  if (q.closing_coverage_start) rows.push(`- Início de vigência: ${q.closing_coverage_start}`);
-  rows.push(`- Vendedor: ${q.salesperson_name || "-"}${q.salesperson_email ? " (" + q.salesperson_email + ")" : ""}`);
-  return `Fechamento registrado no sistema. Segue os dados para registro:\n\n${rows.join("\n")}\n\nPor favor, valide os dados do fechamento e confirme o registro. Verifique campos pendentes (forma de pagamento, parcelas, vigência) e me confirme para eu finalizar o registro na cotação (Quote ${q.id || ""}).`;
+const fmtDate = (v) => {
+  if (!v) return "—";
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString("pt-BR");
+};
+
+function buildSummary(q, resellerName) {
+  const dataFechamento = q.effectuated_at ? fmtDate(q.effectuated_at) : (q.closing_coverage_start ? fmtDate(q.closing_coverage_start) : "—");
+  const rate = q.commission_rate_worked;
+  const net = Number(q.net_premium || 0);
+  const calc = (rate != null && net) ? `${brl(net)} × ${rate}% = ${brl(q.worked_commission)}` : brl(q.worked_commission || 0);
+  const rawTipo = (q.closed_type || q.closing?.tipo || "").toString();
+  const tipo = /ren/i.test(rawTipo) ? "RENOVAÇÃO" : (/nov/i.test(rawTipo) ? "NOVO" : "—");
+  const lines = [
+    `NOME DO SEGURADO: ${q.client_name || "—"}`,
+    `SEGURADORA: ${q.closed_insurer || q.insurer || "—"}`,
+    `RAMO DO SEGURO: ${q.type || "—"}`,
+    `DATA DO FECHAMENTO: ${dataFechamento}`,
+    `PRÊMIO TOTAL: ${brl(q.total_premium)}`,
+    `COMISSÃO: ${rate != null ? rate + "%" : "—"} | Cálculo: ${calc}`,
+    `TIPO DE SEGURO: ${tipo}`,
+    `VENDEDOR: ${q.salesperson_name ? q.salesperson_name + (q.salesperson_email ? " (" + q.salesperson_email + ")" : "") : "—"}`,
+    `REVENDA: ${resellerName || "—"}`
+  ];
+  return lines.join("\n");
 }
 
 export default function ClosingAssistant() {
   const [params, setParams] = useSearchParams();
+  const { user } = useAuth();
   const quoteId = params.get("quote_id");
   const [conversations, setConversations] = useState([]);
   const [active, setActive] = useState(null);
@@ -65,6 +79,10 @@ export default function ClosingAssistant() {
     (async () => {
       try {
         const q = await base44.entities.Quote.get(quoteId);
+        let resellerName = null;
+        if (q?.reseller_id) {
+          try { resellerName = (await base44.entities.Reseller.get(q.reseller_id))?.name || null; } catch (e) { /* ignore */ }
+        }
         const conv = await base44.agents.createConversation({
           agent_name: "closing_assistant",
           metadata: {
@@ -73,7 +91,7 @@ export default function ClosingAssistant() {
             name: `Fechamento ${q?.process_number || quoteId}`,
           },
         });
-        const seeded = await base44.agents.addMessage(conv, { role: "user", content: buildSummary(q) });
+        const seeded = await base44.agents.addMessage(conv, { role: "user", content: buildSummary(q, resellerName) });
         if (cancelled) return;
         params.delete("quote_id");
         setParams(params, { replace: true });
@@ -106,13 +124,23 @@ export default function ClosingAssistant() {
 
   const activeConv = active || conversations[0] || null;
 
+  if (user && user.role !== "master") {
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] text-center px-6">
+        <ShieldAlert className="h-8 w-8 text-muted-foreground mb-2" />
+        <p className="text-sm font-medium">Acesso restrito a administradores (Master).</p>
+        <p className="text-xs text-muted-foreground">O Assistente de Fechamento está disponível apenas para usuários Master.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)]">
       <div className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div>
           <h1 className="font-heading text-lg font-semibold">Assistente de Fechamento</h1>
           <p className="text-xs text-muted-foreground">
-            Recebe os dados a cada cotação fechada (negócio efetivado) para validar e registrar o fechamento.
+            Disponível para Masters — recebe os dados a cada cotação fechada (negócio efetivado) para validar o fechamento.
           </p>
         </div>
         <div className="flex items-center gap-3">

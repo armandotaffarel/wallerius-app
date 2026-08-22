@@ -9,22 +9,31 @@ const brl = (v) => {
   return isNaN(n) ? String(v ?? '-') : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 };
 
-function buildSummary(q) {
-  const rows = [];
-  rows.push(`- Processo: ${q.process_number || '-'}`);
-  rows.push(`- Ramo: ${q.type || '-'}`);
-  rows.push(`- Cliente: ${q.client_name || '-'}${q.client_cpf_cnpj ? ' (' + q.client_cpf_cnpj + ')' : ''}`);
-  rows.push(`- Seguradora: ${q.closed_insurer || q.insurer || '-'}`);
-  rows.push(`- Prêmio líquido: ${brl(q.net_premium)}`);
-  rows.push(`- Prêmio total: ${brl(q.total_premium)}`);
-  if (q.worked_commission) rows.push(`- Comissão trabalhada: ${brl(q.worked_commission)}${q.commission_rate_worked ? ' (' + q.commission_rate_worked + '%)' : ''}`);
-  if (q.payment_method) rows.push(`- Pagamento: ${q.payment_method}${q.installments_count ? ' em ' + q.installments_count + 'x' : ''}`);
-  if (q.closing_coverage_start) rows.push(`- Início de vigência: ${q.closing_coverage_start}`);
-  if (q.effectuated_at) rows.push(`- Efetivado em: ${q.effectuated_at}`);
-  rows.push(`- Vendedor: ${q.salesperson_name || '-'}${q.salesperson_email ? ' (' + q.salesperson_email + ')' : ''}`);
-  if (q.reseller_id) rows.push(`- Revenda (id): ${q.reseller_id}`);
-  if (q.notes) rows.push(`- Observações: ${q.notes}`);
-  return `Fechamento registrado no sistema. Segue os dados para registro:\n\n${rows.join('\n')}\n\nPor favor, valide os dados do fechamento e confirme o registro. Verifique campos pendentes (forma de pagamento, parcelas, vigência) e me confirme para eu finalizar o registro na cotação (Quote ${q.id || ''}).`;
+const fmtDate = (v) => {
+  if (!v) return '—';
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR');
+};
+
+function buildSummary(q, resellerName) {
+  const dataFechamento = q.effectuated_at ? fmtDate(q.effectuated_at) : (q.closing_coverage_start ? fmtDate(q.closing_coverage_start) : '—');
+  const rate = q.commission_rate_worked;
+  const net = Number(q.net_premium || 0);
+  const calc = (rate != null && net) ? `${brl(net)} × ${rate}% = ${brl(q.worked_commission)}` : brl(q.worked_commission || 0);
+  const rawTipo = (q.closed_type || q.closing?.tipo || '').toString();
+  const tipo = /ren/i.test(rawTipo) ? 'RENOVAÇÃO' : (/nov/i.test(rawTipo) ? 'NOVO' : '—');
+  const lines = [
+    `NOME DO SEGURADO: ${q.client_name || '—'}`,
+    `SEGURADORA: ${q.closed_insurer || q.insurer || '—'}`,
+    `RAMO DO SEGURO: ${q.type || '—'}`,
+    `DATA DO FECHAMENTO: ${dataFechamento}`,
+    `PRÊMIO TOTAL: ${brl(q.total_premium)}`,
+    `COMISSÃO: ${rate != null ? rate + '%' : '—'} | Cálculo: ${calc}`,
+    `TIPO DE SEGURO: ${tipo}`,
+    `VENDEDOR: ${q.salesperson_name ? q.salesperson_name + (q.salesperson_email ? ' (' + q.salesperson_email + ')' : '') : '—'}`,
+    `REVENDA: ${resellerName || '—'}`
+  ];
+  return lines.join('\n');
 }
 
 Deno.serve(async (req) => {
@@ -48,11 +57,18 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, skipped: true });
     }
 
-    const summary = buildSummary(q);
+    // Reseller name (best-effort) para o campo REVENDA.
+    let resellerName = null;
+    try {
+      if (q.reseller_id) {
+        const r = await base44.asServiceRole.entities.Reseller.get(q.reseller_id);
+        resellerName = r?.name || null;
+      }
+    } catch (_) { /* ignore */ }
 
-    // Best-effort: seed an in-app agent conversation for closing_assistant if the
-    // backend SDK exposes the agents namespace. Otherwise the notification + deep
-    // link (below) is the reliable delivery path.
+    const summary = buildSummary(q, resellerName);
+
+    // Best-effort: seed an in-app agent conversation for closing_assistant.
     let conversationId = null;
     try {
       const agents = base44.asServiceRole?.agents;
@@ -62,7 +78,6 @@ Deno.serve(async (req) => {
           metadata: {
             quote_id: q.id,
             process_number: q.process_number || "",
-            salesperson_email: q.salesperson_email || "",
             name: `Fechamento ${q.process_number || q.id}`
           }
         });
@@ -73,22 +88,28 @@ Deno.serve(async (req) => {
       }
     } catch (_) { /* agents namespace not available on backend — fall back to notification */ }
 
-    // Reliable delivery: in-app notification to the vendedor with a deep link to the
-    // assistant page, which auto-seeds the conversation with the closing info on open.
+    // Entrega confiável: notificação no app para TODOS os Masters (assistente em standby — somente masters recebem e veem).
+    let notified = 0;
     try {
-      if (q.salesperson_email) {
-        await base44.asServiceRole.entities.Notification.create({
-          user_email: q.salesperson_email,
-          type: 'system',
-          title: `Fechamento registrado — ${q.process_number || ''}`,
-          message: summary.slice(0, 480),
-          link: `/closing-assistant?quote_id=${q.id}`,
-          reseller_id: q.reseller_id || null
-        });
+      const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
+      const title = `Fechamento registrado — ${q.process_number || ''}`;
+      const link = `/closing-assistant?quote_id=${q.id}`;
+      for (const m of masters) {
+        if (!m.email) continue;
+        try {
+          await base44.asServiceRole.entities.Notification.create({
+            user_email: m.email,
+            type: 'system',
+            title,
+            message: summary.slice(0, 600),
+            link
+          });
+          notified++;
+        } catch (_) { /* per-user failure ignored */ }
       }
-    } catch (_) { /* ignore notification failures */ }
+    } catch (_) { /* ignore */ }
 
-    return Response.json({ success: true, conversation_id: conversationId, process_number: q.process_number });
+    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, process_number: q.process_number });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
