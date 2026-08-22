@@ -140,6 +140,54 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
 
   const set = useCallback((k, v) => setForm((f) => ({ ...f, [k]: v })), []);
 
+  // Atualiza objetos mantendo o vínculo com coberturas: renomear ou remover um
+  // objeto propaga para as coberturas vinculadas (coverage.objeto = nome do item) em todas as opções.
+  const setObjetoItems = useCallback((newItems) => {
+    setForm((f) => {
+      const oldItems = Array.isArray(f.items) ? f.items : [];
+      const ni = Array.isArray(newItems) ? newItems : [];
+      let options = Array.isArray(f.options) ? f.options : [];
+
+      // Renomeação de um único item -> atualiza coberturas vinculadas ao nome antigo
+      if (ni.length === oldItems.length && oldItems.length > 0) {
+        const changed = [];
+        for (let i = 0; i < oldItems.length; i++) {
+          if ((oldItems[i]?.name || "") !== (ni[i]?.name || "")) changed.push(i);
+        }
+        if (changed.length === 1) {
+          const oldName = oldItems[changed[0]]?.name || "";
+          const newName = ni[changed[0]]?.name || "";
+          if (oldName && newName && oldName !== newName) {
+            options = options.map((opt) => ({
+              ...opt,
+              coverages: (opt.coverages || []).map((c) =>
+                c && c.objeto === oldName ? { ...c, objeto: newName } : c
+              ),
+            }));
+          }
+        }
+      }
+
+      // Remoção de item -> coberturas vinculadas voltam a "Geral" (objeto vazio)
+      if (ni.length < oldItems.length) {
+        const newNames = new Set(ni.map((it) => it.name).filter(Boolean));
+        const removed = new Set(
+          oldItems.map((it) => it.name).filter((n) => n && !newNames.has(n))
+        );
+        if (removed.size) {
+          options = options.map((opt) => ({
+            ...opt,
+            coverages: (opt.coverages || []).map((c) =>
+              c && removed.has(c.objeto) ? { ...c, objeto: "" } : c
+            ),
+          }));
+        }
+      }
+
+      return { ...f, items: ni, options };
+    });
+  }, []);
+
   const applyTemplate = useCallback((tpl) => {
     if (!tpl) return;
     setForm((f) => ({
@@ -371,7 +419,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                 addLabel="Adicionar Campo"
                 fields={OBJETO_FIELDS}
                 items={form.items}
-                setItems={(v) => set("items", v)}
+                setItems={setObjetoItems}
               />
             </TabsContent>
 
