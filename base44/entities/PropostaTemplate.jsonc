@@ -1,0 +1,393 @@
+{
+  "name": "PropostaTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome do modelo de proposta (exibido na gest\u00e3o)"
+    },
+    "ramo": {
+      "type": "string",
+      "description": "Ramo de seguro ao qual o modelo se aplica (corresponde ao ramo selecionado na cota\u00e7\u00e3o \u2014 Quote.type)"
+    },
+    "description": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "description": "Objeto do seguro do modelo (m\u00faltiplos itens segurados)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "year": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "insured_value": {
+            "type": "string"
+          },
+          "franquia": {
+            "type": "string"
+          },
+          "coverages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "options": {
+      "type": "array",
+      "description": "Op\u00e7\u00f5es de cota\u00e7\u00e3o do modelo",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "insurer": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "proposal_number": {
+            "type": "string"
+          },
+          "total_premium": {
+            "type": "string"
+          },
+          "net_premium": {
+            "type": "string"
+          },
+          "iof": {
+            "type": "string"
+          },
+          "show_in_proposal": {
+            "type": "boolean",
+            "default": true
+          },
+          "payment_method": {
+            "type": "string"
+          },
+          "installments_count": {
+            "type": "string"
+          },
+          "installment_value": {
+            "type": "string"
+          },
+          "deductible": {
+            "type": "string"
+          },
+          "deductible_type": {
+            "type": "string"
+          },
+          "highlights": {
+            "type": "string"
+          },
+          "commercial_note": {
+            "type": "string"
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "payment_forms": {
+            "type": "array",
+            "description": "At\u00e9 3 formas de pagamento da op\u00e7\u00e3o",
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "installments_count": {
+                  "type": "string"
+                },
+                "installment_value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "coverages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "deductible": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "assistances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "uses": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "clauses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "coverages": {
+      "type": "array",
+      "description": "Coberturas globais do modelo",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "deductible": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "assistances": {
+      "type": "array",
+      "description": "Assist\u00eancias globais do modelo",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "clauses": {
+      "type": "array",
+      "description": "Cl\u00e1usulas globais do modelo",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "additional_infos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "general_notes": {
+      "type": "string"
+    },
+    "technical_notice": {
+      "type": "string"
+    },
+    "created_by_email": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "ramo"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "data.created_by_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "data.created_by_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

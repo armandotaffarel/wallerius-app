@@ -1,13 +1,15 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
 import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } from "@/lib/exportPresentationPdf";
 import PresentationBasicFields from "./PresentationBasicFields";
 import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
 import PaymentFormsEditor from "./PaymentFormsEditor";
-import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText } from "lucide-react";
+import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark } from "lucide-react";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -109,6 +111,23 @@ function buildInitialForm(quote, base, settings) {
   };
 }
 
+// Extrai do form atual somente os campos estruturais que viram "modelo" (sem dados do cliente)
+function extractTemplate(form, name) {
+  return {
+    name,
+    ramo: form.branch || form.insurance_type || "",
+    description: "",
+    items: Array.isArray(form.items) ? form.items : [],
+    options: Array.isArray(form.options) ? form.options : [],
+    coverages: Array.isArray(form.coverages) ? form.coverages : [],
+    assistances: Array.isArray(form.assistances) ? form.assistances : [],
+    clauses: Array.isArray(form.clauses) ? form.clauses : [],
+    additional_infos: Array.isArray(form.additional_infos) ? form.additional_infos : [],
+    general_notes: form.general_notes || "",
+    technical_notice: form.technical_notice || "",
+  };
+}
+
 // ── Componente principal ─────────────────────────────────────────────────────
 
 export default function PresentationFormDialog({ open, onOpenChange, quote, baseVersion, nextVersion, settings, user, onSaved }) {
@@ -117,8 +136,42 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(false);
   const [activeTab, setActiveTab] = useState("basico");
+  const [tplModalOpen, setTplModalOpen] = useState(false);
+  const [tplName, setTplName] = useState("");
+  const [tplSaving, setTplSaving] = useState(false);
+  const tplLoadedRef = useRef(false);
 
   const set = useCallback((k, v) => setForm((f) => ({ ...f, [k]: v })), []);
+
+  // Carrega automaticamente o modelo de proposta do ramo selecionado na cotação (apenas em nova apresentação)
+  useEffect(() => {
+    if (baseVersion || tplLoadedRef.current) return;
+    tplLoadedRef.current = true;
+    let cancel = false;
+    (async () => {
+      try {
+        const ramo = quote.type;
+        if (!ramo) return;
+        const list = await base44.entities.PropostaTemplate.filter({ ramo }, "-updated_date", 5);
+        if (cancel || !list || !list.length) return;
+        const tpl = list[0];
+        setForm((f) => ({
+          ...f,
+          branch: ramo,
+          insurance_type: ramo,
+          items: Array.isArray(tpl.items) && tpl.items.length ? tpl.items : f.items,
+          options: Array.isArray(tpl.options) && tpl.options.length ? tpl.options : f.options,
+          coverages: Array.isArray(tpl.coverages) && tpl.coverages.length ? tpl.coverages : f.coverages,
+          assistances: Array.isArray(tpl.assistances) && tpl.assistances.length ? tpl.assistances : f.assistances,
+          clauses: Array.isArray(tpl.clauses) && tpl.clauses.length ? tpl.clauses : f.clauses,
+          additional_infos: Array.isArray(tpl.additional_infos) && tpl.additional_infos.length ? tpl.additional_infos : f.additional_infos,
+          general_notes: tpl.general_notes || f.general_notes,
+          technical_notice: tpl.technical_notice || f.technical_notice,
+        }));
+      } catch (e) { /* ignora erro de carregamento de modelo */ }
+    })();
+    return () => { cancel = true; };
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentPresentation = () => ({
     ...form,
@@ -199,6 +252,23 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
     }
   };
 
+  const handleSaveTemplate = async () => {
+    const name = (tplName || "").trim();
+    if (!name) return;
+    setTplSaving(true);
+    try {
+      await base44.entities.PropostaTemplate.create({
+        ...extractTemplate(form, name),
+        created_by_email: user?.email || "",
+        created_by_name: user?.full_name || user?.email || "",
+      });
+      setTplModalOpen(false);
+      setTplName("");
+    } finally {
+      setTplSaving(false);
+    }
+  };
+
   const busy = saving || previewing || draft;
 
   const TABS = [
@@ -209,6 +279,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   ];
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-card border-border inset-0 left-0 top-0 translate-x-0 translate-y-0 max-w-none w-full h-full sm:rounded-none flex flex-col p-0 gap-0">
         {/* Header — identidade Sistema de Propostas */}
@@ -375,9 +446,21 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
 
         {/* Footer fixo */}
         <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-card shrink-0">
-          <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancelar
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => { setTplName(`Modelo ${form.branch || ""}`.trim()); setTplModalOpen(true); }}
+              className="gap-1.5 border-primary/30 text-primary hover:bg-primary/5"
+            >
+              <Bookmark className="h-3.5 w-3.5" /> Salvar como Modelo
+            </Button>
+          </div>
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleSaveDraft} className="gap-1.5">
               {draft ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -395,5 +478,44 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
         </div>
       </DialogContent>
     </Dialog>
+
+    {/* Diálogo: Salvar como Modelo de Proposta */}
+    <Dialog open={tplModalOpen} onOpenChange={setTplModalOpen}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><Bookmark className="h-4 w-4 text-primary" /> Salvar como Modelo de Proposta</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 py-1">
+          <div>
+            <Label className="text-xs">Nome do modelo</Label>
+            <Input
+              autoFocus
+              value={tplName}
+              onChange={(e) => setTplName(e.target.value)}
+              placeholder="Ex: Padrão Auto — HDI"
+              className="bg-muted/50"
+              onKeyDown={(e) => { if (e.key === "Enter" && (tplName || "").trim()) handleSaveTemplate(); }}
+            />
+          </div>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            Ramo vinculado: <span className="font-medium text-foreground">{form.branch || form.insurance_type || "—"}</span>.<br />
+            Os dados do cliente <span className="font-medium">não</span> são salvos no modelo — apenas estrutura, opções, coberturas, assistências, cláusulas e observações.
+          </p>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setTplModalOpen(false)} disabled={tplSaving}>Cancelar</Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSaveTemplate}
+            disabled={tplSaving || !(tplName || "").trim()}
+            className="bg-primary text-primary-foreground gap-1.5"
+          >
+            {tplSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bookmark className="h-3.5 w-3.5" />} Salvar Modelo
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

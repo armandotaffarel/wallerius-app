@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { BookOpen, MessageSquare, Copy, Check, ShieldCheck, History } from "lucide-react";
+import { BookOpen, MessageSquare, Copy, Check, ShieldCheck, History, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,7 @@ import { base44 } from "@/api/base44Client";
 import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
 import AuditLogPanel from "@/components/tools/AuditLogPanel";
 import PresentationTemplateSettings from "@/components/tools/PresentationTemplateSettings";
+import PropostaTemplateManager from "@/components/tools/PropostaTemplateManager";
 
 const TABS = [
   { id: "scripts", label: "Biblioteca de Scripts", icon: BookOpen },
@@ -183,7 +184,7 @@ export default function Tools() {
   const { userRole } = useOutletContext();
   const [activeTab, setActiveTab] = useState("scripts");
   const tabs = userRole === "master"
-    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
+    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "propostatemplates", label: "Modelos por Ramo", icon: Layers }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
     : TABS;
 
   return (
@@ -204,10 +205,11 @@ export default function Tools() {
         })}
       </div>
 
-      <div className={["security", "audit", "presentation"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
+      <div className={["security", "audit", "presentation", "propostatemplates"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
         {activeTab === "presentation" && <PresentationTemplateSettings />}
+        {activeTab === "propostatemplates" && <PropostaTemplateManager />}
         {activeTab === "security" && <MasterPasswordSettings />}
         {activeTab === "audit" && <AuditLogPanel />}
       </div>
