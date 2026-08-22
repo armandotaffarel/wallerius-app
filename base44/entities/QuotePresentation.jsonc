@@ -30,8 +30,37 @@
     "insured_document": {
       "type": "string"
     },
+    "insured_phone": {
+      "type": "string",
+      "description": "Telefone do segurado (m\u00f3dulo Proposta)"
+    },
+    "insured_email": {
+      "type": "string",
+      "description": "E-mail do segurado (m\u00f3dulo Proposta)"
+    },
+    "insured_address": {
+      "type": "string",
+      "description": "Endere\u00e7o do segurado (m\u00f3dulo Proposta)"
+    },
+    "insured_city": {
+      "type": "string"
+    },
+    "insured_state": {
+      "type": "string"
+    },
+    "insured_cep": {
+      "type": "string"
+    },
     "insurance_type": {
       "type": "string"
+    },
+    "proposal_type": {
+      "type": "string",
+      "enum": [
+        "NOV",
+        "REN"
+      ],
+      "description": "Tipo da proposta: NOV = Novo, REN = Renova\u00e7\u00e3o (ativa o bloco Documento de Origem no PDF)"
     },
     "branch": {
       "type": "string"
@@ -44,6 +73,30 @@
     },
     "proposal_number": {
       "type": "string"
+    },
+    "coverage_start": {
+      "type": "string",
+      "description": "In\u00edcio da vig\u00eancia (m\u00f3dulo Proposta)"
+    },
+    "coverage_end": {
+      "type": "string",
+      "description": "Fim da vig\u00eancia (m\u00f3dulo Proposta)"
+    },
+    "document_origin_number": {
+      "type": "string",
+      "description": "N\u00ba da ap\u00f3lice/documento de origem (somente REN)"
+    },
+    "previous_validity": {
+      "type": "string",
+      "description": "Vig\u00eancia anterior (somente REN)"
+    },
+    "previous_insurer": {
+      "type": "string",
+      "description": "Seguradora anterior (somente REN)"
+    },
+    "previous_premium": {
+      "type": "number",
+      "description": "Pr\u00eamio anterior (somente REN)"
     },
     "premium_value": {
       "type": "string",
@@ -74,7 +127,7 @@
     },
     "items": {
       "type": "array",
-      "description": "Objeto do seguro (ve\u00edculos, equipamentos, im\u00f3veis, etc.)",
+      "description": "Objeto do seguro (ve\u00edculos, equipamentos, im\u00f3veis, etc.) \u2014 m\u00faltiplos itens segurados",
       "items": {
         "type": "object",
         "properties": {
@@ -105,6 +158,28 @@
           "insured_value": {
             "type": "string"
           },
+          "franquia": {
+            "type": "string",
+            "description": "Franquia deste item espec\u00edfico (texto/valor)"
+          },
+          "coverages": {
+            "type": "array",
+            "description": "Coberturas deste item espec\u00edfico",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "notes": {
             "type": "string"
           }
@@ -131,6 +206,15 @@
           },
           "total_premium": {
             "type": "string"
+          },
+          "iof": {
+            "type": "string",
+            "description": "IOF da op\u00e7\u00e3o (R$)"
+          },
+          "show_in_proposal": {
+            "type": "boolean",
+            "default": true,
+            "description": "Exibir esta op\u00e7\u00e3o na proposta/PDF"
           },
           "payment_method": {
             "type": "string"
@@ -212,6 +296,22 @@
           },
           "notes": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "prepostos": {
+      "type": "array",
+      "description": "Prepostos vinculados \u00e0 proposta (m\u00f3dulo Proposta)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "is_principal": {
+            "type": "boolean",
+            "default": false
           }
         }
       }

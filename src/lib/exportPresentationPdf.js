@@ -6,11 +6,11 @@ const AGRO_LOGO_URL    = "https://media.base44.com/images/public/69cabd222d819e0
 const SEGUROS_LOGO_URL = "https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/b9ba8cd95_download1.png";
 
 // ── Cores institucionais ──────────────────────────────────────────────────────
-const C_NAVY   = [18, 40, 80];    // azul-marinho
-const C_BLUE   = [18, 104, 243];  // azul principal
-const C_GREEN  = [22, 160, 93];   // verde Wallerius Agro
-const C_LIGHT  = [235, 241, 253]; // fundo azul-claro
-const C_GRAY   = [110, 112, 133]; // texto secundário
+const C_NAVY   = [18, 40, 80];
+const C_BLUE   = [18, 104, 243];
+const C_GREEN  = [22, 160, 93];
+const C_LIGHT  = [235, 241, 253];
+const C_GRAY   = [110, 112, 133];
 const C_WHITE  = [255, 255, 255];
 const C_BLACK  = [20, 24, 40];
 const C_BORDER = [220, 225, 235];
@@ -22,7 +22,6 @@ export const DEFAULT_TECHNICAL_NOTICE =
 const fmtDate = (d) => {
   if (!d) return "";
   const s = String(d);
-  // yyyy-mm-dd → dd/mm/yyyy
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
     const [y, m, dd] = s.split("T")[0].split("-");
     return `${dd}/${m}/${y}`;
@@ -32,12 +31,21 @@ const fmtDate = (d) => {
 
 const fmtCurrency = (v) => {
   if (!v && v !== 0) return "";
-  const n = typeof v === "string" ? parseFloat(v.replace(/[^\d,.-]/g, "").replace(",", ".")) : Number(v);
-  if (isNaN(n)) return String(v);
-  return `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const visible = (item) => item.show_in_pdf !== false;
+// Parser de valores BRL (string "9.000,00" | "9000.00" | number) → number
+const parseNum = (v) => {
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return v;
+  let s = String(v).replace(/[^\d,.-]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+};
+
+const visible = (item) => item.show_in_pdf !== false && item.show_in_proposal !== false;
+const optionShown = (o) => o && o.show_in_proposal !== false;
 
 // ── Helpers de desenho ────────────────────────────────────────────────────────
 function setColor(doc, rgb, target = "text") {
@@ -65,7 +73,6 @@ function drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNumber) {
   doc.text(processNumber || "", RIGHT_X, 11.5, { align: "right" });
 
   // ── Linha 2: logos lado a lado, reduzidos, sem se tocar (gap grande no centro) ──
-  // Altura reduzida; largura calculada a partir da proporção original p/ não distorcer.
   const logoH = 10;
   const segurosW = 44 * (logoH / 14); // ≈ 31,4mm
   const agroW    = 44 * (logoH / 16); // ≈ 27,5mm
@@ -83,7 +90,7 @@ function drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNumber) {
 }
 
 // Rodapé padronizado
-function drawPageFooter(doc, pageNum, totalPages, processNumber, presentationId) {
+function drawPageFooter(doc, pageNum, totalPages, processNumber) {
   const y = 290;
   setColor(doc, C_BORDER, "draw");
   doc.setLineWidth(0.2);
@@ -103,94 +110,36 @@ function sectionTitle(doc, title, y) {
   doc.setFont(undefined, "bold");
   doc.setFontSize(10);
   doc.text(title.toUpperCase(), 20, y + 2);
-  return y + 12;
+  return y + 10;
 }
 
-// Bloco cinza-azulado para seção
-function sectionBlock(doc, title, y) {
-  setColor(doc, C_LIGHT, "fill");
-  doc.rect(14, y - 1, 182, 9, "F");
-  setColor(doc, C_NAVY);
-  doc.setFont(undefined, "bold");
-  doc.setFontSize(9.5);
-  doc.text(title.toUpperCase(), 17, y + 5);
-  return y + 14;
-}
-
-// Linha label / valor no estilo do mockup
-function infoRow(doc, label, value, x1, x2, y, width = 80) {
-  if (!value && value !== 0) return y;
+// Linha label / valor
+function infoRow(doc, label, value, x, y, width = 80) {
   setColor(doc, C_GRAY);
   doc.setFontSize(7.5);
   doc.setFont(undefined, "normal");
-  doc.text(label.toUpperCase(), x1, y);
+  doc.text(label.toUpperCase(), x, y);
+  const hasVal = value || value === 0 || value === "0";
   setColor(doc, C_BLACK);
   doc.setFontSize(9);
   doc.setFont(undefined, "bold");
-  const lines = doc.splitTextToSize(String(value), width);
-  doc.text(lines, x1, y + 4.5);
-  return y + 4.5 + lines.length * 4.5 + 2;
+  const lines = doc.splitTextToSize(String(hasVal ? value : "—"), width);
+  doc.text(lines, x, y + 4.5);
+  return y + 4.5 + lines.length * 4.5;
 }
 
-// Tabela de coberturas agrupada por categoria.
-// Reutilizada tanto no Quadro Comparativo da 2ª página (coberturas por opção)
-// quanto no quadro global de fallback.
-function drawCoveragesTable(doc, covList, startY, blockTitle, checkBreak) {
-  let y = startY;
-  const coverages = (covList || []).filter(visible).filter((c) => c.name);
-  if (!coverages.length) return y;
-
-  checkBreak(20);
-  y = sectionBlock(doc, blockTitle, y);
-
-  // Cabeçalho
-  setColor(doc, C_NAVY, "fill");
-  doc.rect(14, y, 182, 8, "F");
+// Badge REN/NOVO
+function tipoBadge(doc, tipo, x, y) {
+  const label = (tipo || "").toString().toUpperCase();
+  if (!label) return;
+  const isRen = label === "REN" || label.includes("RENOV");
+  const rgb = isRen ? C_BLUE : C_GREEN;
+  setColor(doc, rgb, "fill");
+  doc.roundedRect(x, y, isRen ? 14 : 18, 6, 1.5, 1.5, "F");
   setColor(doc, C_WHITE);
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setFont(undefined, "bold");
-  doc.text("COBERTURA", 17, y + 5.5);
-  doc.text("LIMITE / CONDIÇÃO", 105, y + 5.5);
-  y += 8;
-
-  // Agrupar por categoria
-  const categories = {};
-  coverages.forEach((c) => {
-    const cat = c.category || "Coberturas";
-    if (!categories[cat]) categories[cat] = [];
-    categories[cat].push(c);
-  });
-
-  Object.entries(categories).forEach(([cat, catItems]) => {
-    checkBreak(12);
-    setColor(doc, [240, 243, 250], "fill");
-    doc.rect(14, y, 182, 7, "F");
-    setColor(doc, C_BLUE);
-    doc.setFontSize(8);
-    doc.setFont(undefined, "bold");
-    doc.text(cat.toUpperCase(), 17, y + 5);
-    y += 7;
-
-    catItems.forEach((c, ci) => {
-      const nameLines = doc.splitTextToSize(c.name || "-", 80);
-      const limLines  = doc.splitTextToSize(c.limit || c.notes || "-", 80);
-      const rowH = Math.max(nameLines.length, limLines.length) * 5 + 5;
-      checkBreak(rowH + 2);
-      const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
-      setColor(doc, rowBg, "fill");
-      doc.rect(14, y, 182, rowH, "F");
-      setColor(doc, C_BORDER, "draw");
-      doc.rect(14, y, 182, rowH, "S");
-      setColor(doc, C_BLACK);
-      doc.setFontSize(8.5);
-      doc.setFont(undefined, "normal");
-      doc.text(nameLines, 17, y + 5);
-      doc.text(limLines, 105, y + 5);
-      y += rowH;
-    });
-  });
-  y += 8;
-  return y;
+  doc.text(isRen ? "REN" : "NOVO", x + (isRen ? 7 : 9), y + 4.2, { align: "center" });
 }
 
 // ── Gerador principal ─────────────────────────────────────────────────────────
@@ -203,501 +152,321 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   const p = presentation || {};
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const processNum = p.process_number || quote?.process_number || "";
-  const presentationId = `Apresentação v${p.version || 1}`;
   const generatedAt = new Date().toLocaleDateString("pt-BR");
-
   const rightLabel = `PROPOSTA DE SEGURO  •  Gerada em ${generatedAt}`;
+  const tipo = p.proposal_type || p.insurance_type || "";
+  const isRen = String(tipo).toUpperCase() === "REN" || String(tipo).toUpperCase().includes("RENOV");
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // PÁGINA 1 — CAPA
-  // ═══════════════════════════════════════════════════════════════════════════
   let y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
 
-  // Bloco hero — azul-marinho
-  setColor(doc, C_NAVY, "fill");
-  doc.rect(0, y, 210, 52, "F");
-
-  // Ramo (badge verde)
-  if (p.branch || p.insurance_type) {
-    setColor(doc, C_GREEN, "fill");
-    doc.roundedRect(14, y + 6, 50, 7, 2, 2, "F");
-    setColor(doc, C_WHITE);
-    doc.setFontSize(7.5);
-    doc.setFont(undefined, "bold");
-    doc.text(`RAMO  •  ${(p.branch || p.insurance_type || "").toUpperCase()}`, 17, y + 11.5);
-  }
-
-  // Vigência (box branco à direita)
-  if (p.coverage_start || p.coverage_end) {
-    setColor(doc, C_WHITE, "fill");
-    doc.roundedRect(134, y + 3, 62, 20, 3, 3, "F");
-    setColor(doc, C_GRAY);
-    doc.setFontSize(7);
-    doc.setFont(undefined, "normal");
-    doc.text("VIGÊNCIA", 137, y + 9.5);
-    setColor(doc, C_NAVY);
-    doc.setFontSize(9);
-    doc.setFont(undefined, "bold");
-    const vig = [fmtDate(p.coverage_start), fmtDate(p.coverage_end)].filter(Boolean).join(" → ");
-    doc.text(vig, 137, y + 16.5);
-  }
-
-  // Título principal e subtítulo
-  setColor(doc, C_WHITE);
-  doc.setFontSize(22);
-  doc.setFont(undefined, "bold");
-  const heroTitle = p.title || "Proposta de Seguro";
-  const heroLines = doc.splitTextToSize(heroTitle, 115);
-  heroLines.forEach((line, i) => doc.text(line, 14, y + 23 + i * 9));
-  if (p.subtitle) {
-    setColor(doc, [180, 200, 235]);
-    doc.setFontSize(11);
-    doc.setFont(undefined, "normal");
-    doc.text(p.subtitle, 14, y + 23 + heroLines.length * 9 + 2);
-  }
-  y += 57;
-
-  // ── DADOS DO CLIENTE ──────────────────────────────────────────────────────
-  y += 5;
-  y = sectionTitle(doc, "Dados do Cliente", y);
-
-  setColor(doc, C_BORDER, "draw");
-  doc.roundedRect(14, y - 2, 182, 30, 2, 2, "S");
-  let ry = y + 5;
-
-  infoRow(doc, "Nome / Razão Social", p.insured_name, 18, 80, ry, 80);
-  infoRow(doc, "CPF / CNPJ", p.insured_document, 105, 165, ry, 80);
-  ry += 14;
-  infoRow(doc, "Endereço", p.insured_address || p.insured_city, 18, 80, ry, 80);
-  infoRow(doc, "CEP", p.insured_cep, 105, 165, ry, 50);
-  y += 35;
-
-  // ── DADOS DO RISCO ────────────────────────────────────────────────────────
-  const items = (p.items || []).filter(visible).filter((it) => it.label && it.value);
-  if (items.length) {
-    y += 4;
-    y = sectionTitle(doc, "Dados do Risco", y);
-    setColor(doc, C_BORDER, "draw");
-    const rowsH = Math.ceil(items.length / 2) * 14 + 8;
-    doc.roundedRect(14, y - 2, 182, rowsH, 2, 2, "S");
-    let ix = 0;
-    for (let row = 0; row < Math.ceil(items.length / 2); row++) {
-      const a = items[ix];
-      const b = items[ix + 1];
-      const rowY = y + 4 + row * 14;
-      if (a) infoRow(doc, a.label, a.value, 18, 80, rowY, 80);
-      if (b) infoRow(doc, b.label, b.value, 105, 165, rowY, 80);
-      ix += 2;
-    }
-    y += rowsH + 8;
-  }
-
-  // ── OPÇÃO PRINCIPAL (resumo na capa) ─────────────────────────────────────
-  const activeOptions = (p.options || []).filter(visible);
-  if (activeOptions.length) {
-    const opt = activeOptions[0];
-    y += 2;
-    y = sectionTitle(doc, `Opção 1  •  ${opt.insurer || ""}`, y);
-
-    // Card escuro (azul-marinho)
-    setColor(doc, C_NAVY, "fill");
-    doc.roundedRect(14, y - 2, 182, 26, 3, 3, "F");
-
-    // Seguradora
-    setColor(doc, C_GREEN, "fill");
-    doc.circle(19, y + 7, 2, "F");
-    setColor(doc, C_WHITE);
-    doc.setFontSize(8.5);
-    doc.setFont(undefined, "bold");
-    doc.text((opt.insurer || "").toUpperCase(), 24, y + 9);
-
-    // Prêmio Total
-    setColor(doc, [160, 180, 220]);
-    doc.setFontSize(7.5);
-    doc.setFont(undefined, "normal");
-    doc.text("PRÊMIO TOTAL", 18, y + 17);
-    setColor(doc, C_WHITE);
-    doc.setFontSize(18);
-    doc.setFont(undefined, "bold");
-    doc.text(opt.total_premium || p.premium_value || "—", 18, y + 26);
-
-    // Franquia
-    setColor(doc, [160, 180, 220]);
-    doc.setFontSize(7.5);
-    doc.setFont(undefined, "normal");
-    doc.text(`FRANQUIA ${(opt.deductible_type || "").toUpperCase()}`, 85, y + 17);
-    setColor(doc, C_WHITE);
-    doc.setFontSize(12);
-    doc.setFont(undefined, "bold");
-    doc.text(opt.deductible || "—", 85, y + 26);
-
-    // Forma sugerida
-    setColor(doc, [160, 180, 220]);
-    doc.setFontSize(7.5);
-    doc.setFont(undefined, "normal");
-    doc.text("FORMA SUGERIDA", 140, y + 17);
-    setColor(doc, C_WHITE);
-    doc.setFontSize(11);
-    doc.setFont(undefined, "bold");
-    const pf0 = (opt.payment_forms || [])[0] || {};
-    const payText = pf0.installments_count && pf0.installment_value
-      ? `${pf0.installments_count}x de ${pf0.installment_value}`
-      : pf0.method || opt.payment_method || "—";
-    doc.text(payText, 140, y + 24);
-
-    y += 32;
-
-    // Destaques
-    const highlights = (opt.highlights || "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (highlights.length) {
-      y += 4;
-      setColor(doc, C_GRAY);
-      doc.setFontSize(7.5);
-      doc.setFont(undefined, "bold");
-      doc.text("DESTAQUES DA PROTEÇÃO", 14, y);
-      y += 5;
-      const colW = 57;
-      highlights.slice(0, 3).forEach((h, hi) => {
-        const hx = 14 + hi * (colW + 4);
-        setColor(doc, C_LIGHT, "fill");
-        doc.roundedRect(hx, y, colW, 18, 2, 2, "F");
-        setColor(doc, C_BLUE, "fill");
-        doc.rect(hx, y, 2.5, 18, "F");
-        // Split into main / sub
-        const parts = h.split(/\s(.+)/);
-        setColor(doc, C_NAVY);
-        doc.setFontSize(9.5);
-        doc.setFont(undefined, "bold");
-        doc.text(parts[0], hx + 6, y + 7);
-        if (parts[1]) {
-          setColor(doc, C_GRAY);
-          doc.setFontSize(7);
-          doc.setFont(undefined, "normal");
-          doc.text(parts[1], hx + 6, y + 13);
-        }
-      });
-      y += 22;
-    }
-  }
-
-  // ── Nota rodapé capa ──────────────────────────────────────────────────────
-  setColor(doc, C_LIGHT, "fill");
-  doc.roundedRect(14, y + 2, 182, 12, 2, 2, "F");
-  setColor(doc, C_BLUE, "fill");
-  doc.circle(21, y + 8.5, 3, "F");
-  setColor(doc, C_WHITE);
-  doc.setFontSize(7.5);
-  doc.setFont(undefined, "bold");
-  doc.text("i", 21, y + 10, { align: "center" });
-  setColor(doc, C_NAVY);
-  doc.setFontSize(7.5);
-  doc.setFont(undefined, "bold");
-  doc.text("Resumo executivo", 27, y + 7);
-  setColor(doc, C_GRAY);
-  doc.setFont(undefined, "normal");
-  doc.text("Os limites, coberturas, assistências e condições completas estão detalhados na página seguinte.", 27, y + 11.5);
-  y += 20;
-
-  drawPageFooter(doc, 1, "?", processNum, presentationId);
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // PÁGINAS SEGUINTES — COBERTURAS E CONDIÇÕES
-  // ═══════════════════════════════════════════════════════════════════════════
-  doc.addPage();
-  y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
-
-  // Título da 2ª página
-  setColor(doc, C_BLACK);
-  doc.setFontSize(18);
-  doc.setFont(undefined, "bold");
-  doc.text("Coberturas e condições", 14, y + 8);
-  setColor(doc, C_GRAY);
-  doc.setFontSize(8.5);
-  doc.setFont(undefined, "normal");
-  if (activeOptions.length) {
-    const opt0 = activeOptions[0];
-    doc.text(`Opção 1  •  ${opt0.insurer || ""}  •  Prêmio total de ${opt0.total_premium || p.premium_value || ""}`, 14, y + 15);
-  }
-
-  // Badge "SIMULAÇÃO COMERCIAL"
-  setColor(doc, C_LIGHT, "fill");
-  doc.roundedRect(155, y + 2, 41, 8, 2, 2, "F");
-  setColor(doc, C_BLUE);
-  doc.setFontSize(7);
-  doc.setFont(undefined, "bold");
-  doc.text("SIMULAÇÃO COMERCIAL", 175.5, y + 7.5, { align: "center" });
-  y += 25;
-
-  // Função para garantir quebra de página automática
   const checkBreak = (needed = 12) => {
     if (y + needed > 278) {
-      drawPageFooter(doc, doc.internal.getNumberOfPages(), "?", processNum, presentationId);
       doc.addPage();
       y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
     }
   };
 
-  // ── QUADRO DE COBERTURAS ───────────────────────────────────────────────────
-  // Preferência: coberturas associadas a cada Opção (preenchidas no card da opção).
-  // Fallback: lista global p.coverages (compatibilidade).
-  const hasOptionCoverages = activeOptions.some((o) => (o.coverages || []).some((c) => c.name && c.show_in_pdf !== false));
-  if (hasOptionCoverages) {
-    activeOptions.forEach((opt, oi) => {
-      const optCovs = (opt.coverages || []).filter((c) => c.name && c.show_in_pdf !== false);
-      if (!optCovs.length) return;
-      const title = `Coberturas • Opção ${oi + 1}${opt.recommended ? " (Recomendada)" : ""}${opt.insurer ? ` — ${opt.insurer}` : ""}`;
-      y = drawCoveragesTable(doc, optCovs, y, title, checkBreak);
-    });
-  } else {
-    y = drawCoveragesTable(doc, p.coverages || [], y, "Quadro Comparativo", checkBreak);
-  }
-
-  // ── ASSISTÊNCIAS ───────────────────────────────────────────────────────────
-  const assistances = [
-    ...activeOptions.flatMap((o) => o.assistances || []),
-    ...(p.assistances || [])
-  ].filter(visible).filter((a) => a.name);
-  if (assistances.length) {
-    checkBreak(20);
-    y = sectionBlock(doc, "Assistências e Serviços", y);
-    assistances.forEach((a) => {
-      checkBreak(10);
-      setColor(doc, C_NAVY);
-      doc.setFontSize(8.5);
-      doc.setFont(undefined, "bold");
-      doc.text(`• ${a.name}`, 17, y);
-      const detail = [a.limit, a.uses, a.description].filter(Boolean).join("  —  ");
-      if (detail) {
-        setColor(doc, C_GRAY);
-        doc.setFontSize(8);
-        doc.setFont(undefined, "normal");
-        const dl = doc.splitTextToSize(detail, 170);
-        doc.text(dl, 22, y + 4.5);
-        y += 4.5 + dl.length * 4 + 3;
-      } else {
-        y += 7;
-      }
-    });
-    y += 5;
-  }
-
-  // ── FORMAS DE PAGAMENTO ────────────────────────────────────────────────────
-  if (activeOptions.length) {
-    const paySource = activeOptions.find((o) => o.recommended) || activeOptions[0];
-    const newForms = (paySource.payment_forms || []).filter((pf) => pf.method || pf.installments_count);
-    const legacyForms = activeOptions
-      .filter((o) => o.payment_method || (o.installments_count && o.installment_value))
-      .map((o) => ({ method: o.payment_method, installments_count: o.installments_count, installment_value: o.installment_value }));
-    const forms = newForms.length ? newForms : legacyForms;
-    if (forms.length) {
-      checkBreak(28);
-      setColor(doc, C_GRAY);
-      doc.setFontSize(7.5);
-      doc.setFont(undefined, "bold");
-      doc.text("FORMAS DE PAGAMENTO DISPONÍVEIS", 14, y);
-      y += 7;
-
-      const colW = 56;
-      forms.slice(0, 3).forEach((o, oi) => {
-        const cx = 14 + oi * (colW + 4);
-        setColor(doc, C_LIGHT, "fill");
-        doc.roundedRect(cx, y, colW, 18, 2, 2, "F");
-        // check icon
-        setColor(doc, C_BLUE, "fill");
-        doc.roundedRect(cx + 3, y + 3, 6, 6, 1, 1, "F");
-        setColor(doc, C_WHITE);
-        doc.setFontSize(7);
-        doc.setFont(undefined, "bold");
-        doc.text("✓", cx + 4.5, y + 7.5);
-        setColor(doc, C_NAVY);
-        doc.setFontSize(8.5);
-        doc.setFont(undefined, "bold");
-        const pm = o.method || `Forma ${oi + 1}`;
-        doc.text(pm, cx + 12, y + 7);
-        setColor(doc, C_GRAY);
-        doc.setFontSize(7.5);
-        doc.setFont(undefined, "normal");
-        const payStr = o.installments_count && o.installment_value
-          ? `${o.installments_count}x de ${o.installment_value}`
-          : "";
-        if (payStr) doc.text(payStr, cx + 12, y + 13);
-      });
-      y += 24;
-    }
-  }
-
-  // ── CLÁUSULAS ─────────────────────────────────────────────────────────────
-  const clauses = [
-    ...activeOptions.flatMap((o) => o.clauses || []),
-    ...(p.clauses || [])
-  ].filter(visible).filter((c) => c.title || c.text);
-  if (clauses.length) {
-    checkBreak(16);
-    y = sectionTitle(doc, "Cláusulas", y);
-    clauses.forEach((c) => {
-      checkBreak(12);
-      setColor(doc, C_NAVY);
-      doc.setFontSize(8.5);
-      doc.setFont(undefined, "bold");
-      doc.text(`• ${c.title || "Cláusula"}`, 17, y);
-      y += 5.5;
-      if (c.text) {
-        setColor(doc, C_BLACK);
-        doc.setFontSize(8);
-        doc.setFont(undefined, "normal");
-        const tl = doc.splitTextToSize(c.text, 174);
-        tl.forEach((line) => { checkBreak(5); doc.text(line, 22, y); y += 4.5; });
-      }
-      y += 3;
-    });
-    y += 4;
-  }
-
-  // ── INFORMAÇÕES ADICIONAIS ────────────────────────────────────────────────
-  const infos = (p.additional_infos || []).filter(visible).filter((i) => i.title || i.description);
-  if (infos.length) {
-    checkBreak(16);
-    y = sectionTitle(doc, "Informações Adicionais", y);
-    infos.forEach((i) => {
-      checkBreak(10);
-      if (i.title) {
-        setColor(doc, C_NAVY);
-        doc.setFontSize(8.5);
-        doc.setFont(undefined, "bold");
-        doc.text(`• ${i.title}`, 17, y);
-        y += 5.5;
-      }
-      if (i.description) {
-        setColor(doc, C_BLACK);
-        doc.setFontSize(8);
-        doc.setFont(undefined, "normal");
-        const dl = doc.splitTextToSize(i.description, 174);
-        dl.forEach((line) => { checkBreak(5); doc.text(line, 22, y); y += 4.5; });
-      }
-      y += 3;
-    });
-    y += 4;
-  }
-
-  // ── BLOCO INFERIOR: Informações Importantes + Atendimento ────────────────
-  checkBreak(45);
-  const bottomY = y + 2;
-  const noticeText = p.technical_notice || settings.technical_notice || DEFAULT_TECHNICAL_NOTICE;
-  const noticeLines = doc.splitTextToSize(noticeText, 88);
-  const blockH = Math.max(noticeLines.length * 4.5 + 18, 36);
-
-  // Box Informações Importantes (esquerda)
-  setColor(doc, C_LIGHT, "fill");
-  doc.roundedRect(14, bottomY, 100, blockH, 2, 2, "F");
-  setColor(doc, C_BLUE);
-  doc.setFontSize(7.5);
-  doc.setFont(undefined, "bold");
-  doc.text("INFORMAÇÕES IMPORTANTES", 18, bottomY + 7);
-  setColor(doc, C_BLACK);
-  doc.setFontSize(7.5);
-  doc.setFont(undefined, "normal");
-  noticeLines.forEach((line, li) => doc.text(line, 18, bottomY + 14 + li * 4.5));
-
-  // Box Atendimento (direita)
+  // ── Título da proposta (limpo, sem valores financeiros) ──────────────────
+  y += 2;
+  checkBreak(20);
   setColor(doc, C_NAVY, "fill");
-  doc.roundedRect(118, bottomY, 78, blockH, 2, 2, "F");
+  doc.roundedRect(14, y, 182, 16, 3, 3, "F");
+  setColor(doc, C_WHITE);
+  doc.setFontSize(15);
+  doc.setFont(undefined, "bold");
+  doc.text("Proposta de Seguro", 18, y + 10.5);
+  const subTxt = [p.branch, p.insurance_type].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" • ");
+  if (subTxt) {
+    setColor(doc, [180, 200, 235]);
+    doc.setFontSize(8.5);
+    doc.setFont(undefined, "normal");
+    doc.text(subTxt, 188, y + 10.5, { align: "right" });
+  }
+  y += 22;
+
+  // ══════════════ 2. DADOS DO CLIENTE ══════════════
+  y = sectionTitle(doc, "Dados do Cliente", y);
+  checkBreak(30);
+  setColor(doc, C_BORDER, "draw");
+  doc.roundedRect(14, y - 1, 182, 28, 2, 2, "S");
+  let cy = y + 6;
+  infoRow(doc, "Nome / Razão Social", p.insured_name, 18, cy, 84);
+  infoRow(doc, "CPF / CNPJ", p.insured_document, 108, cy, 80);
+  cy += 12;
+  infoRow(doc, "Telefone", p.insured_phone, 18, cy, 84);
+  infoRow(doc, "E-mail", p.insured_email, 108, cy, 80);
+  cy += 12;
+  const endereco = [
+    p.insured_address,
+    [p.insured_city, p.insured_state].filter(Boolean).join("/"),
+  ].filter(Boolean).join(", ");
+  infoRow(doc, "Endereço", endereco, 18, cy, 84);
+  infoRow(doc, "CEP", p.insured_cep, 108, cy, 80);
+  y += 30;
+
+  // ══════════════ 3. INFORMAÇÕES DA PROPOSTA ══════════════
+  y = sectionTitle(doc, "Informações da Proposta", y);
+  checkBreak(28);
+  setColor(doc, C_BORDER, "draw");
+  doc.roundedRect(14, y - 1, 182, 28, 2, 2, "S");
+  let iy = y + 8;
   setColor(doc, C_GRAY);
   doc.setFontSize(7.5);
   doc.setFont(undefined, "normal");
-  doc.text("SEU ATENDIMENTO", 122, bottomY + 7);
-  setColor(doc, C_WHITE);
-  doc.setFontSize(11);
-  doc.setFont(undefined, "bold");
-  doc.text(settings.broker_name || "Wallerius Seguros", 122, bottomY + 15);
-  setColor(doc, [180, 200, 235]);
-  doc.setFontSize(8);
-  doc.setFont(undefined, "normal");
-  doc.text("Consultoria e gestão de riscos", 122, bottomY + 21);
-  if (p.salesperson_name) {
-    setColor(doc, [160, 190, 220]);
-    doc.setFontSize(7.5);
-    doc.text(p.salesperson_name, 122, bottomY + 27);
+  doc.text("TIPO", 18, iy - 3);
+  tipoBadge(doc, tipo, 18, iy);
+  infoRow(doc, "Ramo", p.branch || p.insurance_type || "", 108, iy - 3, 80);
+  iy += 14;
+  const vig = [fmtDate(p.coverage_start), fmtDate(p.coverage_end)].filter(Boolean).join("  →  ") || fmtDate(p.validity_date);
+  infoRow(doc, "Vigência", vig, 18, iy, 84);
+  infoRow(doc, "Criado em", fmtDate(p.presentation_date || p.created_date), 108, iy, 80);
+  y += 30;
+
+  // ══════════════ 4. DOCUMENTO DE ORIGEM (somente REN) ══════════════
+  if (isRen) {
+    y = sectionTitle(doc, "Documento de Origem", y);
+    checkBreak(24);
+    setColor(doc, C_BORDER, "draw");
+    doc.roundedRect(14, y - 1, 182, 22, 2, 2, "S");
+    let dy = y + 6;
+    infoRow(doc, "Número", p.document_origin_number, 18, dy, 84);
+    infoRow(doc, "Vigência Anterior", fmtDate(p.previous_validity), 108, dy, 80);
+    dy += 12;
+    infoRow(doc, "Seguradora Anterior", p.previous_insurer, 18, dy, 84);
+    const pa = parseNum(p.previous_premium);
+    infoRow(doc, "Prêmio Anterior", pa ? fmtCurrency(pa) : "", 108, dy, 80);
+    y += 24;
   }
-  // Botão "FALE COM SEU CONSULTOR"
-  setColor(doc, C_GREEN, "fill");
-  doc.roundedRect(122, bottomY + blockH - 12, 70, 8, 2, 2, "F");
-  setColor(doc, C_WHITE);
-  doc.setFontSize(7.5);
-  doc.setFont(undefined, "bold");
-  doc.text("FALE COM SEU CONSULTOR", 157, bottomY + blockH - 7, { align: "center" });
 
-  y += blockH + 8;
-
-  // ── RODAPÉ GERADO PELO APP ────────────────────────────────────────────────
-  checkBreak(10);
-  setColor(doc, C_LIGHT, "fill");
-  doc.rect(14, y, 182, 8, "F");
-  setColor(doc, C_BLUE);
-  doc.setFontSize(8);
-  doc.setFont(undefined, "bold");
-  doc.text(`COTAÇÃO GERADA PELO WALLERIUS APP EM ${generatedAt.toUpperCase()}`, 105, y + 5.5, { align: "center" });
-  y += 14;
-
-  // ── PÁGINAS COM MÚLTIPLAS OPÇÕES (se houver mais de 1) ───────────────────
-  if (activeOptions.length > 1) {
-    doc.addPage();
-    y = drawPageHeader(doc, segurosLogo, agroLogo, rightLabel, processNum);
-    y += 5;
-    setColor(doc, C_BLACK);
-    doc.setFontSize(16);
-    doc.setFont(undefined, "bold");
-    doc.text("Comparativo de Opções", 14, y + 6);
-    y += 18;
-
-    activeOptions.forEach((opt, oi) => {
-      checkBreak(60);
-      // Header da opção
-      setColor(doc, C_NAVY, "fill");
-      doc.roundedRect(14, y, 182, 10, 2, 2, "F");
-      setColor(doc, C_WHITE);
-      doc.setFontSize(9.5);
+  // ══════════════ 5. ITENS SEGURADOS (múltiplos e dinâmicos) ══════════════
+  const items = (p.items || []).filter(
+    (it) => it && (it.type || it.description || it.plate || it.brand || it.model || it.serial_number)
+  );
+  if (items.length) {
+    y = sectionTitle(doc, "Itens Segurados", y);
+    items.forEach((it, idx) => {
+      checkBreak(34);
+      // Cabeçalho do item
+      setColor(doc, C_LIGHT, "fill");
+      doc.roundedRect(14, y, 182, 9, 2, 2, "F");
+      setColor(doc, C_BLUE, "fill");
+      doc.rect(14, y, 3, 9, "F");
+      setColor(doc, C_NAVY);
+      doc.setFontSize(10);
       doc.setFont(undefined, "bold");
-      doc.text(`OPÇÃO ${oi + 1}  •  ${(opt.insurer || "").toUpperCase()}${opt.recommended ? "  ★ RECOMENDADA" : ""}`, 18, y + 7);
+      doc.text(`Item ${idx + 1}  •  ${it.type || "Item"}`, 20, y + 6);
       y += 12;
 
-      // Linha de valores
-      setColor(doc, C_LIGHT, "fill");
-      doc.roundedRect(14, y, 182, 20, 2, 2, "F");
-      const fields3 = [
-        { label: "PRÊMIO TOTAL", val: opt.total_premium || "" },
-        { label: "FRANQUIA", val: `${opt.deductible || ""} ${opt.deductible_type ? `(${opt.deductible_type})` : ""}`.trim() },
-        { label: "PARCELAMENTO", val: (() => { const pf = (opt.payment_forms || [])[0] || {}; return pf.installments_count && pf.installment_value ? `${pf.installments_count}x de ${pf.installment_value}` : pf.method || opt.payment_method || ""; })() },
-      ];
-      fields3.forEach((f, fi) => {
-        const fx = 18 + fi * 60;
-        setColor(doc, C_GRAY);
-        doc.setFontSize(7);
-        doc.setFont(undefined, "normal");
-        doc.text(f.label, fx, y + 6);
-        setColor(doc, C_NAVY);
-        doc.setFontSize(10.5);
-        doc.setFont(undefined, "bold");
-        doc.text(f.val || "—", fx, y + 14);
-      });
-      y += 24;
+      // Descrição / Identificação
+      const descParts = [
+        it.description,
+        [it.brand, it.model, it.year].filter(Boolean).join(" "),
+        it.plate ? `Placa: ${it.plate}` : "",
+        it.serial_number ? `Série: ${it.serial_number}` : "",
+        it.location ? `Local: ${it.location}` : "",
+        it.insured_value ? `Valor: ${it.insured_value}` : "",
+      ].filter(Boolean).join("   |   ");
+      checkBreak(16);
+      y = infoRow(doc, "Descrição / Identificação", descParts || "—", 18, y, 168);
+      y += 5;
 
-      // Observação comercial
-      if (opt.commercial_note) {
-        setColor(doc, C_GRAY);
+      // Franquia deste item
+      checkBreak(8);
+      y = infoRow(doc, "Franquia", it.franquia || "—", 18, y, 168);
+      y += 6;
+
+      // Sub-tabela de coberturas do item
+      const covs = (it.coverages || []).filter((c) => c && c.name);
+      if (covs.length) {
+        checkBreak(12);
+        setColor(doc, C_NAVY, "fill");
+        doc.rect(14, y, 182, 8, "F");
+        setColor(doc, C_WHITE);
         doc.setFontSize(8);
-        doc.setFont(undefined, "normal");
-        const ol = doc.splitTextToSize(opt.commercial_note, 174);
-        ol.forEach((line) => { checkBreak(5); doc.text(line, 17, y); y += 4.5; });
+        doc.setFont(undefined, "bold");
+        doc.text("COBERTURA", 17, y + 5.5);
+        doc.text("LIMITE / VALOR", 110, y + 5.5);
+        doc.text("DESCRIÇÃO", 150, y + 5.5);
+        y += 8;
+        covs.forEach((c, ci) => {
+          const nameLines = doc.splitTextToSize(c.name || "-", 90);
+          const limLines  = doc.splitTextToSize(c.limit || "-", 36);
+          const descLines = doc.splitTextToSize(c.description || "-", 44);
+          const rowH = Math.max(nameLines.length, limLines.length, descLines.length) * 5 + 4;
+          checkBreak(rowH + 2);
+          const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
+          setColor(doc, rowBg, "fill");
+          doc.rect(14, y, 182, rowH, "F");
+          setColor(doc, C_BORDER, "draw");
+          doc.rect(14, y, 182, rowH, "S");
+          setColor(doc, C_BLACK);
+          doc.setFontSize(8.5);
+          doc.setFont(undefined, "normal");
+          doc.text(nameLines, 17, y + 5);
+          doc.text(limLines, 110, y + 5);
+          doc.text(descLines, 150, y + 5);
+          y += rowH;
+        });
+        y += 6;
       }
-      y += 8;
+      y += 4;
     });
   }
 
-  // ── Adicionar rodapés a todas as páginas ─────────────────────────────────
+  // ══════════════ 6. OPÇÕES DE COTAÇÃO ══════════════
+  const options = (p.options || []).filter(optionShown);
+  if (options.length) {
+    y = sectionTitle(doc, "Opções de Cotação", y);
+    options.forEach((opt, oi) => {
+      checkBreak(30);
+      // cabeçalho da opção
+      setColor(doc, C_LIGHT, "fill");
+      doc.roundedRect(14, y, 182, 10, 2, 2, "F");
+      setColor(doc, C_BLUE, "fill");
+      doc.rect(14, y, 3, 10, "F");
+      setColor(doc, C_NAVY);
+      doc.setFontSize(10);
+      doc.setFont(undefined, "bold");
+      doc.text(`Opção ${oi + 1}  •  ${(opt.insurer || "").toUpperCase()}${opt.recommended ? "  ★ Recomendada" : ""}`, 20, y + 6.5);
+      y += 13;
+      // card
+      checkBreak(22);
+      setColor(doc, C_BORDER, "draw");
+      doc.roundedRect(14, y - 2, 182, 24, 2, 2, "S");
+      let oy = y + 3;
+      infoRow(doc, "Seguradora", opt.insurer, 18, oy, 84);
+      infoRow(doc, "Produto", opt.product, 108, oy, 80);
+      oy += 11;
+      infoRow(doc, "Prêmio Total", opt.total_premium || "—", 18, oy, 84);
+      infoRow(doc, "Prêmio Líquido", opt.net_premium || "—", 108, oy, 80);
+      oy += 11;
+      infoRow(doc, "IOF", opt.iof || "—", 18, oy, 84);
+      y += 26;
+    });
+  }
+
+  // ══════════════ 7. RESUMO FINANCEIRO (todos os valores aqui) ══════════════
+  const soma = (arr, key) => arr.reduce((s, o) => s + parseNum(o[key]), 0);
+  const liquidoTotal = soma(options, "net_premium");
+  const iofTotal = soma(options, "iof");
+  const totalTotal = soma(options, "total_premium") || (liquidoTotal + iofTotal);
+  const pago = options.find((o) => o.recommended) || options[0] || {};
+
+  checkBreak(46);
+  y += 2;
+  setColor(doc, C_NAVY, "fill");
+  doc.roundedRect(14, y, 182, 10, 2, 2, "F");
+  setColor(doc, C_WHITE);
+  doc.setFontSize(11);
+  doc.setFont(undefined, "bold");
+  doc.text("RESUMO FINANCEIRO", 18, y + 6.5);
+  y += 14;
+
+  const finRow = (label, value) => {
+    checkBreak(9);
+    setColor(doc, [248, 250, 253], "fill");
+    doc.roundedRect(14, y, 182, 8, 1.5, 1.5, "F");
+    setColor(doc, C_GRAY);
+    doc.setFontSize(8);
+    doc.setFont(undefined, "normal");
+    doc.text(label.toUpperCase(), 18, y + 5.5);
+    setColor(doc, C_NAVY);
+    doc.setFontSize(10);
+    doc.setFont(undefined, "bold");
+    doc.text(value || "—", 188, y + 5.5, { align: "right" });
+    y += 10;
+  };
+
+  finRow("Prêmio Líquido Total", fmtCurrency(liquidoTotal));
+  finRow("IOF", fmtCurrency(iofTotal));
+  finRow("Prêmio Total", fmtCurrency(totalTotal));
+
+  // Parcelamento (opção recomendada / primeira exibida)
+  if (pago.payment_method || pago.installments_count) {
+    checkBreak(12);
+    setColor(doc, C_GRAY);
+    doc.setFontSize(8);
+    doc.setFont(undefined, "bold");
+    doc.text("PARCELAMENTO", 18, y + 4);
+    y += 6;
+    const pm = [
+      pago.payment_method,
+      pago.installments_count ? `${parseNum(pago.installments_count)}x` : "",
+      pago.installment_value ? `de ${pago.installment_value}` : "",
+    ].filter(Boolean).join("   •   ");
+    setColor(doc, C_NAVY);
+    doc.setFontSize(10);
+    doc.setFont(undefined, "bold");
+    doc.text(pm || "—", 18, y + 3);
+    y += 9;
+  }
+
+  // Franquia (texto descritivo dos itens, se aplicável)
+  const franquias = (p.items || []).map((it) => it.franquia).filter(Boolean);
+  if (franquias.length) {
+    finRow("Franquia", franquias.join("   |   "));
+  }
+  y += 4;
+
+  // ══════════════ 8. PREPOSTOS ══════════════
+  const prepostos = (p.prepostos || []).filter((pr) => pr && pr.nome);
+  if (prepostos.length) {
+    y = sectionTitle(doc, "Prepostos", y);
+    prepostos.forEach((pr) => {
+      checkBreak(10);
+      if (pr.is_principal) {
+        setColor(doc, C_LIGHT, "fill");
+        doc.roundedRect(14, y, 182, 7, 2, 2, "F");
+        setColor(doc, C_GREEN, "fill");
+        doc.rect(14, y, 3, 7, "F");
+      } else {
+        setColor(doc, C_BORDER, "draw");
+        doc.roundedRect(14, y, 182, 7, 2, 2, "S");
+      }
+      setColor(doc, C_NAVY);
+      doc.setFontSize(9);
+      doc.setFont(undefined, "bold");
+      doc.text(`${pr.is_principal ? "★ " : ""}${pr.nome}`, 20, y + 5);
+      setColor(doc, C_GRAY);
+      doc.setFontSize(8);
+      doc.setFont(undefined, "normal");
+      doc.text(pr.is_principal ? "Principal" : "", 188, y + 5, { align: "right" });
+      y += 9;
+    });
+    y += 2;
+  }
+
+  // ══════════════ 9. OBSERVAÇÕES / NOTAS TÉCNICAS ══════════════
+  if (p.general_notes) {
+    y = sectionTitle(doc, "Observações", y);
+    checkBreak(12);
+    setColor(doc, C_BLACK);
+    doc.setFontSize(8.5);
+    doc.setFont(undefined, "normal");
+    const nl = doc.splitTextToSize(p.general_notes, 174);
+    nl.forEach((line) => { checkBreak(5); doc.text(line, 18, y); y += 4.5; });
+    y += 4;
+  }
+
+  const notice = p.technical_notice || settings.technical_notice || DEFAULT_TECHNICAL_NOTICE;
+  if (notice) {
+    y = sectionTitle(doc, "Notas Técnicas", y);
+    const tl = doc.splitTextToSize(notice, 176);
+    checkBreak(tl.length * 4.2 + 10);
+    setColor(doc, C_LIGHT, "fill");
+    doc.roundedRect(14, y, 182, tl.length * 4.2 + 8, 2, 2, "F");
+    setColor(doc, C_BLACK);
+    doc.setFontSize(7.5);
+    doc.setFont(undefined, "normal");
+    tl.forEach((line, li) => doc.text(line, 18, y + 6 + li * 4.2));
+    y += tl.length * 4.2 + 12;
+  }
+
+  // ── Rodapés em todas as páginas ──────────────────────────────────────────
   const totalPages = doc.internal.getNumberOfPages();
   for (let pg = 1; pg <= totalPages; pg++) {
     doc.setPage(pg);
-    drawPageFooter(doc, pg, totalPages, processNum, presentationId);
+    drawPageFooter(doc, pg, totalPages, processNum);
   }
 
   return doc;
