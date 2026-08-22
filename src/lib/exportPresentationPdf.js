@@ -329,16 +329,11 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
     setColor(doc, C_WHITE);
     doc.setFontSize(11);
     doc.setFont(undefined, "bold");
-    const payText = opt.installments_count && opt.installment_value
-      ? `${opt.installments_count}x de ${opt.installment_value}`
-      : opt.payment_method || "—";
+    const pf0 = (opt.payment_forms || [])[0] || {};
+    const payText = pf0.installments_count && pf0.installment_value
+      ? `${pf0.installments_count}x de ${pf0.installment_value}`
+      : pf0.method || opt.payment_method || "—";
     doc.text(payText, 140, y + 24);
-    if (opt.payment_notes) {
-      setColor(doc, [160, 180, 220]);
-      doc.setFontSize(7);
-      doc.setFont(undefined, "normal");
-      doc.text(opt.payment_notes, 140, y + 28);
-    }
 
     y += 32;
 
@@ -448,7 +443,10 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   }
 
   // ── ASSISTÊNCIAS ───────────────────────────────────────────────────────────
-  const assistances = (p.assistances || []).filter(visible).filter((a) => a.name);
+  const assistances = [
+    ...activeOptions.flatMap((o) => o.assistances || []),
+    ...(p.assistances || [])
+  ].filter(visible).filter((a) => a.name);
   if (assistances.length) {
     checkBreak(20);
     y = sectionBlock(doc, "Assistências e Serviços", y);
@@ -475,8 +473,13 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
 
   // ── FORMAS DE PAGAMENTO ────────────────────────────────────────────────────
   if (activeOptions.length) {
-    const allPaymentOpts = activeOptions.filter((o) => o.payment_method || (o.installments_count && o.installment_value));
-    if (allPaymentOpts.length) {
+    const paySource = activeOptions.find((o) => o.recommended) || activeOptions[0];
+    const newForms = (paySource.payment_forms || []).filter((pf) => pf.method || pf.installments_count);
+    const legacyForms = activeOptions
+      .filter((o) => o.payment_method || (o.installments_count && o.installment_value))
+      .map((o) => ({ method: o.payment_method, installments_count: o.installments_count, installment_value: o.installment_value }));
+    const forms = newForms.length ? newForms : legacyForms;
+    if (forms.length) {
       checkBreak(28);
       setColor(doc, C_GRAY);
       doc.setFontSize(7.5);
@@ -485,7 +488,7 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
       y += 7;
 
       const colW = 56;
-      allPaymentOpts.slice(0, 3).forEach((o, oi) => {
+      forms.slice(0, 3).forEach((o, oi) => {
         const cx = 14 + oi * (colW + 4);
         setColor(doc, C_LIGHT, "fill");
         doc.roundedRect(cx, y, colW, 18, 2, 2, "F");
@@ -499,13 +502,13 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
         setColor(doc, C_NAVY);
         doc.setFontSize(8.5);
         doc.setFont(undefined, "bold");
-        const pm = o.payment_method || `Opção ${oi + 1}`;
+        const pm = o.method || `Forma ${oi + 1}`;
         doc.text(pm, cx + 12, y + 7);
         setColor(doc, C_GRAY);
         doc.setFontSize(7.5);
         doc.setFont(undefined, "normal");
         const payStr = o.installments_count && o.installment_value
-          ? `${o.installments_count}x de ${o.installment_value}${o.payment_notes ? " " + o.payment_notes : ""}`
+          ? `${o.installments_count}x de ${o.installment_value}`
           : "";
         if (payStr) doc.text(payStr, cx + 12, y + 13);
       });
@@ -514,7 +517,10 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   }
 
   // ── CLÁUSULAS ─────────────────────────────────────────────────────────────
-  const clauses = (p.clauses || []).filter(visible).filter((c) => c.title || c.text);
+  const clauses = [
+    ...activeOptions.flatMap((o) => o.clauses || []),
+    ...(p.clauses || [])
+  ].filter(visible).filter((c) => c.title || c.text);
   if (clauses.length) {
     checkBreak(16);
     y = sectionTitle(doc, "Cláusulas", y);
@@ -650,7 +656,7 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
       const fields3 = [
         { label: "PRÊMIO TOTAL", val: opt.total_premium || "" },
         { label: "FRANQUIA", val: `${opt.deductible || ""} ${opt.deductible_type ? `(${opt.deductible_type})` : ""}`.trim() },
-        { label: "PARCELAMENTO", val: opt.installments_count && opt.installment_value ? `${opt.installments_count}x de ${opt.installment_value}` : opt.payment_method || "" },
+        { label: "PARCELAMENTO", val: (() => { const pf = (opt.payment_forms || [])[0] || {}; return pf.installments_count && pf.installment_value ? `${pf.installments_count}x de ${pf.installment_value}` : pf.method || opt.payment_method || ""; })() },
       ];
       fields3.forEach((f, fi) => {
         const fx = 18 + fi * 60;

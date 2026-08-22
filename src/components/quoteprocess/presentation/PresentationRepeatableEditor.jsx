@@ -8,7 +8,7 @@ import { Plus, Trash2, Copy, ChevronUp, ChevronDown, Eye, EyeOff, CreditCard, Wa
 import { cn } from "@/lib/utils";
 
 // ── Moeda BRL com suporte a sufixo "k"/"m" ─────────────────────────────────
-function parseBRL(raw) {
+export function parseBRL(raw) {
   if (raw == null) return 0;
   let s = String(raw).trim();
   if (!s) return 0;
@@ -31,7 +31,7 @@ function parseBRL(raw) {
   return num * mult;
 }
 
-function formatBRL(num) {
+export function formatBRL(num) {
   const n = Number(num) || 0;
   return `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
