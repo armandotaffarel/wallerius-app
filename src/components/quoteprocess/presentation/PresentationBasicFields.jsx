@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { UserRound, FileStack, Users, Briefcase } from "lucide-react";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { base44 } from "@/api/base44Client";
+import { UserRound, FileStack, Users } from "lucide-react";
 
 // Componente de campo no escopo do módulo — identidade estável para não
 // remontar (e perder o foco) a cada tecla digitada.
@@ -15,6 +18,24 @@ function Field({ label, value, onChange, type = "text", placeholder, col2, empha
         placeholder={placeholder}
         className={`bg-background ${emphasis ? "h-10 text-sm font-medium" : "h-9 text-sm"} mt-1`}
       />
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, placeholder = "Selecionar", options }) {
+  return (
+    <div>
+      <Label className="text-muted-foreground text-[11px]">{label}</Label>
+      <Select value={value || undefined} onValueChange={onChange}>
+        <SelectTrigger className="bg-background h-9 text-sm mt-1">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -36,14 +57,23 @@ function Section({ icon: Icon, title, subtitle, children }) {
   );
 }
 
+const TIPO_OPTIONS = [
+  { value: "NOV", label: "Novo" },
+  { value: "REN", label: "Renovação" },
+];
+
 export default function PresentationBasicFields({ form, set }) {
+  const [ramos, setRamos] = useState([]);
+
+  // Ramos conectados ao sistema (mesma fonte da cotação — InsuranceLine ativos)
+  useEffect(() => {
+    base44.entities.InsuranceLine.filter({ active: true }, "name", 100).then((list) => {
+      setRamos((list || []).map((l) => ({ value: l.name, label: l.name })));
+    });
+  }, []);
+
   const field = (label, k, props = {}) => (
-    <Field
-      label={label}
-      value={form[k]}
-      onChange={(e) => set(k, e.target.value)}
-      {...props}
-    />
+    <Field label={label} value={form[k]} onChange={(e) => set(k, e.target.value)} {...props} />
   );
 
   return (
@@ -71,10 +101,22 @@ export default function PresentationBasicFields({ form, set }) {
         </div>
       </Section>
 
-      <Section icon={FileStack} title="Identificação da Apresentação" subtitle="Metadados do documento comercial">
+      <Section icon={FileStack} title="Identificação da Apresentação" subtitle="Ramo e tipo conectados ao sistema">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {field("Ramo", "branch")}
-          {field("Tipo de Seguro", "insurance_type")}
+          <SelectField
+            label="Ramo"
+            value={form.branch}
+            onChange={(v) => set("branch", v)}
+            options={ramos}
+            placeholder={ramos.length ? "Selecionar ramo" : "Nenhum ramo cadastrado"}
+          />
+          <SelectField
+            label="Tipo de Seguro"
+            value={form.proposal_type}
+            onChange={(v) => set("proposal_type", v)}
+            options={TIPO_OPTIONS}
+            placeholder="Novo ou Renovação"
+          />
           {field("Número do Processo", "process_number")}
           {field("Data da Apresentação", "presentation_date", { type: "date" })}
           {field("Validade da Cotação", "validity_date", { type: "date" })}
@@ -89,16 +131,6 @@ export default function PresentationBasicFields({ form, set }) {
           {field("Operador", "operator_name")}
           {field("Preposto", "preposto_name")}
           {field("Revenda / Canal", "reseller_name")}
-        </div>
-      </Section>
-
-      <Section icon={Briefcase} title="Informações Comerciais" subtitle="Resumo financeiro da proposta principal">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {field("Seguradora Principal", "insurer")}
-          {field("Produto", "product")}
-          {field("Número da Proposta", "proposal_number")}
-          {field("Prêmio Total", "premium_value", { placeholder: "R$ 0,00" })}
-          {field("Forma de Pagamento Principal", "payment_method", { placeholder: "Ex: 10x de R$ 479,91 sem juros", col2: true })}
         </div>
       </Section>
     </div>

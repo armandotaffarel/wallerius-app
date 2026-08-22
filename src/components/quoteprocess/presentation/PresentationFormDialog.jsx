@@ -81,7 +81,7 @@ function buildInitialForm(quote, base, settings) {
     title: "",
     subtitle: "",
     branch: quote.type || "",
-    insurance_type: quote.type || "",
+    proposal_type: "",
     process_number: quote.process_number || "",
     presentation_date: new Date().toISOString().slice(0, 10),
     validity_date: "",
@@ -158,7 +158,6 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
         setForm((f) => ({
           ...f,
           branch: ramo,
-          insurance_type: ramo,
           items: Array.isArray(tpl.items) && tpl.items.length ? tpl.items : f.items,
           options: Array.isArray(tpl.options) && tpl.options.length ? tpl.options : f.options,
           coverages: Array.isArray(tpl.coverages) && tpl.coverages.length ? tpl.coverages : f.coverages,
