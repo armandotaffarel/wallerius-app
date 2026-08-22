@@ -113,6 +113,10 @@ function sectionTitle(doc, title, y) {
   return y + 10;
 }
 
+// String com fallback "—" e contagem de linhas para layout dinâmico
+const strVal = (v) => (v === undefined || v === null || v === "") ? "—" : String(v);
+const lineCount = (doc, v, w) => doc.splitTextToSize(strVal(v), w).length;
+
 // Linha label / valor
 function infoRow(doc, label, value, x, y, width = 80) {
   setColor(doc, C_GRAY);
@@ -184,25 +188,61 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   }
   y += 22;
 
-  // ══════════════ 2. DADOS DO CLIENTE ══════════════
+  // ══════════════ 2. DADOS DO CLIENTE (altura dinâmica — cresce com o conteúdo) ══════════════
   y = sectionTitle(doc, "Dados do Cliente", y);
-  checkBreak(30);
-  setColor(doc, C_BORDER, "draw");
-  doc.roundedRect(14, y - 1, 182, 28, 2, 2, "S");
-  let cy = y + 6;
-  infoRow(doc, "Nome / Razão Social", p.insured_name, 18, cy, 84);
-  infoRow(doc, "CPF / CNPJ", p.insured_document, 108, cy, 80);
-  cy += 12;
-  infoRow(doc, "Telefone", p.insured_phone, 18, cy, 84);
-  infoRow(doc, "E-mail", p.insured_email, 108, cy, 80);
-  cy += 12;
   const endereco = [
     p.insured_address,
     [p.insured_city, p.insured_state].filter(Boolean).join("/"),
   ].filter(Boolean).join(", ");
-  infoRow(doc, "Endereço", endereco, 18, cy, 84);
-  infoRow(doc, "CEP", p.insured_cep, 108, cy, 80);
-  y += 30;
+  const clientCols = [
+    { label: "Nome / Razão Social", value: p.insured_name, x: 18, w: 84 },
+    { label: "CPF / CNPJ", value: p.insured_document, x: 108, w: 80 },
+    { label: "Telefone", value: p.insured_phone, x: 18, w: 84 },
+    { label: "E-mail", value: p.insured_email, x: 108, w: 80 },
+    { label: "Endereço", value: endereco, x: 18, w: 84 },
+    { label: "CEP", value: p.insured_cep, x: 108, w: 80 },
+  ];
+  // mede a altura necessária (o campo cresce/diminui conforme o texto quebrado)
+  const PAD_TOP = 6, VAL_OFF = 4.5, LINE_H = 4.5, PAIR_GAP = 3, PAD_BOT = 4;
+  doc.setFontSize(9);
+  doc.setFont(undefined, "bold");
+  const rowHeights = [];
+  for (let i = 0; i < clientCols.length; i += 2) {
+    const a = clientCols[i], b = clientCols[i + 1];
+    const n = Math.max(
+      lineCount(doc, a.value, a.w),
+      lineCount(doc, b ? b.value : "—", b ? b.w : 80),
+      1
+    );
+    rowHeights.push(VAL_OFF + n * LINE_H + PAIR_GAP);
+  }
+  const blockH = PAD_TOP + rowHeights.reduce((s, h) => s + h, 0) + PAD_BOT - PAIR_GAP;
+  checkBreak(blockH + 4);
+  setColor(doc, C_BORDER, "draw");
+  doc.roundedRect(14, y, 182, blockH, 2, 2, "S");
+  let cy = y + PAD_TOP;
+  for (let i = 0; i < clientCols.length; i += 2) {
+    const a = clientCols[i], b = clientCols[i + 1];
+    const n = Math.max(
+      lineCount(doc, a.value, a.w),
+      lineCount(doc, b ? b.value : "—", b ? b.w : 80),
+      1
+    );
+    // rótulos
+    setColor(doc, C_GRAY);
+    doc.setFontSize(7.5);
+    doc.setFont(undefined, "normal");
+    doc.text(a.label.toUpperCase(), a.x, cy);
+    if (b) doc.text(b.label.toUpperCase(), b.x, cy);
+    // valores quebram conforme a largura da coluna (campo ajustável)
+    setColor(doc, C_BLACK);
+    doc.setFontSize(9);
+    doc.setFont(undefined, "bold");
+    doc.text(doc.splitTextToSize(strVal(a.value), a.w), a.x, cy + VAL_OFF);
+    if (b) doc.text(doc.splitTextToSize(strVal(b.value), b.w), b.x, cy + VAL_OFF);
+    cy += VAL_OFF + n * LINE_H + PAIR_GAP;
+  }
+  y += blockH + 4;
 
   // ══════════════ 3. INFORMAÇÕES DA PROPOSTA ══════════════
   y = sectionTitle(doc, "Informações da Proposta", y);
