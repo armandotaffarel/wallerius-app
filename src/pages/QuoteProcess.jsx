@@ -281,8 +281,8 @@ export default function QuoteProcess() {
           <PresentationsTab
             quote={quote}
             user={user}
-            canEdit={isAssignedOperator || isMaster}
-            canSend={isAssignedOperator || isMaster}
+            canEdit={isOperator}
+            canSend={isOperator}
           />
         </TabsContent>
 
