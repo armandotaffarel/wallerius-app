@@ -34,8 +34,23 @@ Deno.serve(async (req) => {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const start = weekStart();
-    const end = new Date();
+    // Modo padrão: semana atual (segunda até agora). Modo 'last_week': semana
+    // anterior completa (segunda→domingo) — usado para envio de teste.
+    const useLastWeek = payload?.args?.mode === 'last_week';
+    let start, end;
+    if (useLastWeek) {
+      end = new Date();
+      end.setHours(0, 0, 0, 0);
+      // volta para o domingo do início desta semana, depois 7 dias
+      const d = new Date(end);
+      const dow = d.getDay();
+      d.setDate(d.getDate() - (dow === 0 ? 0 : dow));
+      end = new Date(d.getTime() + 24 * 60 * 60 * 1000 - 1); // domingo 23:59:59
+      start = new Date(d.getTime() - 6 * 24 * 60 * 60 * 1000); // segunda anterior
+    } else {
+      start = weekStart();
+      end = new Date();
+    }
     const startMs = start.getTime();
     const endMs = end.getTime();
 
