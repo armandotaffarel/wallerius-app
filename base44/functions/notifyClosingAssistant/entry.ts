@@ -117,6 +117,7 @@ Deno.serve(async (req) => {
       const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
       const title = `Fechamento registrado — ${q.process_number || ''}`;
       const fallbackLink = `/closing-assistant?quote_id=${q.id}`;
+      let emailed = 0;
       for (const m of masters) {
         if (!m.email) continue;
         try {
@@ -129,10 +130,23 @@ Deno.serve(async (req) => {
           });
           notified++;
         } catch (_) { /* per-user failure ignored */ }
+        // Envia automaticamente o resumo por e-mail ao Master (canal automático).
+        try {
+          const firstName = (m.full_name || m.email).split(' ')[0];
+          const body = `Olá${firstName ? ' ' + firstName : ''}!\n\n${title}\n\n${summary}\n\n` +
+            (waLink ? `Encaminhar pelo WhatsApp (1 clique):\n${waLink}\n\n` : '') +
+            `Abrir no app:\n${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: m.email,
+            subject: title,
+            body,
+          });
+          emailed++;
+        } catch (_) { /* falha de e-mail ignorada por usuário */ }
       }
     } catch (_) { /* ignore */ }
 
-    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, process_number: q.process_number });
+    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, emailed_masters: emailed, process_number: q.process_number });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
