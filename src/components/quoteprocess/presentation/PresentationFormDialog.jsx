@@ -10,7 +10,9 @@ import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } 
 import PresentationBasicFields from "./PresentationBasicFields";
 import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
 import PaymentFormsEditor from "./PaymentFormsEditor";
-import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark } from "lucide-react";
+import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark, FileUp } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+import { extractPdfText, parseInsurerPdfText, applyParsedToForm } from "./importInsurerPdf";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -137,6 +139,38 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const [tplSaving, setTplSaving] = useState(false);
   const [templates, setTemplates] = useState([]);
   const tplLoadedRef = useRef(false);
+  const [importing, setImporting] = useState(false);
+  const pdfInputRef = useRef(null);
+  const { toast } = useToast();
+
+  const handleImportInsurerPdf = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    try {
+      const text = await extractPdfText(file);
+      const parsed = parseInsurerPdfText(text);
+      const { count } = applyParsedToForm(parsed, form, setForm);
+      if (count > 0) {
+        toast({ title: "PDF importado!", description: `${count} campo(s) preenchido(s) automaticamente.` });
+      } else {
+        toast({
+          title: "Não foi possível ler os dados deste PDF.",
+          description: "Verifique se é uma cotação de seguro válida.",
+          variant: "destructive",
+        });
+      }
+    } catch (err) {
+      toast({
+        title: "Não foi possível ler os dados deste PDF.",
+        description: "Verifique se é uma cotação de seguro válida.",
+        variant: "destructive",
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const set = useCallback((k, v) => setForm((f) => ({ ...f, [k]: v })), []);
 
@@ -349,6 +383,25 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
               </div>
             </div>
             <div className="flex items-center gap-3">
+              <input
+                ref={pdfInputRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={handleImportInsurerPdf}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy || importing}
+                onClick={() => pdfInputRef.current?.click()}
+                className="gap-1.5 border-primary/30 text-primary hover:bg-primary/5"
+                title="Importar cotação da seguradora a partir de um PDF"
+              >
+                {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
+                {importing ? "Importando…" : "Importar PDF da Seguradora"}
+              </Button>
               <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1">
                 <Hash className="h-3 w-3" /> Versão {nextVersion}
               </span>
