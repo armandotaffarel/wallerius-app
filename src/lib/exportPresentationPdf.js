@@ -333,7 +333,7 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
           const nameLines = doc.splitTextToSize(c.name || "-", 90);
           const limLines  = doc.splitTextToSize(c.limit || "-", 36);
           const descLines = doc.splitTextToSize(c.description || "-", 44);
-          const rowH = Math.max(nameLines.length, limLines.length, descLines.length) * 5 + 4;
+          const rowH = Math.max(nameLines.length, limLines.length, descLines.length) * 5 + 6;
           checkBreak(rowH + 2);
           const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
           setColor(doc, rowBg, "fill");
@@ -343,12 +343,12 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
           setColor(doc, C_BLACK);
           doc.setFontSize(8.5);
           doc.setFont(undefined, "normal");
-          doc.text(nameLines, 17, y + 5);
-          doc.text(limLines, 110, y + 5);
-          doc.text(descLines, 150, y + 5);
+          doc.text(nameLines, 17, y + 6);
+          doc.text(limLines, 110, y + 6);
+          doc.text(descLines, 150, y + 6);
           y += rowH;
-        });
-        y += 6;
+          });
+          y += 8;
       }
       y += 4;
     });
@@ -421,7 +421,7 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
             const nameLines = doc.splitTextToSize(c.name || "—", 80);
             const limLines  = doc.splitTextToSize(c.limit || "—", 46);
             const dedLines  = doc.splitTextToSize(c.deductible || "—", 44);
-            const rowH = Math.max(nameLines.length, limLines.length, dedLines.length) * 4.5 + 3;
+            const rowH = Math.max(nameLines.length, limLines.length, dedLines.length) * 4.5 + 5;
             checkBreak(rowH + 2);
             const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
             setColor(doc, rowBg, "fill");
@@ -431,14 +431,50 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
             setColor(doc, C_BLACK);
             doc.setFontSize(8);
             doc.setFont(undefined, "normal");
-            doc.text(nameLines, 17, y + 4.5);
-            doc.text(limLines, 100, y + 4.5);
-            doc.text(dedLines, 150, y + 4.5);
+            doc.text(nameLines, 17, y + 5.5);
+            doc.text(limLines, 100, y + 5.5);
+            doc.text(dedLines, 150, y + 5.5);
             y += rowH;
           });
-          y += 5;
+          y += 7;
         });
-        y += 3;
+        y += 5;
+      }
+
+      // ── Cláusulas Adicionais (com referência ao item) ──
+      const optClauses = (opt.clauses || []).filter((cl) => cl && (cl.title || cl.text));
+      if (optClauses.length) {
+        checkBreak(16);
+        y = sectionTitle(doc, "Cláusulas Adicionais", y);
+        optClauses.forEach((cl) => {
+          const itemRef = (cl.objeto || "").trim();
+          const titleStr = cl.title || "Cláusula";
+          checkBreak(14);
+          setColor(doc, C_LIGHT, "fill");
+          doc.roundedRect(14, y, 182, 8, 2, 2, "F");
+          setColor(doc, C_BLUE, "fill");
+          doc.rect(14, y, 3, 8, "F");
+          setColor(doc, C_NAVY);
+          doc.setFontSize(9);
+          doc.setFont(undefined, "bold");
+          doc.text(titleStr, 20, y + 5.5);
+          if (itemRef) {
+            setColor(doc, C_GRAY);
+            doc.setFontSize(7.5);
+            doc.setFont(undefined, "normal");
+            doc.text(`ITEM: ${itemRef.toUpperCase()}`, 188, y + 5.5, { align: "right" });
+          }
+          y += 10;
+          if (cl.text) {
+            setColor(doc, C_BLACK);
+            doc.setFontSize(8.5);
+            doc.setFont(undefined, "normal");
+            const tl = doc.splitTextToSize(cl.text, 172);
+            tl.forEach((line) => { checkBreak(5); doc.text(line, 18, y); y += 4.5; });
+          }
+          y += 6;
+        });
+        y += 4;
       }
     });
   }

@@ -56,6 +56,7 @@ const ASSISTANCE_FIELDS = [
 
 const CLAUSE_FIELDS = [
   { key: "title", label: "Título da Cláusula" },
+  { key: "objeto", label: "Item referente", type: "objeto_select", col2: true, placeholder: "Selecione o item (vazio = Geral)" },
   { key: "text", label: "Texto Completo", type: "textarea" },
 ];
 
@@ -607,6 +608,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                         fields={CLAUSE_FIELDS}
                         items={item.clauses || []}
                         setItems={(v) => updateItem({ ...item, clauses: v })}
+                        ctx={{ objetos: form.items }}
                       />
                     </div>
                   </div>

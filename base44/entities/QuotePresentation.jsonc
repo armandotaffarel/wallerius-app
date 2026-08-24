@@ -329,6 +329,10 @@
                 },
                 "text": {
                   "type": "string"
+                },
+                "objeto": {
+                  "type": "string",
+                  "description": "Nome do item/objeto do seguro ao qual a cl\u00e1usula se refere (vazio = Geral)"
                 }
               }
             }

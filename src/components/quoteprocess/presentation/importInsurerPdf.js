@@ -93,6 +93,7 @@ const EXTRACTION_SCHEMA = {
               properties: {
                 title: { type: "string" },
                 text: { type: "string" },
+                objeto: { type: "string", description: "Nome do item/objeto do seguro ao qual a cláusula se refere (vazio = Geral)" },
               },
             },
           },
@@ -126,7 +127,9 @@ Regras:
 - Em "coverages", liste todas as coberturas com nome e limite/condição; vincule ao "objeto" quando houver múltiplos bens.
 - Em "payment_forms", liste as formas de pagamento (parcelamento) com método, parcelas e valor da parcela.
 - Não invente dados; se o campo não existir, use "" ou [].
-- "branch" deve ser o ramo do seguro (ex: AUTOMÓVEL, MULTIRISCO RURAL, EQUIPAMENTOS AGRÍCOLAS, PATRIMONIAL).`;
+- "branch" deve ser o ramo do seguro (ex: AUTOMÓVEL, MULTIRISCO RURAL, EQUIPAMENTOS AGRÍCOLAS, PATRIMONIAL).
+- VALOR DO EQUIPAMENTO: em seguros de EQUIPAMENTOS (agrícolas, máquinas, pivôs, implementos), o valor do equipamento (item.insured_value) É o valor da COBERTURA BÁSICA. Preencha insured_value de cada item com o limite/valor da cobertura denominada "Cobertura Básica" / "COBERTURA BÁSICA" da respectiva opção/item.
+- CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional/benefício do PDF. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos).`;
 
 export async function importInsurerPdfFile(file) {
   const { file_url } = await base44.integrations.Core.UploadFile({ file });

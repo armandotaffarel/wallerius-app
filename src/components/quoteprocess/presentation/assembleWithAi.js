@@ -20,7 +20,7 @@ const CAMPOS_DO_SISTEMA = [
   "document_origin_number, previous_insurer, previous_premium, previous_validity (somente REN)",
   "salesperson_name, salesperson_email, reseller_name",
   "items[] (objetos do seguro: name, brand, model, year, plate, serial_number, location, insured_value, franquia, description)",
-  "options[] (uma por seguradora/opção: insurer, product, proposal_number, net_premium, total_premium, iof, deductible, deductible_type, highlights, commercial_note, coverages[], assistances[], clauses[], payment_forms[])",
+  "options[] (uma por seguradora/opção: insurer, product, proposal_number, net_premium, total_premium, iof, deductible, deductible_type, highlights, commercial_note, coverages[], assistances[], clauses[] (title, text, objeto = item referente), payment_forms[])",
   "coverages[] globais, assistances[] globais, clauses[] globais, additional_infos[]",
   "general_notes, technical_notice",
 ];
@@ -114,7 +114,7 @@ const ASSEMBLE_SCHEMA = {
             type: "array",
             items: {
               type: "object",
-              properties: { title: { type: "string" }, text: { type: "string" } },
+              properties: { title: { type: "string" }, text: { type: "string" }, objeto: { type: "string", description: "Nome do item/objeto ao qual a cláusula se refere (vazio = Geral)" } },
             },
           },
           payment_forms: {
@@ -184,6 +184,8 @@ REGRAS DE PREENCHIMENTO:
 - "proposal_type": NOV (novo) ou REN (renovação). Se REN, preencha document_origin_number, previous_insurer, previous_premium, previous_validity quando disponíveis.
 - Em "options", crie uma entrada por opção/precificação existente; se só houver uma, mantenha só uma.
 - Em "items", mapeie os objetos do seguro a partir do PDF importado ou do modelo.
+- VALOR DO EQUIPAMENTO: em seguros de EQUIPAMENTOS (agrícolas, máquinas, pivôs, implementos), o valor do equipamento (item.insured_value) É o valor da COBERTURA BÁSICA. Use o limite/valor da cobertura "Cobertura Básica"/"COBERTURA BÁSICA" da respectiva opção/item (vincule cada item à sua cobertura básica quando houver múltiplos).
+- CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional presente no PDF/modelo. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos). Toda cláusula adicional deve referenciar o item quando aplicável.
 - Gere "title" e "subtitle" comerciais curtos e atrativos.
 - Valores monetários como string "R$ 1.234,56". Datas como "DD/MM/AAAA".
 - Não invente dados que não existam em nenhuma fonte — use "" ou []. Mas NÃO replique valores divergentes do PDF sobre o sistema sem registrar a divergência.
