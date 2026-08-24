@@ -423,25 +423,27 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={busy || assembling}
-                onClick={handleAssembleWithAi}
+                disabled={busy || importing}
+                onClick={() => pdfInputRef.current?.click()}
                 className="gap-1.5 border-primary/30 text-primary hover:bg-primary/5"
-                title="Montar a apresentação automaticamente com IA a partir dos dados da cotação e do modelo do ramo"
+                title="Passo 1 — Importar a cotação técnica da seguradora (PDF). Os dados extraídos alimentam o passo 2."
               >
-                {assembling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                {assembling ? "Montando…" : "Montar com IA"}
+                {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
+                <span className="grid h-4 w-4 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">1</span>
+                {importing ? "Importando…" : "Importar PDF da Seguradora"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={busy || importing}
-                onClick={() => pdfInputRef.current?.click()}
+                disabled={busy || assembling}
+                onClick={handleAssembleWithAi}
                 className="gap-1.5 border-primary/30 text-primary hover:bg-primary/5"
-                title="Importar cotação da seguradora a partir de um PDF"
+                title="Passo 2 — Monta a apresentação completa com IA, cruzando o PDF importado (passo 1), os dados da cotação e o modelo do ramo."
               >
-                {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
-                {importing ? "Importando…" : "Importar PDF da Seguradora"}
+                {assembling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                <span className="grid h-4 w-4 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">2</span>
+                {assembling ? "Montando…" : "Montar com IA"}
               </Button>
               <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1">
                 <Hash className="h-3 w-3" /> Versão {nextVersion}
