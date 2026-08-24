@@ -38,6 +38,7 @@ import GestaoApolices from './pages/GestaoApolices';
 import ClosingAssistant from './pages/ClosingAssistant';
 import ApoliceDetail from './pages/ApoliceDetail';
 import Vinculacoes from './pages/Vinculacoes';
+import SystemValidator from './pages/SystemValidator';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -111,6 +112,7 @@ const AuthenticatedApp = () => {
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
         <Route path="/vinculacoes" element={<Vinculacoes />} />
+        <Route path="/system-validator" element={<SystemValidator />} />
         <Route path="/vendas-kanban" element={<Navigate to="/quotes" replace />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>

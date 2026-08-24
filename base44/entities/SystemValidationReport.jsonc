@@ -1,0 +1,125 @@
+{
+  "name": "SystemValidationReport",
+  "type": "object",
+  "properties": {
+    "run_at": {
+      "type": "string",
+      "description": "Data/hora ISO da execu\u00e7\u00e3o da valida\u00e7\u00e3o"
+    },
+    "run_by_email": {
+      "type": "string",
+      "description": "E-mail do Master que disparou a valida\u00e7\u00e3o"
+    },
+    "run_by_name": {
+      "type": "string",
+      "description": "Nome de exibi\u00e7\u00e3o de quem disparou"
+    },
+    "veredito_geral": {
+      "type": "string",
+      "description": "Veredito s\u00edntese da IA validadora (ex.: 'Sistema alinhado' / '3 diverg\u00eancias cr\u00edticas')"
+    },
+    "divergences_count": {
+      "type": "number",
+      "default": 0
+    },
+    "sectors_aligned": {
+      "type": "array",
+      "description": "Setores cujos dados se conversam entre si (validados OK)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "divergences": {
+      "type": "array",
+      "description": "Diverg\u00eancias encontradas entre setores",
+      "items": {
+        "type": "object",
+        "properties": {
+          "setor": {
+            "type": "string"
+          },
+          "severidade": {
+            "type": "string",
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ]
+          },
+          "resumo": {
+            "type": "string"
+          },
+          "processos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correcao_sugerida": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "learnings": {
+      "type": "array",
+      "description": "O que a IA aprendeu sobre os fluxos do sistema nesta leitura",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "facts": {
+      "type": "object",
+      "description": "Snapshot dos fatos coletados dos setores (rastreabilidade)"
+    }
+  },
+  "required": [
+    "run_at"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}
