@@ -68,22 +68,27 @@ Deno.serve(async (req) => {
 
     const summary = buildSummary(q, resellerName);
 
-    // Link de 1 clique (wa.me) para o Master enviar o resumo ao vendedor via WhatsApp.
+    // Link de 1 clique (wa.me) SEMPRE gerado, com o resumo do fechamento já preenchido.
+    // - Se o telefone do vendedor estiver cadastrado: abre o chat dele direto.
+    // - Se não: link sem número, abre o WhatsApp para o Master escolher destinatário
+    //   (ele mesmo, o vendedor ou um grupo).
     let waLink = null;
     try {
+      let norm = '';
       if (q.salesperson_email) {
-        const vends = await base44.asServiceRole.entities.User.filter({ email: q.salesperson_email });
-        const vphone = vends?.[0]?.phone;
-        const digits = vphone ? String(vphone).replace(/\D/g, '') : '';
-        const norm = digits.startsWith('55') && (digits.length === 12 || digits.length === 13) ? digits
-          : (digits.length === 10 || digits.length === 11) ? ('55' + digits)
-          : digits.startsWith('0') ? ('55' + digits.slice(1)) : '';
-        if (norm) {
-          const firstName = (q.salesperson_name || '').split(' ')[0];
-          const waText = `Olá${firstName ? ' ' + firstName : ''}! Segue o resumo do fechamento registrado (processo ${q.process_number || ''}):\n\n${summary}\n\n— Wallerius Corretora de Seguros`;
-          waLink = `https://wa.me/${norm}?text=${encodeURIComponent(waText)}`;
-        }
+        try {
+          const vends = await base44.asServiceRole.entities.User.filter({ email: q.salesperson_email });
+          const vphone = vends?.[0]?.phone;
+          const digits = vphone ? String(vphone).replace(/\D/g, '') : '';
+          norm = digits.startsWith('55') && (digits.length === 12 || digits.length === 13) ? digits
+            : (digits.length === 10 || digits.length === 11) ? ('55' + digits)
+            : digits.startsWith('0') ? ('55' + digits.slice(1)) : '';
+        } catch (_) { /* sem telefone do vendedor — usa link sem número */ }
       }
+      const firstName = (q.salesperson_name || '').split(' ')[0];
+      const waText = `Olá${firstName ? ' ' + firstName : ''}! Segue o resumo do fechamento registrado (processo ${q.process_number || ''}):\n\n${summary}\n\n— Wallerius Corretora de Seguros`;
+      const enc = encodeURIComponent(waText);
+      waLink = norm ? `https://wa.me/${norm}?text=${enc}` : `https://wa.me/?text=${enc}`;
     } catch (_) { /* ignore */ }
 
     // Best-effort: seed an in-app agent conversation for closing_assistant.
