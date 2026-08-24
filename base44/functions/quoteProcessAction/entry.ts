@@ -554,13 +554,24 @@ Deno.serve(async (req) => {
           client_name, insured_email, insured_phone, payment_method, installments_count, closing_coverage_start, closed_documents, type, insurer, net_premium, total_premium, commission_rate, policy_number,
           preposto1_vendedor_email, preposto1_vendedor_name, preposto1_revenda_id, preposto1_revenda_name,
           preposto2_vendedor_email, preposto2_vendedor_name, preposto2_revenda_id, preposto2_revenda_name,
+          salesperson_email: body_sp_email, salesperson_name: body_sp_name, reseller_id: body_reseller_id,
         } = body;
         const rate = (commission_rate !== undefined && commission_rate !== null && commission_rate !== '') ? commission_rate : quote.commission_rate_worked;
         if (!client_name || !net_premium || !total_premium || !rate) {
           return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%). A comissão deve ser definida por um operador.' }, { status: 400 });
         }
+        // Barreira de fechamento: vendedor de fato + revenda são obrigatórios. Sem isso, registros
+        // podiam ficar atribuídos ao operador, deturpando comissões/relatórios (caso 112/113/117).
+        const eff_sp_email = (body_sp_email || quote.salesperson_email || '').trim();
+        const eff_sp_name = (body_sp_name || quote.salesperson_name || '').trim();
+        const eff_reseller_id = (body_reseller_id || quote.reseller_id || '').trim();
+        if (!eff_sp_email) return Response.json({ error: 'Informe o vendedor responsável antes de registrar o fechamento.' }, { status: 400 });
+        if (!eff_reseller_id) return Response.json({ error: 'Informe a revenda do vendedor antes de registrar o fechamento.' }, { status: 400 });
+        const eff_grupo_id = (await resolveGrupoId(svc, quote, eff_reseller_id)) || quote.grupo_id || '';
+
         const worked_commission = Math.round(net_premium * rate) / 100;
         const wasEffectuated = quote.status === 'negocio_efetivado';
+        const spChanged = eff_sp_email !== quote.salesperson_email || eff_reseller_id !== quote.reseller_id;
         await updateQuote(svc, quote, user, {
           status: 'negocio_efetivado',
           client_name, insured_email: insured_email || '', insured_phone: insured_phone || '',
@@ -573,23 +584,23 @@ Deno.serve(async (req) => {
           closed_documents: closed_documents || quote.closed_documents || [],
           type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer,
           net_premium, total_premium, commission_rate_worked: rate, worked_commission,
+          // Carimba o vendedor/revenda/grupo efetivos no ato do fechamento (barreira).
+          salesperson_email: eff_sp_email, salesperson_name: eff_sp_name || eff_sp_email,
+          reseller_id: eff_reseller_id, grupo_id: eff_grupo_id,
           preposto1_vendedor_email: preposto1_vendedor_email || '', preposto1_vendedor_name: preposto1_vendedor_name || '',
           preposto1_revenda_id: preposto1_revenda_id || '', preposto1_revenda_name: preposto1_revenda_name || '',
           preposto2_vendedor_email: preposto2_vendedor_email || '', preposto2_vendedor_name: preposto2_vendedor_name || '',
           preposto2_revenda_id: preposto2_revenda_id || '', preposto2_revenda_name: preposto2_revenda_name || '',
           transmission_data: policy_number ? { ...(quote.transmission_data || {}), policy_number } : quote.transmission_data,
         });
+        if (spChanged) {
+          await addTimeline(svc, quote, user, 'vendedor_revenda_vinculado_fechamento', `Vinculação de fechamento definida: vendedor ${eff_sp_name || eff_sp_email} · revenda ${eff_reseller_id}`, quote.status, 'negocio_efetivado');
+        }
         await addTimeline(svc, quote, user, wasEffectuated ? 'fechamento_atualizado' : 'negocio_efetivado', wasEffectuated ? `${displayName(user)} atualizou os dados de fechamento` : `${displayName(user)} registrou o fechamento do negócio`, quote.status, 'negocio_efetivado');
 
         // Negócios efetivados diretamente (sem passar pela transmissão formal) também devem gerar
         // um registro de Comissão, para que a aba Comissões e os relatórios financeiros os contabilizem.
-        // grupo_id da Quote é carimbado aqui também (via revenda), para que o historico de producao
-        // esteja acessível a admin_revenda/gestor_grupo através da RLS de grupo.
-        const grupo_id_effectuated = await resolveGrupoId(svc, quote, quote.reseller_id);
-        if (!quote.grupo_id && grupo_id_effectuated) {
-          // Carimba o grupo_id no próprio Quote para posteriores leituras/RLS.
-          await svc.entities.Quote.update(quote.id, { grupo_id: grupo_id_effectuated });
-        }
+        // Usa os valores efetivos (vendedor/revenda/grupo) definidos na barreira de fechamento.
         const existingCommissions = await svc.entities.Commission.filter({ policy_number: quote.process_number });
         const commissionData = {
           policy_id: quote.id,
@@ -604,9 +615,9 @@ Deno.serve(async (req) => {
           commission_value: worked_commission,
           reseller_commission: 0,
           status: 'expected',
-          reseller_id: quote.reseller_id,
-          grupo_id: grupo_id_effectuated,
-          salesperson_email: quote.salesperson_email,
+          reseller_id: eff_reseller_id,
+          grupo_id: eff_grupo_id,
+          salesperson_email: eff_sp_email,
           month_reference: new Date().toISOString().slice(0, 7),
         };
         if (existingCommissions[0]) {
@@ -630,15 +641,16 @@ Deno.serve(async (req) => {
             client_name,
             process_number: pol.process_number || quote.process_number || '',
             quote_id: pol.quote_id || quote.id,
-            salesperson_email: quote.salesperson_email || pol.salesperson_email,
-            salesperson_name: quote.salesperson_name || pol.salesperson_name,
+            salesperson_email: eff_sp_email || pol.salesperson_email,
+            salesperson_name: eff_sp_name || pol.salesperson_name || pol.salesperson_name,
+            reseller_id: eff_reseller_id || pol.reseller_id,
             insurer: insurer || quote.closed_insurer || quote.insurer || pol.insurer,
             insurance_line: type || quote.type || pol.insurance_line,
             net_premium: net_premium || pol.net_premium,
             premium: total_premium || net_premium || pol.premium,
             commission_rate: rate,
             commission_value: worked_commission,
-            grupo_id: pol.grupo_id || grupo_id_effectuated || '',
+            grupo_id: pol.grupo_id || eff_grupo_id || '',
             start_date: closing_coverage_start || quote.closing_coverage_start || pol.start_date,
           });
         }

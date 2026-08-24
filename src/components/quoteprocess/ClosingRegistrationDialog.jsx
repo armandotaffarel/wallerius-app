@@ -38,6 +38,11 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [preposto1RevendaId, setPreposto1RevendaId] = useState(quote?.preposto1_revenda_id || "");
   const [preposto2Email, setPreposto2Email] = useState(quote?.preposto2_vendedor_email || "");
   const [preposto2RevendaId, setPreposto2RevendaId] = useState(quote?.preposto2_revenda_id || "");
+  // Barreira de fechamento: vendedor de fato + revenda são obrigatórios. Sem isso,
+  // processos (ex.: 112/113/117) ficavam atribuídos ao operador, deturpando comissões/relatórios.
+  const [vendedorEmail, setVendedorEmail] = useState(quote?.salesperson_email || "");
+  const [vendedorName, setVendedorName] = useState(quote?.salesperson_name || "");
+  const [revendaId, setRevendaId] = useState(quote?.reseller_id || "");
   const [validationError, setValidationError] = useState("");
   const { toast } = useToast();
 
@@ -71,6 +76,14 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     }
   };
 
+  // Ao escolher o vendedor, auto-preenche a revenda dele (o operador pode ajustar depois).
+  const handleVendedorChange = (email) => {
+    setVendedorEmail(email);
+    const v = vendedores.find((x) => x.email === email);
+    setVendedorName(v ? getUserDisplayName(v) : email);
+    if (v?.reseller_id) setRevendaId(v.reseller_id);
+  };
+
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -90,6 +103,12 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const handleSubmit = async (e) => {
     e.preventDefault();
     const rate = parseFloat(commissionRate);
+    if (!vendedorEmail || !revendaId) {
+      const msg = "Informe o vendedor responsável e a revenda à qual ele pertence antes de registrar o fechamento.";
+      setValidationError(msg);
+      toast({ title: "Vendedor e revenda obrigatórios", description: msg, variant: "destructive" });
+      return;
+    }
     if (!clientName || !netPremium || !totalPremium) {
       const msg = "Preencha nome do segurado, prêmio líquido e prêmio total.";
       setValidationError(msg);
@@ -144,6 +163,9 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       net_premium: netPremium,
       total_premium: totalPremium,
       commission_rate: rate || undefined,
+      salesperson_email: vendedorEmail,
+      salesperson_name: vendedorName,
+      reseller_id: revendaId,
       preposto1_vendedor_email: preposto1Email,
       preposto1_vendedor_name: preposto1 ? getUserDisplayName(preposto1) : "",
       preposto1_revenda_id: preposto1RevendaId,
@@ -168,6 +190,36 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
           )}
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary" />
+              Vendedor e Revenda <span className="text-destructive">*</span>
+            </p>
+            <p className="text-[11px] text-muted-foreground mb-2">
+              É o vendedor de fato responsável pelo negócio e a revenda à qual ele pertence. Sem esses dois, o fechamento não é registrado.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Vendedor Responsável *</Label>
+                <Select value={vendedorEmail} onValueChange={handleVendedorChange}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar vendedor" /></SelectTrigger>
+                  <SelectContent>
+                    {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Revenda *</Label>
+                <Select value={revendaId} onValueChange={setRevendaId}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar revenda" /></SelectTrigger>
+                  <SelectContent>
+                    {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
           <div>
             <p className="text-xs font-semibold text-foreground mb-2">Dados do Segurado</p>
             <div className="grid sm:grid-cols-2 gap-3">
