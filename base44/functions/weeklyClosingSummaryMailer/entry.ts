@@ -165,16 +165,16 @@ Deno.serve(async (req) => {
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.08);">
         <tr>
-          <td style="background:linear-gradient(135deg,#1A3A6E 0%,#1E4D8C 100%);padding:24px 28px;">
+          <td style="background:#ffffff;padding:22px 28px;border-bottom:3px solid #1A3A6E;">
             <table width="100%" cellpadding="0" cellspacing="0">
               <tr>
                 <td style="vertical-align:middle;">
-                  <img src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/059e0d5bf_image-removebg-preview.png" alt="Wallerius Agro" height="52" style="display:block;max-height:52px;width:auto;" />
-                  <div style="font-size:14px;color:#ffffff;font-weight:700;margin-top:10px;font-family:'Space Grotesk',Arial,sans-serif;opacity:.95;">Resumo Semanal de Produção</div>
+                  <img src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/059e0d5bf_image-removebg-preview.png" alt="Wallerius Agro" height="46" style="display:block;max-height:46px;width:auto;" />
+                  <div style="font-size:13px;color:#1A3A6E;font-weight:700;margin-top:8px;font-family:'Space Grotesk',Arial,sans-serif;">Resumo Semanal de Produção</div>
                 </td>
                 <td align="right" style="vertical-align:middle;">
-                  <div style="display:inline-block;background:rgba(76,175,80,.18);border:1px solid rgba(76,175,80,.45);border-radius:8px;padding:6px 14px;">
-                    <span style="font-size:12px;color:#A8E6AA;font-weight:600;">${esc(periodLabel)}</span>
+                  <div style="display:inline-block;background:#F0F7E8;border:1px solid #4CAF50;border-radius:8px;padding:6px 14px;">
+                    <span style="font-size:12px;color:#2E7D32;font-weight:600;">${esc(periodLabel)}</span>
                   </div>
                 </td>
               </tr>
