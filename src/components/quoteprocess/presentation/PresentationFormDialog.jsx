@@ -148,8 +148,8 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const handleAssembleWithAi = async () => {
     setAssembling(true);
     try {
-      const parsed = await assemblePresentationWithAi(quote);
-      const { count } = applyParsedToForm(parsed, form, setForm);
+      const parsed = await assemblePresentationWithAi(quote, form);
+      const { count } = applyParsedToForm(parsed, form, setForm, { overwrite: true });
       if (count > 0) {
         toast({
           title: "Apresentação montada com IA!",

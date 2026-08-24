@@ -140,15 +140,19 @@ export async function importInsurerPdfFile(file) {
 
 const isEmpty = (v) => v === undefined || v === null || String(v).trim() === "";
 
-// Aplica os dados extraídos ao form, preenchendo SOMENTE campos vazios.
-// Para listas (items, options), pede confirmação antes de substituir as existentes.
-export function applyParsedToForm(parsed, currentForm, setForm) {
+// Aplica os dados extraídos ao form. Por padrão preenche SOMENTE campos vazios
+// (modo importação de PDF). Com opts.overwrite=true (modo "Montar com IA"),
+// sobrescreve os campos preenchidos pelo montagem, priorizando os dados do LLM.
+export function applyParsedToForm(parsed, currentForm, setForm, opts = {}) {
+  const overwrite = !!(opts && opts.overwrite);
   const prev = currentForm || {};
   const next = { ...prev };
   let filled = 0;
 
   const setScalar = (key, value) => {
-    if (value && isEmpty(prev[key])) { next[key] = String(value).trim(); filled++; }
+    if (!value || isEmpty(value)) return;
+    const v = String(value).trim();
+    if (overwrite || isEmpty(prev[key])) { next[key] = v; filled++; }
   };
 
   setScalar("insured_name", parsed.insured_name);
@@ -175,6 +179,7 @@ export function applyParsedToForm(parsed, currentForm, setForm) {
   if (items.length) {
     const prevItems = Array.isArray(prev.items) ? prev.items : [];
     if (!prevItems.length) { next.items = items; filled += items.length; }
+    else if (overwrite) { next.items = items; filled += items.length; }
     else if (typeof window !== "undefined" && window.confirm("Substituir os objetos do seguro atuais pelos importados do PDF?")) {
       next.items = items; filled += items.length;
     }
@@ -207,6 +212,7 @@ export function applyParsedToForm(parsed, currentForm, setForm) {
     );
     if (hasAnyContent) {
       if (!prevOpts.length) { next.options = options; filled += options.length; }
+      else if (overwrite) { next.options = options; filled += options.length; }
       else if (typeof window !== "undefined" && window.confirm("Substituir as opções atuais pelas importadas do PDF?")) {
         next.options = options; filled += options.length;
       }
