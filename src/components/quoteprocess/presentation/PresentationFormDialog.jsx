@@ -12,7 +12,7 @@ import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
 import PaymentFormsEditor from "./PaymentFormsEditor";
 import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark, FileUp } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { extractPdfText, parseInsurerPdfText, applyParsedToForm } from "./importInsurerPdf";
+import { importInsurerPdfFile, applyParsedToForm } from "./importInsurerPdf";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -149,8 +149,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
     if (!file) return;
     setImporting(true);
     try {
-      const text = await extractPdfText(file);
-      const parsed = parseInsurerPdfText(text);
+      const parsed = await importInsurerPdfFile(file);
       const { count } = applyParsedToForm(parsed, form, setForm);
       if (count > 0) {
         toast({ title: "PDF importado!", description: `${count} campo(s) preenchido(s) automaticamente.` });
