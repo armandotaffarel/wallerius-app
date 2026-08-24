@@ -10,9 +10,10 @@ import { buildPresentationPdf, presentationFileName, DEFAULT_TECHNICAL_NOTICE } 
 import PresentationBasicFields from "./PresentationBasicFields";
 import PresentationRepeatableEditor from "./PresentationRepeatableEditor";
 import PaymentFormsEditor from "./PaymentFormsEditor";
-import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark, FileUp } from "lucide-react";
+import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark, FileUp, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { importInsurerPdfFile, applyParsedToForm } from "./importInsurerPdf";
+import { assemblePresentationWithAi } from "./assembleWithAi";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -140,8 +141,37 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const [templates, setTemplates] = useState([]);
   const tplLoadedRef = useRef(false);
   const [importing, setImporting] = useState(false);
+  const [assembling, setAssembling] = useState(false);
   const pdfInputRef = useRef(null);
   const { toast } = useToast();
+
+  const handleAssembleWithAi = async () => {
+    setAssembling(true);
+    try {
+      const parsed = await assemblePresentationWithAi(quote);
+      const { count } = applyParsedToForm(parsed, form, setForm);
+      if (count > 0) {
+        toast({
+          title: "Apresentação montada com IA!",
+          description: `${count} campo(s) preenchido(s). Revise e gere o PDF.`,
+        });
+      } else {
+        toast({
+          title: "A IA não conseguiu montar a apresentação.",
+          description: "Tente novamente ou preencha manualmente.",
+          variant: "destructive",
+        });
+      }
+    } catch (err) {
+      toast({
+        title: "Erro ao montar com IA.",
+        description: "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    } finally {
+      setAssembling(false);
+    }
+  };
 
   const handleImportInsurerPdf = async (e) => {
     const file = e.target.files?.[0];
@@ -351,7 +381,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
     }
   };
 
-  const busy = saving || previewing || draft;
+  const busy = saving || previewing || draft || assembling;
 
   const TABS = [
     { value: "basico", label: "Dados Básicos", icon: User },
@@ -389,6 +419,18 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
                 className="hidden"
                 onChange={handleImportInsurerPdf}
               />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy || assembling}
+                onClick={handleAssembleWithAi}
+                className="gap-1.5 border-primary/30 text-primary hover:bg-primary/5"
+                title="Montar a apresentação automaticamente com IA a partir dos dados da cotação e do modelo do ramo"
+              >
+                {assembling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {assembling ? "Montando…" : "Montar com IA"}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
