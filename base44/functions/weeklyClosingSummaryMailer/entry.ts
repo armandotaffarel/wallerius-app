@@ -1,15 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { brl, fmtBrDateTime, fmtBrDate, esc, kpiCard, BR_OFFSET_MS, TZ } from '../../shared/emailReports.ts';
 
 // Secret compartilhado configurado na automação (function_args.secret).
 // Bloqueia chamadas externas diretas fora da automação.
 const AUTOMATION_SECRET = "qa_weekly_summary_9f2c4a7e1b3d5f8a0c6e2d4b7a9f1c3e";
-
-const TZ = 'America/Sao_Paulo';
-
-const brl = (v) => {
-  const n = Number(v || 0);
-  return isNaN(n) ? String(v ?? '-') : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-};
 
 const fmtDate = (v) => {
   if (!v) return '—';
@@ -17,15 +11,8 @@ const fmtDate = (v) => {
   return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR', { timeZone: TZ });
 };
 
-// Converte epoch ms em string de data/hora em horário de Brasília.
-const fmtBrDateTime = (ms) => new Date(ms).toLocaleString('pt-BR', { timeZone: TZ });
-const fmtBrDate = (ms, opts) => new Date(ms).toLocaleDateString('pt-BR', { timeZone: TZ, ...(opts||{}) });
-
-// Brasília = UTC-3 fixo (sem horário de verão desde 2019).
 // Estratégia: deslocar epoch em -3h para que getUTC* retorne o horário de
 // parede de Brasília; ao final, somar +3h para retornar ao epoch real.
-const BR_OFFSET_MS = 3 * 3600 * 1000;
-
 // Início (00:00) do dia de Brasília que contém nowMs.
 function brasiliaDayStart(nowMs = Date.now()) {
   const br = new Date(nowMs - BR_OFFSET_MS); // UTC = parede BR
@@ -102,19 +89,6 @@ Deno.serve(async (req) => {
     const open = registered.filter((q) => q.status !== 'negocio_efetivado' && q.status !== 'negocio_perdido' && q.status !== 'cancelada');
     const avgTicket = closed.length ? closedPremium / closed.length : 0;
     const conversionRate = registered.length ? Math.round((closed.length / registered.length) * 100) : 0;
-
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&','<':'<','>':'>','"':'"',"'":'&#39;' }[c]));
-
-    const kpiCard = (label, value, sub, accent) => `
-      <td style="width:25%;padding:8px;vertical-align:top;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background:${accent.bg};border:1px solid ${accent.border};border-radius:12px;">
-          <tr><td style="padding:14px 16px;">
-            <div style="font-size:11px;color:${accent.fg};font-weight:600;letter-spacing:.06em;text-transform:uppercase;">${label}</div>
-            <div style="font-size:24px;color:${accent.fg};font-weight:700;margin:4px 0 2px;font-family:'Space Grotesk',Arial,sans-serif;">${value}</div>
-            <div style="font-size:11px;color:${accent.fg};opacity:.8;">${sub}</div>
-          </td></tr>
-        </table>
-      </td>`;
 
     const closedRows = closed.map((q, i) => `
       <tr style="background:${i % 2 ? '#F8FAFC' : '#ffffff'};">
