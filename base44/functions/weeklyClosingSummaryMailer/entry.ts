@@ -158,23 +158,23 @@ Deno.serve(async (req) => {
         </td></tr>
       </table>` : '';
 
-    const subject = `📊 Resumo Semanal Wallerius — ${periodLabelShort} (${closed.length} fechados)`;
+    const subject = `📊 Resumo Semanal Wallerius Agro — ${periodLabelShort} (${closed.length} fechados)`;
     const body = `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
 <body style="margin:0;padding:0;background:#F4F7FB;font-family:'Inter',Arial,Helvetica,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F7FB;padding:24px 0;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.08);">
         <tr>
-          <td style="background:linear-gradient(135deg,#06101F 0%,#0F2747 100%);padding:24px 28px;">
+          <td style="background:linear-gradient(135deg,#1A3A6E 0%,#1E4D8C 100%);padding:24px 28px;">
             <table width="100%" cellpadding="0" cellspacing="0">
               <tr>
                 <td style="vertical-align:middle;">
-                  <div style="font-size:10px;color:#1268F3;font-weight:700;letter-spacing:.18em;text-transform:uppercase;">Wallerius Corretora de Seguros</div>
-                  <div style="font-size:20px;color:#ffffff;font-weight:700;margin-top:4px;font-family:'Space Grotesk',Arial,sans-serif;">Resumo Semanal de Produção</div>
+                  <img src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/059e0d5bf_image-removebg-preview.png" alt="Wallerius Agro" height="52" style="display:block;max-height:52px;width:auto;" />
+                  <div style="font-size:14px;color:#ffffff;font-weight:700;margin-top:10px;font-family:'Space Grotesk',Arial,sans-serif;opacity:.95;">Resumo Semanal de Produção</div>
                 </td>
                 <td align="right" style="vertical-align:middle;">
-                  <div style="display:inline-block;background:rgba(18,104,243,.15);border:1px solid rgba(18,104,243,.4);border-radius:8px;padding:6px 12px;">
-                    <span style="font-size:12px;color:#9CC0FF;font-weight:600;">${esc(periodLabel)}</span>
+                  <div style="display:inline-block;background:rgba(76,175,80,.18);border:1px solid rgba(76,175,80,.45);border-radius:8px;padding:6px 14px;">
+                    <span style="font-size:12px;color:#A8E6AA;font-weight:600;">${esc(periodLabel)}</span>
                   </div>
                 </td>
               </tr>
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
         </td></tr>
         <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E4E9F0;">
           <div style="font-size:11px;color:#94A3B8;text-align:center;">
-            Relatório automático gerado em ${new Date().toLocaleString('pt-BR')} · Wallerius Corretora de Seguros
+            Relatório automático gerado em ${new Date().toLocaleString('pt-BR')} · <span style="color:#4CAF50;font-weight:600;">Wallerius Agro</span>
           </div>
         </td></tr>
       </table>
