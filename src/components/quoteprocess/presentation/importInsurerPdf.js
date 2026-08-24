@@ -166,11 +166,15 @@ export function applyParsedToForm(parsed, currentForm, setForm, opts = {}) {
   setScalar("branch", parsed.branch);
   setScalar("proposal_type", parsed.proposal_type);
   setScalar("proposal_number", parsed.proposal_number);
+  setScalar("insurer", parsed.insurer);
+  setScalar("product", parsed.product);
+  setScalar("premium_value", parsed.premium_value);
   setScalar("coverage_start", parsed.coverage_start);
   setScalar("coverage_end", parsed.coverage_end);
   setScalar("document_origin_number", parsed.document_origin_number);
   setScalar("previous_insurer", parsed.previous_insurer);
   setScalar("previous_premium", parsed.previous_premium);
+  setScalar("previous_validity", parsed.previous_validity);
   setScalar("general_notes", parsed.general_notes);
   setScalar("technical_notice", parsed.technical_notice);
 

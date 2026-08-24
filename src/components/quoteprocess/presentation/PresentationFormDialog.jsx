@@ -13,7 +13,8 @@ import PaymentFormsEditor from "./PaymentFormsEditor";
 import { Eye, FileDown, Loader2, Save, Shield, User, Package, Layers, LifeBuoy, ScrollText, Info, Hash, FileText, Bookmark, FileUp, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { importInsurerPdfFile, applyParsedToForm } from "./importInsurerPdf";
-import { assemblePresentationWithAi } from "./assembleWithAi";
+import { assemblePresentationWithAi, splitAssemblyResult } from "./assembleWithAi";
+import AssemblyVerificationBanner from "./AssemblyVerificationBanner";
 
 // ── Definição de campos por aba ─────────────────────────────────────────────
 
@@ -142,6 +143,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const tplLoadedRef = useRef(false);
   const [importing, setImporting] = useState(false);
   const [assembling, setAssembling] = useState(false);
+  const [verificacao, setVerificacao] = useState(null);
   const pdfInputRef = useRef(null);
   const { toast } = useToast();
 
@@ -149,16 +151,34 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
     setAssembling(true);
     try {
       const parsed = await assemblePresentationWithAi(quote, form);
-      const { count } = applyParsedToForm(parsed, form, setForm, { overwrite: true });
+      const { form: formData, verificacao } = splitAssemblyResult(parsed);
+      const { count } = applyParsedToForm(formData, form, setForm, { overwrite: true });
+      setVerificacao(verificacao);
+
+      // Monta a descrição do toast com resumo da verificação da IA
+      const divs = (verificacao?.divergencias || []).length;
+      const faltantes = (verificacao?.campos_faltantes || []).length;
+      const resumo = (verificacao?.resumo || "").toString().trim();
+      let desc;
+      if (count > 0) {
+        desc = `${count} campo(s) preenchido(s).`;
+        if (divs) desc += ` ⚠️ ${divs} divergência(s) do PDF.`;
+        if (faltantes) desc += ` ${faltantes} campo(s) faltante(s).`;
+        if (resumo) desc += ` ${resumo}`;
+      } else {
+        desc = resumo || "Tente novamente ou preencha manualmente.";
+      }
+
       if (count > 0) {
         toast({
           title: "Apresentação montada com IA!",
-          description: `${count} campo(s) preenchido(s). Revise e gere o PDF.`,
+          description: desc,
+          variant: divs > 0 ? "destructive" : "default",
         });
       } else {
         toast({
           title: "A IA não conseguiu montar a apresentação.",
-          description: "Tente novamente ou preencha manualmente.",
+          description: desc,
           variant: "destructive",
         });
       }
@@ -172,6 +192,9 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
       setAssembling(false);
     }
   };
+
+  // Limpa verificação anterior ao (re)abrir o diálogo
+  useEffect(() => { if (open) setVerificacao(null); }, [open]);
 
   const handleImportInsurerPdf = async (e) => {
     const file = e.target.files?.[0];
@@ -477,6 +500,13 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
             <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground/80 bg-muted/60 border border-border rounded-md px-2 py-1"><Package className="h-3 w-3 text-muted-foreground" />Ramo: {quote.type || "-"}</span>
           </div>
         </DialogHeader>
+
+        {verificacao && (
+          <AssemblyVerificationBanner
+            verificacao={verificacao}
+            onClose={() => setVerificacao(null)}
+          />
+        )}
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden">
