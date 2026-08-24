@@ -257,7 +257,7 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
   tipoBadge(doc, tipo, 18, iy);
   infoRow(doc, "Ramo", p.branch || p.insurance_type || "", 108, iy - 3, 80);
   iy += 14;
-  const vig = [fmtDate(p.coverage_start), fmtDate(p.coverage_end)].filter(Boolean).join("  →  ") || fmtDate(p.validity_date);
+  const vig = [fmtDate(p.coverage_start), fmtDate(p.coverage_end)].filter(Boolean).join("  até  ") || fmtDate(p.validity_date);
   infoRow(doc, "Vigência", vig, 18, iy, 84);
   infoRow(doc, "Criado em", fmtDate(p.presentation_date || p.created_date), 108, iy, 80);
   y += 30;
@@ -444,37 +444,71 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
       // ── Cláusulas Adicionais (com referência ao item) ──
       const optClauses = (opt.clauses || []).filter((cl) => cl && (cl.title || cl.text));
       if (optClauses.length) {
-        checkBreak(16);
+        checkBreak(20);
         y = sectionTitle(doc, "Cláusulas Adicionais", y);
+        y += 1;
         optClauses.forEach((cl) => {
           const itemRef = (cl.objeto || "").trim();
           const titleStr = cl.title || "Cláusula";
-          checkBreak(14);
-          setColor(doc, C_LIGHT, "fill");
-          doc.roundedRect(14, y, 182, 8, 2, 2, "F");
+          const bodyStr = (cl.text || "").trim();
+
+          // Título reserva espaço para a pílula do item à direita
+          const titleLines = doc.splitTextToSize(titleStr, itemRef ? 148 : 172);
+          // Corpo: só se existir e for diferente do título (evita repetição feia)
+          const bodyLines = bodyStr && bodyStr !== titleStr
+            ? doc.splitTextToSize(bodyStr, 168) : [];
+          const headerH = titleLines.length * 4.4 + 4;
+          const bodyH = bodyLines.length ? bodyLines.length * 4.2 + 2.5 : 0;
+          const cardH = headerH + bodyH + 2;
+          checkBreak(cardH + 5);
+
+          // Card com borda sutil e cantos arredondados
+          setColor(doc, C_WHITE, "fill");
+          doc.roundedRect(14, y, 182, cardH, 2.5, 2.5, "F");
+          doc.setLineWidth(0.2);
+          setColor(doc, C_BORDER, "draw");
+          doc.roundedRect(14, y, 182, cardH, 2.5, 2.5, "S");
+          // Barra lateral azul de destaque
           setColor(doc, C_BLUE, "fill");
-          doc.rect(14, y, 3, 8, "F");
+          doc.roundedRect(15, y + 2, 1.8, cardH - 4, 0.9, 0.9, "F");
+
+          // Título da cláusula
           setColor(doc, C_NAVY);
           doc.setFontSize(9);
           doc.setFont(undefined, "bold");
-          doc.text(titleStr, 20, y + 5.5);
+          let ty = y + 6;
+          titleLines.forEach((ln, i) => {
+            doc.text(ln, 22, ty);
+            if (i < titleLines.length - 1) ty += 4.4;
+          });
+
+          // Pílula "item referente" no canto direito do cabeçalho
           if (itemRef) {
-            setColor(doc, C_GRAY);
-            doc.setFontSize(7.5);
-            doc.setFont(undefined, "normal");
-            doc.text(`ITEM: ${itemRef.toUpperCase()}`, 188, y + 5.5, { align: "right" });
+            const badgeText = itemRef.toUpperCase();
+            doc.setFontSize(6.8);
+            doc.setFont(undefined, "bold");
+            const badgeW = Math.min(doc.getTextWidth(badgeText) + 8, 40);
+            const bx = 190 - badgeW;
+            setColor(doc, C_LIGHT, "fill");
+            doc.roundedRect(bx, y + 2.5, badgeW, 5.5, 2.75, 2.75, "F");
+            setColor(doc, C_BLUE);
+            doc.text(badgeText, bx + 4, y + 6.2);
           }
-          y += 10;
-          if (cl.text) {
-            setColor(doc, C_BLACK);
+
+          // Corpo do texto (quando diferente do título)
+          if (bodyLines.length) {
+            setColor(doc, C_GRAY);
             doc.setFontSize(8.5);
             doc.setFont(undefined, "normal");
-            const tl = doc.splitTextToSize(cl.text, 172);
-            tl.forEach((line) => { checkBreak(5); doc.text(line, 18, y); y += 4.5; });
+            let byy = y + headerH + 5;
+            bodyLines.forEach((ln) => {
+              doc.text(ln, 22, byy);
+              byy += 4.2;
+            });
           }
-          y += 6;
+          y += cardH + 5;
         });
-        y += 4;
+        y += 2;
       }
     });
   }
