@@ -138,8 +138,8 @@ Deno.serve(async (req) => {
     };
 
     // === IA: aprende os fluxos e valida consistência (manual). Na automação, usa só o estrutural. ===
-    const prompt = `Você é a IA Validadora do Wallerius App — corretora de seguros rural.
-Leia os FATOS coletados e VALIDE que os setores estão "se conversando".
+    const prompt = `Você é a IA Validadora e Mentora de Produto do Wallerius App — corretora de seguros rural.
+Leia os FATOS coletados e VALIDE que os setores estão "se conversando" — e, além disso, SUGIRA MELHORIAS.
 
 FLUXO ESPERADO (aprenda este encadeamento):
 1. Cotação criada com vendedor + revenda.
@@ -148,7 +148,13 @@ FLUXO ESPERADO (aprenda este encadeamento):
 4. Se passou pela transmissão, gera Apólice (Policy) com quote_id, premium = total_premium, mesmo vendedor/revenda.
 5. Dashboard e relatório mensal por e-mail medem "produzido no mês" pela VIGÊNCIA (closing_coverage_start).
 
-VALIDE cada setor. Retorne SOMENTE JSON conforme o schema. "aprendizado" = o que você compreendeu do fluxo. "setores_alinhados" = setores OK. "divergences" = cada problema (severidade, setor, resumo, processos, correção sugerida). "veredito_geral" = frase síntese.`;
+VALIDE cada setor. Retorne SOMENTE JSON conforme o schema.
+- "aprendizado" = o que você compreendeu do fluxo.
+- "setores_alinhados" = setores OK.
+- "divergences" = cada problema (severidade, setor, resumo, processos, correção sugerida).
+- "recomendacoes" = ações corretivas rápidas para os erros encontrados.
+- "melhorias_sugeridas" = PROPOSTAS DE MELHORIA E NOVIDADES, além da correção de erros. Pense como um mentor de produto: que fluxo pode ser simplificado, automatizado, qual novo recurso reduziria trabalho manual, melhoraria a conversão ou a experiência do operador/vendedor/cliente. Cada item: { titulo, categoria (fluxo|automacao|novo_recurso|dados|experiencia), descricao, impacto (alto|media|baixo), esforco (baixo|medio|alto) }. Priorize 3 a 6 sugestões relevantes e acionáveis com base nos FATOS.
+- "veredito_geral" = frase síntese.`;
 
     const responseSchema = {
       type: 'object',
@@ -169,6 +175,19 @@ VALIDE cada setor. Retorne SOMENTE JSON conforme o schema. "aprendizado" = o que
         },
         aprendizado: { type: 'array', items: { type: 'string' } },
         recomendacoes: { type: 'array', items: { type: 'string' } },
+        melhorias_sugeridas: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              titulo: { type: 'string' },
+              categoria: { type: 'string', enum: ['fluxo', 'automacao', 'novo_recurso', 'dados', 'experiencia'] },
+              descricao: { type: 'string' },
+              impacto: { type: 'string', enum: ['alto', 'media', 'baixo'] },
+              esforco: { type: 'string', enum: ['baixo', 'medio', 'alto'] },
+            },
+          },
+        },
         veredito_geral: { type: 'string' },
       },
     };
@@ -183,11 +202,34 @@ VALIDE cada setor. Retorne SOMENTE JSON conforme o schema. "aprendizado" = o que
       if (errorByType[ERR.NO_COMMISSION]) d.push({ setor: 'Comissões', severidade: 'media', resumo: `${errorByType[ERR.NO_COMMISSION]} sem comissão`, processos: facts.linkage_holes.sem_comissao, correcao_sugerida: 'Gerar comissão vinculada ao processo.' });
       if (errorByType[ERR.COMM_MISMATCH]) d.push({ setor: 'Comissões', severidade: 'media', resumo: `${errorByType[ERR.COMM_MISMATCH]} comissão divergente`, processos: facts.linkage_holes.comissao_divergente, correcao_sugerida: 'Recalcular comissão pelo fechamento.' });
       if (errorByType[ERR.POLICY_OOS]) d.push({ setor: 'Apólices', severidade: 'media', resumo: `${errorByType[ERR.POLICY_OOS]} apólice dessincronizada`, processos: facts.linkage_holes.apolice_dessincronizada, correcao_sugerida: 'Regravar valores do fechamento na apólice.' });
+      // Sugestões determinísticas baseadas nos FATOS (sem custo de LLM na automação)
+      const autoSug = [];
+      const noVendor = (errorByType[ERR.NO_VENDEDOR] || 0);
+      const noRevenda = (errorByType[ERR.NO_REVENDA] || 0);
+      const noVigencia = (errorByType[ERR.NO_VIGENCIA] || 0);
+      const noComm = (errorByType[ERR.NO_COMMISSION] || 0);
+      const commMismatch = (errorByType[ERR.COMM_MISMATCH] || 0);
+      const polOos = (errorByType[ERR.POLICY_OOS] || 0);
+      if (noVendor || noRevenda)
+        autoSug.push({ titulo: 'Pré-validação de fechamento no formulário', categoria: 'fluxo', descricao: `${noVendor + noRevenda} processo(s) fechados sem vendedor/revenda. Bloquear o registro antes de salvar, não apenas no backend.`, impacto: 'alto', esforco: 'baixo' });
+      if (noVigencia)
+        autoSug.push({ titulo: 'Vigência obrigatória ao efetivar', categoria: 'dados', descricao: `${noVigencia} sem vigência — tornar a data de início de vigência obrigatória no ato do fechamento.`, impacto: 'alto', esforco: 'baixo' });
+      if (commMismatch)
+        autoSug.push({ titulo: 'Re cálculo automático de comissão ao editar fechamento', categoria: 'automacao', descricao: `${commMismatch} comissão divergente — recalcular a comissão automaticamente quando o fechamento é editado.`, impacto: 'media', esforco: 'medio' });
+      if (polOos)
+        autoSug.push({ titulo: 'Regravar apólice ao reabrir processo', categoria: 'fluxo', descricao: `${polOos} apólice(s) dessincronizada(s) — sincronizar Policy ao reabrir/editar o fechamento.`, impacto: 'media', esforco: 'medio' });
+      const ratioRp = closed.length ? noComm / closed.length : 0;
+      if (ratioRp > 0.05)
+        autoSug.push({ titulo: 'Geração de comissão por gatilho de status', categoria: 'automacao', descricao: 'Garantir que toda transição para negocio_efetivado gere a comissão automaticamente.', impacto: 'alto', esforco: 'medio' });
+      if (recentAudit < 5 && auditLogs.length > 0)
+        autoSug.push({ titulo: 'Logs de auditoria mais granulares', categoria: 'dados', descricao: 'Poucas entradas de auditoria — registrar cada mudança de status para rastreabilidade.', impacto: 'media', esforco: 'baixo' });
+      autoSug.push({ titulo: 'Dashboard de gargalos por etapa', categoria: 'novo_recurso', descricao: 'Mostrar onde os processos param (SLA por etapa) para o gestor agir no funil.', impacto: 'media', esforco: 'medio' });
       verdict = {
         setores_alinhados: d.length ? ['CRM', 'Cotações', 'Movimentações'] : ['Todos os setores alinhados'],
         divergences: d,
         aprendizado: ['Automação de validação estrutural a cada 2h — sem LLM para reduzir custo.'],
         recomendacoes: d.length ? ['Operador: abrir os processos listados e completar a barreira de fechamento.'] : ['Nenhuma ação necessária.'],
+        melhorias_sugeridas: autoSug,
         veredito_geral: d.length ? `${facts.total_processos_com_erro} processo(s) com erro encontrado(s)` : 'Sistema alinhado',
       };
     } else {
@@ -208,6 +250,7 @@ VALIDE cada setor. Retorne SOMENTE JSON conforme o schema. "aprendizado" = o que
           divergences: d,
           aprendizado: ['IA indisponível — validação estrutural aplicada como fallback.'],
           recomendacoes: d.length ? ['Corrigir os processos listados.'] : ['Sistema alinhado.'],
+          melhorias_sugeridas: [],
           veredito_geral: d.length ? `${d.length} divergência(s) estrutural(is)` : 'Sistema alinhado (fallback)',
         };
       }
@@ -227,6 +270,7 @@ VALIDE cada setor. Retorne SOMENTE JSON conforme o schema. "aprendizado" = o que
       divergences,
       learnings: verdict.aprendizado || [],
       recommendations: verdict.recomendacoes || [],
+      improvement_suggestions: Array.isArray(verdict.melhorias_sugeridas) ? verdict.melhorias_sugeridas : [],
       facts,
     });
 

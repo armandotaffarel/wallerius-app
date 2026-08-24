@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ScanSearch, Loader2, ShieldCheck, AlertTriangle, Brain, Lightbulb, History, RefreshCw, ExternalLink, Bot } from "lucide-react";
+import { ScanSearch, Loader2, ShieldCheck, AlertTriangle, Brain, Lightbulb, History, RefreshCw, ExternalLink, Bot, Sparkles, Workflow, Cog, PlusCircle, Database, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +13,20 @@ const errStyle = {
   "Comissão divergente": "bg-amber-50 text-amber-700 border-amber-200",
   "Apólice dessincronizada": "bg-amber-50 text-amber-700 border-amber-200",
 };
+
+const catMeta = {
+  fluxo: { icon: Workflow, color: "text-primary", bg: "bg-primary/10 border-primary/20" },
+  automacao: { icon: Cog, color: "text-chart-4", bg: "bg-chart-4/10 border-chart-4/20" },
+  novo_recurso: { icon: PlusCircle, color: "text-chart-3", bg: "bg-chart-3/10 border-chart-3/20" },
+  dados: { icon: Database, color: "text-secondary", bg: "bg-secondary/10 border-secondary/20" },
+  experiencia: { icon: Wand2, color: "text-chart-5", bg: "bg-chart-5/10 border-chart-5/20" },
+};
+const impactMeta = {
+  alto: "bg-destructive/10 text-destructive",
+  media: "bg-amber-50 text-amber-700",
+  baixo: "bg-muted text-muted-foreground",
+};
+const catLabel = { fluxo: "Fluxo", automacao: "Automação", novo_recurso: "Novo recurso", dados: "Dados", experiencia: "Experiência" };
 
 const fmtDateTime = (iso) => {
   if (!iso) return "—";
@@ -170,6 +184,41 @@ export default function SystemValidator() {
                   {latest.sectors_aligned.map((s) => (
                     <span key={s} className="text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20 rounded-full px-3 py-1">{s}</span>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sugestões de melhoria e novidades */}
+            {latest.improvement_suggestions?.length > 0 && (
+              <div className="bg-card border border-border rounded-xl p-5 shadow-soft">
+                <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="h-4 w-4 text-chart-3" />
+                  <h3 className="text-sm font-heading font-semibold text-foreground">Sugestões de melhoria e novidades</h3>
+                  <span className="text-[10px] text-muted-foreground">{latest.improvement_suggestions.length} ideia(s)</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground mb-3">A IA também propõe melhorias de fluxo, automações e novos recursos — além de corrigir os erros acima.</p>
+                <div className="space-y-2.5">
+                  {latest.improvement_suggestions.map((s, i) => {
+                    const meta = catMeta[s.categoria] || catMeta.fluxo;
+                    const Icon = meta.icon;
+                    return (
+                      <div key={i} className="rounded-lg border border-border bg-muted/20 px-3.5 py-3 hover:border-primary/30 transition-colors">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={cn("inline-flex items-center gap-1 text-[10px] font-bold uppercase rounded px-1.5 py-0.5 border", meta.bg, meta.color)}>
+                              <Icon className="h-3 w-3" /> {catLabel[s.categoria] || s.categoria}
+                            </span>
+                            <p className="text-xs font-semibold text-foreground truncate">{s.titulo}</p>
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {s.impacto && <span className={cn("text-[10px] font-bold rounded px-1.5 py-0.5", impactMeta[s.impacto] || "bg-muted text-muted-foreground")}>Impacto {s.impacto}</span>}
+                            {s.esforco && <span className="text-[10px] text-muted-foreground border border-border rounded px-1.5 py-0.5">Esforço {s.esforco}</span>}
+                          </div>
+                        </div>
+                        <p className="text-xs text-foreground/85 leading-relaxed">{s.descricao}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

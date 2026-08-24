@@ -102,6 +102,47 @@
         "type": "string"
       }
     },
+    "improvement_suggestions": {
+      "type": "array",
+      "description": "Sugest\u00f5es de melhoria de fluxo e novas funcionalidades geradas pela IA (distintas das corre\u00e7\u00f5es de erro)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "fluxo",
+              "automacao",
+              "novo_recurso",
+              "dados",
+              "experiencia"
+            ]
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "impacto": {
+            "type": "string",
+            "enum": [
+              "alto",
+              "media",
+              "baixo"
+            ]
+          },
+          "esforco": {
+            "type": "string",
+            "enum": [
+              "baixo",
+              "medio",
+              "alto"
+            ]
+          }
+        }
+      }
+    },
     "facts": {
       "type": "object",
       "description": "Snapshot dos fatos coletados (rastreabilidade)"
