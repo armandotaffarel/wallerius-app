@@ -4,6 +4,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // Bloqueia chamadas externas diretas fora da automação.
 const AUTOMATION_SECRET = "qa_weekly_summary_9f2c4a7e1b3d5f8a0c6e2d4b7a9f1c3e";
 
+const TZ = 'America/Sao_Paulo';
+
 const brl = (v) => {
   const n = Number(v || 0);
   return isNaN(n) ? String(v ?? '-') : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -12,17 +14,33 @@ const brl = (v) => {
 const fmtDate = (v) => {
   if (!v) return '—';
   const d = new Date(v);
-  return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR');
+  return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR', { timeZone: TZ });
 };
 
-// Início da semana atual (segunda-feira 00:00, horário local).
-function weekStart(now = new Date()) {
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  const dow = d.getDay(); // 0=Dom..6=Sáb
+// Converte epoch ms em string de data/hora em horário de Brasília.
+const fmtBrDateTime = (ms) => new Date(ms).toLocaleString('pt-BR', { timeZone: TZ });
+const fmtBrDate = (ms, opts) => new Date(ms).toLocaleDateString('pt-BR', { timeZone: TZ, ...(opts||{}) });
+
+// Brasília = UTC-3 fixo (sem horário de verão desde 2019).
+// Estratégia: deslocar epoch em -3h para que getUTC* retorne o horário de
+// parede de Brasília; ao final, somar +3h para retornar ao epoch real.
+const BR_OFFSET_MS = 3 * 3600 * 1000;
+
+// Início (00:00) do dia de Brasília que contém nowMs.
+function brasiliaDayStart(nowMs = Date.now()) {
+  const br = new Date(nowMs - BR_OFFSET_MS); // UTC = parede BR
+  br.setUTCHours(0, 0, 0, 0);
+  return br.getTime() + BR_OFFSET_MS; // epoch de 00:00 BR em UTC real
+}
+
+// Segunda-feira 00:00 (horário de Brasília) da semana que contém nowMs.
+function weekStart(nowMs = Date.now()) {
+  const br = new Date(brasiliaDayStart(nowMs) - BR_OFFSET_MS); // UTC = parede BR, 00:00
+  const dow = br.getUTCDay(); // 0=Dom..6=Sáb
   const diff = (dow === 0 ? 6 : dow - 1); // dias desde segunda
-  d.setDate(d.getDate() - diff);
-  return d;
+  br.setUTCDate(br.getUTCDate() - diff);
+  br.setUTCHours(0, 0, 0, 0);
+  return new Date(br.getTime() + BR_OFFSET_MS); // epoch de segunda 00:00 BR
 }
 
 Deno.serve(async (req) => {
@@ -36,23 +54,27 @@ Deno.serve(async (req) => {
 
     // Modo padrão: semana atual (segunda até agora). Modo 'last_week': semana
     // anterior completa (segunda→domingo) — usado para envio de teste.
+    const nowMs = Date.now();
     const useLastWeek = payload?.args?.mode === 'last_week';
-    let start, end;
+    let startMs, endMs;
     if (useLastWeek) {
-      end = new Date();
-      end.setHours(0, 0, 0, 0);
-      // volta para o domingo do início desta semana, depois 7 dias
-      const d = new Date(end);
-      const dow = d.getDay();
-      d.setDate(d.getDate() - (dow === 0 ? 0 : dow));
-      end = new Date(d.getTime() + 24 * 60 * 60 * 1000 - 1); // domingo 23:59:59
-      start = new Date(d.getTime() - 6 * 24 * 60 * 60 * 1000); // segunda anterior
+      // Semana anterior completa (seg→dom) em horário de Brasília.
+      const todayStart = brasiliaDayStart(nowMs);
+      const br = new Date(todayStart - BR_OFFSET_MS); // UTC = parede BR
+      const dow = br.getUTCDay();
+      // início do domingo atual (início desta semana se começar no domingo)
+      const sundayMs = (() => {
+        const s = new Date(br);
+        s.setUTCDate(s.getUTCDate() - (dow === 0 ? 0 : dow));
+        s.setUTCHours(0, 0, 0, 0);
+        return s.getTime() + BR_OFFSET_MS;
+      })();
+      endMs = sundayMs + 24 * 60 * 60 * 1000 - 1; // domingo 23:59:59
+      startMs = sundayMs - 6 * 24 * 60 * 60 * 1000; // segunda anterior
     } else {
-      start = weekStart();
-      end = new Date();
+      startMs = weekStart(nowMs).getTime();
+      endMs = nowMs;
     }
-    const startMs = start.getTime();
-    const endMs = end.getTime();
 
     // Carrega cotações recentes (suficiente para uma semana).
     const quotes = await base44.asServiceRole.entities.Quote.list('-created_date', 500);
@@ -74,8 +96,8 @@ Deno.serve(async (req) => {
     const closedPremium = closed.reduce((s, q) => s + Number(q.total_premium || 0), 0);
     const closedCommission = closed.reduce((s, q) => s + Number(q.worked_commission || 0), 0);
 
-    const periodLabel = `${start.toLocaleDateString('pt-BR')} a ${end.toLocaleDateString('pt-BR')}`;
-    const periodLabelShort = `${start.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} – ${end.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}`;
+    const periodLabel = `${fmtBrDate(startMs)} a ${fmtBrDate(endMs)}`;
+    const periodLabelShort = `${fmtBrDate(startMs, { day: '2-digit', month: 'short' })} – ${fmtBrDate(endMs, { day: '2-digit', month: 'short' })}`;
 
     const open = registered.filter((q) => q.status !== 'negocio_efetivado' && q.status !== 'negocio_perdido' && q.status !== 'cancelada');
     const avgTicket = closed.length ? closedPremium / closed.length : 0;
@@ -195,7 +217,7 @@ Deno.serve(async (req) => {
         </td></tr>
         <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E4E9F0;">
           <div style="font-size:11px;color:#94A3B8;text-align:center;">
-            Relatório automático gerado em ${new Date().toLocaleString('pt-BR')} · <span style="color:#4CAF50;font-weight:600;">Wallerius Agro</span>
+            Relatório automático gerado em ${fmtBrDateTime(nowMs)} (horário de Brasília) · <span style="color:#4CAF50;font-weight:600;">Wallerius Agro</span>
           </div>
         </td></tr>
       </table>
@@ -219,6 +241,7 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       period: periodLabel,
+      generated_at_brasilia: fmtBrDateTime(nowMs),
       registered_count: registered.length,
       closed_count: closed.length,
       closed_premium: closedPremium,
