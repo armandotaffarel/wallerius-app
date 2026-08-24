@@ -201,17 +201,16 @@ export default function Closings() {
       return sortDir === "asc" ? diff : -diff;
     });
 
-  if (!["master", "backoffice", "gestor_grupo"].includes(userRole)) {
+  if (userRole !== "master") {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
         <h2 className="text-lg font-heading font-semibold text-foreground">Acesso restrito</h2>
-        <p className="text-sm text-muted-foreground mt-1">A aba de Fechamentos é exclusiva para master, operadores e gestores de grupo.</p>
+        <p className="text-sm text-muted-foreground mt-1">A aba de Fechamentos é exclusiva para o gerente master.</p>
       </div>
     );
   }
-  // Gestores de grupo acessam em modo somente leitura — RLS já filtra pelo grupo_id do usuário.
-  const isReadOnly = userRole === "gestor_grupo";
+  const isReadOnly = false;
 
   return (
     <div className="space-y-6">

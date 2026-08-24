@@ -51,7 +51,6 @@ const ROLE_DEFAULTS = {
   backoffice: {
     dashboard: ["read"], tasks: ["read","create","update","delete"], quotes: ["read","create","update","delete"],
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
-    closings: ["read","create","update","delete"], commissions: ["read"], reports: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
     sales_coach: ["read"], propostas: ["read","create","update","delete"]
   },
@@ -65,7 +64,7 @@ const ROLE_DEFAULTS = {
   },
   gestor_grupo: {
     dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
-    closings: ["read"], commissions: ["read"], reports: ["read"], gestao_apolices: ["read"],
+    gestao_apolices: ["read"],
     goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"],
     propostas: ["read"]
   },
