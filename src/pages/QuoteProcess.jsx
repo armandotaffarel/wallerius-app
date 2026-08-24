@@ -16,6 +16,7 @@ import OperatorAssignPanel from "@/components/quoteprocess/OperatorAssignPanel";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
 import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
 import PresentationsTab from "@/components/quoteprocess/presentation/PresentationsTab";
+import CurrentPresentationCard from "@/components/quoteprocess/presentation/CurrentPresentationCard";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CheckCircle2 } from "lucide-react";
@@ -99,6 +100,8 @@ export default function QuoteProcess() {
         canReassignSalesperson={isOperator}
         onReassignSalesperson={(salesperson_email, salesperson_name) => invoke("reassign_salesperson", { salesperson_email, salesperson_name })}
       />
+
+      <CurrentPresentationCard quote={quote} />
 
       <Tabs defaultValue="processo" className="w-full">
         <TabsList>

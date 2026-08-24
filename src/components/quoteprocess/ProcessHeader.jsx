@@ -2,14 +2,13 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Hash, Download, FileHeart, Pencil } from "lucide-react";
-import { exportQuotePdf, exportQuoteClientPdf } from "@/lib/exportQuotePdf";
+import { Hash, Download, Pencil } from "lucide-react";
+import { exportQuotePdf } from "@/lib/exportQuotePdf";
 import { formatDateTimeBR as fmtDate } from "@/lib/dateFormat";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
 export default function ProcessHeader({ quote, proposals = [], onFinalize, onReopen, busy, canReassignSalesperson, onReassignSalesperson }) {
-  const [exportingClientPdf, setExportingClientPdf] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [resellerName, setResellerName] = useState("");
   const [editingSalesperson, setEditingSalesperson] = useState(false);
@@ -33,12 +32,6 @@ export default function ProcessHeader({ quote, proposals = [], onFinalize, onReo
 
   if (!quote) return null;
 
-  const handleClientPdf = async () => {
-    setExportingClientPdf(true);
-    await exportQuoteClientPdf(quote, proposals);
-    setExportingClientPdf(false);
-  };
-
   const handleExportPdf = async () => {
     setExportingPdf(true);
     await exportQuotePdf(quote, proposals);
@@ -58,9 +51,6 @@ export default function ProcessHeader({ quote, proposals = [], onFinalize, onReo
           <StatusBadge status={quote.status} />
           <Button size="sm" variant="outline" disabled={exportingPdf} onClick={handleExportPdf} className="gap-1.5">
             <Download className="h-3.5 w-3.5" /> {exportingPdf ? "Gerando..." : "Exportar PDF"}
-          </Button>
-          <Button size="sm" disabled={exportingClientPdf} onClick={handleClientPdf} className="gap-1.5 bg-primary text-primary-foreground">
-            <FileHeart className="h-3.5 w-3.5" /> {exportingClientPdf ? "Gerando..." : "PDF para o Segurado"}
           </Button>
           {quote.status === "cancelada" ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={onReopen} className="gap-1.5">
