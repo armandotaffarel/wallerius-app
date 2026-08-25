@@ -8,6 +8,7 @@ import {
 import { normalizeRamo } from "@/lib/ramoNormalization";
 import { getInsurerColor } from "@/lib/insurerColors";
 import InsurerMonthlyChart from "@/components/dashboard/InsurerMonthlyChart";
+import ResellerMonthlyProductionChart from "@/components/dashboard/ResellerMonthlyProductionChart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -386,6 +387,9 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
 
       {/* === Comparativo mensal por seguradora === */}
       <InsurerMonthlyChart policies={filteredPolicies} />
+
+      {/* === Produção por revenda no mês atual === */}
+      <ResellerMonthlyProductionChart policies={filteredPolicies} resellers={sourceData.resellers} />
 
       {/* === ResumosLaterais === */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
