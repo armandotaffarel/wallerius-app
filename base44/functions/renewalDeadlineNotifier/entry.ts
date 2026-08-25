@@ -7,8 +7,8 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const url = new URL(req.url);
-    const providedSecret = req.headers.get('x-cron-secret') || url.searchParams.get('secret');
+    // Secret SOMENTE via header (url.searchParams expõe a credencial em logs/proxies).
+    const providedSecret = req.headers.get('x-cron-secret');
     const expectedSecret = Deno.env.get('RENEWAL_NOTIFIER_SECRET');
     const secretOk = expectedSecret && providedSecret === expectedSecret;
 

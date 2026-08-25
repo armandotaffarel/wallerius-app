@@ -4,6 +4,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 const BATCH_LIMIT = 200;
 const RESELLER_CACHE = new Map();
 const USER_CACHE = new Map();
+const AUTOMATION_SECRET = "qa_backfill_grupoid_9f3a1c7e2b8d5f4a0e6c1b3d7a9e2c5f";
 
 async function getResellerGrupoId(base44, resellerId) {
   if (!resellerId) return null;
@@ -48,11 +49,17 @@ export default async function(req) {
     const mode = body.mode || 'auto';
     const limit = Math.min(Number(body.limit) || BATCH_LIMIT, BATCH_LIMIT);
 
-    // Modo 'apply' (uso manual) exige usuário autenticado master/backoffice.
-    if (mode === 'apply') {
+    // Controle de confiança:
+    //  - 'auto'  (agendado): exige secret da automação.
+    //  - 'preview'/'apply' (uso manual): exige usuário autenticado master/backoffice.
+    if (mode === 'auto') {
+      if (body.secret !== AUTOMATION_SECRET) {
+        return Response.json({ error: 'Forbidden: secret de automação inválido.' }, { status: 403 });
+      }
+    } else {
       const user = await base44.auth.me().catch(() => null);
       if (!user || !['master', 'backoffice'].includes(user.role)) {
-        return Response.json({ error: 'Forbidden: apenas master/backoffice podem aplicar correções manualmente.' }, { status: 403 });
+        return Response.json({ error: 'Forbidden: apenas master/backoffice podem executar manualmente.' }, { status: 403 });
       }
     }
 

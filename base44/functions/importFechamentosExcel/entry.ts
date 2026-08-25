@@ -57,6 +57,19 @@ Deno.serve(async (req) => {
     const { file_url, dry_run } = await req.json();
     if (!file_url) return Response.json({ error: 'file_url é obrigatório' }, { status: 400 });
 
+    // SSRF: só permitir URLs HTTPS em hosts de armazenamento confiáveis do Base44.
+    const isAllowedUploadUrl = (rawUrl) => {
+      try {
+        const u = new URL(rawUrl);
+        if (u.protocol !== 'https:') return false;
+        const h = u.hostname.toLowerCase();
+        return h === 'base44.com' || h.endsWith('.base44.com') || h.endsWith('.base44.live') || h.endsWith('.base44.app') || h === 'media.base44.com';
+      } catch { return false; }
+    };
+    if (typeof file_url !== 'string' || !isAllowedUploadUrl(file_url)) {
+      return Response.json({ error: 'file_url inválido: use um upload do próprio Base44 (HTTPS).' }, { status: 400 });
+    }
+
     const svc = base44.asServiceRole;
 
     const fileRes = await fetch(file_url);
