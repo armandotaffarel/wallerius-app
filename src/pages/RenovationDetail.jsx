@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/use-toast";
 import PageHeader from "@/components/shared/PageHeader";
 import MarketFormDialog from "@/components/renovation/MarketFormDialog";
 import QarItemFormDialog from "@/components/renovation/QarItemFormDialog";
+import CloseRenovationDialog from "@/components/renovation/CloseRenovationDialog";
 import {
   ETAPAS, ETAPA_LABEL, BLOQUEIOS, BLOQUEIO_LABEL, PRIORIDADES, PRIORIDADE_LABEL,
   STATUS_GERAL, MERCADO_STATUS, MERCADO_STATUS_LABEL, QAR_TYPES, QAR_TYPE_LABEL,
@@ -35,6 +36,7 @@ export default function RenovationDetail() {
   const [users, setUsers] = useState([]);
   const [insurers, setInsurers] = useState([]);
   const [tab, setTab] = useState("geral");
+  const [closeOpen, setCloseOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -99,15 +101,32 @@ export default function RenovationDetail() {
     return res.data;
   };
 
+  const handleClose = async (data) => {
+    const res = await invoke({ action: "close_renovation", ...data });
+    toast({
+      title: "Renovação fechada",
+      description: `Novo processo ${res.next_process_number} criado com prazo em ${fmtDate(res.next_prazo)} (D-120).`,
+    });
+    setCloseOpen(false);
+    load();
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader
         title={`Renovação ${renovation.process_number}`}
         subtitle={renovation.client_name || "—"}
       >
-        <Button variant="outline" size="sm" onClick={() => navigate("/renovacoes-empresariais")}>
-          <ArrowLeft className="h-3.5 w-3.5" /> Voltar
-        </Button>
+        <div className="flex items-center gap-2">
+          {renovation.status_geral !== "renovado" && (
+            <Button size="sm" onClick={() => setCloseOpen(true)}>
+              <CheckCircle2 className="h-3.5 w-3.5" /> Fechar renovação
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => navigate("/renovacoes-empresariais")}>
+            <ArrowLeft className="h-3.5 w-3.5" /> Voltar
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Cabeçalho operacional */}
@@ -135,6 +154,14 @@ export default function RenovationDetail() {
         <TabsContent value="comparativo"><ComparativoTab renovation={renovation} onSave={invoke} toast={toast} /></TabsContent>
         <TabsContent value="timeline"><TimelineTab renovation={renovation} /></TabsContent>
       </Tabs>
+
+      <CloseRenovationDialog
+        open={closeOpen}
+        onClose={() => setCloseOpen(false)}
+        onConfirm={handleClose}
+        renovation={renovation}
+        insurers={insurers}
+      />
     </div>
   );
 }

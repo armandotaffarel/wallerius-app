@@ -279,6 +279,90 @@ Deno.serve(async (req) => {
         return Response.json({ success: true, timeline });
       }
 
+      case 'close_renovation': {
+        // Fecha a renovação atual (renovado) e cria automaticamente o próximo
+        // processo de renovação, com prazo de resolução = fim da nova vigência − 120 dias
+        // (reserva de mercado empresarial é passível a partir de D-90 — antecipa para não
+        // perder seguradoras para concorrência).
+        const new_coverage_end = body.new_coverage_end;
+        const new_coverage_start = body.new_coverage_start || '';
+        if (!new_coverage_end) return Response.json({ error: 'Informe o fim da nova vigência.' }, { status: 400 });
+
+        const end = new Date(new_coverage_end + 'T00:00:00');
+        if (isNaN(end.getTime())) return Response.json({ error: 'Data de fim da vigência inválida.' }, { status: 400 });
+        const prazo = new Date(end.getTime() - 120 * 24 * 3600 * 1000);
+        const prazo_str = prazo.toISOString().slice(0, 10);
+
+        // Marca a renovação atual como renovada.
+        const closedTimeline = pushEvent(renovation, {
+          event_type: 'renovacao_fechada',
+          description: `Renovação fechada por ${displayName(user)}. Nova vigência: ${new_coverage_start || '—'} → ${new_coverage_end}.`,
+          user_email: user.email, user_name: displayName(user), user_role: user.role || '-',
+        });
+        await svc.entities.Renovation.update(renovation_id, {
+          etapa: 'renovado',
+          status_geral: 'renovado',
+          bloqueio: 'sem_bloqueio',
+          timeline: closedTimeline,
+          last_movement_at: now(),
+        });
+
+        // Dedup: se já existe um processo ativo para o mesmo cliente na nova vigência,
+        // não cria duplicata — retorna o existente.
+        if (renovation.client_id) {
+          const existing = await svc.entities.Renovation.filter({ client_id: renovation.client_id, due_date: new_coverage_end });
+          const dup = (existing || []).find((r) => r.status_geral === 'ativo' && r.id !== renovation_id);
+          if (dup) {
+            await safeAudit(svc, renovation, user, 'close_renovation', ['etapa', 'status_geral', 'bloqueio'], { etapa: renovation.etapa, status_geral: renovation.status_geral }, { etapa: 'renovado', status_geral: 'renovado' });
+            return Response.json({ success: true, already_exists: true, next_process_number: dup.process_number, next_renovation_id: dup.id, next_prazo: prazo_str });
+          }
+        }
+
+        const process_number = await nextRenovationNumber(svc);
+        const nextRen = await svc.entities.Renovation.create({
+          process_number,
+          client_id: renovation.client_id || '',
+          client_name: renovation.client_name || '',
+          client_cpf_cnpj: renovation.client_cpf_cnpj || '',
+          policy_number: body.new_policy_number || '',
+          insurer: body.new_insurer || renovation.insurer || '',
+          insurance_line: renovation.insurance_line || '',
+          risk_type: renovation.risk_type || '',
+          premium_current: body.new_premium || renovation.premium_current || 0,
+          commission_current: body.new_commission || renovation.commission_current || 0,
+          coverage_start: new_coverage_start,
+          coverage_end: new_coverage_end,
+          due_date: new_coverage_end,
+          prazo_resolucao: prazo_str,
+          etapa: 'planejamento',
+          bloqueio: 'sem_bloqueio',
+          priority: renovation.priority || 'media',
+          status_geral: 'ativo',
+          responsible_email: renovation.responsible_email || user.email,
+          responsible_name: renovation.responsible_name || displayName(user),
+          reseller_id: renovation.reseller_id || '',
+          grupo_id: renovation.grupo_id || '',
+          salesperson_email: renovation.salesperson_email || '',
+          salesperson_name: renovation.salesperson_name || '',
+          notes: `Processo de renovação gerado automaticamente pelo fechamento do processo ${renovation.process_number} em ${now().slice(0, 10)}.`,
+          next_action: 'Iniciar planejamento da renovação — reserva de mercado empresarial a partir de D-90',
+          next_action_date: prazo_str,
+          mercado_segurador: [],
+          qar_items: [],
+          comparativo: {},
+          timeline: [],
+          last_movement_at: now(),
+        });
+        const tl = pushEvent(nextRen, {
+          event_type: 'processo_gerado_automaticamente',
+          description: `Processo gerado automaticamente a partir do fechamento do processo ${renovation.process_number}. Prazo de resolução: ${prazo_str} (D-120).`,
+          user_email: user.email, user_name: displayName(user), user_role: user.role || '-',
+        });
+        await svc.entities.Renovation.update(nextRen.id, { timeline: tl });
+        await safeAudit(svc, renovation, user, 'close_renovation', ['etapa', 'status_geral', 'bloqueio'], { etapa: renovation.etapa, status_geral: renovation.status_geral }, { etapa: 'renovado', status_geral: 'renovado', next_process_number: process_number });
+        return Response.json({ success: true, next_process_number: process_number, next_renovation_id: nextRen.id, next_prazo: prazo_str });
+      }
+
       default:
         return Response.json({ error: 'Ação desconhecida.' }, { status: 400 });
     }
