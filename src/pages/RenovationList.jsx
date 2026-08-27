@@ -19,6 +19,7 @@ import DemandasMenoresSection from "@/components/renovation/DemandasMenoresSecti
 import ReservasMaioresSection from "@/components/renovation/ReservasMaioresSection";
 import DemandRescheduleDialog from "@/components/renovation/DemandRescheduleDialog";
 import BlocoTarefasPanel from "@/components/renovation/BlocoTarefasPanel";
+import SimpleDemandDialog from "@/components/renovation/SimpleDemandDialog";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem
 } from "@/components/ui/dropdown-menu";
@@ -66,6 +67,9 @@ export default function RenovationList() {
   const [kpiFilter, setKpiFilter] = useState(null);
   const [statusFilter, setStatusFilter] = useState("ativo");
   const [createOpen, setCreateOpen] = useState(false);
+  const [simpleOpen, setSimpleOpen] = useState(false);
+  const [simpleEtapa, setSimpleEtapa] = useState("negociacao");
+  const openSimple = (etapa = "negociacao") => { setSimpleEtapa(etapa); setSimpleOpen(true); };
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
   const [reschedule, setReschedule] = useState(null);
@@ -390,7 +394,7 @@ export default function RenovationList() {
           <DailyDemandsSection
             renovations={enriched}
             onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)}
-            onCreate={() => openCreate("negociacao")}
+            onCreate={() => openSimple("negociacao")}
             onAll={() => setTab("tasks")}
           />
           <KpiSummaryRow renovations={enriched} />
@@ -398,7 +402,7 @@ export default function RenovationList() {
             <DemandasMenoresSection
               renovations={enriched}
               onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)}
-              onCreate={() => openCreate("cotacao_andamento")}
+              onCreate={() => openSimple("cotacao_andamento")}
             />
             <ReservasMaioresSection
               renovations={enriched}
@@ -615,6 +619,13 @@ export default function RenovationList() {
         payload={reschedule}
         onClose={() => setReschedule(null)}
         onConfirm={confirmReschedule}
+      />
+
+      <SimpleDemandDialog
+        open={simpleOpen}
+        onClose={() => setSimpleOpen(false)}
+        onCreated={load}
+        initialEtapa={simpleEtapa}
       />
     </div>
   );
