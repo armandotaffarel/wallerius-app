@@ -3,14 +3,16 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   Building2, Plus, Search, List, Columns3, AlertTriangle, FileCheck2,
   CalendarClock, Users, ShieldQuestion, FileWarning, Inbox, Trophy, RotateCw,
-  AlarmClock, Lock
+  AlarmClock, Lock, GripVertical, ArrowUp, ArrowDown, ArrowUpDown
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/use-toast";
 import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
 import RenovationFormDialog from "@/components/renovation/RenovationFormDialog";
+import DemandRescheduleDialog from "@/components/renovation/DemandRescheduleDialog";
 import {
   ETAPAS, ETAPA_LABEL, ETAPA_KEYS, BLOQUEIO_LABEL, FAIXAS, STATUS_GERAL,
   daysRemaining, faixaOf, fmtDate, fmtDateTime, fmtBRL
@@ -46,6 +48,53 @@ export default function RenovationList() {
   const [kpiFilter, setKpiFilter] = useState(null);
   const [statusFilter, setStatusFilter] = useState("ativo");
   const [createOpen, setCreateOpen] = useState(false);
+  const [sortKey, setSortKey] = useState(null); // due_date | prazo_resolucao | days | null
+  const [sortDir, setSortDir] = useState("asc"); // asc | desc
+  const [reschedule, setReschedule] = useState(null); // {id, clientName, processNumber, date}
+
+  const { toast } = useToast();
+
+  const onSort = (key) => {
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
+  };
+
+  const setPrazo = async (id, date) => {
+    try {
+      await base44.entities.Renovation.update(id, {
+        prazo_resolucao: date,
+        last_movement_at: new Date().toISOString(),
+      });
+      toast({ title: "Demanda atualizada", description: `Prazo de resolução definido para ${fmtDate(date)}.` });
+      await load();
+    } catch (e) {
+      toast({ title: "Erro ao atualizar demanda", description: e?.message || "Falha ao salvar.", variant: "destructive" });
+    }
+  };
+
+  // Drag de um processo para um painel de demanda (hoje | semana)
+  const handleDropDemand = (id, target) => {
+    const r = enriched.find((x) => x.id === id);
+    if (!r) return;
+    if (target === "hoje") {
+      setPrazo(id, TODAY);
+      return;
+    }
+    // semana: abre popup para escolher a data
+    let def = r.prazo_resolucao || "";
+    if (!def) {
+      const d = new Date(); d.setDate(d.getDate() + 2);
+      let iso = d.toISOString().slice(0, 10);
+      if (iso > WEEK_END) iso = WEEK_END;
+      def = iso;
+    }
+    setReschedule({ id, clientName: r.client_name, processNumber: r.process_number, date: def });
+  };
+
+  const confirmReschedule = async (id, date) => {
+    setReschedule(null);
+    await setPrazo(id, date);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -112,6 +161,18 @@ export default function RenovationList() {
       return true;
     });
   }, [enriched, search, faixaFilter, kpiFilter, statusFilter]);
+
+  // Aplicar ordenação clicada nos cabeçalhos (vencimento, prazo rés., dias rest.)
+  const sorted = useMemo(() => {
+    if (!sortKey) return filtered;
+    const dir = sortDir === "asc" ? 1 : -1;
+    const val = (r) => (sortKey === "days" ? (r.days == null ? Infinity : r.days) : (r[sortKey] || ""));
+    return [...filtered].sort((a, b) => {
+      const av = val(a), bv = val(b);
+      if (av === bv) return 0;
+      return av > bv ? dir : -dir;
+    });
+  }, [filtered, sortKey, sortDir]);
 
   const isActive = (r) => r.status_geral === "ativo";
 
@@ -216,7 +277,7 @@ export default function RenovationList() {
         </button>
       </div>
 
-      {/* Demandas — Hoje / Esta semana */}
+      {/* Demandas — Hoje / Esta semana (zones de arrastar-e-soltar) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <DemandPanel
           title="Demandas para HOJE"
@@ -224,6 +285,7 @@ export default function RenovationList() {
           items={demandToday}
           onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
           onAll={() => setKpiFilter("hoje")}
+          onDropRenovation={(id) => handleDropDemand(id, "hoje")}
         />
         <DemandPanel
           title="Demandas da SEMANA"
@@ -232,6 +294,7 @@ export default function RenovationList() {
           items={demandWeek}
           onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
           onAll={() => setKpiFilter("semana")}
+          onDropRenovation={(id) => handleDropDemand(id, "semana")}
         />
       </div>
 
@@ -298,7 +361,7 @@ export default function RenovationList() {
         <div className="flex justify-center py-16">
           <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
         </div>
-      ) : filtered.length === 0 ? (
+      ) : sorted.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-10 text-center text-sm text-muted-foreground">
           Nenhum processo encontrado com os filtros atuais.
         </div>
@@ -309,9 +372,24 @@ export default function RenovationList() {
               <tr className="text-left text-muted-foreground border-b border-border bg-muted/40">
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Cliente</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Processo</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Vencimento</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Prazo rés.</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Dias rest.</th>
+                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
+                  <button type="button" onClick={() => onSort("due_date")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                    Vencimento
+                    {sortKey === "due_date" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
+                  <button type="button" onClick={() => onSort("prazo_resolucao")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                    Prazo rés.
+                    {sortKey === "prazo_resolucao" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
+                  <button type="button" onClick={() => onSort("days")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                    Dias rest.
+                    {sortKey === "days" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                  </button>
+                </th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Etapa</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Bloqueio</th>
                 <th className="px-3 py-2.5 font-semibold uppercase tracking-wide text-center">QAR</th>
@@ -324,15 +402,26 @@ export default function RenovationList() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => {
+              {sorted.map((r) => {
                 const docsDone = r.qarTotal > 0 ? Math.round((r.qar_items.filter((q) => q.status === "concluido").length / r.qarTotal) * 100) : 0;
                 return (
                   <tr
                     key={r.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/renovation-id", r.id);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
                     onClick={() => navigate(`/renovacoes-empresariais/${r.id}`)}
+                    title="Clique para abrir · Arraste para uma demanda"
                     className="border-b border-border/50 last:border-0 hover:bg-accent/40 cursor-pointer transition-colors"
                   >
-                    <td className="px-3 py-2.5 font-medium max-w-[180px] truncate">{r.client_name || "—"}</td>
+                    <td className="px-3 py-2.5 font-medium max-w-[180px] truncate">
+                      <span className="inline-flex items-center gap-1.5">
+                        <GripVertical className="h-3 w-3 text-muted-foreground/40 shrink-0" />
+                        <span className="truncate">{r.client_name || "—"}</span>
+                      </span>
+                    </td>
                     <td className="px-3 py-2.5 font-mono text-muted-foreground whitespace-nowrap">{r.process_number}</td>
                     <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(r.due_date)}</td>
                     <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.prazo_resolucao && r.prazo_resolucao < TODAY ? "text-destructive" : "text-foreground"}`}>{r.prazo_resolucao ? fmtDate(r.prazo_resolucao) : "—"}</td>
@@ -366,7 +455,7 @@ export default function RenovationList() {
           </table>
         </div>
       ) : (
-        <KanbanView renovations={filtered} onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)} />
+        <KanbanView renovations={sorted} onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)} />
       )}
 
       <RenovationFormDialog
@@ -378,6 +467,13 @@ export default function RenovationList() {
         insurers={insurers}
         insuranceLines={insuranceLines}
         users={users.length ? users : (user ? [user] : [])}
+      />
+
+      <DemandRescheduleDialog
+        open={!!reschedule}
+        payload={reschedule}
+        onClose={() => setReschedule(null)}
+        onConfirm={confirmReschedule}
       />
     </div>
   );
@@ -425,35 +521,54 @@ function KanbanView({ renovations, onOpen }) {
   );
 }
 
-function DemandPanel({ title, count, range, items, onOpen, onAll }) {
+function DemandPanel({ title, count, range, items, onOpen, onAll, onDropRenovation }) {
+  const [over, setOver] = useState(false);
   return (
-    <div className="bg-card border border-border rounded-xl p-4">
-      <div className="flex items-center justify-between mb-2">
+    <div
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const id = e.dataTransfer.getData("text/renovation-id");
+        if (id && onDropRenovation) onDropRenovation(id);
+      }}
+      className={`bg-card border rounded-xl p-4 transition-colors ${over ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border"}`}
+    >
+      <div className="flex items-center justify-between mb-1">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <AlarmClock className="h-4 w-4 text-primary" /> {title}
         </h3>
         <span className="text-[11px] bg-muted rounded px-2 py-0.5 font-medium">{count}</span>
       </div>
-      {range && <p className="text-[11px] text-muted-foreground -mt-1 mb-2">{range}</p>}
+      {range && <p className="text-[11px] text-muted-foreground -mt-1 mb-1">{range}</p>}
+      <p className="text-[10px] text-muted-foreground/70 mb-2 flex items-center gap-1">
+        <GripVertical className="h-3 w-3" /> Arraste processos da tabela para este painel
+      </p>
       {count === 0 ? (
         <p className="text-xs text-muted-foreground text-center py-6">Sem demandas para o período.</p>
       ) : (
         <div className="space-y-1.5 max-h-52 overflow-y-auto kanban-scrollbar">
           {items.map((r) => (
-            <button
+            <div
               key={r.id}
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData("text/renovation-id", r.id); e.dataTransfer.effectAllowed = "move"; }}
               onClick={() => onOpen(r.id)}
-              className="w-full text-left p-2 rounded-lg border border-border/60 hover:border-primary/40 hover:bg-accent/40 transition-colors"
+              className="flex items-center gap-1.5 p-2 rounded-lg border border-border/60 hover:border-primary/40 hover:bg-accent/40 transition-colors cursor-pointer group"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium truncate">{r.client_name || "—"}</span>
-                <span className="text-[10px] font-mono text-muted-foreground">{r.process_number}</span>
+              <GripVertical className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium truncate">{r.client_name || "—"}</span>
+                  <span className="text-[10px] font-mono text-muted-foreground">{r.process_number}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
+                  <span className={`${priorityColor[r.priority] || ""} truncate`}>{r.next_action || "Sem ação definida"}</span>
+                  {r.prazo_resolucao && <span className="shrink-0 ml-2 font-semibold text-destructive">{fmtDate(r.prazo_resolucao)}</span>}
+                </div>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
-                <span className={`${priorityColor[r.priority] || ""} truncate`}>{r.next_action || "Sem ação definida"}</span>
-                {r.prazo_resolucao && <span className="shrink-0 ml-2 font-semibold text-destructive">{fmtDate(r.prazo_resolucao)}</span>}
-              </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
