@@ -3,13 +3,15 @@ import { fmtDate } from "@/lib/renovationConstants";
 import {
   ETAPA_SHORT, etapaTone, PRIORITY_TONE, PRIORITY_TXT, avatarInitials
 } from "@/components/renovation/renovationShared";
+import CalendarReminderButton from "@/components/renovation/CalendarReminderButton";
 
-// Coluna direita do painel principal — "Reservas Maiores: controle 90 / 60 / 30 dias".
+// Coluna direita do painel principal — "Reservas Maiores: controle 30 / 60 / 90 dias".
 // Cada bloco é independente: um card com KPI à esquerda e mini-tabela à direita.
+// Ordem da menor para a maior: 30 → 60 → 90 dias.
 const BLOCOS = [
-  { key: "90", label: "90 dias", min: 61, max: 90 },
-  { key: "60", label: "60 dias", min: 31, max: 60 },
   { key: "30", label: "30 dias", min: 0, max: 30 },
+  { key: "60", label: "60 dias", min: 31, max: 60 },
+  { key: "90", label: "90 dias", min: 61, max: 90 },
 ];
 
 export default function ReservasMaioresSection({ renovations, onOpen, onCreate }) {
@@ -44,7 +46,7 @@ export default function ReservasMaioresSection({ renovations, onOpen, onCreate }
           </div>
           <div>
             <h3 className="text-sm font-semibold">Reservas Maiores</h3>
-            <p className="text-xs text-muted-foreground">Controle 90 / 60 / 30 dias</p>
+            <p className="text-xs text-muted-foreground">Controle 30 / 60 / 90 dias</p>
           </div>
         </div>
         {onCreate && (
@@ -90,6 +92,7 @@ export default function ReservasMaioresSection({ renovations, onOpen, onCreate }
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Comp.</th>
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Status</th>
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Urg.</th>
+                          <th className="px-1.5 py-1 font-semibold uppercase tracking-wide text-center">Lembrete</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -109,6 +112,13 @@ export default function ReservasMaioresSection({ renovations, onOpen, onCreate }
                             </td>
                             <td className={`px-1.5 py-1.5 ${PRIORITY_TONE[r.priority] || ""} font-semibold`}>
                               {PRIORITY_TXT[r.priority] || "Média"}
+                            </td>
+                            <td className="px-1.5 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
+                              <CalendarReminderButton
+                                defaultTitle={r.client_name || "Lembrete Wallerius"}
+                                defaultDate={r.due_date}
+                                defaultDescription={r.next_action || ""}
+                              />
                             </td>
                           </tr>
                         ))}
