@@ -90,11 +90,6 @@ export default function ReservasMercadoTab({ renovations, onOpen }) {
     else { setSortKey(key); setSortDir("asc"); }
   };
 
-  const Count = ({ items, Icon, color }) => (
-    <StatCard icon={Icon} label={items.length === 0 ? "—" : String(items.length)} value={items.length === 0 ? "0" : ""}
-      sub="" color={color} />
-  );
-
   const kpi = useMemo(() => {
     const active = rows.filter((r) => true);
     return {

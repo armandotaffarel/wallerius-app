@@ -3,7 +3,7 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   Building2, Plus, Search, List, Columns3, AlertTriangle,
   CalendarClock, Users, Lock, GripVertical, ArrowUp, ArrowDown, ArrowUpDown,
-  MoreHorizontal, RotateCw, LayoutGrid, Table2, StickyNote
+  MoreHorizontal, RotateCw, LayoutGrid, Table2, StickyNote, Store
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
 import RenovationFormDialog from "@/components/renovation/RenovationFormDialog";
+import ReservasMercadoTab from "@/components/renovation/ReservasMercadoTab";
 import DemandRescheduleDialog from "@/components/renovation/DemandRescheduleDialog";
 import BlocoTarefasPanel from "@/components/renovation/BlocoTarefasPanel";
 import {
@@ -33,6 +34,7 @@ const countQarTotal = (r) => (r.qar_items || []).length;
 const TABS = [
   { key: "overview", label: "Visão Geral", icon: LayoutGrid },
   { key: "processes", label: "Processos", icon: Table2 },
+  { key: "reservas", label: "Reservas de Mercado", icon: Store, highlight: "chart-2" },
   { key: "tasks", label: "Tarefas", icon: StickyNote },
 ];
 
@@ -361,15 +363,20 @@ export default function RenovationList() {
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+              className={`relative flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                active
+                  ? t.highlight
+                    ? "border-chart-2 text-chart-2"
+                    : "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon className="h-4 w-4" /> {t.label}
-            </button>
-          );
-        })}
-      </div>
+              <Icon className={`h-4 w-4 ${t.highlight ? "text-chart-2" : ""}`} /> {t.label}
+              {t.highlight && <span className="absolute -top-px right-0 h-0.5 w-full bg-chart-2/40 rounded-t" />}
+              </button>
+              );
+              })}
+              </div>
 
       {/* VISÃO GERAL */}
       {tab === "overview" && (
@@ -548,6 +555,11 @@ export default function RenovationList() {
             <KanbanView renovations={sorted} onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)} />
           )}
         </div>
+      )}
+
+      {/* RESERVAS DE MERCADO */}
+      {tab === "reservas" && (
+        <ReservasMercadoTab renovations={enriched} onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)} />
       )}
 
       {/* TAREFAS */}
