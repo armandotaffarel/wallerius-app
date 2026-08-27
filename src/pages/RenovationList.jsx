@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
-  Building2, Plus, Search, List, Columns3, AlertTriangle, FileCheck2,
-  CalendarClock, Users, ShieldQuestion, FileWarning, Inbox, Trophy, RotateCw,
-  AlarmClock, Lock, GripVertical, ArrowUp, ArrowDown, ArrowUpDown
+  Building2, Plus, Search, List, Columns3, AlertTriangle,
+  CalendarClock, Users, Lock, GripVertical, ArrowUp, ArrowDown, ArrowUpDown,
+  MoreHorizontal, RotateCw, LayoutGrid, Table2, StickyNote
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -13,21 +13,28 @@ import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
 import RenovationFormDialog from "@/components/renovation/RenovationFormDialog";
 import DemandRescheduleDialog from "@/components/renovation/DemandRescheduleDialog";
+import BlocoTarefasPanel from "@/components/renovation/BlocoTarefasPanel";
 import {
-  ETAPAS, ETAPA_LABEL, ETAPA_KEYS, BLOQUEIO_LABEL, FAIXAS, STATUS_GERAL,
-  daysRemaining, faixaOf, fmtDate, fmtDateTime, fmtBRL
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem
+} from "@/components/ui/dropdown-menu";
+import {
+  ETAPAS, ETAPA_LABEL, BLOQUEIO_LABEL, FAIXAS, STATUS_GERAL,
+  daysRemaining, faixaOf, fmtDate, fmtDateTime
 } from "@/lib/renovationConstants";
 
 const priorityColor = {
   baixa: "text-muted-foreground", media: "text-chart-3", alta: "text-chart-4", urgente: "text-destructive",
 };
 
-const kpiBadge = (n, color = "primary") =>
-  n > 0 ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground";
-
 const countPropostas = (r) => (r.mercado_segurador || []).filter((m) => m.status === "proposta_recebida").length;
 const countQarPendentes = (r) => (r.qar_items || []).filter((q) => ["pendente", "em_andamento", "desatualizado"].includes(q.status)).length;
 const countQarTotal = (r) => (r.qar_items || []).length;
+
+const TABS = [
+  { key: "overview", label: "Visão Geral", icon: LayoutGrid },
+  { key: "processes", label: "Processos", icon: Table2 },
+  { key: "tasks", label: "Tarefas", icon: StickyNote },
+];
 
 export default function RenovationList() {
   const { user } = useOutletContext() || {};
@@ -42,15 +49,19 @@ export default function RenovationList() {
   const [insurers, setInsurers] = useState([]);
   const [insuranceLines, setInsuranceLines] = useState([]);
   const [users, setUsers] = useState([]);
-  const [view, setView] = useState("lista"); // lista | kanban
+  const [notes, setNotes] = useState([]);
+  const [notesLoading, setNotesLoading] = useState(true);
+  const [tab, setTab] = useState("processes");
+  const [view, setView] = useState("lista");
   const [search, setSearch] = useState("");
   const [faixaFilter, setFaixaFilter] = useState(null);
   const [kpiFilter, setKpiFilter] = useState(null);
   const [statusFilter, setStatusFilter] = useState("ativo");
   const [createOpen, setCreateOpen] = useState(false);
-  const [sortKey, setSortKey] = useState(null); // due_date | prazo_resolucao | days | null
-  const [sortDir, setSortDir] = useState("asc"); // asc | desc
-  const [reschedule, setReschedule] = useState(null); // {id, clientName, processNumber, date}
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("asc");
+  const [reschedule, setReschedule] = useState(null);
+  const [selected, setSelected] = useState(new Set());
 
   const { toast } = useToast();
 
@@ -59,41 +70,73 @@ export default function RenovationList() {
     else { setSortKey(key); setSortDir("asc"); }
   };
 
-  const setPrazo = async (id, date) => {
+  const toggleSelected = (id) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  // Move um processo (prazo de resolução + próxima ação) e notifica o responsável
+  const applyMove = async (id, { date, time, nextAction, notify, responsible_email, responsible_name, client_name, process_number }) => {
     try {
-      await base44.entities.Renovation.update(id, {
+      const patch = {
         prazo_resolucao: date,
+        next_action: nextAction || null,
+        next_action_date: time ? `${date}T${time}` : date,
         last_movement_at: new Date().toISOString(),
-      });
-      toast({ title: "Demanda atualizada", description: `Prazo de resolução definido para ${fmtDate(date)}.` });
+      };
+      await base44.entities.Renovation.update(id, patch);
+      if (notify && responsible_email) {
+        try {
+          await base44.integrations.Core.SendEmail({
+            to: responsible_email,
+            subject: `Demanda atualizada — ${client_name || process_number || ""}`,
+            body: `O processo ${process_number || ""} (${client_name || "—"}) foi movido para ${fmtDate(date)}${time ? ` às ${time}` : ""}.${nextAction ? `\n\nPróxima ação: ${nextAction}` : ""}`,
+          });
+        } catch (_e) { /* não bloqueia a movimentação */ }
+      }
+      toast({ title: "Demanda atualizada", description: `Processo movido para ${fmtDate(date)}.` });
       await load();
     } catch (e) {
-      toast({ title: "Erro ao atualizar demanda", description: e?.message || "Falha ao salvar.", variant: "destructive" });
+      toast({ title: "Erro ao mover processo", description: e?.message || "Falha ao salvar.", variant: "destructive" });
     }
   };
 
-  // Drag de um processo para um painel de demanda (hoje | semana)
   const handleDropDemand = (id, target) => {
     const r = enriched.find((x) => x.id === id);
     if (!r) return;
-    if (target === "hoje") {
-      setPrazo(id, TODAY);
-      return;
-    }
-    // semana: abre popup para escolher a data
     let def = r.prazo_resolucao || "";
     if (!def) {
-      const d = new Date(); d.setDate(d.getDate() + 2);
+      const d = new Date();
+      if (target === "semana") d.setDate(d.getDate() + 2);
       let iso = d.toISOString().slice(0, 10);
-      if (iso > WEEK_END) iso = WEEK_END;
+      if (target === "semana" && iso > WEEK_END) iso = WEEK_END;
       def = iso;
     }
-    setReschedule({ id, clientName: r.client_name, processNumber: r.process_number, date: def });
+    setReschedule({
+      id,
+      target,
+      clientName: r.client_name,
+      processNumber: r.process_number,
+      date: def,
+      nextAction: r.next_action || "",
+      responsible_email: r.responsible_email,
+      responsible_name: r.responsible_name,
+    });
   };
 
-  const confirmReschedule = async (id, date) => {
+  const confirmReschedule = async (id, data) => {
+    const payload = reschedule || {};
     setReschedule(null);
-    await setPrazo(id, date);
+    await applyMove(id, {
+      ...data,
+      responsible_email: payload.responsible_email,
+      responsible_name: payload.responsible_name,
+      client_name: payload.clientName,
+      process_number: payload.processNumber,
+    });
   };
 
   const load = async () => {
@@ -120,7 +163,15 @@ export default function RenovationList() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  const loadNotes = async () => {
+    setNotesLoading(true);
+    try {
+      const ns = await base44.entities.RenovationNote.list("-created_date", 500).catch(() => []);
+      setNotes(ns || []);
+    } finally { setNotesLoading(false); }
+  };
+
+  useEffect(() => { load(); loadNotes(); }, []);
 
   const enriched = useMemo(() => renovations.map((r) => ({
     ...r,
@@ -139,20 +190,12 @@ export default function RenovationList() {
         if (!f || f.key !== faixaFilter) return false;
       }
       if (kpiFilter) {
-        if (kpiFilter === "vencidos30" && !(r.days >= 0 && r.days <= 30)) return false;
+        if (kpiFilter === "venc30" && !(r.days >= 0 && r.days <= 30)) return false;
         if (kpiFilter === "atrasados" && !(r.days < 0)) return false;
         if (kpiFilter === "qar_pendentes" && r.qarPend === 0) return false;
         if (kpiFilter === "pendencia_cliente" && r.bloqueio !== "aguardando_cliente") return false;
-        if (kpiFilter === "pendencia_seguradora" && r.bloqueio !== "aguardando_seguradora") return false;
-        if (kpiFilter === "sem_proposta" && !(r.propostas === 0 && !["renovado", "nao_renovado", "cancelado"].includes(r.etapa))) return false;
-        if (kpiFilter === "propostas_recebidas" && r.propostas === 0) return false;
         if (kpiFilter === "hoje" && r.prazo_resolucao !== TODAY) return false;
         if (kpiFilter === "semana" && !(r.prazo_resolucao && r.prazo_resolucao >= TODAY && r.prazo_resolucao <= WEEK_END)) return false;
-        if (kpiFilter === "renovados_mes") {
-          const m = (r.last_movement_at || "").slice(0, 7);
-          const cur = new Date().toISOString().slice(0, 7);
-          if (!(r.status_geral === "renovado" && m === cur)) return false;
-        }
       }
       if (s) {
         const blob = `${r.process_number} ${r.client_name} ${r.policy_number} ${r.insurer}`.toLowerCase();
@@ -162,7 +205,6 @@ export default function RenovationList() {
     });
   }, [enriched, search, faixaFilter, kpiFilter, statusFilter]);
 
-  // Aplicar ordenação clicada nos cabeçalhos (vencimento, prazo rés., dias rest.)
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
     const dir = sortDir === "asc" ? 1 : -1;
@@ -184,13 +226,6 @@ export default function RenovationList() {
       atrasados: active.filter((r) => r.days < 0).length,
       qarPend: active.reduce((a, r) => a + r.qarPend, 0),
       pendCli: active.filter((r) => r.bloqueio === "aguardando_cliente").length,
-      pendSeg: active.filter((r) => r.bloqueio === "aguardando_seguradora").length,
-      semProposta: active.filter((r) => r.propostas === 0).length,
-      propostas: active.reduce((a, r) => a + r.propostas, 0),
-      renovadosMes: enriched.filter((r) => {
-        const m = (r.last_movement_at || "").slice(0, 7);
-        return r.status_geral === "renovado" && m === new Date().toISOString().slice(0, 7);
-      }).length,
     };
   }, [enriched]);
 
@@ -216,6 +251,28 @@ export default function RenovationList() {
     [enriched, TODAY, WEEK_END]
   );
 
+  // --- Notas (bloco de tarefas) ---
+  const createNote = async ({ title, date }) => {
+    try {
+      await base44.entities.RenovationNote.create({
+        title, date: date || null,
+        created_by_email: user?.email || "",
+        created_by_name: user?.full_name || user?.nickname || "",
+      });
+      await loadNotes();
+    } catch (e) {
+      toast({ title: "Erro ao criar anotação", description: e?.message || "Falha.", variant: "destructive" });
+    }
+  };
+  const toggleNote = async (n) => {
+    try { await base44.entities.RenovationNote.update(n.id, { done: !n.done }); await loadNotes(); }
+    catch (e) { toast({ title: "Erro", description: e?.message, variant: "destructive" }); }
+  };
+  const deleteNote = async (n) => {
+    try { await base44.entities.RenovationNote.delete(n.id); await loadNotes(); }
+    catch (e) { toast({ title: "Erro", description: e?.message, variant: "destructive" }); }
+  };
+
   const clearFilters = () => { setFaixaFilter(null); setKpiFilter(null); setSearch(""); };
 
   if (user && user.role !== "master") {
@@ -228,12 +285,61 @@ export default function RenovationList() {
           </div>
           <p className="text-sm font-semibold">Acesso restrito</p>
           <p className="text-xs text-muted-foreground max-w-md">
-            Apenas gestores Master podem visualizar e operar as Renovações Empresariais. Todas as informações deste módulo ficam isoladas dos demais usuários.
+            Apenas gestores Master podem visualizar e operar as Renovações Empresariais.
           </p>
         </div>
       </div>
     );
   }
+
+  const kpiCards = (
+    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+      <button onClick={() => { setKpiFilter(null); setFaixaFilter(null); }} className="text-left">
+        <StatCard icon={Building2} label="Processos ativos" value={kpis.ativos} sub="total em andamento" color="primary" />
+      </button>
+      <button onClick={() => setKpiFilter("venc30")} className="text-left">
+        <StatCard icon={CalendarClock} label="Venc. até 30 dias" value={kpis.venc30} sub="atenção imediata" color="chart3" />
+      </button>
+      <button onClick={() => setKpiFilter("atrasados")} className="text-left">
+        <StatCard icon={AlertTriangle} label="Atrasados" value={kpis.atrasados} sub="vencimento ultrapassado" color="destructive" />
+      </button>
+      <button onClick={() => setKpiFilter("qar_pendentes")} className="text-left">
+        <StatCard icon={AlertTriangle} label="QARs pendentes" value={kpis.qarPend} sub="itens em aberto" color="chart4" />
+      </button>
+      <button onClick={() => setKpiFilter("pendencia_cliente")} className="text-left">
+        <StatCard icon={Users} label="Pendências c/ clientes" value={kpis.pendCli} sub="aguardando cliente" color="chart3" />
+      </button>
+    </div>
+  );
+
+  const demandRow = (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <DemandPanel
+        title="Demandas para HOJE"
+        count={demandToday.length}
+        items={demandToday}
+        onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
+        onAll={() => { setKpiFilter("hoje"); setTab("processes"); }}
+        onDropRenovation={(id) => handleDropDemand(id, "hoje")}
+      />
+      <DemandPanel
+        title="Demandas da SEMANA"
+        count={demandWeek.length}
+        range={`${fmtDate(TODAY)} → ${fmtDate(WEEK_END)}`}
+        items={demandWeek}
+        onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
+        onAll={() => { setKpiFilter("semana"); setTab("processes"); }}
+        onDropRenovation={(id) => handleDropDemand(id, "semana")}
+      />
+      <BlocoTarefasPanel
+        notes={notes}
+        loading={notesLoading}
+        onCreate={createNote}
+        onToggle={toggleNote}
+        onDelete={deleteNote}
+      />
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -246,216 +352,215 @@ export default function RenovationList() {
         </Button>
       </PageHeader>
 
-      {/* Cards operacionais — todos clicáveis filtram a tabela */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-        <button onClick={() => { setKpiFilter(null); setFaixaFilter(null); }} className="text-left">
-          <StatCard icon={Building2} label="Processos ativos" value={kpis.ativos} sub="total em andamento" color="primary" />
-        </button>
-        <button onClick={() => setKpiFilter("venc30")} className="text-left">
-          <StatCard icon={CalendarClock} label="Venc. até 30 dias" value={kpis.venc30} sub="atenção imediata" color="chart3" />
-        </button>
-        <button onClick={() => setKpiFilter("atrasados")} className="text-left">
-          <StatCard icon={AlertTriangle} label="Atrasados" value={kpis.atrasados} sub="vencimento ultrapassado" color="destructive" />
-        </button>
-        <button onClick={() => setKpiFilter("qar_pendentes")} className="text-left">
-          <StatCard icon={FileWarning} label="QARs pendentes" value={kpis.qarPend} sub="itens em aberto" color="chart4" />
-        </button>
-        <button onClick={() => setKpiFilter("pendencia_cliente")} className="text-left">
-          <StatCard icon={Users} label="Pendências c/ clientes" value={kpis.pendCli} sub="aguardando cliente" color="chart3" />
-        </button>
-        <button onClick={() => setKpiFilter("pendencia_seguradora")} className="text-left">
-          <StatCard icon={ShieldQuestion} label="Pendências c/ seguradoras" value={kpis.pendSeg} sub="aguardando seguradora" color="chart4" />
-        </button>
-        <button onClick={() => setKpiFilter("sem_proposta")} className="text-left">
-          <StatCard icon={Inbox} label="Sem proposta" value={kpis.semProposta} sub="nenhuma proposta recebida" color="primary" />
-        </button>
-        <button onClick={() => setKpiFilter("propostas_recebidas")} className="text-left">
-          <StatCard icon={FileCheck2} label="Propostas recebidas" value={kpis.propostas} sub="prontas p/ comparativo" color="secondary" />
-        </button>
-        <button onClick={() => setKpiFilter("renovados_mes")} className="text-left">
-          <StatCard icon={Trophy} label="Renovadas no mês" value={kpis.renovadosMes} sub="concluídas" color="secondary" />
-        </button>
+      {/* Abas */}
+      <div className="flex items-center gap-1 border-b border-border">
+        {TABS.map((t) => {
+          const active = tab === t.key;
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4" /> {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Demandas — Hoje / Esta semana (zones de arrastar-e-soltar) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <DemandPanel
-          title="Demandas para HOJE"
-          count={demandToday.length}
-          items={demandToday}
-          onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
-          onAll={() => setKpiFilter("hoje")}
-          onDropRenovation={(id) => handleDropDemand(id, "hoje")}
-        />
-        <DemandPanel
-          title="Demandas da SEMANA"
-          count={demandWeek.length}
-          range={`${fmtDate(TODAY)} → ${fmtDate(WEEK_END)}`}
-          items={demandWeek}
-          onOpen={(rid) => navigate(`/renovacoes-empresariais/${rid}`)}
-          onAll={() => setKpiFilter("semana")}
-          onDropRenovation={(id) => handleDropDemand(id, "semana")}
-        />
-      </div>
+      {/* VISÃO GERAL */}
+      {tab === "overview" && (
+        <div className="space-y-6">
+          {kpiCards}
+          {demandRow}
+        </div>
+      )}
 
-      {/* Faixas de vencimento — clicáveis */}
-      <div className="flex flex-wrap gap-2">
-        {FAIXAS.map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setFaixaFilter(faixaFilter === f.key ? null : f.key)}
-            className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${
-              faixaFilter === f.key
-                ? "bg-primary text-primary-foreground border-primary"
-                : f.key === "vencidos" && faixaCounts[f.key] > 0
-                  ? "bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/15"
-                  : "bg-card text-foreground border-border hover:border-primary/40"
-            }`}
-          >
-            {f.label} <span className="ml-1 font-semibold">{faixaCounts[f.key] || 0}</span>
-          </button>
-        ))}
-      </div>
+      {/* PROCESSOS */}
+      {tab === "processes" && (
+        <div className="space-y-6">
+          {kpiCards}
+          {demandRow}
 
-      {/* Filtros + visualização */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nº de processo, cliente, apólice, seguradora..."
-            className="pl-8"
+          {/* Faixas de vencimento */}
+          <div className="flex flex-wrap gap-2">
+            {FAIXAS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setFaixaFilter(faixaFilter === f.key ? null : f.key)}
+                className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${
+                  faixaFilter === f.key
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : f.key === "vencidos" && faixaCounts[f.key] > 0
+                      ? "bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/15"
+                      : "bg-card text-foreground border-border hover:border-primary/40"
+                }`}
+              >
+                {f.label} <span className="ml-1 font-semibold">{faixaCounts[f.key] || 0}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Filtros + visualização */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar por nº de processo, cliente, apólice, seguradora..."
+                className="pl-8"
+              />
+            </div>
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5">
+              <button
+                onClick={() => setView("lista")}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs ${view === "lista" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              >
+                <List className="h-3.5 w-3.5" /> Lista
+              </button>
+              <button
+                onClick={() => setView("kanban")}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs ${view === "kanban" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              >
+                <Columns3 className="h-3.5 w-3.5" /> Kanban
+              </button>
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 rounded-md border border-input bg-transparent text-sm px-2"
+            >
+              {STATUS_GERAL.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              <option value="all">Todos os status</option>
+            </select>
+            {(faixaFilter || kpiFilter || search) && (
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <RotateCw className="h-3.5 w-3.5" /> Limpar
+              </Button>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : sorted.length === 0 ? (
+            <div className="bg-card border border-border rounded-xl p-10 text-center text-sm text-muted-foreground">
+              Nenhum processo encontrado com os filtros atuais.
+            </div>
+          ) : view === "lista" ? (
+            <div className="bg-card border border-border rounded-xl overflow-x-auto shadow-soft">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-muted-foreground border-b border-border bg-muted/40">
+                    <th className="px-2 py-2.5 w-8">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-border"
+                        checked={sorted.length > 0 && selected.size === sorted.length}
+                        onChange={(e) => setSelected(e.target.checked ? new Set(sorted.map((r) => r.id)) : new Set())}
+                      />
+                    </th>
+                    <th className="px-1 py-2.5 w-6" />
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Cliente</th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Processo</th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
+                      <button type="button" onClick={() => onSort("due_date")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                        Vencimento
+                        {sortKey === "due_date" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                      </button>
+                    </th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
+                      <button type="button" onClick={() => onSort("prazo_resolucao")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                        Prazo rés.
+                        {sortKey === "prazo_resolucao" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                      </button>
+                    </th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
+                      <button type="button" onClick={() => onSort("days")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                        Dias rest.
+                        {sortKey === "days" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                      </button>
+                    </th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Etapa</th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Próxima ação</th>
+                    <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Responsável</th>
+                    <th className="px-2 py-2.5 w-8" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((r) => {
+                    const isSel = selected.has(r.id);
+                    return (
+                      <tr
+                        key={r.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/renovation-id", r.id);
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        onClick={() => navigate(`/renovacoes-empresariais/${r.id}`)}
+                        title="Clique para abrir · Arraste para uma demanda"
+                        className={`border-b border-border/50 last:border-0 hover:bg-accent/40 cursor-pointer transition-colors ${isSel ? "bg-primary/10" : ""}`}
+                      >
+                        <td className="px-2 py-2.5" onClick={(e) => { e.stopPropagation(); toggleSelected(r.id); }}>
+                          <input type="checkbox" className="h-4 w-4 rounded border-border" checked={isSel} onChange={() => toggleSelected(r.id)} />
+                        </td>
+                        <td className="px-1 py-2.5"><GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" /></td>
+                        <td className="px-3 py-2.5 font-medium max-w-[200px] truncate">{r.client_name || "—"}</td>
+                        <td className="px-3 py-2.5 font-mono text-muted-foreground whitespace-nowrap">{r.process_number}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(r.due_date)}</td>
+                        <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.prazo_resolucao && r.prazo_resolucao < TODAY ? "text-destructive" : "text-foreground"}`}>{r.prazo_resolucao ? fmtDate(r.prazo_resolucao) : "—"}</td>
+                        <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.days < 0 ? "text-destructive" : r.days <= 30 ? "text-chart-3" : "text-foreground"}`}>
+                          {r.days === null ? "—" : r.days}
+                        </td>
+                        <td className="px-3 py-2.5">{ETAPA_LABEL[r.etapa] || r.etapa}</td>
+                        <td className="px-3 py-2.5 max-w-[170px] truncate">
+                          {r.next_action ? <>
+                            <span className={priorityColor[r.priority] || ""}>{r.next_action}</span>
+                            {r.next_action_date && <span className="block text-[10px] text-muted-foreground">{fmtDate(r.next_action_date)}</span>}
+                          </> : <span className="text-muted-foreground">—</span>}
+                        </td>
+                        <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{r.responsible_name || r.responsible_email || "—"}</td>
+                        <td className="px-2 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger className="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => navigate(`/renovacoes-empresariais/${r.id}`)}>Abrir processo</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDropDemand(r.id, "hoje")}>Mover para hoje</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDropDemand(r.id, "semana")}>Mover para a semana</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <KanbanView renovations={sorted} onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)} />
+          )}
+        </div>
+      )}
+
+      {/* TAREFAS */}
+      {tab === "tasks" && (
+        <div className="max-w-2xl">
+          <BlocoTarefasPanel
+            notes={notes}
+            loading={notesLoading}
+            onCreate={createNote}
+            onToggle={toggleNote}
+            onDelete={deleteNote}
           />
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5">
-          <button
-            onClick={() => setView("lista")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs ${view === "lista" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            <List className="h-3.5 w-3.5" /> Lista
-          </button>
-          <button
-            onClick={() => setView("kanban")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs ${view === "kanban" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            <Columns3 className="h-3.5 w-3.5" /> Kanban
-          </button>
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-md border border-input bg-transparent text-sm px-2"
-        >
-          {STATUS_GERAL.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-          <option value="all">Todos os status</option>
-        </select>
-        {(faixaFilter || kpiFilter || search) && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <RotateCw className="h-3.5 w-3.5" /> Limpar filtros
-          </Button>
-        )}
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
-        </div>
-      ) : sorted.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-10 text-center text-sm text-muted-foreground">
-          Nenhum processo encontrado com os filtros atuais.
-        </div>
-      ) : view === "lista" ? (
-        <div className="bg-card border border-border rounded-xl overflow-x-auto shadow-soft">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-muted-foreground border-b border-border bg-muted/40">
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Cliente</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Processo</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
-                  <button type="button" onClick={() => onSort("due_date")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
-                    Vencimento
-                    {sortKey === "due_date" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
-                  </button>
-                </th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
-                  <button type="button" onClick={() => onSort("prazo_resolucao")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
-                    Prazo rés.
-                    {sortKey === "prazo_resolucao" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
-                  </button>
-                </th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">
-                  <button type="button" onClick={() => onSort("days")} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
-                    Dias rest.
-                    {sortKey === "days" ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
-                  </button>
-                </th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Etapa</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Bloqueio</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide text-center">QAR</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide text-center">Docs</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide text-center">Seg.</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide text-center">Prop.</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Última mov.</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Próxima ação</th>
-                <th className="px-3 py-2.5 font-semibold uppercase tracking-wide">Responsável</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((r) => {
-                const docsDone = r.qarTotal > 0 ? Math.round((r.qar_items.filter((q) => q.status === "concluido").length / r.qarTotal) * 100) : 0;
-                return (
-                  <tr
-                    key={r.id}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/renovation-id", r.id);
-                      e.dataTransfer.effectAllowed = "move";
-                    }}
-                    onClick={() => navigate(`/renovacoes-empresariais/${r.id}`)}
-                    title="Clique para abrir · Arraste para uma demanda"
-                    className="border-b border-border/50 last:border-0 hover:bg-accent/40 cursor-pointer transition-colors"
-                  >
-                    <td className="px-3 py-2.5 font-medium max-w-[180px] truncate">
-                      <span className="inline-flex items-center gap-1.5">
-                        <GripVertical className="h-3 w-3 text-muted-foreground/40 shrink-0" />
-                        <span className="truncate">{r.client_name || "—"}</span>
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-muted-foreground whitespace-nowrap">{r.process_number}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(r.due_date)}</td>
-                    <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.prazo_resolucao && r.prazo_resolucao < TODAY ? "text-destructive" : "text-foreground"}`}>{r.prazo_resolucao ? fmtDate(r.prazo_resolucao) : "—"}</td>
-                    <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${r.days < 0 ? "text-destructive" : r.days <= 30 ? "text-chart-3" : "text-foreground"}`}>
-                      {r.days === null ? "—" : r.days}
-                    </td>
-                    <td className="px-3 py-2.5">{ETAPA_LABEL[r.etapa] || r.etapa}</td>
-                    <td className="px-3 py-2.5">
-                      {r.bloqueio && r.bloqueio !== "sem_bloqueio" ? (
-                        <span className="text-chart-4">{BLOQUEIO_LABEL[r.bloqueio] || r.bloqueio}</span>
-                      ) : <span className="text-muted-foreground">—</span>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      {r.qarTotal === 0 ? "—" : <span className={r.qarPend > 0 ? kpiBadge(r.qarPend) : "bg-secondary/10 text-secondary"}>{r.qarPend}/{r.qarTotal}</span>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">{r.qarTotal === 0 ? "—" : `${docsDone}%`}</td>
-                    <td className="px-3 py-2.5 text-center">{(r.mercado_segurador || []).length || "—"}</td>
-                    <td className="px-3 py-2.5 text-center">{r.propostas > 0 ? <span className="bg-secondary/10 text-secondary rounded px-1.5 py-0.5">{r.propostas}</span> : "—"}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{fmtDateTime(r.last_movement_at)}</td>
-                    <td className="px-3 py-2.5 max-w-[160px] truncate">
-                      {r.next_action ? <>
-                        <span className={priorityColor[r.priority] || ""}>{r.next_action}</span>
-                        {r.next_action_date && <span className="block text-[10px] text-muted-foreground">{fmtDate(r.next_action_date)}</span>}
-                      </> : <span className="text-muted-foreground">—</span>}
-                    </td>
-                    <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{r.responsible_name || r.responsible_email || "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <KanbanView renovations={sorted} onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)} />
       )}
 
       <RenovationFormDialog
@@ -537,7 +642,7 @@ function DemandPanel({ title, count, range, items, onOpen, onAll, onDropRenovati
     >
       <div className="flex items-center justify-between mb-1">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <AlarmClock className="h-4 w-4 text-primary" /> {title}
+          <CalendarClock className="h-4 w-4 text-primary" /> {title}
         </h3>
         <span className="text-[11px] bg-muted rounded px-2 py-0.5 font-medium">{count}</span>
       </div>
