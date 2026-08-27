@@ -507,7 +507,7 @@ export default function RenovationList() {
                         title="Clique para abrir · Arraste para uma demanda"
                         className={`border-b border-border/50 last:border-0 hover:bg-accent/40 cursor-pointer transition-colors ${isSel ? "bg-primary/10" : ""}`}
                       >
-                        <td className="px-2 py-2.5" onClick={(e) => { e.stopPropagation(); toggleSelected(r.id); }}>
+                        <td className="px-2 py-2.5" onClick={(e) => e.stopPropagation()}>
                           <input type="checkbox" className="h-4 w-4 rounded border-border" checked={isSel} onChange={() => toggleSelected(r.id)} />
                         </td>
                         <td className="px-1 py-2.5"><GripVertical className="h-3.5 w-3.5 text-muted-foreground/40" /></td>
