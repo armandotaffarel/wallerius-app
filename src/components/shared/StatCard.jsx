@@ -3,7 +3,10 @@ import { cn } from "@/lib/utils";
 const COLOR_STYLES = {
   primary: "text-primary bg-primary/10",
   secondary: "text-secondary bg-secondary/10",
+  chart2: "text-chart-2 bg-chart-2/10",
   chart3: "text-chart-3 bg-chart-3/10",
+  chart4: "text-chart-4 bg-chart-4/10",
+  chart5: "text-chart-5 bg-chart-5/10",
   destructive: "text-destructive bg-destructive/10",
 };
 

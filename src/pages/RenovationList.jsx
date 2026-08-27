@@ -13,6 +13,10 @@ import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
 import RenovationFormDialog from "@/components/renovation/RenovationFormDialog";
 import ReservasMercadoTab from "@/components/renovation/ReservasMercadoTab";
+import DailyDemandsSection from "@/components/renovation/DailyDemandsSection";
+import KpiSummaryRow from "@/components/renovation/KpiSummaryRow";
+import DemandasMenoresSection from "@/components/renovation/DemandasMenoresSection";
+import ReservasMaioresSection from "@/components/renovation/ReservasMaioresSection";
 import DemandRescheduleDialog from "@/components/renovation/DemandRescheduleDialog";
 import BlocoTarefasPanel from "@/components/renovation/BlocoTarefasPanel";
 import {
@@ -53,7 +57,9 @@ export default function RenovationList() {
   const [users, setUsers] = useState([]);
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(true);
-  const [tab, setTab] = useState("processes");
+  const [tab, setTab] = useState("overview");
+  const [createEtapa, setCreateEtapa] = useState("planejamento");
+  const openCreate = (etapa = "planejamento") => { setCreateEtapa(etapa); setCreateOpen(true); };
   const [view, setView] = useState("lista");
   const [search, setSearch] = useState("");
   const [faixaFilter, setFaixaFilter] = useState(null);
@@ -349,7 +355,7 @@ export default function RenovationList() {
         title="Renovações Empresariais"
         subtitle="Controle operacional de cotações e renovações de seguros empresariais (até 120 dias antes do vencimento)"
       >
-        <Button onClick={() => setCreateOpen(true)} size="sm">
+        <Button onClick={() => openCreate("planejamento")} size="sm">
           <Plus className="h-4 w-4" /> Novo processo
         </Button>
       </PageHeader>
@@ -378,11 +384,28 @@ export default function RenovationList() {
               })}
               </div>
 
-      {/* VISÃO GERAL */}
+      {/* VISÃO GERAL — formato modular: cada bloco é independente */}
       {tab === "overview" && (
-        <div className="space-y-6">
-          {kpiCards}
-          {demandRow}
+        <div className="space-y-5">
+          <DailyDemandsSection
+            renovations={enriched}
+            onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)}
+            onCreate={() => openCreate("negociacao")}
+            onAll={() => setTab("tasks")}
+          />
+          <KpiSummaryRow renovations={enriched} />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <DemandasMenoresSection
+              renovations={enriched}
+              onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)}
+              onCreate={() => openCreate("cotacao_andamento")}
+            />
+            <ReservasMaioresSection
+              renovations={enriched}
+              onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)}
+              onCreate={() => openCreate("reserva_mercado")}
+            />
+          </div>
         </div>
       )}
 
@@ -584,6 +607,7 @@ export default function RenovationList() {
         insurers={insurers}
         insuranceLines={insuranceLines}
         users={users.length ? users : (user ? [user] : [])}
+        initialEtapa={createEtapa}
       />
 
       <DemandRescheduleDialog

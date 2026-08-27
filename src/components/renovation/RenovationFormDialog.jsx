@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
 } from "@/components/ui/dialog";
@@ -22,7 +22,7 @@ const LUCAS_EMAIL = "lucas@walleriusseguros.com.br";
 // Reutiliza Client, Policy, Insurer, InsuranceLine e User já existentes —
 // nenhum cadastro paralelo é criado. O nº de processo é gerado automaticamente
 // pela função backend renovationAction (Counter incremental), imutável.
-export default function RenovationFormDialog({ open, onClose, onCreated, clients, policies, insurers, insuranceLines, users }) {
+export default function RenovationFormDialog({ open, onClose, onCreated, clients, policies, insurers, insuranceLines, users, initialEtapa }) {
   const { user } = useOutletContext() || {};
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
@@ -57,6 +57,11 @@ export default function RenovationFormDialog({ open, onClose, onCreated, clients
   const insurerNames = (insurers || []).map((i) => i.name).filter(Boolean);
 
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Quando o diálogo abre, aplica a etapa inicial sugerida (se vier de um bloco).
+  useEffect(() => {
+    if (open && initialEtapa) setForm((f) => ({ ...f, etapa: initialEtapa }));
+  }, [open, initialEtapa]);
 
   const onPolicyChange = (pid) => {
     const p = policyOptions.find((x) => x.id === pid);
