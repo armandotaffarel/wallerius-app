@@ -15,15 +15,28 @@ export default function PrepostoAssignment({ quote, canEdit, onAssign }) {
     base44.entities.Reseller.list("name").then(setRevendas);
   }, [canEdit]);
 
+  // Ao escolher o Preposto Vendedor, a Revenda do Preposto é vinculada
+  // automaticamente com a revenda (reseller_id) daquele vendedor — assim um
+  // único vínculo Vendedor + Revenda fica consistente em uma só ação.
   const handleVendedorChange = async (email) => {
     setSaving(true);
-    const v = vendedores.find((u) => u.email === email);
-    await onAssign({
-      preposto_email: email === "none" ? "" : email,
-      preposto_name: email === "none" ? "" : (v ? getUserDisplayName(v) : ""),
-      preposto_revenda_id: quote.preposto_revenda_id || "",
-      preposto_revenda_name: quote.preposto_revenda_name || "",
-    });
+    if (email === "none") {
+      await onAssign({
+        preposto_email: "",
+        preposto_name: "",
+        preposto_revenda_id: "",
+        preposto_revenda_name: "",
+      });
+    } else {
+      const v = vendedores.find((u) => u.email === email);
+      const r = v?.reseller_id ? revendas.find((x) => x.id === v.reseller_id) : null;
+      await onAssign({
+        preposto_email: email,
+        preposto_name: v ? getUserDisplayName(v) : "",
+        preposto_revenda_id: v?.reseller_id || "",
+        preposto_revenda_name: r?.name || "",
+      });
+    }
     setSaving(false);
   };
 
