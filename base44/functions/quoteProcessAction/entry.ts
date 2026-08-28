@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
         );
         if (existing) {
           return Response.json(
-            { error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente (${typeInput}). Reabra ou finalize that processo antes de criar um novo idêntico.` },
+            { error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente (${typeInput}). Reabra ou finalize esse processo antes de criar um novo idêntico.` },
             { status: 409 }
           );
         }

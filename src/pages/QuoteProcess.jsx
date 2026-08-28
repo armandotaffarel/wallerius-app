@@ -156,6 +156,8 @@ export default function QuoteProcess() {
         </div>
       )}
 
+      <QuoteAllDocumentsCard quote={quote} />
+
       {(isOwner || isOperator) ? (
         <CadastroForm
           quote={quote}
