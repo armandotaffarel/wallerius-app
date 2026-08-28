@@ -177,7 +177,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
       if (!term) return true;
       return [
         q.process_number, q.client_name, q.client_cpf_cnpj, q.prior_policy_number,
-        q.prior_insurer, q.salesperson_email, q.salesperson_name, q.status,
+        q.prior_insurer, q.type, q.salesperson_email, q.salesperson_name, q.status,
       ].some((v) => v && v.toLowerCase().includes(term));
     })
     .sort((a, b) => {
@@ -224,6 +224,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
     const rows = filtered.map((q) => ({
       "Processo": q.process_number || "",
       "Cliente": q.client_name || "",
+      "Ramo": q.type || "",
       "Apólice Anterior": q.prior_policy_number || "",
       "Seguradora Anterior": q.prior_insurer || "",
       "Vencimento": q.prior_coverage_end || "",
@@ -361,7 +362,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {(isArchiveMode ? ["Processo", "Cliente", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Vendedor", "Status", ""] : ["Processo", "Cliente", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Dias", "Vendedor", "Status", ""]).map((h, i) => (
+                  {(isArchiveMode ? ["Processo", "Cliente", "Ramo", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Vendedor", "Status", ""] : ["Processo", "Cliente", "Ramo", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Dias", "Vendedor", "Status", ""]).map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -379,6 +380,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
                         {q.auto_renewal_generated && <span className="ml-2 text-[10px] text-muted-foreground uppercase">(auto)</span>}
                       </td>
                       <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{q.type || "-"}</td>
                       <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{q.prior_policy_number || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{q.prior_insurer || "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
