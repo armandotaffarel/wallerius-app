@@ -38,7 +38,11 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
     setBonusClass(quote.bonus_class || "");
   }, [quote?.id, open]);
 
-  if (!quote) return null;
+  // Guard duplo: o componente sempre é renderizado (mesmo com open=false), então
+  // useState inicializa com `quote` (null) no primeiro mount. Após a prop atualizar,
+  // useEffect sincroniza currentQuote. Sem este guard, ler currentQuote.status em
+  // null causaria TypeError.
+  if (!quote || !currentQuote) return null;
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
