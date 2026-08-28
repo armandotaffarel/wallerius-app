@@ -71,6 +71,7 @@ const ROLE_DEFAULTS = {
   vendedor: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
+    closings: ["read"],
     documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
     ai_commercial: ["read"], rural: ["read"], sales_coach: ["read"],
     propostas: ["read","create","update","delete"]

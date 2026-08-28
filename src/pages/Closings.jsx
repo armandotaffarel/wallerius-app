@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
-import { DollarSign, ShieldAlert } from "lucide-react";
+import { DollarSign } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import ClosingsTable from "@/components/closings/ClosingsTable";
@@ -201,16 +201,10 @@ export default function Closings() {
       return sortDir === "asc" ? diff : -diff;
     });
 
-  if (userRole !== "master") {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
-        <h2 className="text-lg font-heading font-semibold text-foreground">Acesso restrito</h2>
-        <p className="text-sm text-muted-foreground mt-1">A aba de Fechamentos é exclusiva para o gerente master.</p>
-      </div>
-    );
-  }
-  const isReadOnly = false;
+  // Vendedores agora podem visualizar a aba Fechamentos (somente leitura), sem os
+  // valores de comissão. A edição continua restrita ao master — somente ele manipula
+  // os campos financeiros do fechamento.
+  const isReadOnly = userRole !== "master";
 
   return (
     <div className="space-y-6">
