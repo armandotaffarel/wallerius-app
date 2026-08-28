@@ -43,6 +43,10 @@
       "type": "string",
       "description": "Nome original do arquivo da ap\u00f3lice anterior (somente renovacao_carteira)"
     },
+    "bonus_class": {
+      "type": "string",
+      "description": "Classe de b\u00f4nus (renova\u00e7\u00f5es de carteira, autom\u00f3vel). Edit\u00e1vel no di\u00e1logo de transmiss\u00e3o na aba Renova\u00e7\u00f5es."
+    },
     "successor_renewal_id": {
       "type": "string",
       "description": "ID da renova\u00e7\u00e3o de carteira sucessora gerada automaticamente 30 dias antes do vencimento informado (evita duplica\u00e7\u00e3o)"

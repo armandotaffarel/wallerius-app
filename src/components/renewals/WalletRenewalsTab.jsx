@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search, Download, Calendar, AlertTriangle, Clock, TrendingUp, Archive, CheckCircle2, XCircle, FileText, ChevronRight, Trash2 } from "lucide-react";
+import { Plus, Search, Download, Calendar, AlertTriangle, Clock, TrendingUp, Archive, CheckCircle2, XCircle, FileText, ChevronRight, Trash2, Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
+import FinalizeTransmissionDialog from "@/components/renewals/FinalizeTransmissionDialog";
 import { exportToCsv } from "@/lib/exportCsv";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
@@ -17,6 +18,8 @@ const CLOSED_STATUSES = ["transmitida", "apolice_emitida", "negocio_efetivado", 
 const EFETIVADA_STATUSES = ["negocio_efetivado", "apolice_emitida"];
 const PERDIDA_STATUSES = ["negocio_perdido"];
 const TRANSMITIDA_STATUSES = ["transmitida"];
+// Status das etapas de transmissão — onde o botão "Finalizar Transmissão" aparece na aba
+const TRANSMISSION_PHASE = ["aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"];
 
 function daysUntil(dateStr) {
   if (!dateStr) return null;
@@ -35,6 +38,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [walletDialogOpen, setWalletDialogOpen] = useState(false);
+  const [finalizeQuote, setFinalizeQuote] = useState(null);
+  const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [vendedores, setVendedores] = useState([]);
   const [vendedorEmail, setVendedorEmail] = useState("");
@@ -82,6 +87,11 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
       .then((res) => setVendedores(res.data?.users || []))
       .catch(() => {});
   }, []);
+
+  const openFinalizeDialog = (q) => {
+    setFinalizeQuote(q);
+    setFinalizeDialogOpen(true);
+  };
 
   const handleCreateWalletRenewal = async (payload) => {
     setCreating(true);
@@ -221,6 +231,16 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
         />
       )}
 
+      <FinalizeTransmissionDialog
+        quote={finalizeQuote}
+        open={finalizeDialogOpen}
+        onOpenChange={(v) => {
+          setFinalizeDialogOpen(v);
+          if (!v) setFinalizeQuote(null);
+        }}
+        onSaved={load}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -298,6 +318,17 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
                       <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                          {TRANSMISSION_PHASE.includes(q.status) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 gap-1 text-primary hover:text-primary border-primary/30 hover:border-primary/50"
+                              onClick={() => openFinalizeDialog(q)}
+                              title="Finalizar transmissão direto da aba"
+                            >
+                              <Send className="h-3 w-3" /> <span className="hidden sm:inline">Transmissão</span>
+                            </Button>
+                          )}
                           {!isSeller && (
                             <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
                               <Trash2 className="h-3.5 w-3.5" />

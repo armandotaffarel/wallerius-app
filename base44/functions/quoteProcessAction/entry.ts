@@ -117,6 +117,7 @@ Deno.serve(async (req) => {
         prior_premium: body.prior_premium || 0,
         prior_apolice_url: body.prior_apolice_url || '',
         prior_apolice_name: body.prior_apolice_name || '',
+        bonus_class: body.bonus_class || '',
       } : {};
       const quote = await svc.entities.Quote.create({
         process_number,
