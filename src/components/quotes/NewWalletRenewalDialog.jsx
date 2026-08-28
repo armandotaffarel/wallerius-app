@@ -61,6 +61,21 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
     }));
   };
 
+  // Autocomplete via CPF/CNPJ: ao digitar, cruza o valor (sem pontuação) com os
+  // CPF/CNPJ dos clientes cadastrados. Se houver correspondência exata, vincula
+  // automaticamente e preenche o nome — sem obrigar o operador a usar o dropdown.
+  useEffect(() => {
+    const raw = (form.client_cpf_cnpj || "").replace(/[.\-/\s]/g, "");
+    if (raw.length < 11) return;
+    const found = clients.find((c) => (c.cpf_cnpj || "").replace(/[.\-/\s]/g, "") === raw);
+    if (!found || found.id === form.client_id) return;
+    setForm((f) => ({
+      ...f,
+      client_id: found.id,
+      client_name: f.client_name || found.name || "",
+    }));
+  }, [form.client_cpf_cnpj, clients, form.client_id]);
+
   const handleFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
