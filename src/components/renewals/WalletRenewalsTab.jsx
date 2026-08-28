@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search, Download, Calendar, AlertTriangle, Clock, TrendingUp, ChevronRight, Trash2 } from "lucide-react";
+import { Plus, Search, Download, Calendar, AlertTriangle, Clock, TrendingUp, Archive, CheckCircle2, XCircle, FileText, ChevronRight, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,10 @@ import { getUserDisplayName } from "@/lib/userDisplay";
 
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
 const DAY_MS = 86400000;
-const CLOSED_STATUSES = ["negocio_efetivado", "negocio_perdido", "cancelada", "apolice_emitida"];
+const CLOSED_STATUSES = ["transmitida", "apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
+const EFETIVADA_STATUSES = ["negocio_efetivado", "apolice_emitida"];
+const PERDIDA_STATUSES = ["negocio_perdido"];
+const TRANSMITIDA_STATUSES = ["transmitida"];
 
 function daysUntil(dateStr) {
   if (!dateStr) return null;
@@ -25,7 +28,7 @@ function daysUntil(dateStr) {
 // Aba principal da página Renovações: lista exclusivamente processos Quote com
 // origem=renovacao_carteira. Permite criar (Nova Renovação de Carteira) e abre
 // o processo completo em quote-process. KPIs de vencimento + risco.
-export default function WalletRenewalsTab({ user, userRole }) {
+export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   const navigate = useNavigate();
   const { requestDeleteConfirmation } = useDeleteGuard();
   const [quotes, setQuotes] = useState([]);
@@ -38,6 +41,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
   const [userMap, setUserMap] = useState({});
 
   const isOperator = userRole === "master" || userRole === "backoffice";
+  const isArchiveMode = mode === "archived";
 
   const load = async () => {
     setLoading(true);
@@ -93,7 +97,10 @@ export default function WalletRenewalsTab({ user, userRole }) {
   };
 
   const term = search.trim().toLowerCase();
-  const filtered = quotes
+  const statusFiltered = quotes.filter((q) =>
+    isArchiveMode ? CLOSED_STATUSES.includes(q.status) : !CLOSED_STATUSES.includes(q.status)
+  );
+  const filtered = statusFiltered
     .filter((q) => {
       if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
       if (!term) return true;
@@ -109,7 +116,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
     });
 
   const today = new Date();
-  const activeQuotes = filtered.filter((q) => !CLOSED_STATUSES.includes(q.status));
+  const activeQuotes = filtered;
   const due30 = activeQuotes.filter((q) => {
     const d = daysUntil(q.prior_coverage_end);
     return d !== null && d <= 30 && d >= 0;
@@ -124,6 +131,23 @@ export default function WalletRenewalsTab({ user, userRole }) {
     const d = new Date(q.prior_coverage_end);
     return d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
   });
+  const archivedEfetivadas = filtered.filter((q) => EFETIVADA_STATUSES.includes(q.status)).length;
+  const archivedPerdidas = filtered.filter((q) => PERDIDA_STATUSES.includes(q.status)).length;
+  const archivedTransmitidas = filtered.filter((q) => TRANSMITIDA_STATUSES.includes(q.status)).length;
+
+  const kpiCards = isArchiveMode
+    ? [
+      { icon: Archive, label: "Total arquivado", value: filtered.length, color: "text-muted-foreground bg-muted" },
+      { icon: FileText, label: "Transmitidas (aguardando emissão)", value: archivedTransmitidas, color: "text-chart-4 bg-chart-4/10" },
+      { icon: CheckCircle2, label: "Efetivadas", value: archivedEfetivadas, color: "text-secondary bg-secondary/10" },
+      { icon: XCircle, label: "Perdidas", value: archivedPerdidas, color: "text-destructive bg-destructive/10" },
+    ]
+    : [
+      { icon: Clock, label: "Vencendo (≤30d)", value: due30.length, color: "text-amber-500 bg-amber-500/10" },
+      { icon: AlertTriangle, label: "Vencidas (abertas)", value: overdue.length, color: "text-destructive bg-destructive/10" },
+      { icon: Calendar, label: "Vencem este mês", value: thisMonth.length, color: "text-primary bg-primary/10" },
+      { icon: TrendingUp, label: "Prêmio em risco", value: fmt(premiumAtRisk), color: "text-secondary bg-secondary/10" },
+    ];
 
   const handleExport = () => {
     const rows = filtered.map((q) => ({
@@ -145,26 +169,29 @@ export default function WalletRenewalsTab({ user, userRole }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-heading font-bold text-foreground">Renovações de Carteira</h2>
-          <p className="text-sm text-muted-foreground mt-1">{filtered.length} processos · o sistema cria a próxima renovação 30 dias antes do vencimento</p>
+          <h2 className="text-xl font-heading font-bold text-foreground">
+            {isArchiveMode ? "Arquivado" : "Renovações de Carteira"}
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            {isArchiveMode
+              ? `${filtered.length} processos arquivados (transmitidos, efetivados, perdidos ou cancelados)`
+              : `${filtered.length} processos vigentes · o sistema cria a próxima renovação 30 dias antes do vencimento`}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
             <Download className="h-4 w-4 mr-2" /> Exportar
           </Button>
-          <Button onClick={() => setWalletDialogOpen(true)} disabled={creating} className="bg-primary text-primary-foreground">
-            <Plus className="h-4 w-4 mr-2" /> Nova Renovação de Carteira
-          </Button>
+          {!isArchiveMode && (
+            <Button onClick={() => setWalletDialogOpen(true)} disabled={creating} className="bg-primary text-primary-foreground">
+              <Plus className="h-4 w-4 mr-2" /> Nova Renovação de Carteira
+            </Button>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { icon: Clock, label: "Vencendo (≤30d)", value: due30.length, color: "text-amber-500 bg-amber-500/10" },
-          { icon: AlertTriangle, label: "Vencidas (abertas)", value: overdue.length, color: "text-destructive bg-destructive/10" },
-          { icon: Calendar, label: "Vencem este mês", value: thisMonth.length, color: "text-primary bg-primary/10" },
-          { icon: TrendingUp, label: "Prêmio em risco", value: fmt(premiumAtRisk), color: "text-secondary bg-secondary/10" },
-        ].map((k) => (
+        {kpiCards.map((k) => (
           <div key={k.label} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
             <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
               <k.icon className="h-5 w-5" />
@@ -177,12 +204,14 @@ export default function WalletRenewalsTab({ user, userRole }) {
         ))}
       </div>
 
-      <NewWalletRenewalDialog
-        open={walletDialogOpen}
-        onOpenChange={setWalletDialogOpen}
-        onCreated={handleCreateWalletRenewal}
-        isOperator={isOperator}
-      />
+      {!isArchiveMode && (
+        <NewWalletRenewalDialog
+          open={walletDialogOpen}
+          onOpenChange={setWalletDialogOpen}
+          onCreated={handleCreateWalletRenewal}
+          isOperator={isOperator}
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-md">
@@ -206,8 +235,16 @@ export default function WalletRenewalsTab({ user, userRole }) {
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-card border border-border rounded-xl py-14 text-center">
-          <p className="text-sm text-muted-foreground">Nenhuma renovação de carteira registrada ainda.</p>
-          <p className="text-xs text-muted-foreground mt-1">Clique em "Nova Renovação de Carteira" para iniciar o primeiro processo. O sistema gerará a próxima automaticamente 30 dias antes de cada vencimento.</p>
+          <p className="text-sm text-muted-foreground">
+            {isArchiveMode
+              ? "Nenhuma renovação arquivada ainda."
+              : "Nenhuma renovação de carteira registrada ainda."}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {isArchiveMode
+              ? "Processos transmitidos, efetivados, perdidos ou cancelados aparecerão automaticamente aqui."
+              : 'Clique em "Nova Renovação de Carteira" para iniciar o primeiro processo. O sistema gerará a próxima automaticamente 30 dias antes de cada vencimento.'}
+          </p>
         </div>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -215,7 +252,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Dias", "Vendedor", "Status", ""].map((h, i) => (
+                  {(isArchiveMode ? ["Processo", "Cliente", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Vendedor", "Status", ""] : ["Processo", "Cliente", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Dias", "Vendedor", "Status", ""]).map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -238,13 +275,15 @@ export default function WalletRenewalsTab({ user, userRole }) {
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
                         {q.prior_coverage_end ? new Date(q.prior_coverage_end).toLocaleDateString("pt-BR") : "-"}
                       </td>
-                      <td className="px-4 py-3 text-xs whitespace-nowrap">
-                        {d === null ? "-" : (
-                          <span className={d < 0 ? "text-destructive font-bold" : d <= 30 ? "text-amber-500 font-semibold" : "text-muted-foreground"}>
-                            {d < 0 ? `Vencida (${Math.abs(d)}d)` : `${d}d`}
-                          </span>
-                        )}
-                      </td>
+                      {!isArchiveMode && (
+                        <td className="px-4 py-3 text-xs whitespace-nowrap">
+                          {d === null ? "-" : (
+                            <span className={d < 0 ? "text-destructive font-bold" : d <= 30 ? "text-amber-500 font-semibold" : "text-muted-foreground"}>
+                              {d < 0 ? `Vencida (${Math.abs(d)}d)` : `${d}d`}
+                            </span>
+                          )}
+                        </td>
+                      )}
                       <td className="px-4 py-3 text-xs">
                         {userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}
                       </td>
