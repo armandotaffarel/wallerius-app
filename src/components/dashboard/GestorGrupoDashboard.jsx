@@ -45,6 +45,8 @@ export default function GestorGrupoDashboard({ user }) {
   }, [resellers]);
 
   // Constrói lista de fechamentos (policies + quotes efetivadas), como no Closings.
+  // Comissões não são exibidas neste painel (somente o master visualiza valores de comissão).
+  // Mantida apenas a carga apolices/cotações necessária para o cálculo de prêmio/fechamentos.
   const closings = useMemo(() => {
     const fromPolicies = policies.map((p) => {
       const isImportedExcel = /^FCH-|^LEG-/i.test(p.policy_number || "");
@@ -89,16 +91,10 @@ export default function GestorGrupoDashboard({ user }) {
 
   // KPIs
   const totalPremium = filteredClosings.reduce((s, c) => s + (c.total_premium || 0), 0);
-  const totalCommission = filteredClosings.reduce((s, c) => s + (c.commission_value || 0), 0);
   const closingsCount = filteredClosings.length;
 
-  // Comissão realizada (Received) — apenas comissões com status "received"
-  const realizedCommission = commissions
-    .filter((c) => isDateInRange(c.payment_date || c.month_reference, periodRange))
-    .filter((c) => c.status === "received")
-    .reduce((s, c) => s + (c.commission_value || 0), 0);
-
-  // Escopo: revendas + vendedores vinculados ao grupo (visíveis ao gestor)
+  // Escopo: revendas + vendedores vinculados ao grupo (visíveis ao gestor). A comissão foi
+  // removida deste dashboard por política (somente o master visualiza valores de comissão).
   const vendedores = useMemo(() => {
     const map = new Map();
     filteredClosings.forEach((c) => {
@@ -196,11 +192,9 @@ export default function GestorGrupoDashboard({ user }) {
         </div>
       </div>
 
-      {/* KPIs principais */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPIs principais (sem comissão — somente o master visualiza valores de comissão) */}
+      <div className="grid grid-cols-2 lg:grid-cols-2 gap-4">
         <StatCard icon={TrendingUp} label="Prêmio Emitido" value={`R$ ${totalPremium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="primary" />
-        <StatCard icon={DollarSign} label="Comissão Calculada" value={`R$ ${totalCommission.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="secondary" />
-        <StatCard icon={DollarSign} label="Comissão Recebida" value={`R$ ${realizedCommission.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="chart3" />
         <StatCard icon={FileText} label="Fechamentos" value={closingsCount} color="primary" />
       </div>
 
@@ -306,13 +300,12 @@ export default function GestorGrupoDashboard({ user }) {
                 <th className="pb-2 pt-1 font-medium">Seguradora</th>
                 <th className="pb-2 pt-1 font-medium">Vendedor</th>
                 <th className="pb-2 pt-1 font-medium text-right">Prêmio Total</th>
-                <th className="pb-2 pt-1 font-medium text-right">Comissão</th>
               </tr>
             </thead>
             <tbody>
               {filteredClosings.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-muted-foreground text-xs">
+                  <td colSpan={5} className="py-6 text-center text-muted-foreground text-xs">
                     Nenhum fechamento no período selecionado.
                   </td>
                 </tr>
@@ -327,9 +320,6 @@ export default function GestorGrupoDashboard({ user }) {
                     <td className="py-2 text-xs text-muted-foreground">{c.salesperson_name || "—"}</td>
                     <td className="py-2 text-xs text-right font-medium">
                       R$ {(c.total_premium || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-2 text-xs text-right">
-                      R$ {(c.commission_value || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                   </tr>
                 ))}
