@@ -17,8 +17,9 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
   const [ramos, setRamos] = useState([]);
   const [vendedores, setVendedores] = useState([]);
   const [insurers, setInsurers] = useState([]);
+  const [clients, setClients] = useState([]);
   const [form, setForm] = useState({
-    type: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
+    type: "", client_id: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
     prior_policy_number: "", prior_insurer: "", prior_coverage_start: "", prior_coverage_end: "", prior_premium: "",
   });
   const [apoliceFile, setApoliceFile] = useState(null);
@@ -29,12 +30,13 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
   useEffect(() => {
     if (!open) return;
     setForm({
-      type: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
+      type: "", client_id: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
       prior_policy_number: "", prior_insurer: "", prior_coverage_start: "", prior_coverage_end: "", prior_premium: "",
     });
     setApoliceFile(null);
     setLoading(true);
     Promise.allSettled([
+      base44.entities.Client.list("-name", 200).then((r) => setClients(r || [])),
       base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])),
       base44.entities.Insurer.filter({ active: true }).then((r) => setInsurers(r || [])),
       isOperator
@@ -44,6 +46,20 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
   }, [open, isOperator]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Vincular a um cliente já cadastrado preenche nome/CPF/CNPJ e carimba client_id
+  // para o Cadastro do Processo herdar os demais dados (telefone, UF, município).
+  const handleSelectClient = (id) => {
+    if (id === "none") { setForm((f) => ({ ...f, client_id: "" })); return; }
+    const c = clients.find((x) => x.id === id);
+    if (!c) return;
+    setForm((f) => ({
+      ...f,
+      client_id: c.id,
+      client_name: c.name || f.client_name,
+      client_cpf_cnpj: c.cpf_cnpj || f.client_cpf_cnpj,
+    }));
+  };
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -72,6 +88,7 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
       await onCreated({
         origem: "renovacao_carteira",
         type: form.type,
+        client_id: form.client_id || undefined,
         client_name: form.client_name.trim(),
         client_cpf_cnpj: form.client_cpf_cnpj.trim() || undefined,
         ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected) } : {}),
@@ -110,6 +127,18 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
                   <SelectContent>
                     {ramos.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
                     <SelectItem value="A definir">A definir</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 col-span-2">
+                <Label className="text-xs font-medium">Vincular cliente cadastrado (opcional)</Label>
+                <Select value={form.client_id || "none"} onValueChange={handleSelectClient}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar cliente já cadastrado..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Não vincular</SelectItem>
+                    {clients.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}{c.cpf_cnpj ? ` · ${c.cpf_cnpj}` : ""}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

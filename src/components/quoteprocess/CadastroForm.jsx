@@ -13,7 +13,7 @@ import { useAuth } from "@/lib/AuthContext";
 
 export default function CadastroForm({ quote, canEdit, onSent, showSendButton = true }) {
   const { user } = useAuth();
-  const [form, setForm] = useState({ ramo: quote.type === "A definir" ? "" : quote.type, client_name: quote.client_name || "", ...(quote.details || {}) });
+  const [form, setForm] = useState({ ramo: quote.type === "A definir" ? "" : quote.type, client_name: quote.client_name || "", client_cpf_cnpj: quote.client_cpf_cnpj || "", ...(quote.details || {}) });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const saveTimer = useRef(null);
@@ -35,6 +35,28 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
     }, 800);
     return () => clearTimeout(saveTimer.current);
   }, [form, canEdit, quote.id]);
+
+  // Quando o processo está vinculado a um cliente cadastrado (Client), trazer para o
+  // formulário os demais dados (telefone, UF, município) que ainda não existem, sem
+  // sobrescrever o que o usuário já preencheu manualmente.
+  useEffect(() => {
+    let cancelled = false;
+    if (!quote.client_id) return;
+    base44.entities.Client.get(quote.client_id)
+      .then((client) => {
+        if (cancelled || !client) return;
+        setForm((f) => ({
+          ...f,
+          client_name: f.client_name || client.name || "",
+          client_cpf_cnpj: f.client_cpf_cnpj || client.cpf_cnpj || "",
+          client_phone: f.client_phone || client.phone || "",
+          state: f.state || client.state || "",
+          city: f.city || client.city || "",
+        }));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [quote.client_id]);
 
   const handleSend = async () => {
     setError("");
