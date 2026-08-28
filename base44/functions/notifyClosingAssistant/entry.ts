@@ -15,7 +15,7 @@ const fmtDate = (v) => {
   return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR');
 };
 
-function buildSummary(q, resellerName) {
+function buildSummary(q, resellerName, includeCommission = true) {
   const dataFechamento = q.effectuated_at ? fmtDate(q.effectuated_at) : (q.closing_coverage_start ? fmtDate(q.closing_coverage_start) : '—');
   const rate = q.commission_rate_worked;
   const net = Number(q.net_premium || 0);
@@ -28,11 +28,15 @@ function buildSummary(q, resellerName) {
     `RAMO DO SEGURO: ${q.type || '—'}`,
     `DATA DO FECHAMENTO: ${dataFechamento}`,
     `PRÊMIO TOTAL: ${brl(q.total_premium)}`,
-    `COMISSÃO: ${rate != null ? rate + '%' : '—'} | Cálculo: ${calc}`,
+  ];
+  if (includeCommission) {
+    lines.push(`COMISSÃO: ${rate != null ? rate + '%' : '—'} | Cálculo: ${calc}`);
+  }
+  lines.push(
     `TIPO DE SEGURO: ${tipo}`,
     `VENDEDOR: ${q.salesperson_name ? q.salesperson_name + (q.salesperson_email ? ' (' + q.salesperson_email + ')' : '') : '—'}`,
     `REVENDA: ${resellerName || '—'}`
-  ];
+  );
   return lines.join('\n');
 }
 
@@ -86,7 +90,10 @@ Deno.serve(async (req) => {
         } catch (_) { /* sem telefone do vendedor — usa link sem número */ }
       }
       const firstName = (q.salesperson_name || '').split(' ')[0];
-      const waText = `Olá${firstName ? ' ' + firstName : ''}! Segue o resumo do fechamento registrado (processo ${q.process_number || ''}):\n\n${summary}\n\n— Wallerius Corretora de Seguros`;
+      // Versão pública (sem o cálculo de comissão) para o link de WhatsApp que o master
+      // encaminha manualmente ao vendedor. Mantém o PRÊMIO TOTAL, omite COMISSÃO.
+      const publicSummary = buildSummary(q, resellerName, false);
+      const waText = `Olá${firstName ? ' ' + firstName : ''}! Segue o resumo do fechamento registrado (processo ${q.process_number || ''}):\n\n${publicSummary}\n\n— Wallerius Corretora de Seguros`;
       const enc = encodeURIComponent(waText);
       waLink = norm ? `https://wa.me/${norm}?text=${enc}` : `https://wa.me/?text=${enc}`;
     } catch (_) { /* ignore */ }
@@ -113,11 +120,11 @@ Deno.serve(async (req) => {
 
     // Entrega confiável: notificação no app para TODOS os Masters (assistente em standby — somente masters recebem e veem).
     let notified = 0;
+    let emailed = 0;
     try {
       const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
       const title = `Fechamento registrado — ${q.process_number || ''}`;
       const fallbackLink = `/closing-assistant?quote_id=${q.id}`;
-      let emailed = 0;
       for (const m of masters) {
         if (!m.email) continue;
         try {
