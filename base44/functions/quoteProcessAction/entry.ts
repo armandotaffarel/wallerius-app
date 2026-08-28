@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { nextProcessNumber } from '../../shared/quoteProcessNumber.ts';
 
 const now = () => new Date().toISOString();
 
@@ -23,30 +24,6 @@ async function resolveGrupoId(svc, existing, reseller_id) {
   } catch {
     return '';
   }
-}
-
-async function nextProcessNumber(svc) {
-  for (let i = 0; i < 10; i++) {
-    let counters = await svc.entities.Counter.filter({ name: 'quote_process_number' });
-    let counter = counters[0];
-    if (!counter) {
-      try {
-        counter = await svc.entities.Counter.create({ name: 'quote_process_number', value: 0 });
-      } catch (e) {
-        counters = await svc.entities.Counter.filter({ name: 'quote_process_number' });
-        counter = counters[0];
-      }
-    }
-    const current = counter.value || 0;
-    const next = current + 1;
-    await svc.entities.Counter.updateMany({ id: counter.id, value: current }, { $set: { value: next } });
-    const check = await svc.entities.Counter.filter({ id: counter.id });
-    if (check[0] && check[0].value === next) {
-      return String(next).padStart(7, '0');
-    }
-    await new Promise((r) => setTimeout(r, 60 + Math.random() * 120));
-  }
-  throw new Error('Não foi possível gerar o número do processo. Tente novamente.');
 }
 
 async function addTimeline(svc, quote, user, event_type, description, previous_status, new_status) {

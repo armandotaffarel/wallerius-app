@@ -43,6 +43,23 @@
       "type": "string",
       "description": "Nome original do arquivo da ap\u00f3lice anterior (somente renovacao_carteira)"
     },
+    "successor_renewal_id": {
+      "type": "string",
+      "description": "ID da renova\u00e7\u00e3o de carteira sucessora gerada automaticamente 30 dias antes do vencimento informado (evita duplica\u00e7\u00e3o)"
+    },
+    "successor_renewal_created_at": {
+      "type": "string",
+      "description": "Data/hora em que a renova\u00e7\u00e3o sucessora foi gerada automaticamente"
+    },
+    "auto_renewal_source_id": {
+      "type": "string",
+      "description": "ID do processo de renova\u00e7\u00e3o original que originou este processo (preenchido em processos gerados automaticamente)"
+    },
+    "auto_renewal_generated": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica que o processo foi criado automaticamente a partir de outro processo de renova\u00e7\u00e3o vencendo"
+    },
     "type": {
       "type": "string",
       "description": "Ramo de seguro (nome do ramo cadastrado)"
