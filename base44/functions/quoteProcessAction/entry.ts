@@ -48,8 +48,8 @@ function aggregateQuoteDocuments(quote, transmissionData) {
   const urls = new Set();
   const add = (u) => { if (typeof u === 'string' && u.trim()) urls.add(u.trim()); };
   for (const d of (quote.documents || [])) add(typeof d === 'string' ? d : d?.url);
-  for (const d of (quote.closing_documents || [])) add(d?.url);
-  for (const d of (quote.closed_documents || [])) add(d?.url);
+  for (const d of (quote.closing_documents || [])) add(typeof d === 'string' ? d : d?.url);
+  for (const d of (quote.closed_documents || [])) add(typeof d === 'string' ? d : d?.url);
   add(transmissionData?.policy_pdf);
   add(transmissionData?.transmission_proof);
   return Array.from(urls);
