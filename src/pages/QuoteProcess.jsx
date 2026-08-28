@@ -19,6 +19,7 @@ import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
 import PresentationsTab from "@/components/quoteprocess/presentation/PresentationsTab";
 import CurrentPresentationCard from "@/components/quoteprocess/presentation/CurrentPresentationCard";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
+import QuoteAllDocumentsCard from "@/components/quoteprocess/QuoteAllDocumentsCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CheckCircle2 } from "lucide-react";
 

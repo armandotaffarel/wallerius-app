@@ -124,6 +124,35 @@ Deno.serve(async (req) => {
       // (número, seguradora, vigência e prêmio) e o anexo da apólice, mantendo o histórico
       // separado das cotações que entram normalmente.
       const origem = body.origem === 'renovacao_carteira' ? 'renovacao_carteira' : 'novo_negocio';
+
+      // Barreira anti-duplicação: impede criar um processo novo_negocio quando já existe
+      // outro em aberto (saída da cotação) para o mesmo cliente no mesmo ramo. Protege
+      // contra cliques duplicados / criação acidental do operador (ex.: caso 144 a partir
+      // do 116) sem bloquear renovações de carteira (origem=renovacao_carteira) nem
+      // reabertura de processos já finalizados.
+      if (origem === 'novo_negocio' && body.client_name && body.type) {
+        const clientInput = body.client_name.trim().toLowerCase();
+        const typeInput = body.type.trim();
+        const recent = await svc.entities.Quote.filter({ origem: 'novo_negocio', type: body.type }, '-created_date', 200);
+        const DUPLICATE_OPEN_STATUSES = [
+          'cadastrando', 'aguardando_atribuicao', 'atribuida_operador', 'em_cotacao',
+          'em_negociacao_seguradora', 'pendencia_informacoes', 'pronta_enviar_vendedor',
+          'enviada_vendedor', 'proposta_apresentada', 'em_negociacao', 'revisao_solicitada',
+          'negociacao_fechada', 'dados_fechamento_pendente', 'aguardando_transmissao',
+          'atribuida_transmissao', 'em_transmissao', 'pendencia_transmissao',
+        ];
+        const existing = recent.find((q) =>
+          DUPLICATE_OPEN_STATUSES.includes(q.status) &&
+          (q.client_name || '').trim().toLowerCase() === clientInput
+        );
+        if (existing) {
+          return Response.json(
+            { error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente (${typeInput}). Reabra ou finalize that processo antes de criar um novo idêntico.` },
+            { status: 409 }
+          );
+        }
+      }
+
       const priorFields = origem === 'renovacao_carteira' ? {
         prior_policy_number: body.prior_policy_number || '',
         prior_insurer: body.prior_insurer || '',
