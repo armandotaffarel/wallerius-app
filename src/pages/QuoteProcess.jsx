@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { ArrowLeft, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProcessHeader from "@/components/quoteprocess/ProcessHeader";
+import PriorPolicyCard from "@/components/quoteprocess/PriorPolicyCard";
 import TimelineList from "@/components/quoteprocess/TimelineList";
 import CadastroForm from "@/components/quoteprocess/CadastroForm";
 import RegistrationSummary from "@/components/quoteprocess/RegistrationSummary";
@@ -101,6 +102,7 @@ export default function QuoteProcess() {
         onReassignSalesperson={(salesperson_email, salesperson_name) => invoke("reassign_salesperson", { salesperson_email, salesperson_name })}
       />
 
+      <PriorPolicyCard quote={quote} />
       <CurrentPresentationCard quote={quote} />
 
       <Tabs defaultValue="processo" className="w-full">
