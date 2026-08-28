@@ -387,7 +387,7 @@ Deno.serve(async (req) => {
       }
 
       case 'assign_transmission_to_me': {
-        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isOperator && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (quote.status !== 'aguardando_transmissao' || quote.transmission_operator_email) {
           return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
         }
@@ -419,14 +419,14 @@ Deno.serve(async (req) => {
       }
 
       case 'start_transmission': {
-        if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isAssignedTransmission && !isMaster && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         await updateQuote(svc, quote, user, { status: 'em_transmissao', transmission_started_at: now() });
         await addTimeline(svc, quote, user, 'transmissao_iniciada', 'Operador iniciou a transmissão', quote.status, 'em_transmissao');
         return Response.json({ success: true });
       }
 
       case 'mark_transmitted': {
-        if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isAssignedTransmission && !isMaster && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const transmission_data = { ...(quote.transmission_data || {}), ...(body.transmission_data || {}) };
         await updateQuote(svc, quote, user, { status: 'transmitida', transmitted_at: now(), transmission_data });
         await addTimeline(svc, quote, user, 'transmitida', 'Proposta transmitida à seguradora', quote.status, 'transmitida');
@@ -434,7 +434,7 @@ Deno.serve(async (req) => {
       }
 
       case 'mark_policy_issued': {
-        if (!isAssignedTransmission && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (!isAssignedTransmission && !isMaster && !isOwner) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (quote.status !== 'transmitida' && !isMaster) return Response.json({ error: 'Processo ainda não foi marcado como transmitido.' }, { status: 400 });
         // Valores financeiros vêm sempre dos dados já aprovados no fechamento da negociação
         // (quote.net_premium / quote.worked_commission), nunca de entrada livre do operador,
