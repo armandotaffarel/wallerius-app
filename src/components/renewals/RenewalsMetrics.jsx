@@ -9,9 +9,17 @@ const PERDIDA_STATUSES = ["negocio_perdido"];
 // Dashboard global das renovações de carteira: mantém métricas atualizadas em
 // tempo real (subscription em Quote) — carteira ativa, efetivadas, perdidas e
 // taxa de conversão de tudo que já foi avaliado até hoje.
-export default function RenewalsMetrics() {
+export default function RenewalsMetrics({ user, userRole }) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const isSeller = userRole === "vendedor" || userRole === "preposto";
+  const isMine = (q) => !!q && !!user?.email && (
+    q.salesperson_email === user.email ||
+    q.preposto_email === user.email ||
+    q.preposto1_vendedor_email === user.email ||
+    q.preposto2_vendedor_email === user.email
+  );
 
   const load = useCallback(() => {
     base44.entities.Quote.list("-created_date", 300)
@@ -26,9 +34,10 @@ export default function RenewalsMetrics() {
     return unsub;
   }, [load]);
 
-  const ativos = quotes.filter((q) => !CLOSED_STATUSES.includes(q.status)).length;
-  const efetivadas = quotes.filter((q) => EFETIVADA_STATUSES.includes(q.status)).length;
-  const perdidas = quotes.filter((q) => PERDIDA_STATUSES.includes(q.status)).length;
+  const visibleQuotes = isSeller ? quotes.filter(isMine) : quotes;
+  const ativos = visibleQuotes.filter((q) => !CLOSED_STATUSES.includes(q.status)).length;
+  const efetivadas = visibleQuotes.filter((q) => EFETIVADA_STATUSES.includes(q.status)).length;
+  const perdidas = visibleQuotes.filter((q) => PERDIDA_STATUSES.includes(q.status)).length;
   const totalAvaliado = efetivadas + perdidas;
   const taxa = totalAvaliado > 0 ? Math.round((efetivadas / totalAvaliado) * 100) : null;
 

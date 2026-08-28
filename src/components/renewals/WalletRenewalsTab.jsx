@@ -42,6 +42,13 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
 
   const isOperator = userRole === "master" || userRole === "backoffice";
   const isArchiveMode = mode === "archived";
+  const isSeller = userRole === "vendedor" || userRole === "preposto";
+  const isMyCarteria = (q) => !!q && !!user?.email && (
+    q.salesperson_email === user.email ||
+    q.preposto_email === user.email ||
+    q.preposto1_vendedor_email === user.email ||
+    q.preposto2_vendedor_email === user.email
+  );
 
   const load = async () => {
     setLoading(true);
@@ -102,6 +109,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   );
   const filtered = statusFiltered
     .filter((q) => {
+      if (isSeller && !isMyCarteria(q)) return false;
       if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
       if (!term) return true;
       return [
@@ -182,7 +190,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
           <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
             <Download className="h-4 w-4 mr-2" /> Exportar
           </Button>
-          {!isArchiveMode && (
+          {!isArchiveMode && !isSeller && (
             <Button onClick={() => setWalletDialogOpen(true)} disabled={creating} className="bg-primary text-primary-foreground">
               <Plus className="h-4 w-4 mr-2" /> Nova Renovação de Carteira
             </Button>
@@ -204,7 +212,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
         ))}
       </div>
 
-      {!isArchiveMode && (
+      {!isArchiveMode && !isSeller && (
         <NewWalletRenewalDialog
           open={walletDialogOpen}
           onOpenChange={setWalletDialogOpen}
@@ -290,9 +298,11 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
                       <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          {!isSeller && (
+                            <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" />
                         </div>
                       </td>

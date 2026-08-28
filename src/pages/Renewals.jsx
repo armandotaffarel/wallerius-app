@@ -20,7 +20,7 @@ export default function Renewals() {
         <p className="text-sm text-muted-foreground mt-1">Gestão de renovações de carteira — visão do que foi transmitido, efetivado e perdido</p>
       </div>
 
-      <RenewalsMetrics />
+      <RenewalsMetrics user={user} userRole={userRole} />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="bg-muted/40">
