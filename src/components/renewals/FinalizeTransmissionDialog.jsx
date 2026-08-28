@@ -17,6 +17,7 @@ const fmtDate = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("pt-BR"
 // assumir transmissão → iniciar → marcar transmitida → emitir apólice.
 // Também permite editar a Classe de Bônus (renovação auto) e mostra a apólice anterior.
 export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, onSaved }) {
+  const [currentQuote, setCurrentQuote] = useState(quote);
   const [form, setForm] = useState({});
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -25,6 +26,7 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
 
   useEffect(() => {
     if (!quote) return;
+    setCurrentQuote(quote);
     setForm({
       transmitted_proposal_number: quote.transmission_data?.transmitted_proposal_number || "",
       transmission_proof: quote.transmission_data?.transmission_proof || "",
@@ -39,6 +41,23 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
   if (!quote) return null;
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const refreshQuote = async () => {
+    try {
+      const fresh = await base44.entities.Quote.get(quote.id);
+      setCurrentQuote(fresh);
+      setBonusClass(fresh.bonus_class || "");
+      setForm((f) => ({
+        ...f,
+        transmitted_proposal_number: fresh.transmission_data?.transmitted_proposal_number || f.transmitted_proposal_number,
+        transmission_proof: fresh.transmission_data?.transmission_proof || f.transmission_proof,
+        policy_number: fresh.transmission_data?.policy_number || f.policy_number,
+        coverage_start: fresh.closing?.coverage_start || fresh.prior_coverage_end || f.coverage_start,
+        coverage_end: fresh.closing?.coverage_end || f.coverage_end,
+        policy_pdf: fresh.transmission_data?.policy_pdf || f.policy_pdf,
+      }));
+    } catch { /* não interrompe o fluxo */ }
+  };
 
   const invoke = async (action, extra = {}) => {
     setSaving(true);
@@ -58,6 +77,7 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
     setSavingBonus(true);
     try {
       await base44.entities.Quote.update(quote.id, { bonus_class: bonusClass.trim() });
+      await refreshQuote();
       if (onSaved) onSaved();
     } catch (e) {
       alert("Erro ao salvar bônus: " + (e.message || e));
@@ -82,18 +102,21 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
 
   const handleAction = async (action, data) => {
     const ok = await invoke(action, data);
-    if (ok && onSaved) onSaved();
+    if (ok) {
+      await refreshQuote();
+      if (onSaved) onSaved();
+    }
   };
 
-  const status = quote.status;
-  const showPriorBox = quote.origem === "renovacao_carteira";
+  const status = currentQuote.status;
+  const showPriorBox = currentQuote.origem === "renovacao_carteira";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-heading">
-            <span>Finalizar Transmissão — Nº {quote.process_number}</span>
+            <span>Finalizar Transmissão — Nº {currentQuote.process_number}</span>
             <StatusBadge status={status} />
           </DialogTitle>
           <DialogDescription>
@@ -111,21 +134,21 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
                 <p className="text-muted-foreground">Nº Apólice Ant.</p>
-                <p className="font-mono text-foreground truncate" title={quote.prior_policy_number || ""}>
-                  {quote.prior_policy_number || "-"}
+                <p className="font-mono text-foreground truncate" title={currentQuote.prior_policy_number || ""}>
+                  {currentQuote.prior_policy_number || "-"}
                 </p>
               </div>
               <div>
                 <p className="text-muted-foreground">Seguradora Ant.</p>
-                <p className="text-foreground truncate">{quote.prior_insurer || "-"}</p>
+                <p className="text-foreground truncate">{currentQuote.prior_insurer || "-"}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Vencimento</p>
-                <p className="text-foreground">{fmtDate(quote.prior_coverage_end)}</p>
+                <p className="text-foreground">{fmtDate(currentQuote.prior_coverage_end)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Prêmio Ant.</p>
-                <p className="text-foreground">{fmtBRL(quote.prior_premium)}</p>
+                <p className="text-foreground">{fmtBRL(currentQuote.prior_premium)}</p>
               </div>
             </div>
 
@@ -139,7 +162,7 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
                   placeholder="Ex.: 1, 2, 3..."
                 />
               </div>
-              <Button size="sm" variant="outline" disabled={savingBonus || bonusClass === (quote.bonus_class || "")} onClick={saveBonus}>
+              <Button size="sm" variant="outline" disabled={savingBonus || bonusClass === (currentQuote.bonus_class || "")} onClick={saveBonus}>
                 {savingBonus ? (
                   <><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Salvando...</>
                 ) : (
@@ -148,14 +171,14 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
               </Button>
             </div>
 
-            {quote.prior_apolice_url && (
+            {currentQuote.prior_apolice_url && (
               <a
-                href={quote.prior_apolice_url}
+                href={currentQuote.prior_apolice_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
               >
-                <FileText className="h-3.5 w-3.5" /> {quote.prior_apolice_name || "Abrir apólice anterior"}
+                <FileText className="h-3.5 w-3.5" /> {currentQuote.prior_apolice_name || "Abrir apólice anterior"}
               </a>
             )}
           </div>
@@ -179,7 +202,7 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
         {status === "atribuida_transmissao" && (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Responsável atual: <span className="font-medium text-foreground">{quote.transmission_operator_name || quote.transmission_operator_email || "-"}</span>
+              Responsável atual: <span className="font-medium text-foreground">{currentQuote.transmission_operator_name || currentQuote.transmission_operator_email || "-"}</span>
             </p>
             <Button
               disabled={saving}
@@ -287,7 +310,7 @@ export default function FinalizeTransmissionDialog({ quote, open, onOpenChange, 
             <div>
               <p className="text-sm font-medium text-foreground">Transmissão já finalizada.</p>
               <p className="text-xs text-muted-foreground mt-1">
-                Apólice nº {quote.transmission_data?.policy_number || "-"} emitida.
+                Apólice nº {currentQuote.transmission_data?.policy_number || "-"} emitida.
               </p>
             </div>
           </div>
