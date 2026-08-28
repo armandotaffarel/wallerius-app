@@ -30,10 +30,12 @@ function relativeUpdated(d) {
 const closingDateOf = (q) => q.effectuated_at || q.closing_coverage_start || q.updated_date;
 const fmtDate = (d) => (d ? new Date(typeof d === "string" && d.includes("T") ? d : `${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
 
-export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closingDateMode = false }) {
-  const COLS = closingDateMode
-    ? ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Fechado em", "Ações"]
-    : ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
+export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closingDateMode = false, carteiraMode = false }) {
+  const COLS = carteiraMode
+    ? ["Processo", "Cliente", "Ramo", "Apólice Anterior", "Vig. Anterior", "Prêmio Ant.", "Vendedor", "Status", "Atualizado", "Ações"]
+    : closingDateMode
+      ? ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Fechado em", "Ações"]
+      : ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
   return (
     <div className="bg-white border border-border rounded-xl overflow-hidden shadow-soft">
       <div className="overflow-x-auto">
@@ -74,21 +76,45 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
                     </div>
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{q.type || "-"}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.operator_email] || q.operator_name || q.operator_email || "-"}</td>
+                  {carteiraMode ? (
+                    <>
+                      <td className="px-4 py-3 text-xs">
+                        {q.prior_policy_number ? (
+                          <div className="space-y-0.5">
+                            <div className="font-medium text-foreground">{q.prior_policy_number}</div>
+                            {q.prior_insurer && <div className="text-muted-foreground">{q.prior_insurer}</div>}
+                          </div>
+                        ) : "-"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                        {q.prior_coverage_start ? `${fmtDate(q.prior_coverage_start)} → ${fmtDate(q.prior_coverage_end)}` : "-"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                        {q.prior_premium ? `R$ ${Number(q.prior_premium).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.operator_email] || q.operator_name || q.operator_email || "-"}</td>
+                    </>
+                  )}
                   <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
-                  <td className="px-4 py-3">
-                    <div className={cn("flex items-center gap-1.5 text-xs whitespace-nowrap", isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground")}>
-                      {q.sla_deadline ? (
-                        <>
-                          {(isOverdue || isDueSoon) && <span className={cn("h-1.5 w-1.5 rounded-full", isOverdue ? "bg-destructive" : "bg-chart-3")} />}
-                          {new Date(q.sla_deadline).toLocaleDateString("pt-BR")}
-                          {isOverdue && " · Vencido"}
-                          {isDueSoon && " · Vence em breve"}
-                        </>
-                      ) : "-"}
-                    </div>
-                  </td>
+                  {!carteiraMode && (
+                    <td className="px-4 py-3">
+                      <div className={cn("flex items-center gap-1.5 text-xs whitespace-nowrap", isOverdue ? "text-destructive font-semibold" : isDueSoon ? "text-chart-3 font-semibold" : "text-muted-foreground")}>
+                        {q.sla_deadline ? (
+                          <>
+                            {(isOverdue || isDueSoon) && <span className={cn("h-1.5 w-1.5 rounded-full", isOverdue ? "bg-destructive" : "bg-chart-3")} />}
+                            {new Date(q.sla_deadline).toLocaleDateString("pt-BR")}
+                            {isOverdue && " · Vencido"}
+                            {isDueSoon && " · Vence em breve"}
+                          </>
+                        ) : "-"}
+                      </div>
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                     {closingDateMode ? fmtDate(closingDateOf(q)) : (q.updated_date ? new Date(q.updated_date).toLocaleDateString("pt-BR") : "-")}
                   </td>

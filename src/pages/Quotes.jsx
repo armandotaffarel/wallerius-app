@@ -12,6 +12,7 @@ import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
 import QuotesTable from "@/components/quotes/QuotesTable";
 import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
 import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
+import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
 import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
@@ -29,6 +30,7 @@ export default function Quotes() {
   const [userMap, setUserMap] = useState({});
   const [loadError, setLoadError] = useState(false);
   const [kanbanDialogOpen, setKanbanDialogOpen] = useState(false);
+  const [walletDialogOpen, setWalletDialogOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [viewMode, setViewMode] = useState("lista"); // 'lista' | 'kanban'
@@ -53,6 +55,7 @@ export default function Quotes() {
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
     { key: "fechadas", label: "Cotações Fechadas", statuses: FECHADAS_STATUSES },
     { key: "finalizadas", label: "Finalizadas", statuses: FINALIZADAS_STATUSES },
+    { key: "carteira", label: "Renovações de Carteira" },
   ];
 
   const load = async () => {
@@ -120,6 +123,19 @@ export default function Quotes() {
     }
   };
 
+  // Renovação de carteira: mesmo processo Quote (origem=renovacao_carteira), mas com
+  // apólice anterior (nº, seguradora, vigência, prêmio e anexo) registrada na criação.
+  const handleCreateWalletRenewal = async (payload) => {
+    setCreating(true);
+    try {
+      const res = await base44.functions.invoke("quoteProcessAction", { action: "create", ...payload });
+      if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
+    } finally {
+      setCreating(false);
+      setWalletDialogOpen(false);
+    }
+  };
+
   const handleNewQuoteClick = () => setKanbanDialogOpen(true);
 
   const handleDelete = (quote) => {
@@ -135,6 +151,14 @@ export default function Quotes() {
   const term = search.trim().toLowerCase();
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
+    // Renovações de carteira (origem=renovacao_carteira) ficam isoladas: aparecem
+    // exclusivamente na aba "Renovações de Carteira" e nunca nas demais abas,
+    // mantendo o histórico separado das cotações automáticas (mesmo quando fechadas).
+    if (quickFilter === "carteira") {
+      if (q.origem !== "renovacao_carteira") return false;
+    } else {
+      if (q.origem === "renovacao_carteira") return false;
+    }
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
     if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
@@ -231,6 +255,9 @@ export default function Quotes() {
               <Download className="h-4 w-4 mr-2" /> Exportar
             </Button>
           )}
+          <Button variant="outline" onClick={() => setWalletDialogOpen(true)} disabled={creating}>
+            <Plus className="h-4 w-4 mr-2" /> Renovação de Carteira
+          </Button>
           <Button onClick={handleNewQuoteClick} disabled={creating} className="bg-primary text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" /> {creating ? "Criando..." : "Nova Cotação"}
           </Button>
@@ -241,6 +268,13 @@ export default function Quotes() {
         open={kanbanDialogOpen}
         onOpenChange={setKanbanDialogOpen}
         onCreated={handleCreate}
+        isOperator={isOperator}
+      />
+
+      <NewWalletRenewalDialog
+        open={walletDialogOpen}
+        onOpenChange={setWalletDialogOpen}
+        onCreated={handleCreateWalletRenewal}
         isOperator={isOperator}
       />
 
@@ -309,7 +343,7 @@ export default function Quotes() {
           <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
         </div>
       ) : (
-        <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
+        <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} carteiraMode={quickFilter === "carteira"} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
       )}
     </div>
   );

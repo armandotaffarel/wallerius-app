@@ -128,17 +128,32 @@ Deno.serve(async (req) => {
       const operator_email = selfOperator ? user.email : otherOperatorEmail;
       const operator_name = selfOperator ? displayName(user) : otherOperatorName;
       const grupo_id_on_create = await resolveGrupoId(svc, null, reseller_id);
+      // Renovações de carteira (origem=renovacao_carteira) registram a apólice anterior
+      // (número, seguradora, vigência e prêmio) e o anexo da apólice, mantendo o histórico
+      // separado das cotações que entram normalmente.
+      const origem = body.origem === 'renovacao_carteira' ? 'renovacao_carteira' : 'novo_negocio';
+      const priorFields = origem === 'renovacao_carteira' ? {
+        prior_policy_number: body.prior_policy_number || '',
+        prior_insurer: body.prior_insurer || '',
+        prior_coverage_start: body.prior_coverage_start || '',
+        prior_coverage_end: body.prior_coverage_end || '',
+        prior_premium: body.prior_premium || 0,
+        prior_apolice_url: body.prior_apolice_url || '',
+        prior_apolice_name: body.prior_apolice_name || '',
+      } : {};
       const quote = await svc.entities.Quote.create({
         process_number,
         type: body.type || 'A definir',
         status: 'cadastrando',
         priority: 'media',
+        origem,
         salesperson_email,
         salesperson_name,
         reseller_id,
         grupo_id: grupo_id_on_create,
         details: {},
         ...(operator_email ? { operator_email, operator_name } : {}),
+        ...priorFields,
       });
       const createdForOther = salesperson_email !== user.email;
       const operatorText = selfOperator

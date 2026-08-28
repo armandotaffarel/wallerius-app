@@ -1,0 +1,195 @@
+import { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { getUserDisplayName } from "@/lib/userDisplay";
+import { cn } from "@/lib/utils";
+import { Loader2, UploadCloud, X } from "lucide-react";
+
+// Criação de Renovação de Carteira — processo Quote com origem=renovacao_carteira
+// que registra a apólice anterior (nº, seguradora, vigência, prêmio e anexo),
+// mantendo o histórico separado das cotações que entram normalmente. Após criado,
+// segue o mesmo fluxo padrão de cotação (cadastro → cotação → negociação → fechamento → transmissão → apólice).
+export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, isOperator }) {
+  const [ramos, setRamos] = useState([]);
+  const [vendedores, setVendedores] = useState([]);
+  const [insurers, setInsurers] = useState([]);
+  const [form, setForm] = useState({
+    type: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
+    prior_policy_number: "", prior_insurer: "", prior_coverage_start: "", prior_coverage_end: "", prior_premium: "",
+  });
+  const [apoliceFile, setApoliceFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setForm({
+      type: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
+      prior_policy_number: "", prior_insurer: "", prior_coverage_start: "", prior_coverage_end: "", prior_premium: "",
+    });
+    setApoliceFile(null);
+    setLoading(true);
+    Promise.allSettled([
+      base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])),
+      base44.entities.Insurer.filter({ active: true }).then((r) => setInsurers(r || [])),
+      isOperator
+        ? base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []))
+        : Promise.resolve(),
+    ]).finally(() => setLoading(false));
+  }, [open, isOperator]);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      alert("Arquivo maior que 15MB. Reduza e tente novamente.");
+      return;
+    }
+    setApoliceFile(file);
+  };
+
+  const handleSubmit = async () => {
+    if (!form.type || !form.client_name) return;
+    setCreating(true);
+    try {
+      let prior_apolice_url = "";
+      let prior_apolice_name = "";
+      if (apoliceFile) {
+        setUploading(true);
+        const res = await base44.integrations.Core.UploadFile({ file: apoliceFile });
+        prior_apolice_url = res?.file_url || "";
+        prior_apolice_name = apoliceFile.name;
+        setUploading(false);
+      }
+      const selected = vendedores.find((v) => v.email === form.salesperson_email);
+      await onCreated({
+        origem: "renovacao_carteira",
+        type: form.type,
+        client_name: form.client_name.trim(),
+        client_cpf_cnpj: form.client_cpf_cnpj.trim() || undefined,
+        ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected) } : {}),
+        prior_policy_number: form.prior_policy_number.trim(),
+        prior_insurer: form.prior_insurer.trim(),
+        prior_coverage_start: form.prior_coverage_start,
+        prior_coverage_end: form.prior_coverage_end,
+        prior_premium: form.prior_premium ? Number(String(form.prior_premium).replace(/\./g, "").replace(",", ".")) : 0,
+        prior_apolice_url,
+        prior_apolice_name,
+      });
+    } finally {
+      setCreating(false);
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Nova Renovação de Carteira</DialogTitle>
+          <DialogDescription>
+            Registra uma renovação de cliente da carteira (sem apólice vinculada no sistema). Após criada, segue o mesmo fluxo normal de cotação, mantendo o histórico separado das cotações automáticas.
+          </DialogDescription>
+        </DialogHeader>
+        {loading ? (
+          <div className="flex items-center justify-center py-6 text-muted-foreground gap-2 text-xs"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5 col-span-2">
+                <Label className="text-xs font-medium">Ramo *</Label>
+                <Select value={form.type} onValueChange={(v) => set("type", v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecione o ramo..." /></SelectTrigger>
+                  <SelectContent>
+                    {ramos.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                    <SelectItem value="A definir">A definir</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 col-span-2">
+                <Label className="text-xs font-medium">Cliente *</Label>
+                <Input value={form.client_name} onChange={(e) => set("client_name", e.target.value)} placeholder="Nome do cliente" className="bg-muted/50" />
+              </div>
+              <div className="space-y-1.5 col-span-2">
+                <Label className="text-xs font-medium">CPF/CNPJ (opcional)</Label>
+                <Input value={form.client_cpf_cnpj} onChange={(e) => set("client_cpf_cnpj", e.target.value)} placeholder="CPF ou CNPJ" className="bg-muted/50" />
+              </div>
+              {isOperator && (
+                <div className="space-y-1.5 col-span-2">
+                  <Label className="text-xs font-medium">Vendedor responsável</Label>
+                  <Select value={form.salesperson_email} onValueChange={(v) => set("salesperson_email", v)}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Vendedor (opcional)" /></SelectTrigger>
+                    <SelectContent>
+                      {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-border/70 p-3 bg-muted/20 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Apólice anterior</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">Nº Apólice anterior</Label>
+                  <Input value={form.prior_policy_number} onChange={(e) => set("prior_policy_number", e.target.value)} placeholder="Nº da apólice" className="bg-muted/50" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">Seguradora anterior</Label>
+                  <Select value={form.prior_insurer} onValueChange={(v) => set("prior_insurer", v)}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Seguradora..." /></SelectTrigger>
+                    <SelectContent>
+                      {insurers.map((i) => <SelectItem key={i.id} value={i.name}>{i.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">Início vigência anterior</Label>
+                  <Input type="date" value={form.prior_coverage_start} onChange={(e) => set("prior_coverage_start", e.target.value)} className="bg-muted/50" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">Fim vigência anterior</Label>
+                  <Input type="date" value={form.prior_coverage_end} onChange={(e) => set("prior_coverage_end", e.target.value)} className="bg-muted/50" />
+                </div>
+                <div className="space-y-1.5 col-span-2">
+                  <Label className="text-xs font-medium">Prêmio anterior (R$, opcional)</Label>
+                  <Input inputMode="decimal" value={form.prior_premium} onChange={(e) => set("prior_premium", e.target.value)} placeholder="Ex.: 12500.00" className="bg-muted/50" />
+                </div>
+                <div className="space-y-1.5 col-span-2">
+                  <Label className="text-xs font-medium">Anexar apólice anterior (PDF)</Label>
+                  {!apoliceFile ? (
+                    <label className="flex items-center gap-2 cursor-pointer rounded-md border border-dashed border-border bg-background hover:bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground transition-colors">
+                      <UploadCloud className="h-4 w-4" />
+                      <span>Clique para selecionar o arquivo</span>
+                      <input type="file" accept="application/pdf,image/*" className="hidden" onChange={handleFile} />
+                    </label>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+                      <span className="truncate text-foreground">{apoliceFile.name}</span>
+                      <button type="button" onClick={() => setApoliceFile(null)} className="text-muted-foreground hover:text-destructive">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button disabled={!form.type || !form.client_name || creating || uploading} onClick={handleSubmit} className="bg-primary text-primary-foreground gap-1.5">
+            {creating || uploading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> {uploading ? "Enviando anexo…" : "Criando…"}</> : "Criar e Abrir"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
