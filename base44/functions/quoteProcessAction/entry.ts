@@ -40,6 +40,21 @@ async function addTimeline(svc, quote, user, event_type, description, previous_s
   });
 }
 
+// Agrega as URLs dos anexos vinculados ao Quote (cadastro, fechamento, pós-fechamento
+// e transmissão) em uma lista única de strings, para propagar como `documents[]` no
+// registro da apólice (Policy). Garante que os PDFs anexados durante o processo de
+// cotacão/renovação fiquem vinculados à apólice emitida — não apenas dentro do Quote.
+function aggregateQuoteDocuments(quote, transmissionData) {
+  const urls = new Set();
+  const add = (u) => { if (typeof u === 'string' && u.trim()) urls.add(u.trim()); };
+  for (const d of (quote.documents || [])) add(typeof d === 'string' ? d : d?.url);
+  for (const d of (quote.closing_documents || [])) add(d?.url);
+  for (const d of (quote.closed_documents || [])) add(d?.url);
+  add(transmissionData?.policy_pdf);
+  add(transmissionData?.transmission_proof);
+  return Array.from(urls);
+}
+
 async function notify(svc, user_email, title, message, link, reseller_id) {
   if (!user_email) return;
   await svc.entities.Notification.create({
@@ -472,7 +487,9 @@ Deno.serve(async (req) => {
             status: 'active',
             commission_rate: quote.commission_rate_worked || 0,
             commission_value: quote.worked_commission || 0,
-            documents: t.policy_pdf ? [t.policy_pdf] : [],
+            // Propaga todos os anexos do processo (cadastro + transmissão) para a apólice,
+            // ao invés de só o policy_pdf — garante que os PDFs anexados não fiquem órfãos.
+            documents: aggregateQuoteDocuments(quote, t),
           });
           await svc.entities.Commission.create({
             policy_id: policy.id,
@@ -648,6 +665,9 @@ Deno.serve(async (req) => {
             commission_value: worked_commission,
             grupo_id: pol.grupo_id || eff_grupo_id || '',
             start_date: closing_coverage_start || quote.closing_coverage_start || pol.start_date,
+            // Mantém a apólice vinculada sincronizada com os anexos do processo ao
+            // reeditar o fechamento (união sem duplicar, preserva URLs já existentes).
+            documents: Array.from(new Set([...(pol.documents || []), ...aggregateQuoteDocuments(quote, quote.transmission_data || {})])),
           });
         }
 

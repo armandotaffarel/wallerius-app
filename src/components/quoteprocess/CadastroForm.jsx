@@ -31,7 +31,11 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
     if (!canEdit) return;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      base44.entities.Quote.update(quote.id, { type: form.ramo || "A definir", client_name: form.client_name, details: form });
+      // `documents` precisa ser gravado no campo top-level do Quote (array de strings),
+      // não só dentro de `details.documents` (objetos), para que os PDFs anexados no
+      // Cadastro apareçam no registro da apólice ao finalizar o processo.
+      const documentUrls = (form.documents || []).map((d) => (typeof d === "string" ? d : d?.url)).filter(Boolean);
+      base44.entities.Quote.update(quote.id, { type: form.ramo || "A definir", client_name: form.client_name, details: form, documents: documentUrls });
     }, 800);
     return () => clearTimeout(saveTimer.current);
   }, [form, canEdit, quote.id]);
@@ -62,7 +66,8 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
     setError("");
     if (!form.ramo || !form.client_name) { setError("Preencha o ramo e o nome do cliente antes de enviar."); return; }
     setSending(true);
-    await base44.entities.Quote.update(quote.id, { type: form.ramo, client_name: form.client_name, details: form });
+    const documentUrls = (form.documents || []).map((d) => (typeof d === "string" ? d : d?.url)).filter(Boolean);
+    await base44.entities.Quote.update(quote.id, { type: form.ramo, client_name: form.client_name, details: form, documents: documentUrls });
     const res = await base44.functions.invoke("quoteProcessAction", { action: "send_to_quotation", quote_id: quote.id });
     setSending(false);
     if (res.data?.error) { setError(res.data.error); return; }
