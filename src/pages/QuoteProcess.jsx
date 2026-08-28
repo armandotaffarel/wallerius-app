@@ -102,7 +102,7 @@ export default function QuoteProcess() {
         onReassignSalesperson={(salesperson_email, salesperson_name) => invoke("reassign_salesperson", { salesperson_email, salesperson_name })}
       />
 
-      <PriorPolicyCard quote={quote} />
+      <PriorPolicyCard quote={quote} canEdit={isOperator} onSaved={load} />
       <CurrentPresentationCard quote={quote} />
 
       <Tabs defaultValue="processo" className="w-full">

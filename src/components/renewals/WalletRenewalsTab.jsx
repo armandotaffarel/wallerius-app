@@ -37,6 +37,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [monthFilter, setMonthFilter] = useState("all");
+  const [daysFilter, setDaysFilter] = useState("all");
   const [walletDialogOpen, setWalletDialogOpen] = useState(false);
   const [finalizeQuote, setFinalizeQuote] = useState(null);
   const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
@@ -72,6 +74,23 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   };
 
   useEffect(() => { load(); }, [userRole, user?.email]);
+
+  // Atualização em tempo real: qualquer alteração em um Quote (criar/update/delete)
+  // dispara um refresh imediato da carteira, sem esperar o intervalo de 60s.
+  useEffect(() => {
+    const unsubscribe = base44.entities.Quote.subscribe((event) => {
+      // Só vale a pena recarregar se o evento for de um Quote que possa ser renovacao_carteira.
+      // Para update/delete, se o id ainda está/esteve na lista, recarrega; para create, sempre.
+      setQuotes((prev) => {
+        const exists = prev.some((q) => q.id === event.id) || event.type === "create";
+        return prev; // só gatilho: o recarregamento abaixo acontece fora deste setState
+      });
+      base44.entities.Quote.list("-created_date", 300)
+        .then((data) => setQuotes(data.filter((q) => q.origem === "renovacao_carteira")))
+        .catch(() => {});
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -117,10 +136,44 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   const statusFiltered = quotes.filter((q) =>
     isArchiveMode ? CLOSED_STATUSES.includes(q.status) : !CLOSED_STATUSES.includes(q.status)
   );
+
+  // Lista de meses únicos a partir de prior_coverage_end (somente filtrados StatusSELL),
+  // para o dropdown "Vencimento (mês)".
+  const monthOptions = (() => {
+    const map = new Map();
+    statusFiltered.forEach((q) => {
+      if (!q.prior_coverage_end) return;
+      const d = new Date(q.prior_coverage_end);
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const label = d.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", "");
+      if (!map.has(key)) map.set(key, label);
+    });
+    return Array.from(map.entries()).sort(([ka], [kb]) => ka.localeCompare(kb));
+  })();
+
   const filtered = statusFiltered
     .filter((q) => {
       if (isSeller && !isMyCarteria(q)) return false;
       if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
+      const d = daysUntil(q.prior_coverage_end);
+      if (monthFilter !== "all") {
+        if (!q.prior_coverage_end) return false;
+        const dd = new Date(q.prior_coverage_end);
+        if (isNaN(dd.getTime())) return false;
+        const key = `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, "0")}`;
+        if (key !== monthFilter) return false;
+      }
+      if (daysFilter !== "all") {
+        if (d === null) {
+          if (daysFilter !== "nodate") return false;
+        } else if (daysFilter === "overdue" && !(d < 0)) return false;
+        else if (daysFilter === "7" && !(d >= 0 && d <= 7)) return false;
+        else if (daysFilter === "15" && !(d >= 0 && d <= 15)) return false;
+        else if (daysFilter === "30" && !(d >= 0 && d <= 30)) return false;
+        else if (daysFilter === "future" && !(d > 30)) return false;
+        else if (daysFilter === "nodate" && d !== null) return false;
+      }
       if (!term) return true;
       return [
         q.process_number, q.client_name, q.client_cpf_cnpj, q.prior_policy_number,
@@ -246,6 +299,29 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Buscar processo, cliente, apólice anterior..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
         </div>
+        {!isArchiveMode && (
+          <Select value={monthFilter} onValueChange={setMonthFilter}>
+            <SelectTrigger className="w-44 h-9 text-sm bg-muted/40"><SelectValue placeholder="Vencimento (mês)" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os meses</SelectItem>
+              {monthOptions.map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+        {!isArchiveMode && (
+          <Select value={daysFilter} onValueChange={setDaysFilter}>
+            <SelectTrigger className="w-44 h-9 text-sm bg-muted/40"><SelectValue placeholder="Dias para vencer" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os prazos</SelectItem>
+              <SelectItem value="overdue">Vencidas</SelectItem>
+              <SelectItem value="7">Até 7 dias</SelectItem>
+              <SelectItem value="15">Até 15 dias</SelectItem>
+              <SelectItem value="30">Até 30 dias</SelectItem>
+              <SelectItem value="future">Mais de 30 dias</SelectItem>
+              <SelectItem value="nodate">Sem vencimento</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
         {isOperator && (
           <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
             <SelectTrigger className="w-56 h-9 text-sm bg-muted/40"><SelectValue placeholder="Todos os corretores" /></SelectTrigger>
@@ -254,6 +330,11 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
               {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
             </SelectContent>
           </Select>
+        )}
+        {(monthFilter !== "all" || daysFilter !== "all") && (
+          <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setMonthFilter("all"); setDaysFilter("all"); }}>
+            Limpar filtros
+          </Button>
         )}
       </div>
 
