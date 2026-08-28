@@ -44,7 +44,7 @@ export default function ProposalsSection({ proposals, canEdit, onAdd, canChoose,
         ))}
       </div>
 
-      <ProposalFormDialog open={open} onOpenChange={setOpen} onSave={onAdd} hideCommission={hideCommission} />
+      <ProposalFormDialog open={open} onOpenChange={setOpen} onSave={onAdd} />
     </div>
   );
 }

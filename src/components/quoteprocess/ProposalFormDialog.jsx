@@ -15,7 +15,7 @@ const empty = {
   validity_date: "", notes: "", pdf_urls: [], recommended: false,
 };
 
-export default function ProposalFormDialog({ open, onOpenChange, onSave, hideCommission }) {
+export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -87,12 +87,10 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave, hideCom
             <div><Label className="text-xs">Prêmio Líquido (R$) *</Label><CurrencyInput required value={form.net_premium} onChange={(v) => set("net_premium", v)} className="bg-muted/50" /></div>
             <div><Label className="text-xs">Prêmio Total (R$) *</Label><CurrencyInput required value={form.total_premium} onChange={(v) => set("total_premium", v)} className="bg-muted/50" /></div>
           </div>
-          {!hideCommission && (
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Comissão (%) *</Label><Input required type="number" step="0.01" value={form.commission_rate} onChange={(e) => set("commission_rate", e.target.value)} className="bg-muted/50" /></div>
-              <div><Label className="text-xs">Repasse ao Vendedor (%)</Label><Input type="number" step="0.01" value={form.passthrough_rate} onChange={(e) => set("passthrough_rate", e.target.value)} className="bg-muted/50" /></div>
-            </div>
-          )}
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label className="text-xs">Comissão (%) *</Label><Input required type="number" step="0.01" value={form.commission_rate} onChange={(e) => set("commission_rate", e.target.value)} className="bg-muted/50" /></div>
+            <div><Label className="text-xs">Repasse ao Vendedor (%)</Label><Input type="number" step="0.01" value={form.passthrough_rate} onChange={(e) => set("passthrough_rate", e.target.value)} className="bg-muted/50" /></div>
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <div><Label className="text-xs">Franquia</Label><Input value={form.deductible} onChange={(e) => set("deductible", e.target.value)} className="bg-muted/50" /></div>
             <div><Label className="text-xs">Nº Parcelas</Label><Input type="number" value={form.installments_count} onChange={(e) => set("installments_count", e.target.value)} className="bg-muted/50" /></div>

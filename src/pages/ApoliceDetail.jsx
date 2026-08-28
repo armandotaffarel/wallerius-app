@@ -130,7 +130,7 @@ export default function ApoliceDetail() {
           <TabsTrigger value="historico">Histórico</TabsTrigger>
         </TabsList>
         <TabsContent value="resumo" className="pt-4"><ApoliceSummaryTab summary={summary} policy={policy} /></TabsContent>
-        <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} hideCommission={userRole !== "master"} /></TabsContent>
+        <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} /></TabsContent>
         <TabsContent value="parcelas" className="pt-4"><ApoliceParcelasTab schedule={schedule} canEdit={canEdit} onEditStatus={editParcelaStatus} /></TabsContent>
         <TabsContent value="comissoes" className="pt-4"><ApoliceComissoesTab conciliations={conciliations} canEdit={canEdit} onApprove={approveEntry} onReject={rejectEntry} onNewEntry={() => setDialog({ kind: "entry" })} /></TabsContent>
         <TabsContent value="movimentacoes" className="pt-4"><ApoliceMovementsTab movements={movements} canEdit={canEdit} onNewMovement={() => setDialog({ kind: "movement", type: "endosso_aumento" })} /></TabsContent>
