@@ -9,6 +9,25 @@ import { getUserDisplayName } from "@/lib/userDisplay";
 import { cn } from "@/lib/utils";
 import { Loader2, UploadCloud, X } from "lucide-react";
 
+// Máscara dinâmica de CPF (###.###.###-##, 11 dígitos) e CNPJ (##.###.###/####-##, 14 dígitos).
+// O formato é decidido pela quantidade de dígitos: ≤ 11 = CPF, > 11 = CNPJ.
+const formatCpfCnpj = (raw) => {
+  const d = (raw || "").replace(/\D/g, "").slice(0, 14);
+  if (d.length <= 11) {
+    let out = d.slice(0, 3);
+    if (d.length > 3) out += "." + d.slice(3, 6);
+    if (d.length > 6) out += "." + d.slice(6, 9);
+    if (d.length > 9) out += "-" + d.slice(9, 11);
+    return out;
+  }
+  let out = d.slice(0, 2);
+  if (d.length > 2) out += "." + d.slice(2, 5);
+  if (d.length > 5) out += "." + d.slice(5, 8);
+  if (d.length > 8) out += "/" + d.slice(8, 12);
+  if (d.length > 12) out += "-" + d.slice(12, 14);
+  return out;
+};
+
 // Criação de Renovação de Carteira — processo Quote com origem=renovacao_carteira
 // que registra a apólice anterior (nº, seguradora, vigência, prêmio e anexo),
 // mantendo o histórico separado das cotações que entram normalmente. Após criado,
@@ -87,7 +106,7 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
   };
 
   const handleSubmit = async () => {
-    if (!form.type || !form.client_name) return;
+    if (!form.type || !form.client_name || !form.client_cpf_cnpj) return;
     setCreating(true);
     try {
       let prior_apolice_url = "";
@@ -136,14 +155,8 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5 col-span-2">
-                <Label className="text-xs font-medium">Ramo *</Label>
-                <Select value={form.type} onValueChange={(v) => set("type", v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecione o ramo..." /></SelectTrigger>
-                  <SelectContent>
-                    {ramos.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
-                    <SelectItem value="A definir">A definir</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label className="text-xs font-medium">CPF / CNPJ *</Label>
+                <Input inputMode="numeric" value={form.client_cpf_cnpj} onChange={(e) => set("client_cpf_cnpj", formatCpfCnpj(e.target.value))} placeholder="000.000.000-00 ou 00.000.000/0000-00" className="bg-muted/50" />
               </div>
               <div className="space-y-1.5 col-span-2">
                 <Label className="text-xs font-medium">Vincular cliente cadastrado (opcional)</Label>
@@ -162,8 +175,14 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
                 <Input value={form.client_name} onChange={(e) => set("client_name", e.target.value)} placeholder="Nome do cliente" className="bg-muted/50" />
               </div>
               <div className="space-y-1.5 col-span-2">
-                <Label className="text-xs font-medium">CPF/CNPJ (opcional)</Label>
-                <Input value={form.client_cpf_cnpj} onChange={(e) => set("client_cpf_cnpj", e.target.value)} placeholder="CPF ou CNPJ" className="bg-muted/50" />
+                <Label className="text-xs font-medium">Ramo *</Label>
+                <Select value={form.type} onValueChange={(v) => set("type", v)}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecione o ramo..." /></SelectTrigger>
+                  <SelectContent>
+                    {ramos.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                    <SelectItem value="A definir">A definir</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               {isOperator && (
                 <div className="space-y-1.5 col-span-2">
@@ -229,7 +248,7 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button disabled={!form.type || !form.client_name || creating || uploading} onClick={handleSubmit} className="bg-primary text-primary-foreground gap-1.5">
+          <Button disabled={!form.type || !form.client_name || !form.client_cpf_cnpj || creating || uploading} onClick={handleSubmit} className="bg-primary text-primary-foreground gap-1.5">
             {creating || uploading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> {uploading ? "Enviando anexo…" : "Criando…"}</> : "Criar e Abrir"}
           </Button>
         </DialogFooter>
