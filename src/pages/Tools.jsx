@@ -11,6 +11,8 @@ import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
 import AuditLogPanel from "@/components/tools/AuditLogPanel";
 import PresentationTemplateSettings from "@/components/tools/PresentationTemplateSettings";
 import PropostaTemplateManager from "@/components/tools/PropostaTemplateManager";
+import ReportDispatcher from "@/components/tools/ReportDispatcher";
+import { Mail } from "lucide-react";
 
 const TABS = [
   { id: "scripts", label: "Biblioteca de Scripts", icon: BookOpen },
@@ -184,7 +186,7 @@ export default function Tools() {
   const { userRole } = useOutletContext();
   const [activeTab, setActiveTab] = useState("scripts");
   const tabs = userRole === "master"
-    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "propostatemplates", label: "Modelos por Ramo", icon: Layers }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
+    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "propostatemplates", label: "Modelos por Ramo", icon: Layers }, { id: "reports", label: "Relatórios", icon: Mail }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
     : TABS;
 
   return (
@@ -205,11 +207,12 @@ export default function Tools() {
         })}
       </div>
 
-      <div className={["security", "audit", "presentation", "propostatemplates"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
+      <div className={["security", "audit", "presentation", "propostatemplates", "reports"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
         {activeTab === "presentation" && <PresentationTemplateSettings />}
         {activeTab === "propostatemplates" && <PropostaTemplateManager />}
+        {activeTab === "reports" && <ReportDispatcher />}
         {activeTab === "security" && <MasterPasswordSettings />}
         {activeTab === "audit" && <AuditLogPanel />}
       </div>
