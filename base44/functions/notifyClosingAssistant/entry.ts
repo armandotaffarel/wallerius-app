@@ -153,7 +153,36 @@ Deno.serve(async (req) => {
       }
     } catch (_) { /* ignore */ }
 
-    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, emailed_masters: emailed, process_number: q.process_number });
+    // Envia o resumo por e-mail ao VENDEDOR (e prepostos) envolvidos no fechamento.
+    // Versão pública (SEM comissão/dados financeiros) — masters já recebem a versão completa acima.
+    let emailedVendedores = 0;
+    try {
+      const publicSummary = buildSummary(q, resellerName, false);
+      const title = `Fechamento registrado — ${q.process_number || ''}`;
+      const fallbackLink = `/closing-assistant?quote_id=${q.id}`;
+      // Coleta e-mails únicos do vendedor principal + prepostos vinculados ao fechamento.
+      const vendedorEmails = Array.from(new Set([
+        q.salesperson_email,
+        q.preposto_email,
+        q.preposto1_vendedor_email,
+        q.preposto2_vendedor_email,
+      ].filter(Boolean)));
+      for (const email of vendedorEmails) {
+        try {
+          const firstName = (q.salesperson_name || email).split(' ')[0];
+          const body = `Olá${firstName ? ' ' + firstName : ''}!\n\n${title}\n\n${publicSummary}\n\n` +
+            `Abrir no app:\n${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: email,
+            subject: title,
+            body,
+          });
+          emailedVendedores++;
+        } catch (_) { /* falha de e-mail ignorada por vendedor */ }
+      }
+    } catch (_) { /* ignore */ }
+
+    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, emailed_masters: emailed, emailed_vendedores: emailedVendedores, process_number: q.process_number });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
