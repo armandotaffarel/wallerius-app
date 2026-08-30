@@ -72,10 +72,12 @@ Deno.serve(async (req) => {
       return t >= startMs && t <= endMs;
     });
 
-    // Negócios fechados (negocio_efetivado) na semana.
+    // Negócios fechados (negocio_efetivado) na semana — medidos pela DATA DE EFETIVAÇÃO
+    // (effectuated_at). A vigência pode cair em semana diferente do fechamento;
+    // updated_date nunca é usado (regravações causavam inflação).
     const closed = quotes.filter((q) => {
       if (q.status !== 'negocio_efetivado') return false;
-      const ref = q.effectuated_at || q.closing_coverage_start || q.updated_date;
+      const ref = q.effectuated_at || q.closing_coverage_start;
       const t = new Date(ref).getTime();
       return t >= startMs && t <= endMs;
     });

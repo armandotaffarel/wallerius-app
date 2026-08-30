@@ -54,11 +54,12 @@ Deno.serve(async (req) => {
     // Cotações registradas (criadas) no mês.
     const registered = quotes.filter((q) => inPeriod(q, (x) => x.created_date));
 
-    // Negócios fechados (negocio_efetivado) no mês — medidos pelo INÍCIO DA VIGÊNCIA
-    // (closing_coverage_start), a mesma base do Dashboard (quoteToPolicyLike.start_date).
-    // Usar effectuated_at/updated_date infla o total: qualquer cotação regravada no mês
-    // sem vigência preenchida caía aqui indevidamente (ex.: processos 73/69/67/14 em Ago).
-    const closed = quotes.filter((q) => q.status === 'negocio_efetivado' && inPeriod(q, (x) => x.closing_coverage_start || x.effectuated_at || x.updated_date));
+    // Negócios fechados (negocio_efetivado) no mês — medidos pela DATA DE EFETIVAÇÃO
+    // (effectuated_at), o momento real em que o negócio foi fechado. A vigência
+    // (closing_coverage_start) pode cair em mês diferente do fechamento (ex.: fechado
+    // em 03/08 com vigência 31/07), o que atribuía fechamentos de agosto ao relatório
+    // de julho. updated_date nunca é usado (regravações causavam inflação).
+    const closed = quotes.filter((q) => q.status === 'negocio_efetivado' && inPeriod(q, (x) => x.effectuated_at || x.closing_coverage_start));
 
     const closedPremium = closed.reduce((s, q) => s + Number(q.total_premium || 0), 0);
     const closedNet = closed.reduce((s, q) => s + Number(q.net_premium || 0), 0);
