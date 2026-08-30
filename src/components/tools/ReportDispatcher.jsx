@@ -16,11 +16,14 @@ export default function ReportDispatcher() {
     try {
       const fnName = type === "weekly" ? "weeklyClosingSummaryMailer" : "monthlyClosingSummaryMailer";
       const secret = type === "weekly" ? WEEKLY_SECRET : MONTHLY_SECRET;
+      // A função mailer lê payload.args.secret (mesma estrutura que a automação passa),
+      // então envolvemos os args em { args: {...} } para o body chegar correto.
       const args = type === "weekly"
-        ? { secret, mode: "last_week" }
-        : { secret }; // mensal: por padrão envia o mês anterior completo
+        ? { args: { secret, mode: "last_week" } }
+        : { args: { secret } }; // mensal: por padrão envia o mês anterior completo
       const res = await base44.functions.invoke(fnName, args);
-      setResult({ type, ok: true, data: res });
+      // O SDK retorna o body da função em res.data
+      setResult({ type, ok: true, data: res?.data ?? res });
     } catch (err) {
       setResult({ type, ok: false, data: err?.message || String(err) });
     } finally {
