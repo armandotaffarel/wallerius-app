@@ -137,29 +137,37 @@ Deno.serve(async (req) => {
         'negociacao_fechada', 'dados_fechamento_pendente', 'aguardando_transmissao',
         'atribuida_transmissao', 'em_transmissao', 'pendencia_transmissao',
       ];
-      if (body.client_name && (
-        (origem === 'novo_negocio' && body.type) ||
-        (origem === 'renovacao_carteira' && body.prior_policy_number)
-      )) {
+      // Chave de duplicação:
+      //  - novo_negocio: cliente + ramo
+      //  - renovacao_carteira COM apólice anterior: cliente + nº da apólice anterior
+      //  - renovacao_carteira SEM apólice anterior: cliente + ramo (fallback — cobre
+      //    renovações de carteira cadastradas sem o número da apólice previa, padrão
+      //    das duplicatas que surgiram em 28-31/08)
+      const hasPriorPolicy = origem === 'renovacao_carteira' && body.prior_policy_number && body.prior_policy_number.trim();
+      const hasType = origem === 'novo_negocio' && body.type;
+      const fallbackType = origem === 'renovacao_carteira' && !hasPriorPolicy && body.type;
+      if (body.client_name && (hasType || hasPriorPolicy || fallbackType)) {
         const clientInput = body.client_name.trim().toLowerCase();
         let existing = null;
-        if (origem === 'novo_negocio') {
-          const recent = await svc.entities.Quote.filter({ origem: 'novo_negocio', type: body.type }, '-created_date', 200);
-          existing = recent.find((q) =>
-            DUPLICATE_OPEN_STATUSES.includes(q.status) &&
-            (q.client_name || '').trim().toLowerCase() === clientInput
-          );
-        } else {
+        if (hasPriorPolicy) {
           const priorInput = body.prior_policy_number.trim();
           const recent = await svc.entities.Quote.filter({ origem: 'renovacao_carteira', prior_policy_number: priorInput }, '-created_date', 200);
           existing = recent.find((q) =>
             DUPLICATE_OPEN_STATUSES.includes(q.status) &&
             (q.client_name || '').trim().toLowerCase() === clientInput
           );
+        } else {
+          // novo_negocio OU renovacao_carteira sem apólice anterior → chave cliente + ramo
+          const recent = await svc.entities.Quote.filter({ origem, type: body.type }, '-created_date', 200);
+          existing = recent.find((q) =>
+            DUPLICATE_OPEN_STATUSES.includes(q.status) &&
+            (q.client_name || '').trim().toLowerCase() === clientInput
+          );
         }
         if (existing) {
+          const detail = hasPriorPolicy ? ' / apólice anterior' : ` (${body.type.trim()})`;
           return Response.json(
-            { error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente${origem === 'novo_negocio' ? ` (${body.type.trim()})` : ' / apólice anterior'}. Reabra ou finalize esse processo antes de criar um novo idêntico.` },
+            { error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente${detail}. Reabra ou finalize esse processo antes de criar um novo idêntico.` },
             { status: 409 }
           );
         }
