@@ -14,12 +14,15 @@ import { logChange } from "@/lib/auditLog";
 import { policyCommissionValue } from "@/lib/commissionCalc";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { parseDateOnly, formatDateOnlyBR } from "@/lib/dateFormat";
 
 // Auto-creates or updates a Renewal when a policy is saved
 async function upsertRenewal(policy, salespersonEmail) {
   if (!policy.end_date || !policy.id) return;
 
-  const daysToExpiry = Math.ceil((new Date(policy.end_date) - new Date()) / (1000 * 60 * 60 * 24));
+  const _end = parseDateOnly(policy.end_date);
+  const _today = new Date(); _today.setHours(0, 0, 0, 0);
+  const daysToExpiry = Math.round((_end - _today) / 86400000);
   let priority = "low";
   if (daysToExpiry <= 7) priority = "critical";
   else if (daysToExpiry <= 30) priority = "high";
@@ -142,8 +145,10 @@ export default function Policies() {
   const totalCommission = filtered.reduce((s, p) => s + (p.commission_value || 0), 0);
 
   const daysToExpiry = (end_date) => {
-    if (!end_date) return null;
-    return Math.ceil((new Date(end_date) - new Date()) / (1000 * 60 * 60 * 24));
+    const d = parseDateOnly(end_date);
+    if (!d) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return Math.round((d - today) / 86400000);
   };
 
   const handleExport = () => {
@@ -300,7 +305,7 @@ export default function Policies() {
                       )}
                       <td className="px-4 py-3 text-xs">
                         <span className={urgent ? "text-destructive font-bold" : "text-muted-foreground"}>
-                          {p.end_date ? new Date(p.end_date).toLocaleDateString("pt-BR") : "-"}
+                          {p.end_date ? formatDateOnlyBR(p.end_date) : "-"}
                           {urgent && ` (${days}d)`}
                         </span>
                       </td>

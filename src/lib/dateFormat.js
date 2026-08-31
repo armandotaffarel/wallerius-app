@@ -23,3 +23,23 @@ export function formatDateBR(date) {
   if (!date) return "-";
   return toUtcDate(date).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }
+
+// Datas sem horário (YYYY-MM-DD vindas de <input type="date">) são interpretadas
+// por new Date() como meia-noite UTC, recuando um dia no fuso de Brasília (UTC-3).
+// Esta função interpreta a data-only como meia-noite LOCAL, preservando o dia
+// correto do vencimento cadastrado. Use para campos date-only (end_date,
+// expiry_date, prior_coverage_end, closing_coverage_start, etc.).
+export function parseDateOnly(s) {
+  if (!s) return null;
+  if (typeof s === "string" && /^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+export function formatDateOnlyBR(s) {
+  const d = parseDateOnly(s);
+  return d ? d.toLocaleDateString("pt-BR") : "-";
+}

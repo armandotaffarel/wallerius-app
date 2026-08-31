@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { AlertTriangle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { parseDateOnly } from "@/lib/dateFormat";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -13,9 +14,9 @@ export default function RenewalsPanel({ renewals = [] }) {
     limit.setDate(now.getDate() + days);
     return renewals
       .filter((r) => r.expiry_date && !["renewed", "lost", "cancelled"].includes(r.status))
-      .filter((r) => new Date(r.expiry_date) >= now && new Date(r.expiry_date) <= limit)
-      .map((r) => ({ ...r, urgent: new Date(r.expiry_date) <= new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) }))
-      .sort((a, b) => new Date(a.expiry_date) - new Date(b.expiry_date));
+      .filter((r) => { const e = parseDateOnly(r.expiry_date); return e && e >= now && e <= limit; })
+      .map((r) => ({ ...r, urgent: parseDateOnly(r.expiry_date) <= new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) }))
+      .sort((a, b) => parseDateOnly(a.expiry_date) - parseDateOnly(b.expiry_date));
   }, [renewals, days]);
 
   const totalPremium = items.reduce((s, r) => s + (r.premium || 0), 0);
@@ -46,7 +47,7 @@ export default function RenewalsPanel({ renewals = [] }) {
         {items.slice(0, 10).map((r) => (
           <div key={r.id} className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-card border ${r.urgent ? "border-destructive/20" : "border-border/50"}`}>
             <span className="text-foreground font-medium truncate">{r.client_name || r.policy_number || "-"}</span>
-            <span className={`shrink-0 ml-2 font-semibold ${r.urgent ? "text-destructive" : "text-muted-foreground"}`}>{new Date(r.expiry_date).toLocaleDateString("pt-BR")}</span>
+            <span className={`shrink-0 ml-2 font-semibold ${r.urgent ? "text-destructive" : "text-muted-foreground"}`}>{parseDateOnly(r.expiry_date)?.toLocaleDateString("pt-BR") || "-"}</span>
           </div>
         ))}
         {items.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">Nenhuma renovação vencendo neste período</p>}
