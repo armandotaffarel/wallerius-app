@@ -33,7 +33,7 @@ const formatCpfCnpj = (raw) => {
 // que registra a apólice anterior (nº, seguradora, vigência, prêmio e anexo),
 // mantendo o histórico separado das cotações que entram normalmente. Após criado,
 // segue o mesmo fluxo padrão de cotação (cadastro → cotação → negociação → fechamento → transmissão → apólice).
-export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, isOperator }) {
+export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, isOperator, prefill }) {
   const [ramos, setRamos] = useState([]);
   const [vendedores, setVendedores] = useState([]);
   const [insurers, setInsurers] = useState([]);
@@ -49,9 +49,10 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
 
   useEffect(() => {
     if (!open) return;
+    const p = prefill || {};
     setForm({
-      type: "", client_id: "", client_name: "", client_cpf_cnpj: "", salesperson_email: "",
-      prior_policy_number: "", prior_insurer: "", prior_coverage_start: "", prior_coverage_end: "", prior_premium: "",
+      type: p.type || "", client_id: p.client_id || "", client_name: p.client_name || "", client_cpf_cnpj: p.client_cpf_cnpj || "", salesperson_email: p.salesperson_email || "",
+      prior_policy_number: p.prior_policy_number || "", prior_insurer: p.prior_insurer || "", prior_coverage_start: p.prior_coverage_start || "", prior_coverage_end: p.prior_coverage_end || "", prior_premium: p.prior_premium || "",
     });
     setApoliceFile(null);
     setLoading(true);
@@ -63,7 +64,7 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
         ? base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []))
         : Promise.resolve(),
     ]).finally(() => setLoading(false));
-  }, [open, isOperator]);
+  }, [open, isOperator, prefill]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 

@@ -1,17 +1,16 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Download, XCircle, RotateCcw, ChevronRight, Phone, Mail, Percent, TrendingDown, CircleDollarSign } from "lucide-react";
+import { Search, Download, XCircle, RotateCcw, ChevronRight, Phone, Mail, Percent, TrendingDown, CircleDollarSign, Clock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import StatusBadge from "@/components/shared/StatusBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { exportToCsv } from "@/lib/exportCsv";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
 
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
-const PERDIDA_STATUS = "negocio_perdido";
 
 function parseLocalDate(s) {
   if (!s) return null;
@@ -23,36 +22,34 @@ function parseLocalDate(s) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-// Aba "Renovações Perdidas": lista exclusivamente processos de renovação de carteira
-// marcados como negocio_perdido, para que a equipe possa recontatar o cliente e
-// reabrir a negociação quando houver oportunidade de recuperar o negócio.
+// Aba "Renovações Perdidas": lista as APÓLICES que venceram e não foram renovadas
+// (sem apólice sucessora ativa para o mesmo cliente + ramo), para que a equipe
+// recontate o cliente e tente recuperar o negócio abrindo uma nova renovação de carteira.
 export default function LostRenewalsTab({ user, userRole }) {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [quotes, setQuotes] = useState([]);
-  const [allQuotes, setAllQuotes] = useState([]); // todas as renovações de carteira (para taxa de perda)
+  const [policies, setPolicies] = useState([]);
+  const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [vendedorEmail, setVendedorEmail] = useState("");
   const [vendedores, setVendedores] = useState([]);
-  const [reopeningId, setReopeningId] = useState(null);
+  const [renewalOpen, setRenewalOpen] = useState(false);
+  const [prefill, setPrefill] = useState(null);
 
   const isOperator = userRole === "master" || userRole === "backoffice";
   const isSeller = userRole === "vendedor" || userRole === "preposto";
-  const isMine = (q) => !!user?.email && (
-    q.salesperson_email === user.email ||
-    q.preposto_email === user.email ||
-    q.preposto1_vendedor_email === user.email ||
-    q.preposto2_vendedor_email === user.email
-  );
+  const isMine = (p) => !!user?.email && p.salesperson_email === user.email;
 
   const load = async () => {
     setLoading(true);
     try {
-      const data = await base44.entities.Quote.list("-created_date", 300);
-      const carteira = data.filter((q) => q.origem === "renovacao_carteira");
-      setAllQuotes(carteira);
-      setQuotes(carteira.filter((q) => q.status === PERDIDA_STATUS));
+      const [pol, cls] = await Promise.all([
+        base44.entities.Policy.list("-end_date", 500),
+        base44.entities.Client.list("-name", 300),
+      ]);
+      setPolicies(pol || []);
+      setClients(cls || []);
     } finally {
       setLoading(false);
     }
@@ -60,87 +57,116 @@ export default function LostRenewalsTab({ user, userRole }) {
 
   useEffect(() => { load(); }, [userRole, user?.email]);
 
-  // Atualização em tempo real: recarrega a lista quando um Quote relevante muda.
   useEffect(() => {
-    const unsubscribe = base44.entities.Quote.subscribe(() => {
-      base44.entities.Quote.list("-created_date", 300)
-        .then((data) => {
-          const carteira = data.filter((q) => q.origem === "renovacao_carteira");
-          setAllQuotes(carteira);
-          setQuotes(carteira.filter((q) => q.status === PERDIDA_STATUS));
-        })
-        .catch(() => {});
-    });
+    const unsubscribe = base44.entities.Policy.subscribe(() => { load(); });
     return unsubscribe;
   }, []);
 
   useEffect(() => {
+    if (!isOperator) return;
     base44.functions.invoke("listUsersByRole", { role: "vendedor" })
       .then((res) => setVendedores(res.data?.users || []))
       .catch(() => {});
-  }, []);
+  }, [isOperator]);
 
-  const handleReopen = async (q) => {
-    setReopeningId(q.id);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Apólices ativas (vigência em andamento) — usadas para identificar sucessoras
+  const activePolicies = policies.filter((p) => {
+    const end = parseLocalDate(p.end_date);
+    return p.status === "active" && end && end >= today;
+  });
+
+  // Apólice perdida = vencida (end_date < hoje ou status expirado/cancelado) e sem
+  // sucessora ativa para o mesmo cliente + ramo.
+  const lostPolicies = policies.filter((p) => {
+    const end = parseLocalDate(p.end_date);
+    const expired = (end && end < today) || p.status === "expired" || p.status?.startsWith("cancelada");
+    if (!expired) return false;
+    const hasSuccessor = activePolicies.some((a) =>
+      a.client_id && a.client_id === p.client_id &&
+      (a.insurance_line || "") === (p.insurance_line || "") &&
+      a.id !== p.id
+    );
+    return !hasSuccessor;
+  });
+
+  const cpfByClient = (id) => clients.find((c) => c.id === id)?.cpf_cnpj || "";
+
+  const term = search.trim().toLowerCase();
+  const filtered = lostPolicies
+    .filter((p) => {
+      if (isSeller && !isMine(p)) return false;
+      if (vendedorEmail && p.salesperson_email !== vendedorEmail) return false;
+      if (!term) return true;
+      return [p.policy_number, p.client_name, p.insurer, p.insurance_line, p.salesperson_name, p.salesperson_email]
+        .some((v) => v && v.toLowerCase().includes(term));
+    })
+    .sort((a, b) => parseLocalDate(b.end_date) - parseLocalDate(a.end_date));
+
+  const totalPerdidas = filtered.length;
+  const premioPerdido = filtered.reduce((s, p) => s + (p.premium || 0), 0);
+  const premioMedio = totalPerdidas > 0 ? premioPerdido / totalPerdidas : 0;
+  const totalAvaliado = activePolicies.length + lostPolicies.length;
+  const taxaPerda = totalAvaliado > 0 ? Math.round((lostPolicies.length / totalAvaliado) * 100) : null;
+
+  const handleStartRecontact = (p) => {
+    setPrefill({
+      type: p.insurance_line || "",
+      client_id: p.client_id || "",
+      client_name: p.client_name || "",
+      client_cpf_cnpj: cpfByClient(p.client_id) || "",
+      salesperson_email: p.salesperson_email || "",
+      prior_policy_number: p.policy_number || "",
+      prior_insurer: p.insurer || "",
+      prior_coverage_start: (p.start_date || "").slice(0, 10),
+      prior_coverage_end: (p.end_date || "").slice(0, 10),
+      prior_premium: p.premium || 0,
+    });
+    setRenewalOpen(true);
+  };
+
+  const handleCreated = async (data) => {
     try {
-      const res = await base44.functions.invoke("quoteProcessAction", { action: "reopen_lost", quote_id: q.id });
-      if (res.data?.success) {
-        toast({ title: "Negócio reaberto", description: `Processo ${q.process_number} voltou para negociação.` });
-        setQuotes((prev) => prev.filter((x) => x.id !== q.id));
+      const res = await base44.functions.invoke("quoteProcessAction", { action: "create", ...data });
+      if (res.data?.quote) {
+        toast({ title: "Renovação criada", description: `Processo ${res.data.quote.process_number || ""} aberto para recontato.` });
+        setRenewalOpen(false);
+        setPrefill(null);
+        navigate(`/quote-process?id=${res.data.quote.id}`);
       }
     } catch (e) {
-      toast({ title: "Erro ao reabrir", description: e.message || "Tente novamente.", variant: "destructive" });
-    } finally {
-      setReopeningId(null);
+      toast({ title: "Erro ao criar renovação", description: e.message || "Tente novamente.", variant: "destructive" });
     }
   };
 
-  const term = search.trim().toLowerCase();
-  const filtered = quotes
-    .filter((q) => {
-      if (isSeller && !isMine(q)) return false;
-      if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
-      if (!term) return true;
-      return [
-        q.process_number, q.client_name, q.client_cpf_cnpj, q.prior_policy_number,
-        q.prior_insurer, q.type, q.salesperson_email, q.salesperson_name, q.lost_reason,
-      ].some((v) => v && v.toLowerCase().includes(term));
-    })
-    .sort((a, b) => new Date(b.updated_date || 0) - new Date(a.updated_date || 0));
-
-  const totalPerdidas = filtered.length;
-  const premioPerdido = filtered.reduce((s, q) => s + (q.prior_premium || 0), 0);
-  const premioMedio = totalPerdidas > 0 ? premioPerdido / totalPerdidas : 0;
-
-  // Taxa de perda sobre tudo que já foi avaliado (efetivado + perdido) — escopo do vendedor respeitado.
-  const scopedAll = isSeller ? allQuotes.filter(isMine) : allQuotes;
-  const efetivadas = scopedAll.filter((q) => ["negocio_efetivado", "apolice_emitida"].includes(q.status)).length;
-  const perdidasCount = scopedAll.filter((q) => q.status === PERDIDA_STATUS).length;
-  const totalAvaliado = efetivadas + perdidasCount;
-  const taxaPerda = totalAvaliado > 0 ? Math.round((perdidasCount / totalAvaliado) * 100) : null;
-
   const handleExport = () => {
-    const rows = filtered.map((q) => ({
-      "Processo": q.process_number || "",
-      "Cliente": q.client_name || "",
-      "Ramo": q.type || "",
-      "Apólice Anterior": q.prior_policy_number || "",
-      "Seguradora Anterior": q.prior_insurer || "",
-      "Vencimento": q.prior_coverage_end || "",
-      "Prêmio anterior": q.prior_premium || 0,
-      "Vendedor": q.salesperson_name || q.salesperson_email || "",
-      "Motivo perda": q.lost_reason || "",
-      "Atualizado em": q.updated_date || "",
+    const rows = filtered.map((p) => ({
+      "Apólice": p.policy_number || "",
+      "Cliente": p.client_name || "",
+      "Ramo": p.insurance_line || "",
+      "Seguradora": p.insurer || "",
+      "Vencimento": p.end_date ? parseLocalDate(p.end_date).toLocaleDateString("pt-BR") : "",
+      "Prêmio": p.premium || 0,
+      "Vendedor": p.salesperson_name || p.salesperson_email || "",
+      "Status": p.status || "",
     }));
     exportToCsv(`renovacoes_perdidas_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
   const kpiCards = [
-    { icon: XCircle, label: "Renovações perdidas", value: loading ? "…" : totalPerdidas, color: "text-destructive bg-destructive/10" },
-    { icon: CircleDollarSign, label: "Prêmio perdido (carteira)", value: loading ? "…" : fmt(premioPerdido), color: "text-amber-500 bg-amber-500/10" },
+    { icon: XCircle, label: "Apólices não renovadas", value: loading ? "…" : totalPerdidas, color: "text-destructive bg-destructive/10" },
+    { icon: CircleDollarSign, label: "Prêmio perdido", value: loading ? "…" : fmt(premioPerdido), color: "text-amber-500 bg-amber-500/10" },
     { icon: TrendingDown, label: "Prêmio médio perdido", value: loading ? "…" : fmt(premioMedio), color: "text-chart-4 bg-chart-4/10" },
-    { icon: Percent, label: "Taxa de perda", value: loading ? "…" : (taxaPerda === null ? "—" : `${taxaPerda}%`), color: "text-chart-5 bg-chart-5/10" },
+    { icon: Percent, label: "Taxa de não renovação", value: loading ? "…" : (taxaPerda === null ? "—" : `${taxaPerda}%`), color: "text-chart-5 bg-chart-5/10" },
   ];
+
+  const daysExpired = (p) => {
+    const end = parseLocalDate(p.end_date);
+    if (!end) return null;
+    return Math.round((today - end) / 86400000);
+  };
 
   return (
     <div className="space-y-6">
@@ -148,7 +174,7 @@ export default function LostRenewalsTab({ user, userRole }) {
         <div>
           <h2 className="text-xl font-heading font-bold text-foreground">Renovações Perdidas</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {filtered.length} negócios perdidos · recontate o cliente e reabra a negociação quando houver oportunidade de recuperar
+            {filtered.length} apólices vencidas sem renovação · recontate o cliente e abra uma nova renovação de carteira para recuperar
           </p>
         </div>
         <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
@@ -173,7 +199,7 @@ export default function LostRenewalsTab({ user, userRole }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar processo, cliente, apólice anterior, motivo..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+          <Input placeholder="Buscar apólice, cliente, seguradora, ramo..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
         </div>
         {isOperator && (
           <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
@@ -192,8 +218,8 @@ export default function LostRenewalsTab({ user, userRole }) {
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-card border border-border rounded-xl py-14 text-center">
-          <p className="text-sm text-muted-foreground">Nenhuma renovação perdida registrada.</p>
-          <p className="text-xs text-muted-foreground mt-1">Negócios marcados como perdidos aparecerão aqui para recontato.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma apólice não renovada.</p>
+          <p className="text-xs text-muted-foreground mt-1">Apólices vencidas sem renovação aparecerão aqui para recontato.</p>
         </div>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -201,57 +227,60 @@ export default function LostRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Ramo", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Prêmio ant.", "Vendedor", "Motivo perda", "Recontato", ""].map((h, i) => (
+                  {["Apólice", "Cliente", "Ramo", "Seguradora", "Vencimento", "Dias vencida", "Prêmio", "Vendedor", "Recontato", ""].map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((q) => (
-                  <tr key={q.id} className="border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20" onClick={() => navigate(`/quote-process?id=${q.id}`)}>
-                    <td className="px-4 py-3 text-xs font-mono text-foreground whitespace-nowrap">#{q.process_number || "-"}</td>
-                    <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{q.type || "-"}</td>
-                    <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{q.prior_policy_number || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{q.prior_insurer || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
-                      {q.prior_coverage_end ? parseLocalDate(q.prior_coverage_end).toLocaleDateString("pt-BR") : "-"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{fmt(q.prior_premium)}</td>
-                    <td className="px-4 py-3 text-xs">{q.salesperson_name || q.salesperson_email || "-"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground max-w-[180px] truncate" title={q.lost_reason || ""}>{q.lost_reason || "-"}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2 gap-1 text-secondary hover:text-secondary border-secondary/30 hover:border-secondary/50"
-                          disabled={reopeningId === q.id}
-                          onClick={() => handleReopen(q)}
-                          title="Reabrir negociação para recontato"
-                        >
-                          <RotateCcw className="h-3 w-3" /> {reopeningId === q.id ? "..." : "Reabrir"}
-                        </Button>
-                        {q.insured_phone && (
-                          <a href={`tel:${q.insured_phone}`} title={q.insured_phone} className="text-muted-foreground hover:text-primary p-1">
-                            <Phone className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-                        {q.insured_email && (
-                          <a href={`mailto:${q.insured_email}`} title={q.insured_email} className="text-muted-foreground hover:text-primary p-1">
-                            <Mail className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3"><ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" /></td>
-                  </tr>
-                ))}
+                {filtered.map((p) => {
+                  const days = daysExpired(p);
+                  return (
+                    <tr key={p.id} className="border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20" onClick={() => navigate(`/gestao-apolices/${p.id}`)}>
+                      <td className="px-4 py-3 text-xs font-mono text-foreground whitespace-nowrap">{p.policy_number || "-"}</td>
+                      <td className="px-4 py-3 text-sm text-foreground">{p.client_name || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{p.insurance_line || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
+                        {p.end_date ? parseLocalDate(p.end_date).toLocaleDateString("pt-BR") : "-"}
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        {days !== null ? (
+                          <span className={`px-1.5 py-0.5 rounded ${days > 60 ? "text-destructive bg-destructive/10" : "text-amber-500 bg-amber-500/10"}`}>{days}d</span>
+                        ) : "-"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{fmt(p.premium)}</td>
+                      <td className="px-4 py-3 text-xs">{p.salesperson_name || p.salesperson_email || "-"}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            size="sm"
+                            className="h-7 px-2 gap-1 bg-primary text-primary-foreground hover:bg-primary/90"
+                            onClick={() => handleStartRecontact(p)}
+                            title="Abrir nova renovação de carteira para recontato"
+                          >
+                            <RotateCcw className="h-3 w-3" /> Recontato
+                          </Button>
+                          <a href={`tel:${p.salesperson_email}`} className="hidden" />
+                        </div>
+                      </td>
+                      <td className="px-4 py-3"><ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" /></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </div>
       )}
+
+      <NewWalletRenewalDialog
+        open={renewalOpen}
+        onOpenChange={(o) => { setRenewalOpen(o); if (!o) setPrefill(null); }}
+        onCreated={handleCreated}
+        isOperator={isOperator}
+        prefill={prefill}
+      />
     </div>
   );
 }
