@@ -17,9 +17,18 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "master"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
@@ -46,9 +55,18 @@
       ]
     },
     "update": {
-      "user_condition": {
-        "role": "master"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
     },
     "delete": {
       "user_condition": {

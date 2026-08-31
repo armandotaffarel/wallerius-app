@@ -52,6 +52,7 @@ const ROLE_DEFAULTS = {
     dashboard: ["read"], tasks: ["read","create","update","delete"], quotes: ["read","create","update","delete"],
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
+    insurance_lines: ["read","create","update"], insurers: ["read","create","update"],
     sales_coach: ["read"], propostas: ["read","create","update","delete"]
   },
   admin_revenda: {
