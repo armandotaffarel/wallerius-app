@@ -8,8 +8,15 @@ function parseCurrencyInput(raw) {
   const hasRS = /r\$/i.test(trimmed);
   if (hasComma || hasRS) {
     let cleaned = trimmed.replace(/r\$/i, "").trim();
-    cleaned = cleaned.replace(/\./g, "").replace(",", ".");
-    return parseFloat(cleaned) || 0;
+    // Só converte a vírgula em decimal quando ela separa 1-2 algarismos de
+    // centavos ao final (ex.: "8.443,73"). Caso contrário (vírgula sobrando ou
+    // mal posicionada, ex.: "1378377,"), não assume centavos e cai para o
+    // tratamento de dígitos — evita inflar ~100x o valor digitado.
+    const m = cleaned.match(/,(\d{1,2})$/);
+    if (m) {
+      cleaned = cleaned.replace(/\./g, "").replace(/,(\d{1,2})$/, `.${m[1]}`);
+      return parseFloat(cleaned) || 0;
+    }
   }
   const digits = trimmed.replace(/\D/g, "");
   if (!digits) return 0;
