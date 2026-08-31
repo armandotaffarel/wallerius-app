@@ -320,11 +320,9 @@ export default function LostRenewalsTab({ user, userRole }) {
           <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
             <Download className="h-4 w-4 mr-2" /> Exportar
           </Button>
-          {!isSeller && (
-            <Button onClick={handleNewRecovery} className="bg-primary text-primary-foreground">
-              <Plus className="h-4 w-4 mr-2" /> Nova Recuperação
-            </Button>
-          )}
+          <Button onClick={handleNewRecovery} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Nova Recuperação
+          </Button>
         </div>
       </div>
 
