@@ -21,10 +21,23 @@ const TRANSMITIDA_STATUSES = ["transmitida"];
 // Status das etapas de transmissão — onde o botão "Finalizar Transmissão" aparece na aba
 const TRANSMISSION_PHASE = ["aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"];
 
+// Datas sem horário (YYYY-MM-DD vindas do <input type="date">) são interpretadas
+// por new Date() como meia-noite UTC. No fuso de Brasília (UTC-3) isso desloca a
+// data para o dia anterior na exibição (ex.: 04/09 salvo → exibe 03/09). Esta
+// função interpreta o date-only como meia-noite local para exibição/filtros.
+function parseLocalDate(s) {
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
 function daysUntil(dateStr) {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  const d = parseLocalDate(dateStr);
+  if (!d) return null;
   return Math.ceil((d - new Date()) / DAY_MS);
 }
 
@@ -143,8 +156,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
     const map = new Map();
     statusFiltered.forEach((q) => {
       if (!q.prior_coverage_end) return;
-      const d = new Date(q.prior_coverage_end);
-      if (isNaN(d.getTime())) return;
+      const d = parseLocalDate(q.prior_coverage_end);
+      if (!d) return;
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const label = d.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", "");
       if (!map.has(key)) map.set(key, label);
@@ -158,9 +171,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
       if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
       const d = daysUntil(q.prior_coverage_end);
       if (monthFilter !== "all") {
-        if (!q.prior_coverage_end) return false;
-        const dd = new Date(q.prior_coverage_end);
-        if (isNaN(dd.getTime())) return false;
+        const dd = parseLocalDate(q.prior_coverage_end);
+        if (!dd) return false;
         const key = `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, "0")}`;
         if (key !== monthFilter) return false;
       }
@@ -181,8 +193,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
       ].some((v) => v && v.toLowerCase().includes(term));
     })
     .sort((a, b) => {
-      const da = new Date(a.prior_coverage_end || a.created_date || 0).getTime();
-      const db = new Date(b.prior_coverage_end || b.created_date || 0).getTime();
+      const da = parseLocalDate(a.prior_coverage_end) || new Date(a.created_date || 0);
+      const db = parseLocalDate(b.prior_coverage_end) || new Date(b.created_date || 0);
       return da - db; // vencimento mais próximo primeiro
     });
 
@@ -198,8 +210,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   });
   const premiumAtRisk = activeQuotes.reduce((s, q) => s + (q.prior_premium || 0), 0);
   const thisMonth = activeQuotes.filter((q) => {
-    if (!q.prior_coverage_end) return false;
-    const d = new Date(q.prior_coverage_end);
+    const d = parseLocalDate(q.prior_coverage_end);
+    if (!d) return false;
     return d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
   });
   const archivedEfetivadas = filtered.filter((q) => EFETIVADA_STATUSES.includes(q.status)).length;
@@ -384,7 +396,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
                       <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{q.prior_policy_number || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{q.prior_insurer || "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
-                        {q.prior_coverage_end ? new Date(q.prior_coverage_end).toLocaleDateString("pt-BR") : "-"}
+                        {q.prior_coverage_end ? parseLocalDate(q.prior_coverage_end).toLocaleDateString("pt-BR") : "-"}
                       </td>
                       {!isArchiveMode && (
                         <td className="px-4 py-3 text-xs whitespace-nowrap">
