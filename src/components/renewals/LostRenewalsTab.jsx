@@ -12,6 +12,7 @@ import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
 
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
 const DAY_MS = 86400000;
+const CLOSED_STATUSES = ["transmitida", "apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
 
 function parseLocalDate(s) {
   if (!s) return null;
@@ -132,7 +133,8 @@ export default function LostRenewalsTab({ user, userRole }) {
 
   // Linhas unificadas: apólice perdida + Quote de recontato (se houver)
   const rows = useMemo(() => {
-    return lostPolicies.map((p) => {
+    // Linhas baseadas em apólices vencidas cadastradas no sistema (Policy)
+    const policyRows = lostPolicies.map((p) => {
       const rq = recoveryByPolicy.get(p.policy_number) || null;
       const stage = rq ? quoteToStage(rq.status) : "a_recuperar";
       const recoveredAt = rq?.effectuated_at || rq?.policy_issued_at || null;
@@ -141,14 +143,50 @@ export default function LostRenewalsTab({ user, userRole }) {
         : null;
       return { policy: p, quote: rq, stage, recoveredAt, recoveryDays };
     });
-  }, [lostPolicies, recoveryByPolicy]);
+
+    // Recuperações representadas apenas por Quote de carteira (apólice anterior
+    // já vencida, sem apólice cadastrada no sistema). Apenas processos abertos —
+    // os fechados continuam no arquivo da aba Carteira, sem duplicidade.
+    const coveredNums = new Set(lostPolicies.map((p) => p.policy_number));
+    const seenKeys = new Set();
+    const quoteRows = [];
+    recoveryQuotes.forEach((q) => {
+      if (CLOSED_STATUSES.includes(q.status)) return;
+      const end = parseLocalDate(q.prior_coverage_end);
+      if (!end || end >= today) return;
+      if (q.prior_policy_number && coveredNums.has(q.prior_policy_number)) return;
+      const key = q.prior_policy_number || ("id:" + q.id);
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      const synth = {
+        id: "quote:" + q.id,
+        policy_number: q.prior_policy_number || "",
+        client_name: q.client_name || "",
+        client_id: q.client_id || "",
+        insurance_line: q.type || "",
+        insurer: q.prior_insurer || "",
+        end_date: q.prior_coverage_end || "",
+        start_date: q.prior_coverage_start || "",
+        premium: q.prior_premium || 0,
+        salesperson_email: q.salesperson_email || "",
+        salesperson_name: q.salesperson_name || "",
+        status: "expired",
+      };
+      quoteRows.push({ policy: synth, quote: q, stage: quoteToStage(q.status), recoveredAt: q.effectuated_at || q.policy_issued_at || null, recoveryDays: null });
+    });
+
+    return [...policyRows, ...quoteRows];
+  }, [lostPolicies, recoveryByPolicy, recoveryQuotes, today]);
 
   const cpfByClient = (id) => clients.find((c) => c.id === id)?.cpf_cnpj || "";
 
   const term = search.trim().toLowerCase();
   const filtered = rows
     .filter((r) => {
-      if (isSeller && !isMine(r.policy)) return false;
+      if (isSeller) {
+        const mine = isMine(r.policy) || (r.quote && [r.quote.preposto_email, r.quote.preposto1_vendedor_email, r.quote.preposto2_vendedor_email].includes(user?.email));
+        if (!mine) return false;
+      }
       if (vendedorEmail && r.policy.salesperson_email !== vendedorEmail) return false;
       if (stageFilter !== "all" && r.stage !== stageFilter) return false;
       const p = r.policy, q = r.quote;
