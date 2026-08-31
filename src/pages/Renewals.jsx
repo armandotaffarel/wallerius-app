@@ -1,44 +1,55 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Wallet, RotateCcw } from "lucide-react";
 import WalletRenewalsTab from "@/components/renewals/WalletRenewalsTab";
 import LostRenewalsTab from "@/components/renewals/LostRenewalsTab";
-import RenewalsMetrics from "@/components/renewals/RenewalsMetrics";
 
-// Página "Renovações": organiza os processos Quote com origem=renovacao_carteira
-// em duas abas: "Carteira" (processos vigentes — ainda não transmitidos) e
-// "Arquivado" (processos transmitidos, efetivados, perdidos ou cancelados). Acima
-// das abas, um dashboard com a taxa de conversão é mantido atualizado em tempo
-// real via subscription em Quote.
+// Página "Renovações": duas visões principais alternadas por um toggle no topo.
+//  - "Renovações da Carteira": fluxo direto de todos os processos Quote com
+//    origem=renovacao_carteira (ativos, transmitidos, efetivados, perdidos).
+//  - "Recuperação de Perdidas": apólices vencidas sem renovação sucessora,
+//    com rastreamento dos processos de recontato abertos e KPIs de recuperação.
 export default function Renewals() {
   const { user, userRole } = useOutletContext();
-  const [tab, setTab] = useState("carteira");
+  const [view, setView] = useState("carteira");
 
   return (
     <div className="space-y-6 -m-6 lg:-m-8 p-6 lg:p-8 bg-background min-h-full">
       <div>
         <h1 className="text-2xl font-heading font-bold text-foreground">Renovações</h1>
-        <p className="text-sm text-muted-foreground mt-1">Gestão de renovações de carteira — visão do que foi transmitido, efetivado e perdido</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Gestão de renovações da carteira ativa e recuperação de renovações perdidas.
+        </p>
       </div>
 
-      <RenewalsMetrics user={user} userRole={userRole} />
+      <div className="inline-flex items-center gap-1 p-1 bg-muted/50 rounded-xl border border-border">
+        <button
+          onClick={() => setView("carteira")}
+          className={`inline-flex items-center gap-2 px-4 h-9 rounded-lg text-sm font-medium transition-colors ${
+            view === "carteira"
+              ? "bg-card text-foreground shadow-soft border border-border"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Wallet className="h-4 w-4" /> Renovações da Carteira
+        </button>
+        <button
+          onClick={() => setView("perdidas")}
+          className={`inline-flex items-center gap-2 px-4 h-9 rounded-lg text-sm font-medium transition-colors ${
+            view === "perdidas"
+              ? "bg-card text-foreground shadow-soft border border-border text-primary"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <RotateCcw className="h-4 w-4" /> Recuperação de Perdidas
+        </button>
+      </div>
 
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="bg-muted/40">
-          <TabsTrigger value="carteira">Carteira</TabsTrigger>
-          <TabsTrigger value="arquivado">Arquivado</TabsTrigger>
-          <TabsTrigger value="perdidas">Renovações Perdidas</TabsTrigger>
-        </TabsList>
-        <TabsContent value="carteira" className="mt-6">
-          <WalletRenewalsTab user={user} userRole={userRole} mode="active" />
-        </TabsContent>
-        <TabsContent value="arquivado" className="mt-6">
-          <WalletRenewalsTab user={user} userRole={userRole} mode="archived" />
-        </TabsContent>
-        <TabsContent value="perdidas" className="mt-6">
-          <LostRenewalsTab user={user} userRole={userRole} />
-        </TabsContent>
-      </Tabs>
+      {view === "carteira" ? (
+        <WalletRenewalsTab user={user} userRole={userRole} />
+      ) : (
+        <LostRenewalsTab user={user} userRole={userRole} />
+      )}
     </div>
   );
 }
