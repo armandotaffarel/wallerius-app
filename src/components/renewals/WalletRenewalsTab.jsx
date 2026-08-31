@@ -375,7 +375,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {(isArchiveMode ? ["Processo", "Cliente", "Ramo", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Vendedor", "Status", ""] : ["Processo", "Cliente", "Ramo", "Apólice Ant.", "Seguradora Ant.", "Vencimento", "Dias", "Vendedor", "Status", ""]).map((h, i) => (
+                  {(isArchiveMode ? ["Processo", "Cliente", "Ramo", ...(isSeller ? [] : ["Prêmio Ant."]), "Seguradora Ant.", "Vencimento", "Vendedor", "Status", ""] : ["Processo", "Cliente", "Ramo", ...(isSeller ? [] : ["Prêmio Ant."]), "Seguradora Ant.", "Vencimento", "Dias", "Vendedor", "Status", ""]).map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -394,7 +394,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
                       </td>
                       <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{q.type || "-"}</td>
-                      <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{q.prior_policy_number || "-"}</td>
+                      {!isSeller && <td className="px-4 py-3 text-xs whitespace-nowrap">{fmt(q.prior_premium)}</td>}
                       <td className="px-4 py-3 text-xs text-muted-foreground">{q.prior_insurer || "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
                         {q.prior_coverage_end ? parseLocalDate(q.prior_coverage_end).toLocaleDateString("pt-BR") : "-"}
