@@ -409,6 +409,7 @@ export default function LostRenewalsTab({ user, userRole }) {
         onCreated={handleCreated}
         isOperator={isOperator}
         prefill={prefill}
+        mode="recuperacao"
       />
     </div>
   );

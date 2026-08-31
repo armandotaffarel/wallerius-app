@@ -33,7 +33,14 @@ const formatCpfCnpj = (raw) => {
 // que registra a apólice anterior (nº, seguradora, vigência, prêmio e anexo),
 // mantendo o histórico separado das cotações que entram normalmente. Após criado,
 // segue o mesmo fluxo padrão de cotação (cadastro → cotação → negociação → fechamento → transmissão → apólice).
-export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, isOperator, prefill }) {
+export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, isOperator, prefill, mode = "carteira" }) {
+  const isRecuperacao = mode === "recuperacao";
+  const title = isRecuperacao
+    ? (prefill ? "Recontato de Renovação Perdida" : "Nova Recuperação")
+    : "Nova Renovação de Carteira";
+  const description = isRecuperacao
+    ? "Abre um processo de recontato para uma apólice vencida sem renovação sucessora. Após criado, segue o mesmo fluxo normal de cotação."
+    : "Registra uma renovação de cliente da carteira (sem apólice vinculada no sistema). Após criada, segue o mesmo fluxo normal de cotação, mantendo o histórico separado das cotações automáticas.";
   const [ramos, setRamos] = useState([]);
   const [vendedores, setVendedores] = useState([]);
   const [insurers, setInsurers] = useState([]);
@@ -44,7 +51,6 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
   });
   const [apoliceFile, setApoliceFile] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -55,15 +61,12 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
       prior_policy_number: p.prior_policy_number || "", prior_insurer: p.prior_insurer || "", prior_coverage_start: p.prior_coverage_start || "", prior_coverage_end: p.prior_coverage_end || "", prior_premium: p.prior_premium || "",
     });
     setApoliceFile(null);
-    setLoading(true);
-    Promise.allSettled([
-      base44.entities.Client.list("-name", 200).then((r) => setClients(r || [])),
-      base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])),
-      base44.entities.Insurer.filter({ active: true }).then((r) => setInsurers(r || [])),
-      isOperator
-        ? base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []))
-        : Promise.resolve(),
-    ]).finally(() => setLoading(false));
+    // Não bloqueia o formulário: os dropdowns populam assim que os dados chegam,
+    // evitando a lentidão percebida ao abrir o diálogo.
+    base44.entities.Client.list("-name", 200).then((r) => setClients(r || [])).catch(() => {});
+    base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])).catch(() => {});
+    base44.entities.Insurer.filter({ active: true }).then((r) => setInsurers(r || [])).catch(() => {});
+    if (isOperator) base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || [])).catch(() => {});
   }, [open, isOperator, prefill]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -146,15 +149,10 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Nova Renovação de Carteira</DialogTitle>
-          <DialogDescription>
-            Registra uma renovação de cliente da carteira (sem apólice vinculada no sistema). Após criada, segue o mesmo fluxo normal de cotação, mantendo o histórico separado das cotações automáticas.
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {loading ? (
-          <div className="flex items-center justify-center py-6 text-muted-foreground gap-2 text-xs"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</div>
-        ) : (
-          <div className="space-y-4">
+        <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5 col-span-2">
                 <Label className="text-xs font-medium">CPF / CNPJ *</Label>
@@ -247,7 +245,6 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
               </div>
             </div>
           </div>
-        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button disabled={!form.type || !form.client_name || !form.client_cpf_cnpj || creating || uploading} onClick={handleSubmit} className="bg-primary text-primary-foreground gap-1.5">
