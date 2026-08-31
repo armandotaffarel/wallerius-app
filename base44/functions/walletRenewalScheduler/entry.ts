@@ -50,6 +50,16 @@ Deno.serve(async (req) => {
 
     const created = [];
     for (const orig of dueList) {
+      // Guarda contra execução concorrente/duplicada (cron sobreposto ou re-execução
+      // manual): se já existir um sucessor gerado a partir deste processo, apenas
+      // vincula e pula a criação de um novo — evita renovações automáticas duplicadas.
+      const already = await svc.entities.Quote.filter({ auto_renewal_source_id: orig.id });
+      if (already.length > 0) {
+        if (!orig.successor_renewal_id) {
+          await svc.entities.Quote.update(orig.id, { successor_renewal_id: already[0].id, successor_renewal_created_at: now() });
+        }
+        continue;
+      }
       const process_number = await nextProcessNumber(svc);
       // Próxima renovação herda cliente, vendedor, revenda, grupo e os dados da
       // apólice anterior (que se torna a "atual"). Vigência fim fica vazia para
