@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Download, XCircle, RotateCcw, ChevronRight, Phone, Mail } from "lucide-react";
+import { Search, Download, XCircle, RotateCcw, ChevronRight, Phone, Mail, Percent, TrendingDown, CircleDollarSign } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ export default function LostRenewalsTab({ user, userRole }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [quotes, setQuotes] = useState([]);
+  const [allQuotes, setAllQuotes] = useState([]); // todas as renovações de carteira (para taxa de perda)
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [vendedorEmail, setVendedorEmail] = useState("");
@@ -49,7 +50,9 @@ export default function LostRenewalsTab({ user, userRole }) {
     setLoading(true);
     try {
       const data = await base44.entities.Quote.list("-created_date", 300);
-      setQuotes(data.filter((q) => q.origem === "renovacao_carteira" && q.status === PERDIDA_STATUS));
+      const carteira = data.filter((q) => q.origem === "renovacao_carteira");
+      setAllQuotes(carteira);
+      setQuotes(carteira.filter((q) => q.status === PERDIDA_STATUS));
     } finally {
       setLoading(false);
     }
@@ -61,7 +64,11 @@ export default function LostRenewalsTab({ user, userRole }) {
   useEffect(() => {
     const unsubscribe = base44.entities.Quote.subscribe(() => {
       base44.entities.Quote.list("-created_date", 300)
-        .then((data) => setQuotes(data.filter((q) => q.origem === "renovacao_carteira" && q.status === PERDIDA_STATUS)))
+        .then((data) => {
+          const carteira = data.filter((q) => q.origem === "renovacao_carteira");
+          setAllQuotes(carteira);
+          setQuotes(carteira.filter((q) => q.status === PERDIDA_STATUS));
+        })
         .catch(() => {});
     });
     return unsubscribe;
@@ -103,6 +110,14 @@ export default function LostRenewalsTab({ user, userRole }) {
 
   const totalPerdidas = filtered.length;
   const premioPerdido = filtered.reduce((s, q) => s + (q.prior_premium || 0), 0);
+  const premioMedio = totalPerdidas > 0 ? premioPerdido / totalPerdidas : 0;
+
+  // Taxa de perda sobre tudo que já foi avaliado (efetivado + perdido) — escopo do vendedor respeitado.
+  const scopedAll = isSeller ? allQuotes.filter(isMine) : allQuotes;
+  const efetivadas = scopedAll.filter((q) => ["negocio_efetivado", "apolice_emitida"].includes(q.status)).length;
+  const perdidasCount = scopedAll.filter((q) => q.status === PERDIDA_STATUS).length;
+  const totalAvaliado = efetivadas + perdidasCount;
+  const taxaPerda = totalAvaliado > 0 ? Math.round((perdidasCount / totalAvaliado) * 100) : null;
 
   const handleExport = () => {
     const rows = filtered.map((q) => ({
@@ -121,8 +136,10 @@ export default function LostRenewalsTab({ user, userRole }) {
   };
 
   const kpiCards = [
-    { icon: XCircle, label: "Renovações perdidas", value: totalPerdidas, color: "text-destructive bg-destructive/10" },
-    { icon: ChevronRight, label: "Prêmio perdido (carteira)", value: fmt(premioPerdido), color: "text-amber-500 bg-amber-500/10" },
+    { icon: XCircle, label: "Renovações perdidas", value: loading ? "…" : totalPerdidas, color: "text-destructive bg-destructive/10" },
+    { icon: CircleDollarSign, label: "Prêmio perdido (carteira)", value: loading ? "…" : fmt(premioPerdido), color: "text-amber-500 bg-amber-500/10" },
+    { icon: TrendingDown, label: "Prêmio médio perdido", value: loading ? "…" : fmt(premioMedio), color: "text-chart-4 bg-chart-4/10" },
+    { icon: Percent, label: "Taxa de perda", value: loading ? "…" : (taxaPerda === null ? "—" : `${taxaPerda}%`), color: "text-chart-5 bg-chart-5/10" },
   ];
 
   return (
