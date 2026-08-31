@@ -15,7 +15,9 @@ export default function ProcessHeader({ quote, proposals = [], onFinalize, onReo
   const [vendedores, setVendedores] = useState([]);
 
   useEffect(() => {
-    if (!quote?.reseller_id) { setResellerName(""); return; }
+    // "TODAS" é um sentinel do master (não é um id de revenda válido) — buscar
+    // gera 404. A revenda real é carimbada no fechamento; até lá, mostra "-".
+    if (!quote?.reseller_id || quote.reseller_id === "TODAS") { setResellerName(""); return; }
     base44.entities.Reseller.get(quote.reseller_id).then((r) => setResellerName(r?.name || "")).catch(() => setResellerName(""));
   }, [quote?.reseller_id]);
 
