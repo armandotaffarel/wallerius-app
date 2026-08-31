@@ -18,13 +18,8 @@ const CLOSED_STATUSES = ["transmitida", "apolice_emitida", "negocio_efetivado", 
 const EFETIVADA_STATUSES = ["negocio_efetivado", "apolice_emitida"];
 const PERDIDA_STATUSES = ["negocio_perdido"];
 const TRANSMITIDA_STATUSES = ["transmitida"];
-// Status das etapas de transmissão — onde o botão "Finalizar Transmissão" aparece na aba
 const TRANSMISSION_PHASE = ["aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"];
 
-// Datas sem horário (YYYY-MM-DD vindas do <input type="date">) são interpretadas
-// por new Date() como meia-noite UTC. No fuso de Brasília (UTC-3) isso desloca a
-// data para o dia anterior na exibição (ex.: 04/09 salvo → exibe 03/09). Esta
-// função interpreta o date-only como meia-noite local para exibição/filtros.
 function parseLocalDate(s) {
   if (!s) return null;
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
@@ -41,14 +36,20 @@ function daysUntil(dateStr) {
   return Math.ceil((d - new Date()) / DAY_MS);
 }
 
-// Aba principal da página Renovações: lista exclusivamente processos Quote com
-// origem=renovacao_carteira. Permite criar (Nova Renovação de Carteira) e abre
-// o processo completo em quote-process. KPIs de vencimento + risco.
-export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
+const SUB_VIEWS = [
+  { key: "ativas", label: "Ativas" },
+  { key: "arquivadas", label: "Arquivadas" },
+];
+
+// Aba "Renovações da Carteira": lista TODOS os processos Quote com
+// origem=renovacao_carteira. Sub-pills filtram entre ativas (em andamento) e
+// arquivadas (transmitidas/efetivadas/perdidas/canceladas).
+export default function WalletRenewalsTab({ user, userRole }) {
   const navigate = useNavigate();
   const { requestDeleteConfirmation } = useDeleteGuard();
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [subView, setSubView] = useState("ativas");
   const [search, setSearch] = useState("");
   const [monthFilter, setMonthFilter] = useState("all");
   const [daysFilter, setDaysFilter] = useState("all");
@@ -61,7 +62,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
   const [userMap, setUserMap] = useState({});
 
   const isOperator = userRole === "master" || userRole === "backoffice";
-  const isArchiveMode = mode === "archived";
+  const isArchiveMode = subView === "arquivadas";
   const isSeller = userRole === "vendedor" || userRole === "preposto";
   const isMyCarteria = (q) => !!q && !!user?.email && (
     q.salesperson_email === user.email ||
@@ -88,16 +89,8 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
 
   useEffect(() => { load(); }, [userRole, user?.email]);
 
-  // Atualização em tempo real: qualquer alteração em um Quote (criar/update/delete)
-  // dispara um refresh imediato da carteira, sem esperar o intervalo de 60s.
   useEffect(() => {
-    const unsubscribe = base44.entities.Quote.subscribe((event) => {
-      // Só vale a pena recarregar se o evento for de um Quote que possa ser renovacao_carteira.
-      // Para update/delete, se o id ainda está/esteve na lista, recarrega; para create, sempre.
-      setQuotes((prev) => {
-        const exists = prev.some((q) => q.id === event.id) || event.type === "create";
-        return prev; // só gatilho: o recarregamento abaixo acontece fora deste setState
-      });
+    const unsubscribe = base44.entities.Quote.subscribe(() => {
       base44.entities.Quote.list("-created_date", 300)
         .then((data) => setQuotes(data.filter((q) => q.origem === "renovacao_carteira")))
         .catch(() => {});
@@ -150,8 +143,6 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
     isArchiveMode ? CLOSED_STATUSES.includes(q.status) : !CLOSED_STATUSES.includes(q.status)
   );
 
-  // Lista de meses únicos a partir de prior_coverage_end (somente filtrados StatusSELL),
-  // para o dropdown "Vencimento (mês)".
   const monthOptions = (() => {
     const map = new Map();
     statusFiltered.forEach((q) => {
@@ -195,7 +186,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
     .sort((a, b) => {
       const da = parseLocalDate(a.prior_coverage_end) || new Date(a.created_date || 0);
       const db = parseLocalDate(b.prior_coverage_end) || new Date(b.created_date || 0);
-      return da - db; // vencimento mais próximo primeiro
+      return da - db;
     });
 
   const today = new Date();
@@ -251,22 +242,25 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-heading font-bold text-foreground">
-            {isArchiveMode ? "Arquivado" : "Renovações de Carteira"}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {isArchiveMode
-              ? `${filtered.length} processos arquivados (transmitidos, efetivados, perdidos ou cancelados)`
-              : `${filtered.length} processos vigentes · o sistema cria a próxima renovação 30 dias antes do vencimento`}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1 bg-muted/40 rounded-lg border border-border">
+          {SUB_VIEWS.map((sv) => (
+            <button
+              key={sv.key}
+              onClick={() => setSubView(sv.key)}
+              className={`px-3 h-8 rounded-md text-xs font-medium transition-colors ${
+                subView === sv.key ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {sv.label}
+            </button>
+          ))}
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
             <Download className="h-4 w-4 mr-2" /> Exportar
           </Button>
-          {!isArchiveMode && !isSeller && (
+          {!isSeller && (
             <Button onClick={() => setWalletDialogOpen(true)} disabled={creating} className="bg-primary text-primary-foreground">
               <Plus className="h-4 w-4 mr-2" /> Nova Renovação de Carteira
             </Button>
@@ -288,7 +282,7 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
         ))}
       </div>
 
-      {!isArchiveMode && !isSeller && (
+      {!isSeller && (
         <NewWalletRenewalDialog
           open={walletDialogOpen}
           onOpenChange={setWalletDialogOpen}
@@ -358,14 +352,12 @@ export default function WalletRenewalsTab({ user, userRole, mode = "active" }) {
       ) : filtered.length === 0 ? (
         <div className="bg-card border border-border rounded-xl py-14 text-center">
           <p className="text-sm text-muted-foreground">
-            {isArchiveMode
-              ? "Nenhuma renovação arquivada ainda."
-              : "Nenhuma renovação de carteira registrada ainda."}
+            {isArchiveMode ? "Nenhuma renovação arquivada ainda." : "Nenhuma renovação de carteira ativa."}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             {isArchiveMode
               ? "Processos transmitidos, efetivados, perdidos ou cancelados aparecerão automaticamente aqui."
-              : 'Clique em "Nova Renovação de Carteira" para iniciar o primeiro processo. O sistema gerará a próxima automaticamente 30 dias antes de cada vencimento.'}
+              : 'Clique em "Nova Renovação de Carteira" para iniciar um processo. O sistema gerará a próxima automaticamente 30 dias antes de cada vencimento.'}
           </p>
         </div>
       ) : (

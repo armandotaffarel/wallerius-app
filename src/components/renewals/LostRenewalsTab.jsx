@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Download, XCircle, RotateCcw, ChevronRight, Phone, Mail, Percent, TrendingDown, CircleDollarSign, Clock } from "lucide-react";
+import { Search, Download, Plus, ChevronRight, RotateCcw, XCircle, CircleDollarSign, TrendingDown, Percent, Clock, Timer, CheckCircle2, CalendarClock, TrendingUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { getUserDisplayName } from "@/lib/userDisplay";
 import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
 
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
+const DAY_MS = 86400000;
 
 function parseLocalDate(s) {
   if (!s) return null;
@@ -22,18 +23,41 @@ function parseLocalDate(s) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-// Aba "Renovações Perdidas": lista as APÓLICES que venceram e não foram renovadas
-// (sem apólice sucessora ativa para o mesmo cliente + ramo), para que a equipe
-// recontate o cliente e tente recuperar o negócio abrindo uma nova renovação de carteira.
+// Mapeia o status do Quote de recontato para a etapa de recuperação.
+const STAGES = [
+  { key: "a_recuperar", label: "A Recuperar", color: "text-muted-foreground bg-muted" },
+  { key: "contato_agendado", label: "Contato Agendado", color: "text-primary bg-primary/10" },
+  { key: "em_negociacao", label: "Em Negociação", color: "text-chart-4 bg-chart-4/10" },
+  { key: "cotacao", label: "Cotação", color: "text-chart-3 bg-chart-3/10" },
+  { key: "proposta_enviada", label: "Proposta Enviada", color: "text-primary bg-primary/10" },
+  { key: "recuperada", label: "Recuperada", color: "text-secondary bg-secondary/10" },
+];
+const STAGE_BY_KEY = Object.fromEntries(STAGES.map((s) => [s.key, s]));
+
+function quoteToStage(status) {
+  if (!status) return "a_recuperar";
+  if (["apolice_emitida", "negocio_efetivado", "negociacao_fechada", "dados_fechamento_pendente"].includes(status)) return "recuperada";
+  if (["pronta_enviar_vendedor", "enviada_vendedor", "proposta_apresentada", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(status)) return "proposta_enviada";
+  if (["em_cotacao"].includes(status)) return "cotacao";
+  if (["em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada", "em_negociacao"].includes(status)) return "em_negociacao";
+  if (["cadastrando", "aguardando_atribuicao", "atribuida_operador"].includes(status)) return "contato_agendado";
+  return "a_recuperar"; // negocio_perdido / cancelada → volta a "A Recuperar"
+}
+
+// Aba "Recuperação de Perdidas": lista apólices vencidas sem renovação sucessora
+// ativa (mesmo cliente + ramo) e rastreia os processos de recontato (Quote com
+// origem=renovacao_carteira e prior_policy_number = apólice perdida) por etapa.
 export default function LostRenewalsTab({ user, userRole }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [policies, setPolicies] = useState([]);
+  const [recoveryQuotes, setRecoveryQuotes] = useState([]);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [vendedorEmail, setVendedorEmail] = useState("");
   const [vendedores, setVendedores] = useState([]);
+  const [stageFilter, setStageFilter] = useState("all");
   const [renewalOpen, setRenewalOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
 
@@ -44,12 +68,14 @@ export default function LostRenewalsTab({ user, userRole }) {
   const load = async () => {
     setLoading(true);
     try {
-      const [pol, cls] = await Promise.all([
+      const [pol, cls, quotes] = await Promise.all([
         base44.entities.Policy.list("-end_date", 500),
         base44.entities.Client.list("-name", 300),
+        base44.entities.Quote.list("-created_date", 300),
       ]);
       setPolicies(pol || []);
       setClients(cls || []);
+      setRecoveryQuotes((quotes || []).filter((q) => q.origem === "renovacao_carteira"));
     } finally {
       setLoading(false);
     }
@@ -58,8 +84,9 @@ export default function LostRenewalsTab({ user, userRole }) {
   useEffect(() => { load(); }, [userRole, user?.email]);
 
   useEffect(() => {
-    const unsubscribe = base44.entities.Policy.subscribe(() => { load(); });
-    return unsubscribe;
+    const unsubPol = base44.entities.Policy.subscribe(() => { load(); });
+    const unsubQuote = base44.entities.Quote.subscribe(() => { load(); });
+    return () => { unsubPol(); unsubQuote(); };
   }, []);
 
   useEffect(() => {
@@ -69,20 +96,17 @@ export default function LostRenewalsTab({ user, userRole }) {
       .catch(() => {});
   }, [isOperator]);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
+  const ninetyDaysAgo = useMemo(() => { const d = new Date(today); d.setDate(d.getDate() - 90); return d; }, [today]);
 
-  // Apólices ativas (vigência em andamento) — usadas para identificar sucessoras
   const activePolicies = policies.filter((p) => {
     const end = parseLocalDate(p.end_date);
     return p.status === "active" && end && end >= today;
   });
 
-  // Apólice perdida = vencida (end_date < hoje ou status expirado/cancelado) e sem
-  // sucessora ativa para o mesmo cliente + ramo.
   const lostPolicies = policies.filter((p) => {
     const end = parseLocalDate(p.end_date);
-    const expired = (end && end < today) || p.status === "expired" || p.status?.startsWith("cancelada");
+    const expired = (end && end < today) || p.status === "expired" || (p.status || "").startsWith("cancelada");
     if (!expired) return false;
     const hasSuccessor = activePolicies.some((a) =>
       a.client_id && a.client_id === p.client_id &&
@@ -92,24 +116,86 @@ export default function LostRenewalsTab({ user, userRole }) {
     return !hasSuccessor;
   });
 
+  // Índice de recontato por número de apólice anterior
+  const recoveryByPolicy = useMemo(() => {
+    const map = new Map();
+    recoveryQuotes.forEach((q) => {
+      if (!q.prior_policy_number) return;
+      const existing = map.get(q.prior_policy_number);
+      if (!existing || new Date(q.created_date || 0) > new Date(existing.created_date || 0)) {
+        map.set(q.prior_policy_number, q);
+      }
+    });
+    return map;
+  }, [recoveryQuotes]);
+
+  // Linhas unificadas: apólice perdida + Quote de recontato (se houver)
+  const rows = useMemo(() => {
+    return lostPolicies.map((p) => {
+      const rq = recoveryByPolicy.get(p.policy_number) || null;
+      const stage = rq ? quoteToStage(rq.status) : "a_recuperar";
+      const recoveredAt = rq?.effectuated_at || rq?.policy_issued_at || null;
+      const recoveryDays = rq && recoveredAt && p.end_date
+        ? Math.round((parseLocalDate(recoveredAt) - parseLocalDate(p.end_date)) / DAY_MS)
+        : null;
+      return { policy: p, quote: rq, stage, recoveredAt, recoveryDays };
+    });
+  }, [lostPolicies, recoveryByPolicy]);
+
   const cpfByClient = (id) => clients.find((c) => c.id === id)?.cpf_cnpj || "";
 
   const term = search.trim().toLowerCase();
-  const filtered = lostPolicies
-    .filter((p) => {
-      if (isSeller && !isMine(p)) return false;
-      if (vendedorEmail && p.salesperson_email !== vendedorEmail) return false;
+  const filtered = rows
+    .filter((r) => {
+      if (isSeller && !isMine(r.policy)) return false;
+      if (vendedorEmail && r.policy.salesperson_email !== vendedorEmail) return false;
+      if (stageFilter !== "all" && r.stage !== stageFilter) return false;
+      const p = r.policy, q = r.quote;
       if (!term) return true;
-      return [p.policy_number, p.client_name, p.insurer, p.insurance_line, p.salesperson_name, p.salesperson_email]
+      return [p.policy_number, q?.process_number, p.client_name, p.insurer, p.insurance_line, p.salesperson_name, p.salesperson_email]
         .some((v) => v && v.toLowerCase().includes(term));
     })
-    .sort((a, b) => parseLocalDate(b.end_date) - parseLocalDate(a.end_date));
+    .sort((a, b) => parseLocalDate(b.policy.end_date) - parseLocalDate(a.policy.end_date));
 
-  const totalPerdidas = filtered.length;
-  const premioPerdido = filtered.reduce((s, p) => s + (p.premium || 0), 0);
-  const premioMedio = totalPerdidas > 0 ? premioPerdido / totalPerdidas : 0;
-  const totalAvaliado = activePolicies.length + lostPolicies.length;
-  const taxaPerda = totalAvaliado > 0 ? Math.round((lostPolicies.length / totalAvaliado) * 100) : null;
+  // KPIs de recuperação
+  const perdidas90 = rows.filter((r) => {
+    const end = parseLocalDate(r.policy.end_date);
+    return end && end >= ninetyDaysAgo && end <= today;
+  }).length;
+  const premioPerdido = rows.reduce((s, r) => s + (r.policy.premium || 0), 0);
+  const emRecuperacao = rows.filter((r) => r.stage !== "a_recuperar" && r.stage !== "recuperada").length;
+  const recuperadas = rows.filter((r) => r.stage === "recuperada");
+  const recuperadas90 = recuperadas.filter((r) => {
+    const d = parseLocalDate(r.recoveredAt);
+    return d && d >= ninetyDaysAgo && d <= today;
+  }).length;
+  const comissaoRecuperada = recuperadas
+    .filter((r) => {
+      const d = parseLocalDate(r.recoveredAt);
+      return d && d >= ninetyDaysAgo && d <= today;
+    })
+    .reduce((s, r) => s + (r.quote?.worked_commission || 0), 0);
+  const taxaRecuperacao = rows.length > 0 ? Math.round((recuperadas.length / rows.length) * 100) : null;
+  const tempos = recuperadas.map((r) => r.recoveryDays).filter((v) => v !== null && v >= 0);
+  const tempoMedio = tempos.length > 0 ? Math.round(tempos.reduce((s, v) => s + v, 0) / tempos.length) : null;
+  const pctEmRecuperacao = rows.length > 0 ? Math.round((emRecuperacao / rows.length) * 100) : 0;
+
+  const kpiCards = [
+    { icon: XCircle, label: "Renovações Perdidas", value: loading ? "…" : perdidas90, sub: "últimos 90 dias", color: "text-destructive bg-destructive/10" },
+    { icon: CircleDollarSign, label: "Prêmio Perdido", value: loading ? "…" : fmt(premioPerdido), sub: "valor potencial", color: "text-destructive bg-destructive/10" },
+    { icon: RotateCcw, label: "Em Recuperação", value: loading ? "…" : emRecuperacao, sub: `${pctEmRecuperacao}% do total`, color: "text-chart-3 bg-chart-3/10" },
+    { icon: CheckCircle2, label: "Recuperadas", value: loading ? "…" : recuperadas90, sub: "últimos 90 dias", color: "text-secondary bg-secondary/10" },
+    { icon: Percent, label: "Taxa de Recuperação", value: loading ? "…" : (taxaRecuperacao === null ? "—" : `${taxaRecuperacao}%`), sub: "sobre o total de perdidas", color: "text-chart-4 bg-chart-4/10" },
+    { icon: TrendingUp, label: "Comissão Recuperada", value: loading ? "…" : fmt(comissaoRecuperada), sub: "últimos 90 dias", color: "text-secondary bg-secondary/10" },
+    { icon: Timer, label: "Tempo Médio de Recuperação", value: loading ? "…" : (tempoMedio === null ? "—" : `${tempoMedio} dias`), sub: "média geral", color: "text-primary bg-primary/10" },
+  ];
+
+  // Contadores por etapa para as sub-pills
+  const stageCounts = useMemo(() => {
+    const counts = Object.fromEntries(STAGES.map((s) => [s.key, 0]));
+    rows.forEach((r) => { counts[r.stage] = (counts[r.stage] || 0) + 1; });
+    return counts;
+  }, [rows]);
 
   const handleStartRecontact = (p) => {
     setPrefill({
@@ -124,6 +210,11 @@ export default function LostRenewalsTab({ user, userRole }) {
       prior_coverage_end: (p.end_date || "").slice(0, 10),
       prior_premium: p.premium || 0,
     });
+    setRenewalOpen(true);
+  };
+
+  const handleNewRecovery = () => {
+    setPrefill(null);
     setRenewalOpen(true);
   };
 
@@ -142,74 +233,87 @@ export default function LostRenewalsTab({ user, userRole }) {
   };
 
   const handleExport = () => {
-    const rows = filtered.map((p) => ({
-      "Apólice": p.policy_number || "",
-      "Cliente": p.client_name || "",
-      "Ramo": p.insurance_line || "",
-      "Seguradora": p.insurer || "",
-      "Vencimento": p.end_date ? parseLocalDate(p.end_date).toLocaleDateString("pt-BR") : "",
-      "Prêmio": p.premium || 0,
-      "Vendedor": p.salesperson_name || p.salesperson_email || "",
-      "Status": p.status || "",
+    const rowsOut = filtered.map((r) => ({
+      "Processo": r.quote?.process_number || "",
+      "Apólice Ant.": r.policy.policy_number || "",
+      "Cliente": r.policy.client_name || "",
+      "Ramo": r.policy.insurance_line || "",
+      "Seguradora Ant.": r.policy.insurer || "",
+      "Vencimento": r.policy.end_date ? parseLocalDate(r.policy.end_date).toLocaleDateString("pt-BR") : "",
+      "Prêmio Perdido": r.policy.premium || 0,
+      "Vendedor": r.policy.salesperson_name || r.policy.salesperson_email || "",
+      "Etapa": STAGE_BY_KEY[r.stage]?.label || "",
+      "Status": r.quote?.status || r.policy.status || "",
     }));
-    exportToCsv(`renovacoes_perdidas_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-  };
-
-  const kpiCards = [
-    { icon: XCircle, label: "Apólices não renovadas", value: loading ? "…" : totalPerdidas, color: "text-destructive bg-destructive/10" },
-    { icon: CircleDollarSign, label: "Prêmio perdido", value: loading ? "…" : fmt(premioPerdido), color: "text-amber-500 bg-amber-500/10" },
-    { icon: TrendingDown, label: "Prêmio médio perdido", value: loading ? "…" : fmt(premioMedio), color: "text-chart-4 bg-chart-4/10" },
-    { icon: Percent, label: "Taxa de não renovação", value: loading ? "…" : (taxaPerda === null ? "—" : `${taxaPerda}%`), color: "text-chart-5 bg-chart-5/10" },
-  ];
-
-  const daysExpired = (p) => {
-    const end = parseLocalDate(p.end_date);
-    if (!end) return null;
-    return Math.round((today - end) / 86400000);
+    exportToCsv(`recuperacao_perdidas_${new Date().toISOString().slice(0, 10)}.csv`, rowsOut);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-heading font-bold text-foreground">Renovações Perdidas</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {filtered.length} apólices vencidas sem renovação · recontate o cliente e abra uma nova renovação de carteira para recuperar
-          </p>
-        </div>
-        <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
-          <Download className="h-4 w-4 mr-2" /> Exportar
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
         {kpiCards.map((k) => (
           <div key={k.label} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
             <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
               <k.icon className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground leading-tight">{k.label}</p>
-              <p className="text-lg font-heading font-bold text-foreground">{k.value}</p>
+              <p className="text-lg font-heading font-bold text-foreground truncate">{k.value}</p>
+              <p className="text-[10px] text-muted-foreground/80 leading-tight">{k.sub}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar apólice, cliente, seguradora, ramo..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+      {/* Sub-pills por etapa */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setStageFilter("all")}
+          className={`px-3 h-8 rounded-lg text-xs font-medium border transition-colors ${
+            stageFilter === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground border-border hover:text-foreground"
+          }`}
+        >
+          Todas ({rows.length})
+        </button>
+        {STAGES.map((s) => (
+          <button
+            key={s.key}
+            onClick={() => setStageFilter(s.key)}
+            className={`px-3 h-8 rounded-lg text-xs font-medium border transition-colors ${
+              stageFilter === s.key ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground border-border hover:text-foreground"
+            }`}
+          >
+            {s.label} ({stageCounts[s.key] || 0})
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Buscar apólice, processo, cliente, seguradora..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
+          </div>
+          {isOperator && (
+            <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
+              <SelectTrigger className="w-56 h-9 text-sm bg-muted/40"><SelectValue placeholder="Todos os vendedores" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os vendedores</SelectItem>
+                {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </div>
-        {isOperator && (
-          <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
-            <SelectTrigger className="w-56 h-9 text-sm bg-muted/40"><SelectValue placeholder="Todos os corretores" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os corretores</SelectItem>
-              {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={filtered.length === 0}>
+            <Download className="h-4 w-4 mr-2" /> Exportar
+          </Button>
+          {!isSeller && (
+            <Button onClick={handleNewRecovery} className="bg-primary text-primary-foreground">
+              <Plus className="h-4 w-4 mr-2" /> Nova Recuperação
+            </Button>
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -218,7 +322,7 @@ export default function LostRenewalsTab({ user, userRole }) {
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-card border border-border rounded-xl py-14 text-center">
-          <p className="text-sm text-muted-foreground">Nenhuma apólice não renovada.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma renovação perdida para recuperar.</p>
           <p className="text-xs text-muted-foreground mt-1">Apólices vencidas sem renovação aparecerão aqui para recontato.</p>
         </div>
       ) : (
@@ -227,44 +331,57 @@ export default function LostRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Apólice", "Cliente", "Ramo", "Seguradora", "Vencimento", "Dias vencida", "Prêmio", "Vendedor", "Recontato", ""].map((h, i) => (
+                  {["Processo", "Cliente", "Ramo", "Seguradora Ant.", "Próx. Vencimento", "Prêmio Perdido", "Vendedor", "Etapa", "Status", ""].map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p) => {
-                  const days = daysExpired(p);
+                {filtered.map((r) => {
+                  const p = r.policy, q = r.quote;
+                  const stageInfo = STAGE_BY_KEY[r.stage];
+                  const daysExpired = p.end_date ? Math.round((today - parseLocalDate(p.end_date)) / DAY_MS) : null;
                   return (
-                    <tr key={p.id} className="border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20" onClick={() => navigate(`/gestao-apolices/${p.id}`)}>
-                      <td className="px-4 py-3 text-xs font-mono text-foreground whitespace-nowrap">{p.policy_number || "-"}</td>
+                    <tr
+                      key={p.id}
+                      className="border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20"
+                      onClick={() => q ? navigate(`/quote-process?id=${q.id}`) : navigate(`/gestao-apolices/${p.id}`)}
+                    >
+                      <td className="px-4 py-3 text-xs font-mono whitespace-nowrap">
+                        {q ? `#${q.process_number || "-"}` : <span className="text-muted-foreground">—</span>}
+                      </td>
                       <td className="px-4 py-3 text-sm text-foreground">{p.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{p.insurance_line || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer || "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
                         {p.end_date ? parseLocalDate(p.end_date).toLocaleDateString("pt-BR") : "-"}
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {days !== null ? (
-                          <span className={`px-1.5 py-0.5 rounded ${days > 60 ? "text-destructive bg-destructive/10" : "text-amber-500 bg-amber-500/10"}`}>{days}d</span>
-                        ) : "-"}
+                        {daysExpired !== null && (
+                          <span className={`ml-1 text-[10px] ${daysExpired > 60 ? "text-destructive" : "text-amber-500"}`}>{daysExpired}d</span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{fmt(p.premium)}</td>
                       <td className="px-4 py-3 text-xs">{p.salesperson_name || p.salesperson_email || "-"}</td>
                       <td className="px-4 py-3">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${stageInfo.color}`}>
+                          {stageInfo.label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{q?.status || p.status || "-"}</td>
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          <Button
-                            size="sm"
-                            className="h-7 px-2 gap-1 bg-primary text-primary-foreground hover:bg-primary/90"
-                            onClick={() => handleStartRecontact(p)}
-                            title="Abrir nova renovação de carteira para recontato"
-                          >
-                            <RotateCcw className="h-3 w-3" /> Recontato
-                          </Button>
-                          <a href={`tel:${p.salesperson_email}`} className="hidden" />
+                          {r.stage === "a_recuperar" && (
+                            <Button
+                              size="sm"
+                              className="h-7 px-2 gap-1 bg-primary text-primary-foreground hover:bg-primary/90"
+                              onClick={() => handleStartRecontact(p)}
+                              title="Abrir nova renovação de carteira para recontato"
+                            >
+                              <RotateCcw className="h-3 w-3" /> Recontato
+                            </Button>
+                          )}
+                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" />
                         </div>
                       </td>
-                      <td className="px-4 py-3"><ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" /></td>
                     </tr>
                   );
                 })}
