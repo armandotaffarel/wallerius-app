@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function Insurers() {
+  const { toast } = useToast();
   const [insurers, setInsurers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
@@ -24,10 +26,17 @@ export default function Insurers() {
     e.preventDefault();
     if (!newName.trim()) return;
     setSaving(true);
-    await base44.entities.Insurer.create({ name: newName.trim(), active: true });
-    setNewName("");
-    await load();
-    setSaving(false);
+    try {
+      await base44.entities.Insurer.create({ name: newName.trim(), active: true });
+      setNewName("");
+      await load();
+      toast({ title: "Seguradora adicionada", description: `${newName.trim()} cadastrada com sucesso.` });
+    } catch (err) {
+      const msg = err?.message || err?.error || "Erro ao cadastrar seguradora.";
+      toast({ variant: "destructive", title: "Erro ao adicionar seguradora", description: msg });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const toggleActive = async (insurer) => {
