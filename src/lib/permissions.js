@@ -25,13 +25,9 @@ export const ENTITY_PERMS = [
   { key: "insurers",          label: "Seguradoras",            ops: ["read","create","update"] },
   { key: "vinculacoes",       label: "Gestão de Vinculações", ops: ["read","update"] },
   { key: "rural",             label: "Seguro Rural",            ops: ["read"] },
-  { key: "ai_commercial",     label: "IA Comercial",           ops: ["read"] },
-  { key: "sales_coach",       label: "Mentor Comercial",       ops: ["read"] },
-  { key: "mentor_usage",     label: "Histórico Mentor IA",     ops: ["read"] },
   { key: "performance_junior",label: "Performance Vendedores", ops: ["read"] },
   { key: "trainings",         label: "Treinamentos",           ops: ["read"] },
   { key: "tools",             label: "Ferramentas",            ops: ["read"] },
-  { key: "client_portal",     label: "Portal do Cliente",      ops: ["read"] },
   { key: "portal_gestor",     label: "Portal do Gestor",       ops: ["read"] },
   { key: "renovations_empresariais", label: "Renovações Empresariais", ops: ["read","create","update","delete"] },
   { key: "propostas", label: "Propostas", ops: ["read","create","update","delete"] }
@@ -60,13 +56,13 @@ const ROLE_DEFAULTS = {
     quotes: ["read","create","update","delete"], policies: ["read","create","update","delete"],
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
     clients: ["read","create","update","delete"], insurance_lines: ["read"], insurers: ["read"],
-    trainings: ["read"], tools: ["read"], ai_commercial: ["read"], sales_coach: ["read"],
+    trainings: ["read"], tools: ["read"],
     propostas: ["read","create","update","delete"]
   },
   gestor_grupo: {
     dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
     gestao_apolices: ["read"],
-    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"], sales_coach: ["read"],
+    goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"],
     propostas: ["read"]
   },
   vendedor: {
@@ -74,7 +70,7 @@ const ROLE_DEFAULTS = {
     quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
     closings: ["read"],
     documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
-    ai_commercial: ["read"], rural: ["read"], sales_coach: ["read"],
+    rural: ["read"],
     propostas: ["read","create","update","delete"]
   },
   preposto: {

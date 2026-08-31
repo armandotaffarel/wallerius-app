@@ -21,7 +21,6 @@ const navGroups = [
       { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", permKey: "crm" },
       { path: "/tasks", icon: CheckSquare, label: "Gestão de Tarefas", permKey: "tasks" },
       { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
-      { path: "/closing-assistant", icon: MessageSquare, label: "Assistente de Fechamento", permKey: "quotes", roles: ["master"] },
       { path: "/renovacoes-empresariais", icon: Building2, label: "Renovações Empresariais", permKey: "renovations_empresariais", roles: ["master"] },
       { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
       { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
@@ -33,7 +32,6 @@ const navGroups = [
     items: [
       { path: "/goals", icon: Target, label: "Metas", permKey: "goals" },
       { path: "/performance-junior", icon: BarChart3, label: "Performance Vendedores", permKey: "performance_junior" },
-      { path: "/mentor-usage", icon: History, label: "Histórico Mentor IA", permKey: "mentor_usage" },
       { path: "/vinculacoes", icon: Network, label: "Gestão de Acessos", permKey: "vinculacoes" },
       { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" },
       { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", permKey: "insurance_lines" },
@@ -59,15 +57,7 @@ const navGroups = [
   {
     label: "Ferramentas",
     items: [
-      { path: "/tools", icon: Wrench, label: "Ferramentas", permKey: "tools" },
-      { path: "/ai-commercial", icon: Zap, label: "IA Comercial", permKey: "ai_commercial" },
-      { path: "/sales-coach", icon: MessageSquare, label: "Mentor Comercial", permKey: "sales_coach" }
-    ]
-  },
-  {
-    label: "Área do Cliente",
-    items: [
-      { path: "/client-portal", icon: Shield, label: "Portal do Cliente", permKey: "client_portal" }
+      { path: "/tools", icon: Wrench, label: "Ferramentas", permKey: "tools" }
     ]
   },
 ];

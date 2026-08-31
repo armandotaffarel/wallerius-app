@@ -18,24 +18,19 @@ import Resellers from './pages/Resellers';
 import Salespeople from './pages/Salespeople';
 import Users from './pages/Users';
 import RuralInsurance from './pages/RuralInsurance';
-import AICommercial from './pages/AICommercial';
-import SalesCoach from './pages/SalesCoach';
 import VendedoresPerformanceJunior from './pages/VendedoresPerformanceJunior';
-import MentorUsage from './pages/MentorUsage';
 import CRM from './pages/CRM';
 import Goals from './pages/Goals';
 import Trainings from './pages/Trainings';
 import Tools from './pages/Tools';
 import Reports from './pages/Reports';
 import Tasks from './pages/Tasks';
-import ClientPortal from './pages/ClientPortal';
 import InsuranceLines from './pages/InsuranceLines';
 import Insurers from './pages/Insurers';
 import Documents from './pages/Documents';
 import QuoteProcess from './pages/QuoteProcess';
 import Closings from './pages/Closings';
 import GestaoApolices from './pages/GestaoApolices';
-import ClosingAssistant from './pages/ClosingAssistant';
 import ApoliceDetail from './pages/ApoliceDetail';
 import Vinculacoes from './pages/Vinculacoes';
 import SystemValidator from './pages/SystemValidator';
@@ -92,9 +87,6 @@ const AuthenticatedApp = () => {
         <Route path="/salespeople" element={<Salespeople />} />
         <Route path="/users" element={<Users />} />
         <Route path="/rural" element={<RuralInsurance />} />
-        <Route path="/ai-commercial" element={<AICommercial />} />
-      <Route path="/sales-coach" element={<SalesCoach />} />
-      <Route path="/mentor-usage" element={<MentorUsage />} />
         <Route path="/performance-junior" element={<VendedoresPerformanceJunior />} />
         <Route path="/crm" element={<CRM />} />
         <Route path="/goals" element={<Goals />} />
@@ -102,12 +94,10 @@ const AuthenticatedApp = () => {
         <Route path="/tools" element={<Tools />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/tasks" element={<Tasks />} />
-        <Route path="/client-portal" element={<ClientPortal />} />
         <Route path="/insurance-lines" element={<InsuranceLines />} />
         <Route path="/insurers" element={<Insurers />} />
         <Route path="/documents" element={<Documents />} />
         <Route path="/quote-process" element={<QuoteProcess />} />
-        <Route path="/closing-assistant" element={<ClosingAssistant />} />
         <Route path="/closings" element={<Closings />} />
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
