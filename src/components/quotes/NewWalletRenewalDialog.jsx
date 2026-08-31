@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { cn } from "@/lib/utils";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import { Loader2, UploadCloud, X } from "lucide-react";
 
 // Máscara dinâmica de CPF (###.###.###-##, 11 dígitos) e CNPJ (##.###.###/####-##, 14 dígitos).
@@ -130,7 +131,7 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
         prior_insurer: form.prior_insurer.trim(),
         prior_coverage_start: form.prior_coverage_start,
         prior_coverage_end: form.prior_coverage_end,
-        prior_premium: form.prior_premium ? Number(String(form.prior_premium).replace(/\./g, "").replace(",", ".")) : 0,
+        prior_premium: Number(form.prior_premium) || 0,
         prior_apolice_url,
         prior_apolice_name,
       });
@@ -223,7 +224,7 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
                 </div>
                 <div className="space-y-1.5 col-span-2">
                   <Label className="text-xs font-medium">Prêmio anterior (R$, opcional)</Label>
-                  <Input inputMode="decimal" value={form.prior_premium} onChange={(e) => set("prior_premium", e.target.value)} placeholder="Ex.: 12500.00" className="bg-muted/50" />
+                  <CurrencyInput value={form.prior_premium} onChange={(v) => set("prior_premium", v)} placeholder="R$ 0,00" className="bg-muted/50" />
                 </div>
                 <div className="space-y-1.5 col-span-2">
                   <Label className="text-xs font-medium">Anexar apólice anterior (PDF)</Label>

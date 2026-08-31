@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 
 const fmtDate = (d) => (d ? new Date(d + (d.length === 10 ? "T00:00:00" : "")).toLocaleDateString("pt-BR") : "-");
 const fmtMoney = (v) => (typeof v === "number" && v > 0 ? `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-");
@@ -65,7 +66,7 @@ export default function PriorPolicyCard({ quote, canEdit = false, onSaved }) {
         prior_apolice_name = apoliceFile.name;
         setUploading(false);
       }
-      const premiumNum = form.prior_premium ? Number(String(form.prior_premium).replace(/\./g, "").replace(",", ".")) : 0;
+      const premiumNum = Number(form.prior_premium) || 0;
       const patch = {
         prior_policy_number: form.prior_policy_number.trim(),
         prior_insurer: form.prior_insurer.trim(),
@@ -120,7 +121,7 @@ export default function PriorPolicyCard({ quote, canEdit = false, onSaved }) {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-medium">Prêmio anterior (R$)</Label>
-              <Input inputMode="decimal" value={form.prior_premium} onChange={(e) => set("prior_premium", e.target.value)} placeholder="Ex.: 12500.00" className="bg-muted/50 h-9" />
+              <CurrencyInput value={form.prior_premium} onChange={(v) => set("prior_premium", v)} placeholder="R$ 0,00" className="bg-muted/50" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-medium">Início vigência anterior</Label>

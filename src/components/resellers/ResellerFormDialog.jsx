@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 
 const emptyReseller = {
   name: "", cnpj: "", contact_name: "", email: "", phone: "",
@@ -83,7 +84,7 @@ export default function ResellerFormDialog({ open, onOpenChange, reseller, onSav
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Meta Mensal (R$)</Label>
-              <Input type="number" value={form.monthly_target} onChange={(e) => set("monthly_target", e.target.value)} className="bg-muted/50" />
+              <CurrencyInput value={form.monthly_target} onChange={(v) => set("monthly_target", v)} className="bg-muted/50" />
             </div>
             <div>
               <Label className="text-xs">Comissão (%)</Label>

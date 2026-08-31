@@ -59,7 +59,7 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
       passthrough_rate: passRate,
       passthrough_value: Math.round((form.net_premium || 0) * passRate) / 100,
       installments_count: form.installments_count ? parseInt(form.installments_count, 10) : null,
-      installment_value: form.installment_value ? parseFloat(form.installment_value) : null,
+      installment_value: form.installment_value || null,
     });
     setSaving(false);
     setForm(empty);
@@ -94,7 +94,7 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
           <div className="grid grid-cols-3 gap-3">
             <div><Label className="text-xs">Franquia</Label><Input value={form.deductible} onChange={(e) => set("deductible", e.target.value)} className="bg-muted/50" /></div>
             <div><Label className="text-xs">Nº Parcelas</Label><Input type="number" value={form.installments_count} onChange={(e) => set("installments_count", e.target.value)} className="bg-muted/50" /></div>
-            <div><Label className="text-xs">Valor Parcela (R$)</Label><Input type="number" step="0.01" value={form.installment_value} onChange={(e) => set("installment_value", e.target.value)} className="bg-muted/50" /></div>
+            <div><Label className="text-xs">Valor Parcela (R$)</Label><CurrencyInput value={form.installment_value} onChange={(v) => set("installment_value", v)} className="bg-muted/50" /></div>
           </div>
           <div><Label className="text-xs">Validade</Label><Input type="date" value={form.validity_date} onChange={(e) => set("validity_date", e.target.value)} className="bg-muted/50" /></div>
           <div><Label className="text-xs">Coberturas</Label><Textarea value={form.coverages} onChange={(e) => set("coverages", e.target.value)} rows={2} className="bg-muted/50" /></div>

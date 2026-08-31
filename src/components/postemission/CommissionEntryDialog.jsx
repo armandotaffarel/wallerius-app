@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { logChange } from "@/lib/auditLog";
@@ -102,7 +103,7 @@ export default function CommissionEntryDialog({ open, onOpenChange, policy, user
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Valor (R$) *</Label>
-              <Input required type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} className="bg-muted/50" />
+              <CurrencyInput required value={value} onChange={(v) => setValue(v)} className="bg-muted/50" />
             </div>
             <div>
               <Label className="text-xs">Parcela (opcional)</Label>
@@ -120,7 +121,7 @@ export default function CommissionEntryDialog({ open, onOpenChange, policy, user
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Imposto (R$)</Label>
-              <Input type="number" step="0.01" value={taxValue} onChange={(e) => setTaxValue(e.target.value)} className="bg-muted/50" />
+              <CurrencyInput value={taxValue} onChange={(v) => setTaxValue(v)} className="bg-muted/50" />
             </div>
             <div>
               <Label className="text-xs">Referência do extrato</Label>

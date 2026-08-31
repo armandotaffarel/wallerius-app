@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem
 } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import { Loader2, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
@@ -168,11 +169,11 @@ export default function MarketFormDialog({ open, onClose, onSave, initial, insur
           </div>
           <div className="space-y-1.5">
             <Label>Prêmio (R$)</Label>
-            <Input type="number" value={entry.premium} onChange={(e) => setF("premium", Number(e.target.value) || 0)} />
+            <CurrencyInput value={entry.premium} onChange={(v) => setF("premium", v)} />
           </div>
           <div className="space-y-1.5">
             <Label>Comissão (R$)</Label>
-            <Input type="number" value={entry.commission} onChange={(e) => setF("commission", Number(e.target.value) || 0)} />
+            <CurrencyInput value={entry.commission} onChange={(v) => setF("commission", v)} />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Franquias</Label>

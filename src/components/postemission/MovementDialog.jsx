@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { logChange } from "@/lib/auditLog";
@@ -210,11 +211,11 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">Δ Prêmio (R$)</Label>
-                  <Input type="number" step="0.01" value={premiumDelta} onChange={(e) => setPremiumDelta(e.target.value)} className="bg-muted/50" />
+                  <CurrencyInput value={premiumDelta} onChange={(v) => setPremiumDelta(v)} className="bg-muted/50" />
                 </div>
                 <div>
                   <Label className="text-xs">Δ Comissão (R$)</Label>
-                  <Input type="number" step="0.01" value={commissionDelta} onChange={(e) => setCommissionDelta(e.target.value)} className="bg-muted/50" />
+                  <CurrencyInput value={commissionDelta} onChange={(v) => setCommissionDelta(v)} className="bg-muted/50" />
                 </div>
               </div>
             </>
@@ -283,7 +284,7 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
           {isEstorno && (
             <div>
               <Label className="text-xs">Valor estornado (R$) *</Label>
-              <Input required type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} className="bg-muted/50" placeholder="0,00" />
+              <CurrencyInput required value={value} onChange={(v) => setValue(v)} className="bg-muted/50" placeholder="R$ 0,00" />
             </div>
           )}
           <div>

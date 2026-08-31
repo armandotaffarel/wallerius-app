@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { Upload, FileText, X, Loader2 } from "lucide-react";
 
@@ -111,13 +112,13 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
           </div>
           <div>
             <Label className="text-xs">Prêmio (R$) *</Label>
-            <Input type="number" step="0.01" value={form.premium} onChange={(e) => set("premium", e.target.value)} required className="bg-muted/50" />
+            <CurrencyInput required value={form.premium} onChange={(v) => set("premium", v)} className="bg-muted/50" />
           </div>
           {canSeeValues && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs">Prêmio Líquido (R$)</Label>
-                <Input type="number" step="0.01" value={form.net_premium} onChange={(e) => set("net_premium", e.target.value)} className="bg-muted/50" />
+                <CurrencyInput value={form.net_premium} onChange={(v) => set("net_premium", v)} className="bg-muted/50" />
               </div>
               <div>
                 <Label className="text-xs">Comissão (%)</Label>
