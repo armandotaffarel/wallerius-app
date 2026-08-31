@@ -62,6 +62,7 @@ export default function LostRenewalsTab({ user, userRole }) {
   const [prefill, setPrefill] = useState(null);
 
   const isOperator = userRole === "master" || userRole === "backoffice";
+  const isMaster = userRole === "master";
   const isSeller = userRole === "vendedor" || userRole === "preposto";
   const isMine = (p) => !!user?.email && p.salesperson_email === user.email;
 
@@ -190,6 +191,14 @@ export default function LostRenewalsTab({ user, userRole }) {
     { icon: Timer, label: "Tempo Médio de Recuperação", value: loading ? "…" : (tempoMedio === null ? "—" : `${tempoMedio} dias`), sub: "média geral", color: "text-primary bg-primary/10" },
   ];
 
+  // Comissão Recuperada é visível apenas para master; prêmio/comissão ocultos
+  // para vendedores (veem apenas processos, sem informações financeiras).
+  const visibleKpis = kpiCards.filter((k) => {
+    if (k.label === "Comissão Recuperada" && !isMaster) return false;
+    if ((k.label === "Prêmio Perdido" || k.label === "Comissão Recuperada") && isSeller && !isMaster) return false;
+    return true;
+  });
+
   // Contadores por etapa para as sub-pills
   const stageCounts = useMemo(() => {
     const counts = Object.fromEntries(STAGES.map((s) => [s.key, 0]));
@@ -233,25 +242,28 @@ export default function LostRenewalsTab({ user, userRole }) {
   };
 
   const handleExport = () => {
-    const rowsOut = filtered.map((r) => ({
-      "Processo": r.quote?.process_number || "",
-      "Apólice Ant.": r.policy.policy_number || "",
-      "Cliente": r.policy.client_name || "",
-      "Ramo": r.policy.insurance_line || "",
-      "Seguradora Ant.": r.policy.insurer || "",
-      "Vencimento": r.policy.end_date ? parseLocalDate(r.policy.end_date).toLocaleDateString("pt-BR") : "",
-      "Prêmio Perdido": r.policy.premium || 0,
-      "Vendedor": r.policy.salesperson_name || r.policy.salesperson_email || "",
-      "Etapa": STAGE_BY_KEY[r.stage]?.label || "",
-      "Status": r.quote?.status || r.policy.status || "",
-    }));
+    const rowsOut = filtered.map((r) => {
+      const base = {
+        "Processo": r.quote?.process_number || "",
+        "Apólice Ant.": r.policy.policy_number || "",
+        "Cliente": r.policy.client_name || "",
+        "Ramo": r.policy.insurance_line || "",
+        "Seguradora Ant.": r.policy.insurer || "",
+        "Vencimento": r.policy.end_date ? parseLocalDate(r.policy.end_date).toLocaleDateString("pt-BR") : "",
+        "Vendedor": r.policy.salesperson_name || r.policy.salesperson_email || "",
+        "Etapa": STAGE_BY_KEY[r.stage]?.label || "",
+        "Status": r.quote?.status || r.policy.status || "",
+      };
+      if (!isSeller) base["Prêmio Perdido"] = r.policy.premium || 0;
+      return base;
+    });
     exportToCsv(`recuperacao_perdidas_${new Date().toISOString().slice(0, 10)}.csv`, rowsOut);
   };
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-        {kpiCards.map((k) => (
+        {visibleKpis.map((k) => (
           <div key={k.label} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
             <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
               <k.icon className="h-5 w-5" />
@@ -331,7 +343,7 @@ export default function LostRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Ramo", "Seguradora Ant.", "Próx. Vencimento", "Prêmio Perdido", "Vendedor", "Etapa", "Status", ""].map((h, i) => (
+                  {["Processo", "Cliente", "Ramo", "Seguradora Ant.", "Próx. Vencimento", ...(isSeller ? [] : ["Prêmio Perdido"]), "Vendedor", "Etapa", "Status", ""].map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -359,7 +371,7 @@ export default function LostRenewalsTab({ user, userRole }) {
                           <span className={`ml-1 text-[10px] ${daysExpired > 60 ? "text-destructive" : "text-amber-500"}`}>{daysExpired}d</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{fmt(p.premium)}</td>
+                      {!isSeller && <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{fmt(p.premium)}</td>}
                       <td className="px-4 py-3 text-xs">{p.salesperson_name || p.salesperson_email || "-"}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${stageInfo.color}`}>

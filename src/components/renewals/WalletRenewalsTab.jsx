@@ -220,23 +220,26 @@ export default function WalletRenewalsTab({ user, userRole }) {
       { icon: Clock, label: "Vencendo (≤30d)", value: due30.length, color: "text-amber-500 bg-amber-500/10" },
       { icon: AlertTriangle, label: "Vencidas (abertas)", value: overdue.length, color: "text-destructive bg-destructive/10" },
       { icon: Calendar, label: "Vencem este mês", value: thisMonth.length, color: "text-primary bg-primary/10" },
-      { icon: TrendingUp, label: "Prêmio em risco", value: fmt(premiumAtRisk), color: "text-secondary bg-secondary/10" },
+      ...(isSeller ? [] : [{ icon: TrendingUp, label: "Prêmio em risco", value: fmt(premiumAtRisk), color: "text-secondary bg-secondary/10" }]),
     ];
 
   const handleExport = () => {
-    const rows = filtered.map((q) => ({
-      "Processo": q.process_number || "",
-      "Cliente": q.client_name || "",
-      "Ramo": q.type || "",
-      "Apólice Anterior": q.prior_policy_number || "",
-      "Seguradora Anterior": q.prior_insurer || "",
-      "Vencimento": q.prior_coverage_end || "",
-      "Dias para Vencer": daysUntil(q.prior_coverage_end) ?? "",
-      "Prêmio anterior": q.prior_premium || 0,
-      "Vendedor": userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "",
-      "Status": q.status || "",
-      "Gerado automaticamente": q.auto_renewal_generated ? "Sim" : "Não",
-    }));
+    const rows = filtered.map((q) => {
+      const base = {
+        "Processo": q.process_number || "",
+        "Cliente": q.client_name || "",
+        "Ramo": q.type || "",
+        "Apólice Anterior": q.prior_policy_number || "",
+        "Seguradora Anterior": q.prior_insurer || "",
+        "Vencimento": q.prior_coverage_end || "",
+        "Dias para Vencer": daysUntil(q.prior_coverage_end) ?? "",
+        "Vendedor": userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "",
+        "Status": q.status || "",
+        "Gerado automaticamente": q.auto_renewal_generated ? "Sim" : "Não",
+      };
+      if (!isSeller) base["Prêmio anterior"] = q.prior_premium || 0;
+      return base;
+    });
     exportToCsv(`renovacoes_carteira_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
