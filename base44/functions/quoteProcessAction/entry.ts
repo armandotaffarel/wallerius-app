@@ -731,6 +731,16 @@ Deno.serve(async (req) => {
         return Response.json({ success: true });
       }
 
+      // Reabre um negócio perdido (negocio_perdido) para recontato — volta o processo
+      // para negociação, preservando todo o histórico. Usado na aba "Renovações Perdidas".
+      case 'reopen_lost': {
+        if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        if (quote.status !== 'negocio_perdido') return Response.json({ error: 'Apenas negócios perdidos podem ser reabertos para recontato.' }, { status: 400 });
+        await updateQuote(svc, quote, user, { status: 'em_negociacao', lost_reason: '' });
+        await addTimeline(svc, quote, user, 'recontato_aberto', `${displayName(user)} reabriu o negócio perdido para recontato`, 'negocio_perdido', 'em_negociacao');
+        return Response.json({ success: true });
+      }
+
       default: {
         return Response.json({ error: 'Ação desconhecida.' }, { status: 400 });
       }

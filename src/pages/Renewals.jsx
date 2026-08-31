@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import WalletRenewalsTab from "@/components/renewals/WalletRenewalsTab";
+import LostRenewalsTab from "@/components/renewals/LostRenewalsTab";
 import RenewalsMetrics from "@/components/renewals/RenewalsMetrics";
 
 // Página "Renovações": organiza os processos Quote com origem=renovacao_carteira
@@ -26,12 +27,16 @@ export default function Renewals() {
         <TabsList className="bg-muted/40">
           <TabsTrigger value="carteira">Carteira</TabsTrigger>
           <TabsTrigger value="arquivado">Arquivado</TabsTrigger>
+          <TabsTrigger value="perdidas">Renovações Perdidas</TabsTrigger>
         </TabsList>
         <TabsContent value="carteira" className="mt-6">
           <WalletRenewalsTab user={user} userRole={userRole} mode="active" />
         </TabsContent>
         <TabsContent value="arquivado" className="mt-6">
           <WalletRenewalsTab user={user} userRole={userRole} mode="archived" />
+        </TabsContent>
+        <TabsContent value="perdidas" className="mt-6">
+          <LostRenewalsTab user={user} userRole={userRole} />
         </TabsContent>
       </Tabs>
     </div>
