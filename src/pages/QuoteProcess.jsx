@@ -280,7 +280,7 @@ export default function QuoteProcess() {
         quote={quote}
         open={closingDialogOpen}
         onOpenChange={setClosingDialogOpen}
-        hideCommission={!isMaster}
+        hideCommission={!isOperator}
         onSubmit={async (data) => { const ok = await invoke("mark_effectuated", data); if (ok) setClosingDialogOpen(false); }}
       />
         </TabsContent>
