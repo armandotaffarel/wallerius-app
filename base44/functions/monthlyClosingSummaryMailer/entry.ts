@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { fmtBrDateTime, fmtBrDate, brasiliaMidnight, BR_OFFSET_MS, buildPlainReport } from '../../shared/emailReports.ts';
+import { brl, esc, kpiCard, fmtBrDateTime, fmtBrDate, brasiliaMidnight, BR_OFFSET_MS } from '../../shared/emailReports.ts';
 
 // Secret compartilhado configurado na automação (function_args.secret).
 // Bloqueia chamadas externas diretas fora da automação.
@@ -65,25 +65,112 @@ Deno.serve(async (req) => {
     const open = quotes.filter((q) => !['negocio_efetivado', 'negocio_perdido', 'cancelada'].includes(q.status));
 
     const periodLabel = monthLabelLong;
-    const subject = `Resumo Mensal de Fechamentos — ${monthLabelLong} (${closed.length} fechados)`;
-    const { body, closedPremium, closedNet, closedCommission, avgTicket, conversion: conversionRate } = buildPlainReport({
-      title: `RESUMO MENSAL DE PRODUÇÃO — ${monthLabelLong.toUpperCase()}`,
-      periodLabel: `${fmtBrDate(startMs)} a ${fmtBrDate(endMs)}`,
-      registered, closed, open, nowMs,
-    });
+    const closedPremium = closed.reduce((s, q) => s + Number(q.total_premium || 0), 0);
+    const closedNet = closed.reduce((s, q) => s + Number(q.net_premium || 0), 0);
+    const closedCommission = closed.reduce((s, q) => s + Number(q.worked_commission || 0), 0);
+    const avgTicket = closed.length ? closedPremium / closed.length : 0;
+    const conversionRate = registered.length ? Math.round((closed.length / registered.length) * 100) : 0;
+    const noCents = (v) => brl(v).replace(/^R\$\s*/, '').replace(/^R\$\u00A0/, '');
 
-    // Envia a todos os Masters (canal automático).
+    const closedRows = [...closed]
+      .sort((a, b) => Number(b.total_premium || 0) - Number(a.total_premium || 0))
+      .map((q, i) => `
+      <tr style="background:${i % 2 ? '#F8FAFC' : '#ffffff'};">
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(q.process_number)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(q.client_name)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(q.type)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(q.closed_insurer || q.insurer)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;text-align:right;font-weight:700;font-family:'Space Grotesk',Arial,sans-serif;">${brl(q.total_premium)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(q.salesperson_name || q.salesperson_email)}</td>
+      </tr>`).join('');
+
+    const closedSection = closed.length ? `
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+        <tr><td style="padding:6px 0 10px;">
+          <span style="display:inline-block;font-size:11px;font-weight:700;color:#0F172A;letter-spacing:.08em;text-transform:uppercase;border-left:3px solid #1268F3;padding-left:8px;">Negócios Fechados no Mês</span>
+        </td></tr>
+        <tr><td>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4E9F0;border-radius:10px;overflow:hidden;">
+            <tr style="background:#0F172A;">
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Processo</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Cliente</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Ramo</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Seguradora</th>
+              <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Prêmio</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Vendedor</th>
+            </tr>
+            ${closedRows}
+            <tr style="background:#0F172A;">
+              <td colspan="4" style="padding:11px 12px;font-size:12px;color:#E2E8F0;font-weight:600;text-align:right;">Total do mês</td>
+              <td style="padding:11px 12px;font-size:14px;color:#ffffff;font-weight:700;text-align:right;font-family:'Space Grotesk',Arial,sans-serif;">${brl(closedPremium)}</td>
+              <td style="padding:11px 12px;font-size:12px;color:#16A05D;font-weight:600;white-space:nowrap;">Comissão ${brl(closedCommission)}</td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>` : '<div style="font-size:12px;color:#94A3B8;padding:12px 0;">Nenhum negócio fechado no período.</div>';
+
+    const subject = `📊 Resumo Mensal Wallerius Agro — ${monthLabelLong} (${closed.length} fechados)`;
+    const body = `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#F4F7FB;font-family:'Inter',Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F7FB;padding:24px 0;">
+    <tr><td align="center">
+      <table width="640" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.08);">
+        <tr>
+          <td style="background:#ffffff;padding:22px 28px;border-bottom:3px solid #1A3A6E;">
+            <table width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="vertical-align:middle;">
+                  <img src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/059e0d5bf_image-removebg-preview.png" alt="Wallerius Agro" height="46" style="display:block;max-height:46px;width:auto;" />
+                  <div style="font-size:13px;color:#1A3A6E;font-weight:700;margin-top:8px;font-family:'Space Grotesk',Arial,sans-serif;">Resumo Mensal de Produção</div>
+                </td>
+                <td align="right" style="vertical-align:middle;">
+                  <div style="display:inline-block;background:#F0F7E8;border:1px solid #4CAF50;border-radius:8px;padding:6px 14px;">
+                    <span style="font-size:12px;color:#2E7D32;font-weight:600;">${esc(monthLabelLong)}</span>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr><td style="padding:20px 20px 8px;">
+          <table width="100%" cellpadding="0" cellspacing="0"><tr>
+            ${kpiCard('Registradas', `${registered.length}`, 'cotações no mês', { bg:'#EFF6FF', border:'#BFDBFE', fg:'#1E3A8A' })}
+            ${kpiCard('Fechados', `${closed.length}`, `conversão ${conversionRate}%`, { bg:'#ECFDF5', border:'#A7F3D0', fg:'#065F46' })}
+            ${kpiCard('Prêmio Total', noCents(closedPremium), 'negócios fechados', { bg:'#FEF3C7', border:'#FDE68A', fg:'#92400E' })}
+            ${kpiCard('Comissão', noCents(closedCommission), 'trabalhada', { bg:'#F3E8FF', border:'#DDD6FE', fg:'#5B21B6' })}
+            ${kpiCard('Ticket Médio', noCents(avgTicket), 'média por fechado', { bg:'#F1F5F9', border:'#E2E8F0', fg:'#0F172A' })}
+          </tr></table>
+          <div style="font-size:11px;color:#94A3B8;padding:10px 8px 0;">Prêmio líquido total: <b style="color:#475569;">${brl(closedNet)}</b></div>
+        </td></tr>
+        <tr><td style="padding:8px 24px 24px;">${closedSection}</td></tr>
+        <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E4E9F0;">
+          <div style="font-size:11px;color:#94A3B8;text-align:center;">
+            Período de ${fmtBrDate(startMs)} a ${fmtBrDate(endMs)} · gerado em ${fmtBrDateTime(nowMs)} (horário de Brasília) · <span style="color:#4CAF50;font-weight:600;">Wallerius Agro</span>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+
+    // Destinatários: args.to (string ou lista) sobrescreve; padrão = todos os Masters.
+    let recipients = [];
+    if (payload?.args?.to) {
+      recipients = Array.isArray(payload.args.to) ? payload.args.to : [payload.args.to];
+    } else {
+      try {
+        const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
+        recipients = masters.map((m) => m.email).filter(Boolean);
+      } catch (_) { /* ignore */ }
+    }
+
     let emailed = 0;
-    try {
-      const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
-      for (const m of masters) {
-        if (!m.email) continue;
-        try {
-          await base44.asServiceRole.integrations.Core.SendEmail({ to: m.email, subject, body });
-          emailed++;
-        } catch (_) { /* falha por usuário ignorada */ }
-      }
-    } catch (_) { /* ignore */ }
+    for (const to of recipients) {
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body, from_name: 'Wallerius Agro App' });
+        emailed++;
+      } catch (_) { /* falha por destinatário ignorada */ }
+    }
 
     return Response.json({
       success: true,
