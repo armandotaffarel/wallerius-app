@@ -59,7 +59,9 @@ Deno.serve(async (req) => {
     // (closing_coverage_start) pode cair em mês diferente do fechamento (ex.: fechado
     // em 03/08 com vigência 31/07), o que atribuía fechamentos de agosto ao relatório
     // de julho. updated_date nunca é usado (regravações causavam inflação).
-    const closed = quotes.filter((q) => q.status === 'negocio_efetivado' && inPeriod(q, (x) => x.effectuated_at || x.closing_coverage_start));
+    // Mesma base de cálculo do Dashboard: vigência do fechamento (closing_coverage_start)
+    // tem prioridade; effectuated_at/created_date apenas como fallback.
+    const closed = quotes.filter((q) => q.status === 'negocio_efetivado' && inPeriod(q, (x) => x.closing_coverage_start || x.effectuated_at || x.created_date));
 
     // Em andamento ao final do período (todos os abertos, não apenas criados no mês).
     const open = quotes.filter((q) => !['negocio_efetivado', 'negocio_perdido', 'cancelada'].includes(q.status));
