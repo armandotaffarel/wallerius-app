@@ -53,6 +53,10 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
   const [months, setMonths] = useState(6);
   const [filterInsurer, setFilterInsurer] = useState("todas");
   const [filterRamo, setFilterRamo] = useState("todos");
+  // Período dos KPIs financeiros — sempre pelo INÍCIO DE VIGÊNCIA (start_date /
+  // closing_coverage_start). Sem isso os cartões somavam a base inteira (todos os
+  // meses), o que fazia prêmio e comissão parecerem incorretos.
+  const [filterMonth, setFilterMonth] = useState("todos");
 
   const sourceData = allResellersData || data;
 
@@ -71,13 +75,21 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
     return Array.from(set).sort();
   }, [sourceData]);
 
-  // Aplica filtros de Seguradora / Ramo
+  // Meses disponíveis (por início de vigência)
+  const availableMonths = useMemo(() => {
+    const set = new Set();
+    data.policies.forEach((p) => { const k = monthKey(p); if (k) set.add(k); });
+    return Array.from(set).sort().reverse();
+  }, [data.policies]);
+
+  // Aplica filtros de Seguradora / Ramo / Período (início de vigência)
   const filteredPolicies = useMemo(() => {
     let out = data.policies;
     if (filterInsurer !== "todas") out = out.filter((p) => p.insurer === filterInsurer);
     if (filterRamo !== "todos") out = out.filter((p) => normalizeRamo(p.insurance_line) === filterRamo);
+    if (filterMonth !== "todos") out = out.filter((p) => monthKey(p) === filterMonth);
     return out;
-  }, [data.policies, filterInsurer, filterRamo]);
+  }, [data.policies, filterInsurer, filterRamo, filterMonth]);
 
   const filteredQuotes = useMemo(() => {
     let out = data.quotes;
@@ -156,7 +168,8 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
   const valueFormat = isMoney ? fmt : fmtInt;
   const chartColor = metric === "comissao" ? GREEN : BLUE;
   const periodTotal = chartData.reduce((s, d) => s + d.value, 0);
-  const hasActiveFilter = filterInsurer !== "todas" || filterRamo !== "todos";
+  const hasActiveFilter = filterInsurer !== "todas" || filterRamo !== "todos" || filterMonth !== "todos";
+  const monthLabel = (k) => `${MONTH_LABELS[parseInt(k.split("-")[1], 10) - 1]}/${k.split("-")[0].slice(2)}`;
 
   // === Ranking de revendas (filtrado por Seguradora/Ramo) ===
   const resellerRanking = useMemo(() => {
@@ -234,12 +247,25 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
 
       {/* === KPIs Financeiros (filtrados) === */}
       <div>
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.14em] mb-2.5 ml-1">Indicadores Financeiros</p>
+        <div className="flex items-center justify-between gap-3 mb-2.5 ml-1">
+          <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.14em]">
+            Indicadores Financeiros — por início de vigência
+          </p>
+          <Select value={filterMonth} onValueChange={setFilterMonth}>
+            <SelectTrigger className="w-[210px] h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Período: todos os meses</SelectItem>
+              {availableMonths.map((m) => (
+                <SelectItem key={m} value={m}>Vigência iniciando em {monthLabel(m)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard icon={TrendingUp} label="Prêmio Filtrado" value={fmt(kpis.totalPremium)} accent="text-primary" iconBg="bg-primary/10" to="/policies" />
-          <KpiCard icon={Coins} label="Comissão Filtrada" value={fmt(kpis.totalCommission)} accent="text-secondary" iconBg="bg-secondary/10" to="/commissions" />
+          <KpiCard icon={TrendingUp} label={filterMonth === "todos" ? "Prêmio (todos os meses)" : `Prêmio ${monthLabel(filterMonth)}`} value={fmt(kpis.totalPremium)} accent="text-primary" iconBg="bg-primary/10" to="/policies" />
+          <KpiCard icon={Coins} label={filterMonth === "todos" ? "Comissão (todos os meses)" : `Comissão ${monthLabel(filterMonth)}`} value={fmt(kpis.totalCommission)} accent="text-secondary" iconBg="bg-secondary/10" to="/commissions" />
           <KpiCard icon={FileText} label="Ticket Médio Apólice" value={fmt(kpis.ticketMedio)} accent="text-chart-3" iconBg="bg-chart-3/10" to="/policies" />
-          <KpiCard icon={Building2} label="Apólices Filtradas" value={fmtInt(kpis.apolices)} accent="text-chart-4" iconBg="bg-chart-4/10" to="/policies" />
+          <KpiCard icon={Building2} label={filterMonth === "todos" ? "Registros (todos os meses)" : `Registros ${monthLabel(filterMonth)}`} value={fmtInt(kpis.apolices)} accent="text-chart-4" iconBg="bg-chart-4/10" to="/policies" />
         </div>
       </div>
 
@@ -318,7 +344,7 @@ export default function MasterDashboard({ data, allResellersData, user, onRefres
 
           {hasActiveFilter && (
             <button
-              onClick={() => { setFilterInsurer("todas"); setFilterRamo("todos"); }}
+              onClick={() => { setFilterInsurer("todas"); setFilterRamo("todos"); setFilterMonth("todos"); }}
               className="text-xs h-8 px-2.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md flex items-center gap-1"
             >
               <X className="h-3 w-3" /> Limpar
