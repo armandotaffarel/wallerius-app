@@ -117,7 +117,61 @@ Deno.serve(async (req) => {
         </td></tr>
       </table>` : '<div style="font-size:12px;color:#94A3B8;padding:12px 0;">Nenhum negócio fechado no período.</div>';
 
-    const subject = `📊 Resumo Mensal Wallerius Agro — ${monthLabelLong} (${closed.length} fechados)`;
+    // === Base 2: Apólices registradas (mesma base do Dashboard — vigência iniciando no mês) ===
+    const monthPrefix = `${labelYear}-${String(labelMonthIdx + 1).padStart(2, '0')}`;
+    const allPolicies = await base44.asServiceRole.entities.Policy.list('-created_date', 3000);
+    const monthPolicies = allPolicies.filter((p) => String(p.start_date || '').slice(0, 7) === monthPrefix);
+    const polPremium = monthPolicies.reduce((s, p) => s + Number(p.premium || 0), 0);
+    const polCommission = monthPolicies.reduce((s, p) => s + Number(p.commission_value || 0), 0);
+
+    const polRows = [...monthPolicies]
+      .sort((a, b) => Number(b.premium || 0) - Number(a.premium || 0))
+      .map((p, i) => `
+      <tr style="background:${i % 2 ? '#F8FAFC' : '#ffffff'};">
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(p.policy_number)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(p.client_name)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(p.insurance_line)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(p.insurer)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;text-align:right;font-weight:700;font-family:'Space Grotesk',Arial,sans-serif;">${brl(p.premium)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#16A05D;border-bottom:1px solid #EEF2F7;text-align:right;">${brl(p.commission_value)}</td>
+      </tr>`).join('');
+
+    const policiesSection = `
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;">
+        <tr><td style="padding:6px 0 4px;">
+          <span style="display:inline-block;font-size:11px;font-weight:700;color:#0F172A;letter-spacing:.08em;text-transform:uppercase;border-left:3px solid #16A05D;padding-left:8px;">Apólices Registradas no Mês (base do Dashboard)</span>
+        </td></tr>
+        <tr><td style="padding:0 0 10px;">
+          <span style="font-size:11px;color:#94A3B8;">${monthPolicies.length} apólice(s) com vigência iniciando no mês · Prêmio ${brl(polPremium)} · Comissão ${brl(polCommission)}</span>
+        </td></tr>
+        <tr><td>
+        ${monthPolicies.length ? `
+          <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4E9F0;border-radius:10px;overflow:hidden;">
+            <tr style="background:#0F172A;">
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Apólice</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Cliente</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Ramo</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Seguradora</th>
+              <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Prêmio</th>
+              <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Comissão</th>
+            </tr>
+            ${polRows}
+            <tr style="background:#0F172A;">
+              <td colspan="4" style="padding:11px 12px;font-size:12px;color:#E2E8F0;font-weight:600;text-align:right;">Total do mês</td>
+              <td style="padding:11px 12px;font-size:14px;color:#ffffff;font-weight:700;text-align:right;font-family:'Space Grotesk',Arial,sans-serif;">${brl(polPremium)}</td>
+              <td style="padding:11px 12px;font-size:12px;color:#16A05D;font-weight:600;text-align:right;">${brl(polCommission)}</td>
+            </tr>
+          </table>` : '<div style="font-size:12px;color:#94A3B8;padding:12px 0;">Nenhuma apólice com vigência iniciando no período.</div>'}
+        </td></tr>
+        <tr><td style="padding:12px 0 0;">
+          <div style="font-size:11px;color:#94A3B8;line-height:1.6;background:#F8FAFC;border:1px solid #E4E9F0;border-radius:8px;padding:10px 12px;">
+            As duas bases são independentes: <b style="color:#475569;">Fechamentos</b> considera processos fechados no app (por vigência do fechamento);
+            <b style="color:#475569;">Apólices</b> considera registros da Gestão de Apólices (por início de vigência), incluindo apólices importadas sem processo vinculado.
+          </div>
+        </td></tr>
+      </table>`;
+
+    const subject = `📊 Resumo Mensal Wallerius Agro — ${monthLabelLong} (${closed.length} fechados · ${monthPolicies.length} apólices)`;
     const body = `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
 <body style="margin:0;padding:0;background:#F4F7FB;font-family:'Inter',Arial,Helvetica,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F7FB;padding:24px 0;">
@@ -150,7 +204,7 @@ Deno.serve(async (req) => {
           </tr></table>
           <div style="font-size:11px;color:#94A3B8;padding:10px 8px 0;">Prêmio líquido total: <b style="color:#475569;">${brl(closedNet)}</b></div>
         </td></tr>
-        <tr><td style="padding:8px 24px 24px;">${closedSection}</td></tr>
+        <tr><td style="padding:8px 24px 24px;">${closedSection}${policiesSection}</td></tr>
         <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E4E9F0;">
           <div style="font-size:11px;color:#94A3B8;text-align:center;">
             Período de ${fmtBrDate(startMs)} a ${fmtBrDate(endMs)} · gerado em ${fmtBrDateTime(nowMs)} (horário de Brasília) · <span style="color:#4CAF50;font-weight:600;">Wallerius Agro</span>
@@ -192,6 +246,9 @@ Deno.serve(async (req) => {
       closed_commission: closedCommission,
       avg_ticket: avgTicket,
       conversion_rate: conversionRate,
+      policies_count: monthPolicies.length,
+      policies_premium: polPremium,
+      policies_commission: polCommission,
       open_count: open.length,
       emailed_masters: emailed,
     });
