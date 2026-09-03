@@ -25,7 +25,13 @@ Deno.serve(async (req) => {
     // Período: por padrão, último mês completo (executado no dia 01).
     // mode='current_month' usa o mês corrente até agora (para testes).
     let startMs, endMs, labelMonthIdx, labelYear;
-    if (payload?.args?.mode === 'current_month') {
+    if (payload?.args?.year && payload?.args?.month) {
+      // Mês explícito (month = 1..12), para reenvios pontuais.
+      labelYear = Number(payload.args.year);
+      labelMonthIdx = Number(payload.args.month) - 1;
+      startMs = brasiliaMidnight(labelYear, labelMonthIdx, 1);
+      endMs = brasiliaMidnight(labelMonthIdx === 11 ? labelYear + 1 : labelYear, (labelMonthIdx + 1) % 12, 1) - 1;
+    } else if (payload?.args?.mode === 'current_month') {
       startMs = brasiliaMidnight(curYear, curMonthIdx, 1);
       endMs = nowMs;
       labelMonthIdx = curMonthIdx;
