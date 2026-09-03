@@ -79,16 +79,29 @@ Deno.serve(async (req) => {
     const avgTicket = closed.length ? closedPremium / closed.length : 0;
     const conversionRate = registered.length ? Math.round((closed.length / registered.length) * 100) : 0;
     const noCents = (v) => brl(v).replace(/^R\$\s*/, '').replace(/^R\$\u00A0/, '');
+    // Data (YYYY-MM-DD ou ISO) → DD/MM/AAAA, sem conversão de fuso.
+    const dmy = (v) => {
+      const s = String(v || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '—';
+      const [y, m, d] = s.split('-');
+      return `${d}/${m}/${y}`;
+    };
+    const pct = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? '—' : `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`);
+    // Comissão média geral = comissão total ÷ prêmio líquido total (média ponderada).
+    const closedAvgRate = closedNet > 0 ? (closedCommission / closedNet) * 100 : 0;
 
     const closedRows = [...closed]
       .sort((a, b) => Number(b.total_premium || 0) - Number(a.total_premium || 0))
       .map((q, i) => `
       <tr style="background:${i % 2 ? '#F8FAFC' : '#ffffff'};">
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(q.process_number)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;white-space:nowrap;">${dmy(q.closing_coverage_start || q.effectuated_at || q.created_date)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(q.client_name)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(q.type)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(q.closed_insurer || q.insurer)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;text-align:right;font-weight:700;font-family:'Space Grotesk',Arial,sans-serif;">${brl(q.total_premium)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;text-align:center;font-weight:600;">${pct(q.commission_rate_worked)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#16A05D;border-bottom:1px solid #EEF2F7;text-align:right;">${brl(q.worked_commission)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(q.salesperson_name || q.salesperson_email)}</td>
       </tr>`).join('');
 
@@ -101,17 +114,22 @@ Deno.serve(async (req) => {
           <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4E9F0;border-radius:10px;overflow:hidden;">
             <tr style="background:#0F172A;">
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Processo</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Fechamento</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Cliente</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Ramo</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Seguradora</th>
               <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Prêmio</th>
+              <th align="center" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">% Com.</th>
+              <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Comissão</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Vendedor</th>
             </tr>
             ${closedRows}
             <tr style="background:#0F172A;">
-              <td colspan="4" style="padding:11px 12px;font-size:12px;color:#E2E8F0;font-weight:600;text-align:right;">Total do mês</td>
+              <td colspan="5" style="padding:11px 12px;font-size:12px;color:#E2E8F0;font-weight:600;text-align:right;">Total do mês</td>
               <td style="padding:11px 12px;font-size:14px;color:#ffffff;font-weight:700;text-align:right;font-family:'Space Grotesk',Arial,sans-serif;">${brl(closedPremium)}</td>
-              <td style="padding:11px 12px;font-size:12px;color:#16A05D;font-weight:600;white-space:nowrap;">Comissão ${brl(closedCommission)}</td>
+              <td style="padding:11px 12px;font-size:12px;color:#ffffff;font-weight:700;text-align:center;">${pct(closedAvgRate.toFixed(2))}</td>
+              <td style="padding:11px 12px;font-size:12px;color:#16A05D;font-weight:700;text-align:right;">${brl(closedCommission)}</td>
+              <td style="padding:11px 12px;font-size:11px;color:#94A3B8;">média geral</td>
             </tr>
           </table>
         </td></tr>
@@ -123,16 +141,21 @@ Deno.serve(async (req) => {
     const monthPolicies = allPolicies.filter((p) => String(p.start_date || '').slice(0, 7) === monthPrefix);
     const polPremium = monthPolicies.reduce((s, p) => s + Number(p.premium || 0), 0);
     const polCommission = monthPolicies.reduce((s, p) => s + Number(p.commission_value || 0), 0);
+    // Base da comissão: prêmio líquido quando informado, senão o prêmio.
+    const polNet = monthPolicies.reduce((s, p) => s + Number(p.net_premium || p.premium || 0), 0);
+    const polAvgRate = polNet > 0 ? (polCommission / polNet) * 100 : 0;
 
     const polRows = [...monthPolicies]
       .sort((a, b) => Number(b.premium || 0) - Number(a.premium || 0))
       .map((p, i) => `
       <tr style="background:${i % 2 ? '#F8FAFC' : '#ffffff'};">
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(p.policy_number)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;white-space:nowrap;">${dmy(p.start_date)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;font-weight:600;">${esc(p.client_name)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(p.insurance_line)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#475569;border-bottom:1px solid #EEF2F7;">${esc(p.insurer)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;text-align:right;font-weight:700;font-family:'Space Grotesk',Arial,sans-serif;">${brl(p.premium)}</td>
+        <td style="padding:9px 12px;font-size:12px;color:#0F172A;border-bottom:1px solid #EEF2F7;text-align:center;font-weight:600;">${pct(p.commission_rate)}</td>
         <td style="padding:9px 12px;font-size:12px;color:#16A05D;border-bottom:1px solid #EEF2F7;text-align:right;">${brl(p.commission_value)}</td>
       </tr>`).join('');
 
@@ -142,24 +165,27 @@ Deno.serve(async (req) => {
           <span style="display:inline-block;font-size:11px;font-weight:700;color:#0F172A;letter-spacing:.08em;text-transform:uppercase;border-left:3px solid #16A05D;padding-left:8px;">Apólices Registradas no Mês (base do Dashboard)</span>
         </td></tr>
         <tr><td style="padding:0 0 10px;">
-          <span style="font-size:11px;color:#94A3B8;">${monthPolicies.length} apólice(s) com vigência iniciando no mês · Prêmio ${brl(polPremium)} · Comissão ${brl(polCommission)}</span>
+          <span style="font-size:11px;color:#94A3B8;">${monthPolicies.length} apólice(s) com vigência iniciando no mês · Prêmio ${brl(polPremium)} · Comissão ${brl(polCommission)} · Comissão média geral <b style="color:#16A05D;">${pct(polAvgRate.toFixed(2))}</b></span>
         </td></tr>
         <tr><td>
         ${monthPolicies.length ? `
           <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4E9F0;border-radius:10px;overflow:hidden;">
             <tr style="background:#0F172A;">
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Apólice</th>
+              <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Início vig.</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Cliente</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Ramo</th>
               <th align="left" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Seguradora</th>
               <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Prêmio</th>
+              <th align="center" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">% Com.</th>
               <th align="right" style="padding:10px 12px;font-size:11px;color:#94A3B8;font-weight:600;">Comissão</th>
             </tr>
             ${polRows}
             <tr style="background:#0F172A;">
-              <td colspan="4" style="padding:11px 12px;font-size:12px;color:#E2E8F0;font-weight:600;text-align:right;">Total do mês</td>
+              <td colspan="5" style="padding:11px 12px;font-size:12px;color:#E2E8F0;font-weight:600;text-align:right;">Total do mês</td>
               <td style="padding:11px 12px;font-size:14px;color:#ffffff;font-weight:700;text-align:right;font-family:'Space Grotesk',Arial,sans-serif;">${brl(polPremium)}</td>
-              <td style="padding:11px 12px;font-size:12px;color:#16A05D;font-weight:600;text-align:right;">${brl(polCommission)}</td>
+              <td style="padding:11px 12px;font-size:12px;color:#ffffff;font-weight:700;text-align:center;">${pct(polAvgRate.toFixed(2))}</td>
+              <td style="padding:11px 12px;font-size:12px;color:#16A05D;font-weight:700;text-align:right;">${brl(polCommission)}</td>
             </tr>
           </table>` : '<div style="font-size:12px;color:#94A3B8;padding:12px 0;">Nenhuma apólice com vigência iniciando no período.</div>'}
         </td></tr>
@@ -202,7 +228,7 @@ Deno.serve(async (req) => {
             ${kpiCard('Comissão', noCents(closedCommission), 'trabalhada', { bg:'#F3E8FF', border:'#DDD6FE', fg:'#5B21B6' })}
             ${kpiCard('Ticket Médio', noCents(avgTicket), 'média por fechado', { bg:'#F1F5F9', border:'#E2E8F0', fg:'#0F172A' })}
           </tr></table>
-          <div style="font-size:11px;color:#94A3B8;padding:10px 8px 0;">Prêmio líquido total: <b style="color:#475569;">${brl(closedNet)}</b></div>
+          <div style="font-size:11px;color:#94A3B8;padding:10px 8px 0;">Prêmio líquido total: <b style="color:#475569;">${brl(closedNet)}</b> · Comissão média geral dos fechamentos: <b style="color:#16A05D;">${pct(closedAvgRate.toFixed(2))}</b></div>
         </td></tr>
         <tr><td style="padding:8px 24px 24px;">${closedSection}${policiesSection}</td></tr>
         <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E4E9F0;">
