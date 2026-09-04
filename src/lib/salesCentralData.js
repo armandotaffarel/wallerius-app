@@ -59,27 +59,40 @@ export async function fetchVendedores() {
         status: u.status,
         is_preposto: false,
       }));
-    // Prepostos com e-mail entram como vendedores para mensuração de produção
+    // Prepostos entram como vendedores para mensuração de produção — com ou sem e-mail.
+    // A chave de vinculação é o preposto_id (ID da entidade Preposto), não o e-mail.
     const fromPrepostos = (prepostos || [])
-      .filter((p) => p.email && p.status !== "inativo")
+      .filter((p) => p.status !== "inativo")
       .map((p) => ({
         id: p.id,
-        email: p.email,
+        email: p.email || `preposto:${p.id}`,
         full_name: p.nome,
         display_name: p.nome,
         nickname: p.nome,
         reseller_id: p.reseller_id,
         status: p.status,
         is_preposto: true,
+        preposto_id: p.id,
       }));
-    // Merge, evitando duplicatas por e-mail (preposto já com cadastro na plataforma)
-    const seen = new Set();
-    return [...fromUsers, ...fromPrepostos].filter((v) => {
-      const key = (v.email || "").toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    // Merge: vendedores cadastrados por e-mail + prepostos por ID. Evita duplicar
+    // preposto que já tem cadastro (e-mail bate com um usuário).
+    const seenEmails = new Set();
+    const seenPrepostoIds = new Set();
+    const merged = [];
+    for (const v of [...fromUsers, ...fromPrepostos]) {
+      if (v.is_preposto) {
+        if (seenPrepostoIds.has(v.preposto_id)) continue;
+        seenPrepostoIds.add(v.preposto_id);
+        // Se o e-mail do preposto já bate com um usuário cadastrado, pula o preposto
+        if (v.email && !v.email.startsWith("preposto:") && seenEmails.has(v.email.toLowerCase())) continue;
+        merged.push(v);
+      } else {
+        if (v.email && seenEmails.has(v.email.toLowerCase())) continue;
+        if (v.email) seenEmails.add(v.email.toLowerCase());
+        merged.push(v);
+      }
+    }
+    return merged;
   } catch (e) {
     return [];
   }
@@ -147,12 +160,18 @@ export function businessDaysElapsed(reference = new Date()) {
 // Métricas por vendedor dentro do período (início de vigência = start_date).
 export function computeVendedorMetrics(base, vendedor, periodKey) {
   const email = vendedor.email;
-  const policiesMine = base.policies.filter((p) =>
-    p.salesperson_email === email ||
-    p.preposto_email === email ||
-    p.preposto1_vendedor_email === email ||
-    p.preposto2_vendedor_email === email
-  );
+  const prepostoId = vendedor.preposto_id;
+  const policiesMine = base.policies.filter((p) => {
+    // Preposto vinculado por ID (não requer e-mail)
+    if (prepostoId && p.preposto_id === prepostoId) return true;
+    // Vendedor cadastrado ou preposto com e-mail — casamento por e-mail
+    return (
+      p.salesperson_email === email ||
+      p.preposto_email === email ||
+      p.preposto1_vendedor_email === email ||
+      p.preposto2_vendedor_email === email
+    );
+  });
   const inPeriod = periodKey
     ? policiesMine.filter((p) => MONTH_KEY(p) === periodKey)
     : policiesMine;

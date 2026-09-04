@@ -169,9 +169,13 @@
     "transmission_operator_name": {
       "type": "string"
     },
+    "preposto_id": {
+      "type": "string",
+      "description": "ID do Preposto vinculado ao processo (refer\u00eancia \u00e0 entidade Preposto, permite vincular prepostos sem cadastro de e-mail)"
+    },
     "preposto_email": {
       "type": "string",
-      "description": "E-mail do vendedor preposto vinculado ao processo (vis\u00edvel somente para ele)"
+      "description": "E-mail do vendedor preposto vinculado ao processo (vazio quando o preposto n\u00e3o tem cadastro de e-mail)"
     },
     "preposto_name": {
       "type": "string",

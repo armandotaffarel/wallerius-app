@@ -21,6 +21,7 @@ export function quoteToPolicyLike(q) {
     reseller_id: q.reseller_id,
     salesperson_email: q.salesperson_email,
     salesperson_name: q.salesperson_name,
+    preposto_id: q.preposto_id,
     preposto_email: q.preposto_email,
     preposto1_vendedor_email: q.preposto1_vendedor_email,
     preposto2_vendedor_email: q.preposto2_vendedor_email,
