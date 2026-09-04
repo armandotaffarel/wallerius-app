@@ -15,12 +15,16 @@ const CARGO_OPTIONS = [
   { value: "backoffice", label: "Operador" },
   { value: "master", label: "Master (Gestor)" },
   { value: "preposto", label: "Preposto" },
+  { value: "gestor_grupo", label: "Gestor de Grupo" },
+  { value: "cliente", label: "Cliente" },
+  { value: "user", label: "Usuário (padrão)" },
+  { value: "admin", label: "Admin (plataforma)" },
 ];
 
 const NEEDS_RESELLER_ROLES = ["vendedor", "admin_revenda"];
 
-const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto" }[role] || role);
-const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10" }[role] || "text-muted-foreground bg-muted");
+const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto", gestor_grupo: "Gestor de Grupo", cliente: "Cliente", user: "Usuário", admin: "Admin" }[role] || role);
+const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10", gestor_grupo: "text-chart-4 bg-chart-4/10", cliente: "text-muted-foreground bg-muted", user: "text-muted-foreground bg-muted", admin: "text-chart-3 bg-chart-3/10" }[role] || "text-muted-foreground bg-muted");
 
 import MasterPasswordGate from "@/components/shared/MasterPasswordGate";
 import { inviteAndSetRole } from "@/lib/userInvite";
