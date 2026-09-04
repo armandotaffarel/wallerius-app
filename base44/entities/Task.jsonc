@@ -165,13 +165,22 @@
           ]
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
-        },
-        {
           "data.assignee_email": "{{user.email}}"
         },
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         },
         {
           "$and": [
@@ -212,9 +221,6 @@
           }
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
-        },
-        {
           "data.assignee_email": "{{user.email}}"
         },
         {
@@ -233,9 +239,6 @@
           "user_condition": {
             "role": "backoffice"
           }
-        },
-        {
-          "data.reseller_id": "{{user.data.reseller_id}}"
         },
         {
           "data.assignee_email": "{{user.email}}"
