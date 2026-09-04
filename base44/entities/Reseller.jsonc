@@ -71,6 +71,11 @@
           }
         },
         {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
           "data.email": "{{user.email}}"
         },
         {
