@@ -360,7 +360,7 @@ export default function Vinculacoes() {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Crie prepostos vinculados a um vendedor sem necessidade de cadastro na plataforma. Quando o preposto criar uma conta, vincule-o para atribuir a produção.
+          Cadastre vendedores prepostos com nome, e-mail e estado. Quando o preposto criar uma conta na plataforma, vincule-o para atribuir a produção.
         </p>
         {prepostos.length === 0 ? (
           <div className="bg-card border border-border rounded-lg p-6 text-center text-xs text-muted-foreground">
@@ -372,10 +372,8 @@ export default function Vinculacoes() {
               <table className="w-full text-sm">
                 <thead className="bg-muted text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 z-10">
                   <tr>
-                    <th className="text-left py-2.5 px-3 min-w-[180px]">Preposto</th>
-                    <th className="text-left py-2.5 px-3 whitespace-nowrap">CPF/CNPJ</th>
-                    <th className="text-left py-2.5 px-3 min-w-[150px]">Vendedor</th>
-                    <th className="text-left py-2.5 px-3 min-w-[130px]">Revenda</th>
+                    <th className="text-left py-2.5 px-3 min-w-[200px]">Vendedor</th>
+                    <th className="text-left py-2.5 px-3 whitespace-nowrap">Estado</th>
                     <th className="text-left py-2.5 px-3 whitespace-nowrap">Cadastro</th>
                     <th className="text-left py-2.5 px-3 whitespace-nowrap">Status</th>
                     <th className="text-right py-2.5 px-3 whitespace-nowrap">Ações</th>
@@ -385,16 +383,10 @@ export default function Vinculacoes() {
                   {prepostos.map((pr) => (
                     <tr key={pr.id} className="border-t border-border/40 hover:bg-muted/20">
                       <td className="py-2.5 px-3 font-medium">
-                        <div className="truncate max-w-[180px]">{pr.nome}</div>
-                        {pr.email && <div className="text-[11px] text-muted-foreground truncate max-w-[180px]">{pr.email}</div>}
+                        <div className="truncate max-w-[200px]">{pr.nome}</div>
+                        {pr.email && <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">{pr.email}</div>}
                       </td>
-                      <td className="py-2.5 px-3 text-xs text-muted-foreground whitespace-nowrap">{pr.cpf_cnpj || "—"}</td>
-                      <td className="py-2.5 px-3 text-xs">
-                        <span className="truncate block max-w-[150px]">{pr.vendedor_name || pr.vendedor_email || "—"}</span>
-                      </td>
-                      <td className="py-2.5 px-3 text-xs">
-                        <span className="truncate block max-w-[130px]">{pr.reseller_name || "—"}</span>
-                      </td>
+                      <td className="py-2.5 px-3 text-xs whitespace-nowrap">{pr.estado || "—"}</td>
                       <td className="py-2.5 px-3 text-xs whitespace-nowrap">
                         {pr.linked_user_email ? (
                           <span className="text-secondary font-medium">✓ {pr.linked_user_email}</span>
@@ -584,8 +576,6 @@ export default function Vinculacoes() {
         open={prepostoDialog}
         onOpenChange={(v) => { setPrepostoDialog(v); if (!v) setEditingPreposto(null); }}
         preposto={editingPreposto}
-        vendedores={vendedoresList}
-        resellers={resellers}
         onSave={savePreposto}
       />
       <PrepostoLinkDialog
