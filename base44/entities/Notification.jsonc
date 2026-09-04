@@ -70,9 +70,6 @@
         },
         {
           "data.user_email": "{{user.email}}"
-        },
-        {
-          "data.reseller_id": "{{user.data.reseller_id}}"
         }
       ]
     },
