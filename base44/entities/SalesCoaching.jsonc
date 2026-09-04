@@ -1,0 +1,207 @@
+{
+  "name": "SalesCoaching",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "plan_action",
+        "orientation",
+        "competency",
+        "one_on_one",
+        "focus"
+      ],
+      "description": "Tipo de registro de coaching: plan_action (plano de a\u00e7\u00e3o), orientation (orienta\u00e7\u00e3o do gestor), competency (avalia\u00e7\u00e3o de compet\u00eancia), one_on_one (reuni\u00e3o 1:1), focus (foco atual do vendedor)"
+    },
+    "vendedor_email": {
+      "type": "string",
+      "description": "Vendedor avaliado/orientado (denormalizado para RLS)"
+    },
+    "vendedor_name": {
+      "type": "string"
+    },
+    "author_email": {
+      "type": "string",
+      "description": "Quem registrou a orienta\u00e7\u00e3o/avalia\u00e7\u00e3o/plano"
+    },
+    "author_name": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "alta",
+        "media",
+        "baixa"
+      ],
+      "default": "media"
+    },
+    "action": {
+      "type": "string",
+      "description": "A\u00e7\u00e3o acordada (plan_action) ou texto da orienta\u00e7\u00e3o (orientation)"
+    },
+    "indicator": {
+      "type": "string",
+      "description": "Indicador de acompanhamento do plano de a\u00e7\u00e3o"
+    },
+    "due_date": {
+      "type": "string"
+    },
+    "start_date": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "agendada",
+        "em_andamento",
+        "concluida",
+        "abaixo_ritmo",
+        "cancelada"
+      ],
+      "default": "em_andamento"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "competency": {
+      "type": "string",
+      "enum": [
+        "comunicacao",
+        "prospeccao",
+        "organizacao",
+        "conhecimento_tecnico",
+        "conducao_objecoes",
+        "negociacao",
+        "follow_up",
+        "autonomia",
+        "senso_urgencia",
+        "relacionamento"
+      ]
+    },
+    "score": {
+      "type": "number",
+      "description": "Nota de 1 a 5 (competency)"
+    },
+    "comment": {
+      "type": "string"
+    },
+    "improvement_plan": {
+      "type": "string"
+    },
+    "focus_area": {
+      "type": "string",
+      "enum": [
+        "renovacoes",
+        "prospeccao",
+        "visitas",
+        "follow_up",
+        "recuperacao",
+        "expansao",
+        "produto"
+      ],
+      "description": "Foco atual do vendedor (focus)"
+    },
+    "meeting_at": {
+      "type": "string",
+      "description": "Data/hora da reuni\u00e3o 1:1"
+    },
+    "created_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "vendedor_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor_grupo"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vendedor"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
+          "data.vendedor_email": "{{user.email}}"
+        },
+        {
+          "data.author_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.author_email": "{{user.email}}"
+        },
+        {
+          "data.vendedor_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
