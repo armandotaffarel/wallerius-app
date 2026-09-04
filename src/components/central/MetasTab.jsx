@@ -17,6 +17,8 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user }
   const gap = teamGoal - teamProjection;
   const remainingDays = businessDaysRemaining();
 
+  const sorted = useMemo(() => [...metrics].sort((a, b) => b.achievement - a.achievement), [metrics]);
+
   const myMetric = isVendedor ? metrics[0] : null;
   const myGoal = myMetric?.goalValue || 0;
   const myPremium = myMetric?.premium || 0;
@@ -64,7 +66,6 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user }
 
   const onTrack = metrics.filter((m) => ["acima_meta", "no_ritmo"].includes(m.status)).length;
   const atRisk = metrics.filter((m) => ["abaixo_ritmo", "atencao"].includes(m.status)).length;
-  const sorted = useMemo(() => [...metrics].sort((a, b) => b.achievement - a.achievement), [metrics]);
 
   return (
     <div className="space-y-4">
