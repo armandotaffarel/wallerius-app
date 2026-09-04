@@ -42,9 +42,12 @@ const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 // contornar a RLS de leitura de User (vendedores só veem o próprio registro).
 export async function fetchVendedores() {
   try {
-    const res = await base44.functions.invoke("listUsersByRole", { role: "vendedor" });
+    const [res, prepostos] = await Promise.all([
+      base44.functions.invoke("listUsersByRole", { role: "vendedor" }),
+      base44.entities.Preposto.list("-created_date", 500).catch(() => []),
+    ]);
     const users = res?.users || res?.data?.users || [];
-    return (users)
+    const fromUsers = (users)
       .filter((u) => u.status !== "inativo")
       .map((u) => ({
         id: u.id,
@@ -54,7 +57,29 @@ export async function fetchVendedores() {
         nickname: u.nickname,
         reseller_id: u.reseller_id,
         status: u.status,
+        is_preposto: false,
       }));
+    // Prepostos com e-mail entram como vendedores para mensuração de produção
+    const fromPrepostos = (prepostos || [])
+      .filter((p) => p.email && p.status !== "inativo")
+      .map((p) => ({
+        id: p.id,
+        email: p.email,
+        full_name: p.nome,
+        display_name: p.nome,
+        nickname: p.nome,
+        reseller_id: p.reseller_id,
+        status: p.status,
+        is_preposto: true,
+      }));
+    // Merge, evitando duplicatas por e-mail (preposto já com cadastro na plataforma)
+    const seen = new Set();
+    return [...fromUsers, ...fromPrepostos].filter((v) => {
+      const key = (v.email || "").toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   } catch (e) {
     return [];
   }
@@ -122,7 +147,12 @@ export function businessDaysElapsed(reference = new Date()) {
 // Métricas por vendedor dentro do período (início de vigência = start_date).
 export function computeVendedorMetrics(base, vendedor, periodKey) {
   const email = vendedor.email;
-  const policiesMine = base.policies.filter((p) => p.salesperson_email === email);
+  const policiesMine = base.policies.filter((p) =>
+    p.salesperson_email === email ||
+    p.preposto_email === email ||
+    p.preposto1_vendedor_email === email ||
+    p.preposto2_vendedor_email === email
+  );
   const inPeriod = periodKey
     ? policiesMine.filter((p) => MONTH_KEY(p) === periodKey)
     : policiesMine;
