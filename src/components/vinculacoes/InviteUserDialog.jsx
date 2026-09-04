@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import { inviteAndSetRole } from "@/lib/userInvite";
 
 const ROLES = [
   { value: "gestor_grupo", label: "Gestor de Grupo" },
@@ -42,24 +43,13 @@ export default function InviteUserDialog({ open, onOpenChange, currentUser, onIn
     }
     setSubmitting(true);
     try {
-      // A plataforma só aceita "user" ou "admin" no invite; o role customizado
-      // (vendedor, backoffice, etc.) é gravado no User entity após o convite.
-      const platformRole = role === "master" ? "admin" : "user";
-      await base44.users.inviteUser(email.trim(), platformRole);
-      // Localiza o usuário recém-criado e aplica o role customizado + apelido.
-      try {
-        const list = await base44.entities.User.list("-created_date", 200);
-        const created = (list || []).find((u) => (u.email || "").toLowerCase() === email.trim().toLowerCase());
-        if (created) {
-          const updates = { role };
-          if (nickname.trim()) updates.nickname = nickname.trim();
-          await base44.entities.User.update(created.id, updates);
-        }
-      } catch (_) {
-        /* silencioso: role/apelido podem ser ajustados depois via Permissões */
+      const result = await inviteAndSetRole(email, role, "", nickname);
+      if (!result.ok && result.error) {
+        setError(result.error);
+      } else {
+        onInvited?.();
+        onOpenChange(false);
       }
-      onInvited?.();
-      onOpenChange(false);
     } catch (e) {
       setError(e.message || String(e));
     } finally {

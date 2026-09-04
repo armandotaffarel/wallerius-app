@@ -23,6 +23,7 @@ const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vende
 const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10" }[role] || "text-muted-foreground bg-muted");
 
 import MasterPasswordGate from "@/components/shared/MasterPasswordGate";
+import { inviteAndSetRole } from "@/lib/userInvite";
 
 // Criar e promover usuários ao cargo master exige a senha do Master. Como a
 // verificação (verifyMasterPassword) só funciona para masters, a senha torna-
@@ -68,10 +69,9 @@ export default function Users() {
   const runInvite = async (assignRole) => {
     setInviting(true);
     try {
-      await base44.users.inviteUser(inviteEmail, "user");
-      const created = await base44.entities.User.filter({ email: inviteEmail });
-      if (created[0]) {
-        await base44.entities.User.update(created[0].id, { role: assignRole, display_name: inviteName });
+      const result = await inviteAndSetRole(inviteEmail, assignRole, inviteName, "");
+      if (!result.ok) {
+        alert(result.error);
       }
       setInviteName("");
       setInviteEmail("");
