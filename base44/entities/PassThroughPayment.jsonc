@@ -139,10 +139,19 @@
           }
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
+          "data.partner_email": "{{user.email}}"
         },
         {
-          "data.partner_email": "{{user.email}}"
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         }
       ]
     },
