@@ -11,8 +11,6 @@ const ROLES = [
   { value: "admin_revenda", label: "Revenda" },
   { value: "vendedor", label: "Vendedor" },
   { value: "backoffice", label: "Backoffice / Operador" },
-  { value: "preposto", label: "Preposto" },
-  { value: "cliente", label: "Cliente (Portal)" }
 ];
 
 // Criação de usuários na plataforma se dá por convite via e-mail.
@@ -44,16 +42,21 @@ export default function InviteUserDialog({ open, onOpenChange, currentUser, onIn
     }
     setSubmitting(true);
     try {
-      await base44.users.inviteUser(email.trim(), role);
-      // Apelido não é aceito pelo invite; ajustamos depois, localizando o usuário recém-criado pelo e-mail.
-      if (nickname.trim()) {
-        try {
-          const list = await base44.entities.User.list("-created_date", 200);
-          const created = (list || []).find((u) => (u.email || "").toLowerCase() === email.trim().toLowerCase());
-          if (created) await base44.entities.User.update(created.id, { nickname: nickname.trim() });
-        } catch (_) {
-          /* silencioso: o apelido pode ser ajustado depois via Permissões */
+      // A plataforma só aceita "user" ou "admin" no invite; o role customizado
+      // (vendedor, backoffice, etc.) é gravado no User entity após o convite.
+      const platformRole = role === "master" ? "admin" : "user";
+      await base44.users.inviteUser(email.trim(), platformRole);
+      // Localiza o usuário recém-criado e aplica o role customizado + apelido.
+      try {
+        const list = await base44.entities.User.list("-created_date", 200);
+        const created = (list || []).find((u) => (u.email || "").toLowerCase() === email.trim().toLowerCase());
+        if (created) {
+          const updates = { role };
+          if (nickname.trim()) updates.nickname = nickname.trim();
+          await base44.entities.User.update(created.id, updates);
         }
+      } catch (_) {
+        /* silencioso: role/apelido podem ser ajustados depois via Permissões */
       }
       onInvited?.();
       onOpenChange(false);

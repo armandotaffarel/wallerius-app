@@ -12,8 +12,6 @@ const ROLES = [
   { value: "admin_revenda", label: "Revenda" },
   { value: "vendedor", label: "Vendedor" },
   { value: "backoffice", label: "Backoffice / Operador" },
-  { value: "preposto", label: "Preposto" },
-  { value: "cliente", label: "Cliente (Portal)" }
 ];
 
 const ALL_OPS = ["read", "create", "update", "delete"];
