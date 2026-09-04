@@ -36,6 +36,7 @@ import GestaoApolices from './pages/GestaoApolices';
 import ApoliceDetail from './pages/ApoliceDetail';
 import Vinculacoes from './pages/Vinculacoes';
 import SystemValidator from './pages/SystemValidator';
+import OAuthConsent from './pages/OAuthConsent';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -121,7 +122,10 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <AuthenticatedApp />
+          <Routes>
+            <Route path="/oauth/consent" element={<OAuthConsent />} />
+            <Route path="*" element={<AuthenticatedApp />} />
+          </Routes>
         </Router>
         <Toaster />
       </QueryClientProvider>
