@@ -50,8 +50,21 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
     base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
-    base44.entities.Reseller.list("name").then(setRevendas);
-  }, []);
+    // Carrega apenas revendas ativas — garante que o operador só selecione revendas
+    // válidas para concluir a efetivação. Caso a revenda já gravada no processo tenha
+    // sido desativada, ela é adicionada à lista para continuidade visual do seletor.
+    base44.entities.Reseller.filter({ status: "active" }, "name", 200).then((active) => {
+      const currentId = quote?.reseller_id;
+      const hasCurrent = active.some((r) => r.id === currentId);
+      if (currentId && !hasCurrent) {
+        return base44.entities.Reseller.list("name", 200).then((all) => {
+          const current = all.find((r) => r.id === currentId);
+          setRevendas(current ? [current, ...active] : active);
+        });
+      }
+      setRevendas(active);
+    });
+  }, [quote?.reseller_id]);
 
   const isVendaInterna = (revendaId) => {
     const r = revendas.find((x) => x.id === revendaId);
