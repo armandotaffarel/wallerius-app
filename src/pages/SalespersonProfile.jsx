@@ -17,13 +17,13 @@ import {
 } from "@/lib/policyMovementEnricher";
 import ProfileSummaryTab from "@/components/central/ProfileSummaryTab";
 
-// Carrega apenas os dados do vendedor específico (leve, sem carregar 3000 registros de cada entidade).
+// Carrega apenas os dados do vendedor específico (leve — filtra no servidor, sem carregar tudo).
 async function loadVendedorBase(email) {
-  const [policiesRaw, quotesRaw, movementsRaw, clientsRaw, tasksRaw, opportunitiesRaw, goalsRaw, resellersRaw] =
+  const [policiesRaw, quotesByEmail, quotesByPreposto, clientsRaw, tasksRaw, opportunitiesRaw, goalsRaw, resellersRaw] =
     await Promise.all([
       base44.entities.Policy.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
-      base44.entities.Quote.list("-created_date", 500).catch(() => []),
-      base44.entities.PolicyMovement.list("-created_date", 500).catch(() => []),
+      base44.entities.Quote.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
+      base44.entities.Quote.filter({ preposto_email: email }, "-created_date", 200).catch(() => []),
       base44.entities.Client.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
       base44.entities.Task.filter({ assignee_email: email }, "-created_date", 500).catch(() => []),
       base44.entities.CRMOpportunity.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
@@ -31,17 +31,20 @@ async function loadVendedorBase(email) {
       base44.entities.Reseller.list("name", 200).catch(() => []),
     ]);
 
+  // Merge quotes por vendedor + preposto (dedup por id)
+  const quoteMap = new Map();
+  [...quotesByEmail, ...quotesByPreposto].forEach((q) => quoteMap.set(q.id, q));
+  const quotesRaw = [...quoteMap.values()];
+
   const effectuatedAsPolicies = quotesRaw
-    .filter((q) => q.status === "negocio_efetivado" && q.salesperson_email === email)
+    .filter((q) => q.status === "negocio_efetivado")
     .map(quoteToPolicyLike);
   const mergedPolicies = [...policiesRaw, ...effectuatedAsPolicies];
-  const movementsByPolicy = indexMovementsByPolicy(movementsRaw);
-  const enrichedPolicies = applyMovementsToPolicies(mergedPolicies, movementsByPolicy);
 
   return {
-    policies: enrichedPolicies,
+    policies: mergedPolicies,
     quotes: quotesRaw,
-    movements: movementsRaw,
+    movements: [],
     clients: clientsRaw,
     tasks: tasksRaw,
     opportunities: opportunitiesRaw,
