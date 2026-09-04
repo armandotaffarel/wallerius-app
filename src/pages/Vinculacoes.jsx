@@ -3,7 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import {
   Plus, Building2, Edit, Trash2, Network, UserCircle, Users as UsersIcon,
-  ShieldCheck, Settings2, Crown, UserPlus
+  ShieldCheck, Settings2, Crown, UserPlus, UserCheck, Link2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ import GrupoFormDialog from "@/components/vinculacoes/GrupoFormDialog";
 import ResellerFormDialog from "@/components/vinculacoes/ResellerFormDialog";
 import UserPermissionsDialog from "@/components/vinculacoes/UserPermissionsDialog";
 import InviteUserDialog from "@/components/vinculacoes/InviteUserDialog";
+import PrepostoFormDialog from "@/components/vinculacoes/PrepostoFormDialog";
+import PrepostoLinkDialog from "@/components/vinculacoes/PrepostoLinkDialog";
 import ArvoreVinculos from "@/components/vinculacoes/ArvoreVinculos";
 import StatusBadge from "@/components/shared/StatusBadge";
 
@@ -43,16 +45,24 @@ export default function Vinculacoes() {
   const [userDialog, setUserDialog] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [inviteDialog, setInviteDialog] = useState(false);
+  const [prepostos, setPrepostos] = useState([]);
+  const [prepostoDialog, setPrepostoDialog] = useState(false);
+  const [editingPreposto, setEditingPreposto] = useState(null);
+  const [linkDialog, setLinkDialog] = useState(false);
+  const [linkingPreposto, setLinkingPreposto] = useState(null);
+  const [vendedoresList, setVendedoresList] = useState([]);
 
   const load = async () => {
     setLoading(true);
     setError("");
     try {
-      const [g, r, p, q] = await Promise.all([
+      const [g, r, p, q, preps, vends] = await Promise.all([
         base44.entities.Grupo.list("-created_date", 200),
         base44.entities.Reseller.list("-created_date", 200),
         base44.entities.Policy.list("-created_date", 500),
-        base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500)
+        base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
+        base44.entities.Preposto.list("-created_date", 500).catch(() => []),
+        base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => res.data?.users || []).catch(() => []),
       ]);
       let um = [];
       try {
@@ -65,6 +75,8 @@ export default function Vinculacoes() {
       setUsers(um);
       setPolicies(p || []);
       setEfetivados(q || []);
+      setPrepostos(preps || []);
+      setVendedoresList(vends);
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -141,6 +153,43 @@ export default function Vinculacoes() {
       flash("Permissões atualizadas.");
     } catch (e) {
       setError("Não foi possível salvar permissões: " + (e.message || String(e)));
+    }
+  };
+
+  const savePreposto = async (form) => {
+    try {
+      if (editingPreposto) {
+        await base44.entities.Preposto.update(editingPreposto.id, form);
+        flash("Preposto atualizado.");
+      } else {
+        await base44.entities.Preposto.create(form);
+        flash("Preposto criado.");
+      }
+      setEditingPreposto(null);
+      setPrepostoDialog(false);
+      await load();
+    } catch (e) {
+      setError("Não foi possível salvar o preposto: " + (e.message || String(e)));
+    }
+  };
+
+  const deletePreposto = async (id) => {
+    if (!window.confirm("Excluir este preposto? Registros de produção já vinculados não são alterados.")) return;
+    try { await base44.entities.Preposto.delete(id); flash("Preposto excluído."); }
+    catch (e) { setError(e.message || String(e)); }
+    await load();
+  };
+
+  const linkPreposto = async (payload) => {
+    if (!linkingPreposto) return;
+    try {
+      await base44.entities.Preposto.update(linkingPreposto.id, payload);
+      setLinkDialog(false);
+      setLinkingPreposto(null);
+      await load();
+      flash(payload.linked_user_id ? "Preposto vinculado ao cadastro." : "Vínculo removido.");
+    } catch (e) {
+      setError("Não foi possível vincular: " + (e.message || String(e)));
     }
   };
 
@@ -300,6 +349,98 @@ export default function Vinculacoes() {
         )}
       </section>
 
+      {/* Seção: Prepostos (direcionamento de produção) */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-sm font-heading font-semibold text-foreground flex items-center gap-2">
+            <UserCheck className="h-4 w-4 text-primary" /> Prepostos ({prepostos.length})
+          </h2>
+          <Button size="sm" variant="outline" onClick={() => { setEditingPreposto(null); setPrepostoDialog(true); }}>
+            <Plus className="h-3.5 w-3.5 mr-1" /> Novo Preposto
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Crie prepostos vinculados a um vendedor sem necessidade de cadastro na plataforma. Quando o preposto criar uma conta, vincule-o para atribuir a produção.
+        </p>
+        {prepostos.length === 0 ? (
+          <div className="bg-card border border-border rounded-lg p-6 text-center text-xs text-muted-foreground">
+            Nenhum preposto cadastrado. Clique em "Novo Preposto" para criar.
+          </div>
+        ) : (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="max-h-[320px] overflow-y-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 z-10">
+                  <tr>
+                    <th className="text-left py-2.5 px-3 min-w-[180px]">Preposto</th>
+                    <th className="text-left py-2.5 px-3 whitespace-nowrap">CPF/CNPJ</th>
+                    <th className="text-left py-2.5 px-3 min-w-[150px]">Vendedor</th>
+                    <th className="text-left py-2.5 px-3 min-w-[130px]">Revenda</th>
+                    <th className="text-left py-2.5 px-3 whitespace-nowrap">Cadastro</th>
+                    <th className="text-left py-2.5 px-3 whitespace-nowrap">Status</th>
+                    <th className="text-right py-2.5 px-3 whitespace-nowrap">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {prepostos.map((pr) => (
+                    <tr key={pr.id} className="border-t border-border/40 hover:bg-muted/20">
+                      <td className="py-2.5 px-3 font-medium">
+                        <div className="truncate max-w-[180px]">{pr.nome}</div>
+                        {pr.email && <div className="text-[11px] text-muted-foreground truncate max-w-[180px]">{pr.email}</div>}
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-muted-foreground whitespace-nowrap">{pr.cpf_cnpj || "—"}</td>
+                      <td className="py-2.5 px-3 text-xs">
+                        <span className="truncate block max-w-[150px]">{pr.vendedor_name || pr.vendedor_email || "—"}</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs">
+                        <span className="truncate block max-w-[130px]">{pr.reseller_name || "—"}</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs whitespace-nowrap">
+                        {pr.linked_user_email ? (
+                          <span className="text-secondary font-medium">✓ {pr.linked_user_email}</span>
+                        ) : (
+                          <span className="text-chart-3">sem cadastro</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3"><StatusBadge status={pr.status} /></td>
+                      <td className="py-2.5 px-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            title="Vincular cadastro"
+                            onClick={() => { setLinkingPreposto(pr); setLinkDialog(true); }}
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            onClick={() => { setEditingPreposto(pr); setPrepostoDialog(true); }}
+                          >
+                            <Edit className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            onClick={() => deletePreposto(pr.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Seção: Revendas */}
       <section className="space-y-2">
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -438,6 +579,21 @@ export default function Vinculacoes() {
         onOpenChange={setInviteDialog}
         currentUser={currentUser}
         onInvited={load}
+      />
+      <PrepostoFormDialog
+        open={prepostoDialog}
+        onOpenChange={(v) => { setPrepostoDialog(v); if (!v) setEditingPreposto(null); }}
+        preposto={editingPreposto}
+        vendedores={vendedoresList}
+        resellers={resellers}
+        onSave={savePreposto}
+      />
+      <PrepostoLinkDialog
+        open={linkDialog}
+        onOpenChange={(v) => { setLinkDialog(v); if (!v) setLinkingPreposto(null); }}
+        preposto={linkingPreposto}
+        users={users}
+        onLink={linkPreposto}
       />
     </div>
   );
