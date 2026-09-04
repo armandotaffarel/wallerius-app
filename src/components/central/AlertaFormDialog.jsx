@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -7,11 +7,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 
+// Vínculo opcional do alerta a um registro do CRM ou Tarefa.
+// Quando selecionado, preenche context_label e context_link automaticamente,
+// permitindo que o vendedor clique no alerta e vá direto ao registro.
 export default function AlertaFormDialog({ open, onOpenChange, vendedores, user, onCreated }) {
   const [selected, setSelected] = useState([]);
   const [priority, setPriority] = useState("atencao");
   const [category, setCategory] = useState("operacional");
   const [message, setMessage] = useState("");
+  const [linkType, setLinkType] = useState("none"); // none | crm | task
+  const [linkTargetId, setLinkTargetId] = useState("");
+  const [opportunities, setOpportunities] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [loadingLinks, setLoadingLinks] = useState(false);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
@@ -21,8 +29,39 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
       setPriority("atencao");
       setCategory("operacional");
       setMessage("");
+      setLinkType("none");
+      setLinkTargetId("");
     }
   }, [open]);
+
+  // Carrega oportunidades e tarefas dos vendedores selecionados para vincular o alerta.
+  useEffect(() => {
+    if (!open || linkType === "none") return;
+    let cancelled = false;
+    (async () => {
+      setLoadingLinks(true);
+      try {
+        if (linkType === "crm") {
+          const list = await base44.entities.CRMOpportunity.list("-updated_date", 500).catch(() => []);
+          if (cancelled) return;
+          const filtered = selected.length
+            ? list.filter((o) => selected.includes(o.salesperson_email))
+            : list;
+          setOpportunities(filtered.filter((o) => !["won", "lost"].includes(o.stage)));
+        } else if (linkType === "task") {
+          const list = await base44.entities.Task.list("-updated_date", 500).catch(() => []);
+          if (cancelled) return;
+          const filtered = selected.length
+            ? list.filter((t) => selected.includes(t.assignee_email))
+            : list;
+          setTasks(filtered.filter((t) => !t.completed));
+        }
+      } finally {
+        if (!cancelled) setLoadingLinks(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [open, linkType, selected.join(",")]);
 
   const toggleVendedor = (email) => {
     setSelected(prev => prev.includes(email) ? prev.filter(e => e !== email) : [...prev, email]);
@@ -33,11 +72,41 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
     else setSelected(vendedores.map(v => v.email));
   };
 
+  const linkOptions = useMemo(() => {
+    if (linkType === "crm") return opportunities;
+    if (linkType === "task") return tasks;
+    return [];
+  }, [linkType, opportunities, tasks]);
+
+  const selectedLink = useMemo(() => {
+    if (!linkTargetId) return null;
+    return linkOptions.find((o) => o.id === linkTargetId) || null;
+  }, [linkOptions, linkTargetId]);
+
+  // Monta context_label e context_link a partir do registro vinculado.
+  const buildContext = () => {
+    if (linkType === "none" || !selectedLink) return { context_label: "Alerta do Gestor", context_link: "" };
+    if (linkType === "crm") {
+      return {
+        context_label: selectedLink.client_name || "Oportunidade CRM",
+        context_link: "/crm",
+      };
+    }
+    if (linkType === "task") {
+      return {
+        context_label: selectedLink.title + (selectedLink.client_name ? ` — ${selectedLink.client_name}` : ""),
+        context_link: "/tasks",
+      };
+    }
+    return { context_label: "Alerta do Gestor", context_link: "" };
+  };
+
   const submit = async () => {
     if (selected.length === 0 || !message.trim()) return;
     setSaving(true);
     try {
       const now = new Date().toISOString();
+      const ctx = buildContext();
       const alerts = selected.map(email => {
         const v = vendedores.find(x => x.email === email);
         return {
@@ -53,7 +122,8 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
           is_manual: true,
           created_by_email: user?.email,
           created_by_name: user?.full_name || "",
-          context_label: "Alerta do Gestor",
+          context_label: ctx.context_label,
+          context_link: ctx.context_link,
         };
       });
       await base44.entities.SalesAlert.bulkCreate(alerts);
@@ -120,6 +190,42 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
               </Select>
             </div>
           </div>
+
+          {/* Vínculo opcional com CRM ou Tarefa */}
+          <div className="space-y-1.5">
+            <Label>Vincular a registro (opcional)</Label>
+            <Select value={linkType} onValueChange={(v) => { setLinkType(v); setLinkTargetId(""); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sem vínculo</SelectItem>
+                <SelectItem value="crm">Oportunidade do CRM</SelectItem>
+                <SelectItem value="task">Tarefa / Compromisso</SelectItem>
+              </SelectContent>
+            </Select>
+            {linkType !== "none" && (
+              <Select value={linkTargetId} onValueChange={setLinkTargetId} disabled={loadingLinks || linkOptions.length === 0}>
+                <SelectTrigger>
+                  <SelectValue placeholder={loadingLinks ? "Carregando..." : linkOptions.length === 0 ? "Nenhum registro disponível" : "Selecione..."} />
+                </SelectTrigger>
+                <SelectContent>
+                  {linkType === "crm" && opportunities.map(o => (
+                    <SelectItem key={o.id} value={o.id}>
+                      {o.client_name} — {o.salesperson_name || "Sem vendedor"} ({o.stage})
+                    </SelectItem>
+                  ))}
+                  {linkType === "task" && tasks.map(t => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.title}{t.client_name ? ` — ${t.client_name}` : ""}{t.assignee_name ? ` · ${t.assignee_name}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {linkType !== "none" && selected.length === 0 && (
+              <p className="text-[11px] text-muted-foreground">Dica: selecione vendedores acima para filtrar os registros vinculados.</p>
+            )}
+          </div>
+
           <div className="space-y-1.5">
             <Label>Mensagem</Label>
             <Textarea value={message} onChange={e => setMessage(e.target.value)} rows={4} placeholder="Escreva a mensagem do alerta que o vendedor verá..." />

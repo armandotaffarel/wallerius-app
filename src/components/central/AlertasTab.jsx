@@ -1,10 +1,25 @@
 import { useState, useEffect, useMemo } from "react";
-import { BellRing, CheckCircle2, Shield, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { BellRing, CheckCircle2, Shield, Plus, ExternalLink, Users, CheckSquare, FileText, User } from "lucide-react";
 import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import { base44 } from "@/api/base44Client";
 import { generateAlerts, DEFAULT_ALERT_RULES } from "@/lib/salesCentralData";
 import { useToast } from "@/components/ui/use-toast";
 import AlertaFormDialog from "@/components/central/AlertaFormDialog";
+
+// Vinculação direta: ícone + label do módulo relacionado ao alerta
+const LINK_META = {
+  "/crm": { icon: Users, label: "CRM", className: "text-primary" },
+  "/tasks": { icon: CheckSquare, label: "Tarefa", className: "text-chart-4" },
+  "/quote-process": { icon: FileText, label: "Cotação", className: "text-chart-3" },
+  "/clients": { icon: User, label: "Cliente", className: "text-secondary" },
+};
+
+function getLinkMeta(link) {
+  if (!link) return null;
+  const key = Object.keys(LINK_META).find((k) => link.startsWith(k));
+  return key ? LINK_META[key] : null;
+}
 
 const PRIORITY_STYLES = {
   critico: "bg-destructive/15 text-destructive border-destructive/30",
@@ -20,6 +35,7 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
   const [filter, setFilter] = useState("aberto");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const loadAlerts = async () => {
     try {
@@ -41,11 +57,13 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
     isVendedor ? alerts.filter(a => a.vendedor_email === user?.email) : alerts,
   [alerts, isVendedor, user]);
 
-  // Vendedor não vê alertas gerados automáticos (não pode persistir)
+  // Vendedor vê apenas os alertas gerados do seu CRM/Tarefas (sem persistir).
+  // Master vê todos os alertas gerados da equipe.
   const newAlerts = useMemo(() => {
-    if (isVendedor) return [];
-    return generateAlerts(base, vendedores, alerts, rules);
-  }, [base, vendedores, alerts, rules, isVendedor]);
+    const generated = generateAlerts(base, vendedores, alerts, rules);
+    if (isVendedor) return generated.filter((a) => a.vendedor_email === user?.email);
+    return generated;
+  }, [base, vendedores, alerts, rules, isVendedor, user]);
 
   const allOpen = useMemo(() => {
     const open = myAlerts.filter((a) => a.status === "aberto");
@@ -159,26 +177,44 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
             </div>
           </div>
           <div className="divide-y divide-border/60 max-h-[500px] overflow-y-auto kanban-scrollbar">
-            {filtered.map((a, i) => (
-              <div key={a.id || a.dedup_key || i} className="px-4 py-3 flex items-start gap-3 hover:bg-muted/30">
-                <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border uppercase shrink-0 mt-0.5 ${PRIORITY_STYLES[a.priority] || PRIORITY_STYLES.informativo}`}>{a.priority}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{a.is_manual && a.message ? a.message : a.rule_label}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    {a.context_label && `${a.context_label} · `}
-                    {a.vendedor_name || "Equipe"}
-                    {a.is_manual && a.created_by_name && ` · por ${a.created_by_name}`}
-                  </p>
-                </div>
-                {a.status === "aberto" && (
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => resolve(a, "ignorado")} className="text-[11px] text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted">Ignorar</button>
-                    <button onClick={() => resolve(a, "resolvido")} className="text-[11px] text-secondary hover:text-secondary/80 px-1.5 py-0.5 rounded hover:bg-secondary/10 font-medium">Resolver</button>
+            {filtered.map((a, i) => {
+              const linkMeta = getLinkMeta(a.context_link);
+              const LinkIcon = linkMeta?.icon;
+              const canOpen = !!a.context_link && a.status === "aberto";
+              return (
+                <div key={a.id || a.dedup_key || i} className={`px-4 py-3 flex items-start gap-3 ${canOpen ? "hover:bg-muted/40 cursor-pointer" : "hover:bg-muted/30"}`} onClick={() => canOpen && navigate(a.context_link)}>
+                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border uppercase shrink-0 mt-0.5 ${PRIORITY_STYLES[a.priority] || PRIORITY_STYLES.informativo}`}>{a.priority}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-medium">{a.is_manual && a.message ? a.message : a.rule_label}</p>
+                      {linkMeta && (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted ${linkMeta.className} shrink-0`}>
+                          {LinkIcon && <LinkIcon className="h-3 w-3" />}
+                          {linkMeta.label}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      {a.context_label && `${a.context_label} · `}
+                      {a.vendedor_name || "Equipe"}
+                      {a.is_manual && a.created_by_name && ` · por ${a.created_by_name}`}
+                    </p>
                   </div>
-                )}
-                {a.status === "resolvido" && <span className="text-[11px] text-secondary shrink-0">✓ Resolvido</span>}
-              </div>
-            ))}
+                  {a.status === "aberto" && (
+                    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      {a.context_link && (
+                        <button onClick={() => navigate(a.context_link)} className="text-[11px] text-primary hover:text-primary/80 px-1.5 py-0.5 rounded hover:bg-primary/10 font-medium inline-flex items-center gap-1" title={`Abrir no ${linkMeta?.label || "módulo"}`}>
+                          <ExternalLink className="h-3 w-3" /> Abrir
+                        </button>
+                      )}
+                      <button onClick={() => resolve(a, "ignorado")} className="text-[11px] text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted">Ignorar</button>
+                      <button onClick={() => resolve(a, "resolvido")} className="text-[11px] text-secondary hover:text-secondary/80 px-1.5 py-0.5 rounded hover:bg-secondary/10 font-medium">Resolver</button>
+                    </div>
+                  )}
+                  {a.status === "resolvido" && <span className="text-[11px] text-secondary shrink-0">✓ Resolvido</span>}
+                </div>
+              );
+            })}
             {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-10">Nenhum alerta {filter === "aberto" ? "aberto" : "resolvido"}. 🎉</p>}
           </div>
         </div>
