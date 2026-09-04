@@ -1,0 +1,133 @@
+{
+  "name": "VendedorNote",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "informacao",
+        "anotacao",
+        "lembrete",
+        "demanda"
+      ],
+      "default": "anotacao",
+      "description": "Tipo: informacao, anotacao, lembrete, demanda"
+    },
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo da anota\u00e7\u00e3o/lembrete/demanda"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o detalhada"
+    },
+    "vendedor_email": {
+      "type": "string",
+      "description": "Vendedor propriet\u00e1rio (denormalizado para RLS \u2014 s\u00f3 o vendedor e o master veem)"
+    },
+    "vendedor_name": {
+      "type": "string"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Quem criou a anota\u00e7\u00e3o (master ou o pr\u00f3prio vendedor)"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data limite (lembrete/demanda)"
+    },
+    "done": {
+      "type": "boolean",
+      "default": false,
+      "description": "Anota\u00e7\u00e3o/demanda conclu\u00edda"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "baixa",
+        "media",
+        "alta"
+      ],
+      "default": "media"
+    }
+  },
+  "required": [
+    "type",
+    "title",
+    "vendedor_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.vendedor_email": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.vendedor_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.vendedor_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.vendedor_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

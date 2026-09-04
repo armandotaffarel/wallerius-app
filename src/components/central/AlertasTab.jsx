@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
-import { BellRing, AlertOctagon, CheckCircle2, Clock, Shield, ChevronRight } from "lucide-react";
+import { BellRing, CheckCircle2, Shield, Plus } from "lucide-react";
 import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import { base44 } from "@/api/base44Client";
-import { generateAlerts, DEFAULT_ALERT_RULES, fmtBRL } from "@/lib/salesCentralData";
+import { generateAlerts, DEFAULT_ALERT_RULES } from "@/lib/salesCentralData";
 import { useToast } from "@/components/ui/use-toast";
+import AlertaFormDialog from "@/components/central/AlertaFormDialog";
 
 const PRIORITY_STYLES = {
   critico: "bg-destructive/15 text-destructive border-destructive/30",
@@ -12,45 +13,51 @@ const PRIORITY_STYLES = {
   informativo: "bg-muted text-muted-foreground border-border",
 };
 
-export default function AlertasTab({ base, vendedores }) {
+export default function AlertasTab({ base, vendedores, isVendedor, isMaster, user }) {
   const [alerts, setAlerts] = useState([]);
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("aberto");
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [al, rl] = await Promise.all([
-          base44.entities.SalesAlert.list("-raised_at", 500).catch(() => []),
-          base44.entities.SalesAlertRule.list("rule_type", 50).catch(() => []),
-        ]);
-        setAlerts(al);
-        setRules(rl.length ? rl : DEFAULT_ALERT_RULES);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+  const loadAlerts = async () => {
+    try {
+      const [al, rl] = await Promise.all([
+        base44.entities.SalesAlert.list("-raised_at", 500).catch(() => []),
+        base44.entities.SalesAlertRule.list("rule_type", 50).catch(() => []),
+      ]);
+      setAlerts(al);
+      setRules(rl.length ? rl : DEFAULT_ALERT_RULES);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => { loadAlerts(); }, []);
+
+  // Vendedor: apenas alertas dirigidos a ele
+  const myAlerts = useMemo(() =>
+    isVendedor ? alerts.filter(a => a.vendedor_email === user?.email) : alerts,
+  [alerts, isVendedor, user]);
+
+  // Vendedor não vê alertas gerados automáticos (não pode persistir)
   const newAlerts = useMemo(() => {
-    const generated = generateAlerts(base, vendedores, alerts, rules);
-    return generated;
-  }, [base, vendedores, alerts, rules]);
+    if (isVendedor) return [];
+    return generateAlerts(base, vendedores, alerts, rules);
+  }, [base, vendedores, alerts, rules, isVendedor]);
 
   const allOpen = useMemo(() => {
-    const open = alerts.filter((a) => a.status === "aberto");
+    const open = myAlerts.filter((a) => a.status === "aberto");
     const existingKeys = new Set(open.map((a) => a.dedup_key));
     const fresh = newAlerts.filter((a) => !existingKeys.has(a.dedup_key));
     return [...fresh, ...open].sort((a, b) => {
       const order = { critico: 0, alta: 1, atencao: 2, informativo: 3 };
       return (order[a.priority] || 9) - (order[b.priority] || 9);
     });
-  }, [alerts, newAlerts]);
+  }, [myAlerts, newAlerts]);
 
-  const resolved = useMemo(() => alerts.filter((a) => a.status === "resolvido"), [alerts]);
-
+  const resolved = useMemo(() => myAlerts.filter((a) => a.status === "resolvido"), [myAlerts]);
   const filtered = filter === "aberto" ? allOpen : filter === "resolvido" ? resolved : allOpen;
 
   const persistNew = async () => {
@@ -67,31 +74,43 @@ export default function AlertasTab({ base, vendedores }) {
   };
 
   const resolve = async (alert, status = "resolvido") => {
-    if (alert.id) {
-      await base44.entities.SalesAlert.update(alert.id, {
-        status,
-        resolved_at: new Date().toISOString(),
-      });
-      setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, status } : a)));
-    } else {
-      const created = await base44.entities.SalesAlert.create({
-        ...alert,
-        status,
-        resolved_at: new Date().toISOString(),
-      });
-      setAlerts((prev) => [created, ...prev]);
+    try {
+      if (alert.id) {
+        await base44.entities.SalesAlert.update(alert.id, {
+          status,
+          resolved_at: new Date().toISOString(),
+          resolved_by_email: user?.email,
+          resolved_by_name: user?.full_name || "",
+        });
+        setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, status } : a)));
+      } else if (isMaster) {
+        const created = await base44.entities.SalesAlert.create({
+          ...alert,
+          status,
+          resolved_at: new Date().toISOString(),
+          resolved_by_email: user?.email,
+          resolved_by_name: user?.full_name || "",
+        });
+        setAlerts((prev) => [created, ...prev]);
+      }
+    } catch (e) {
+      toast({ title: "Erro ao resolver alerta", variant: "destructive" });
     }
   };
 
   const toggleRule = async (rule) => {
     const updated = { ...rule, is_active: !rule.is_active, updated_at: new Date().toISOString() };
-    if (rule.id) {
-      await base44.entities.SalesAlertRule.update(rule.id, updated);
-    } else {
-      const created = await base44.entities.SalesAlertRule.create(updated);
-      updated.id = created.id;
+    try {
+      if (rule.id) {
+        await base44.entities.SalesAlertRule.update(rule.id, updated);
+      } else {
+        const created = await base44.entities.SalesAlertRule.create(updated);
+        updated.id = created.id;
+      }
+      setRules((prev) => prev.map((r) => (r.rule_type === rule.rule_type ? updated : r)));
+    } catch (e) {
+      toast({ title: "Erro ao atualizar regra", variant: "destructive" });
     }
-    setRules((prev) => prev.map((r) => (r.rule_type === rule.rule_type ? updated : r)));
   };
 
   const byCategory = useMemo(() => {
@@ -108,26 +127,34 @@ export default function AlertasTab({ base, vendedores }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-1">
           <SalesCentralKpi icon={BellRing} label="Alertas Abertos" value={String(allOpen.length)} tone="red" />
-          <SalesCentralKpi icon={AlertOctagon} label="Críticos" value={String(allOpen.filter((a) => a.priority === "critico").length)} tone="red" />
           <SalesCentralKpi icon={CheckCircle2} label="Resolvidos" value={String(resolved.length)} tone="green" />
-          <SalesCentralKpi icon={Shield} label="Regras Ativas" value={String(rules.filter((r) => r.is_active).length)} tone="blue" sub={`${rules.length} regras`} />
+          {isMaster && <SalesCentralKpi icon={Shield} label="Regras Ativas" value={String(rules.filter((r) => r.is_active).length)} tone="blue" sub={`${rules.length} regras`} />}
         </div>
-        <button onClick={persistNew} className="ml-3 h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 shrink-0">
-          Registrar {newAlerts.length} novo(s)
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {isMaster && newAlerts.length > 0 && (
+            <button onClick={persistNew} className="h-9 px-3 rounded-md bg-muted text-foreground text-xs font-medium hover:bg-muted/80">
+              Registrar {newAlerts.length} novo(s)
+            </button>
+          )}
+          {isMaster && (
+            <button onClick={() => setCreateDialogOpen(true)} className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 inline-flex items-center gap-1.5">
+              <Plus className="h-3.5 w-3.5" /> Criar Alerta
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Central de Alertas */}
         <div className="lg:col-span-2 bg-card border border-border rounded-xl shadow-soft overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h3 className="text-sm font-heading font-semibold flex items-center gap-2"><BellRing className="h-4 w-4 text-destructive" /> Central de Alertas</h3>
+            <h3 className="text-sm font-heading font-semibold flex items-center gap-2"><BellRing className="h-4 w-4 text-destructive" /> {isVendedor ? "Meus Alertas" : "Central de Alertas"}</h3>
             <div className="flex items-center gap-1 bg-muted/60 rounded-lg p-0.5">
               {["aberto", "resolvido"].map((f) => (
-                <button key={f} onClick={() => setFilter(f)} className={`px-2.5 py-1 rounded text-xs font-medium capitalize ${filter === f ? "bg-card shadow-soft text-foreground" : "text-muted-foreground"}`}>{f === "aberto" ? "Abertos" : "Resolvidos"}</button>
+                <button key={f} onClick={() => setFilter(f)} className={`px-2.5 py-1 rounded text-xs font-medium ${filter === f ? "bg-card shadow-soft text-foreground" : "text-muted-foreground"}`}>{f === "aberto" ? "Abertos" : "Resolvidos"}</button>
               ))}
             </div>
           </div>
@@ -136,8 +163,12 @@ export default function AlertasTab({ base, vendedores }) {
               <div key={a.id || a.dedup_key || i} className="px-4 py-3 flex items-start gap-3 hover:bg-muted/30">
                 <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border uppercase shrink-0 mt-0.5 ${PRIORITY_STYLES[a.priority] || PRIORITY_STYLES.informativo}`}>{a.priority}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{a.rule_label}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">{a.context_label} · {a.vendedor_name || "Equipe"}</p>
+                  <p className="text-sm font-medium">{a.is_manual && a.message ? a.message : a.rule_label}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {a.context_label && `${a.context_label} · `}
+                    {a.vendedor_name || "Equipe"}
+                    {a.is_manual && a.created_by_name && ` · por ${a.created_by_name}`}
+                  </p>
                 </div>
                 {a.status === "aberto" && (
                   <div className="flex items-center gap-1 shrink-0">
@@ -167,28 +198,40 @@ export default function AlertasTab({ base, vendedores }) {
             </div>
           </div>
 
-          {/* Regras ativas */}
-          <div className="bg-card border border-border rounded-xl shadow-soft p-4">
-            <h3 className="text-sm font-heading font-semibold mb-3 flex items-center gap-2"><Shield className="h-4 w-4 text-primary" /> Regras de Alerta</h3>
-            <div className="space-y-2 max-h-[280px] overflow-y-auto kanban-scrollbar">
-              {rules.map((r) => (
-                <div key={r.rule_type} className="flex items-center justify-between gap-2 py-1.5">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium truncate">{r.label}</p>
-                    <p className="text-[10px] text-muted-foreground capitalize">{r.priority} · {r.category}</p>
+          {/* Regras ativas — só master */}
+          {isMaster && (
+            <div className="bg-card border border-border rounded-xl shadow-soft p-4">
+              <h3 className="text-sm font-heading font-semibold mb-3 flex items-center gap-2"><Shield className="h-4 w-4 text-primary" /> Regras de Alerta</h3>
+              <div className="space-y-2 max-h-[280px] overflow-y-auto kanban-scrollbar">
+                {rules.map((r) => (
+                  <div key={r.rule_type} className="flex items-center justify-between gap-2 py-1.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium truncate">{r.label}</p>
+                      <p className="text-[10px] text-muted-foreground capitalize">{r.priority} · {r.category}</p>
+                    </div>
+                    <button
+                      onClick={() => toggleRule(r)}
+                      className={`w-9 h-5 rounded-full relative transition-colors shrink-0 ${r.is_active ? "bg-secondary" : "bg-muted"}`}
+                    >
+                      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${r.is_active ? "left-4" : "left-0.5"}`} />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => toggleRule(r)}
-                    className={`w-9 h-5 rounded-full relative transition-colors shrink-0 ${r.is_active ? "bg-secondary" : "bg-muted"}`}
-                  >
-                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${r.is_active ? "left-4" : "left-0.5"}`} />
-                  </button>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
+
+      {isMaster && (
+        <AlertaFormDialog
+          open={createDialogOpen}
+          onOpenChange={setCreateDialogOpen}
+          vendedores={vendedores}
+          user={user}
+          onCreated={loadAlerts}
+        />
+      )}
     </div>
   );
 }

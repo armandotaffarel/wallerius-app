@@ -9,6 +9,7 @@ import EquipeTab from "@/components/central/EquipeTab";
 import RotinaTab from "@/components/central/RotinaTab";
 import MetasTab from "@/components/central/MetasTab";
 import AlertasTab from "@/components/central/AlertasTab";
+import VendedorNotasTab from "@/components/central/VendedorNotasTab";
 import {
   loadSalesCentralBase,
   fetchVendedores,
@@ -51,6 +52,9 @@ function monthKeyFromDate(d) {
 
 export default function SalesCentral() {
   const { user } = useOutletContext() || {};
+  const userRole = user?.role;
+  const isVendedor = ["vendedor", "preposto"].includes(userRole);
+  const isMaster = ["master", "admin"].includes(userRole);
   const [loading, setLoading] = useState(true);
   const [base, setBase] = useState(null);
   const [vendedores, setVendedores] = useState([]);
@@ -63,9 +67,17 @@ export default function SalesCentral() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [b, vends] = await Promise.all([loadSalesCentralBase(), fetchVendedores()]);
+      const [b, vends] = await Promise.all([
+        loadSalesCentralBase(),
+        fetchVendedores().catch(() => []),
+      ]);
       setBase(b);
-      setVendedores(vends);
+      if (isVendedor) {
+        const myVends = vends.filter(v => v.email === user?.email);
+        setVendedores(myVends.length > 0 ? myVends : (user?.email ? [user] : []));
+      } else {
+        setVendedores(vends);
+      }
     } finally {
       setLoading(false);
     }
@@ -84,7 +96,6 @@ export default function SalesCentral() {
     return months;
   }, [range]);
 
-  // Métricas por vendedor agregadas em todos os meses do período
   const metrics = useMemo(() => {
     if (!base || !vendedores.length) return [];
     return vendedores
@@ -115,6 +126,15 @@ export default function SalesCentral() {
     return Array.from(set).sort();
   }, [base]);
 
+  if (!isMaster && !isVendedor) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] text-center gap-3">
+        <Users className="h-10 w-10 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Acesso restrito a Vendedores e Gestores.</p>
+      </div>
+    );
+  }
+
   if (loading || !base) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
@@ -127,7 +147,7 @@ export default function SalesCentral() {
     <div className="p-4 md:p-6 space-y-4 max-w-[1600px] mx-auto">
       <PageHeader
         title="Central de Vendedores"
-        subtitle="Gestão comercial da equipe: rotina, performance e desenvolvimento"
+        subtitle={isVendedor ? "Seus indicadores, anotações e alertas" : "Gestão comercial da equipe: rotina, performance e desenvolvimento"}
         icon={Users}
         actions={
           <button onClick={loadData} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md hover:bg-muted/50">
@@ -148,41 +168,49 @@ export default function SalesCentral() {
             </button>
           ))}
         </div>
-        <SalesCentralFilters
-          periodLabel={range.label}
-          vendedorFilter={vendedorFilter}
-          setVendedorFilter={setVendedorFilter}
-          vendedores={vendedores}
-          regiaoFilter={regiaoFilter}
-          setRegiaoFilter={setRegiaoFilter}
-          regioes={regioes}
-          search={search}
-          setSearch={setSearch}
-        />
+        {isMaster && (
+          <SalesCentralFilters
+            periodLabel={range.label}
+            vendedorFilter={vendedorFilter}
+            setVendedorFilter={setVendedorFilter}
+            vendedores={vendedores}
+            regiaoFilter={regiaoFilter}
+            setRegiaoFilter={setRegiaoFilter}
+            regioes={regioes}
+            search={search}
+            setSearch={setSearch}
+          />
+        )}
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 max-w-3xl">
+        <TabsList className={`grid w-full grid-cols-2 max-w-3xl ${isMaster ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
           <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-          <TabsTrigger value="equipe">Equipe</TabsTrigger>
+          {isMaster && <TabsTrigger value="equipe">Equipe</TabsTrigger>}
           <TabsTrigger value="rotina">Rotina Comercial</TabsTrigger>
           <TabsTrigger value="metas">Metas</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
+          <TabsTrigger value="anotacoes">Anotações</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4">
-          <OverviewTab base={base} vendedores={vendedores} metrics={metrics} teamKpis={teamKpis} range={range} periodMonths={periodMonths} />
+          <OverviewTab base={base} vendedores={vendedores} metrics={metrics} teamKpis={teamKpis} range={range} periodMonths={periodMonths} isVendedor={isVendedor} user={user} />
         </TabsContent>
-        <TabsContent value="equipe" className="mt-4">
-          <EquipeTab base={base} vendedores={vendedores} metrics={metrics} />
-        </TabsContent>
+        {isMaster && (
+          <TabsContent value="equipe" className="mt-4">
+            <EquipeTab base={base} vendedores={vendedores} metrics={metrics} />
+          </TabsContent>
+        )}
         <TabsContent value="rotina" className="mt-4">
           <RotinaTab base={base} vendedores={vendedores} />
         </TabsContent>
         <TabsContent value="metas" className="mt-4">
-          <MetasTab base={base} vendedores={vendedores} metrics={metrics} />
+          <MetasTab base={base} vendedores={vendedores} metrics={metrics} isVendedor={isVendedor} user={user} />
         </TabsContent>
         <TabsContent value="alertas" className="mt-4">
-          <AlertasTab base={base} vendedores={vendedores} />
+          <AlertasTab base={base} vendedores={vendedores} isVendedor={isVendedor} isMaster={isMaster} user={user} />
+        </TabsContent>
+        <TabsContent value="anotacoes" className="mt-4">
+          <VendedorNotasTab user={user} vendedores={vendedores} isMaster={isMaster} />
         </TabsContent>
       </Tabs>
     </div>

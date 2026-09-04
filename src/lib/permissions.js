@@ -50,7 +50,7 @@ const ROLE_DEFAULTS = {
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
     insurance_lines: ["read","create","update"], insurers: ["read","create","update"],
-    sales_coach: ["read"], sales_central: ["read","update"], propostas: ["read","create","update","delete"]
+    sales_coach: ["read"], propostas: ["read","create","update","delete"]
   },
   admin_revenda: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
@@ -72,10 +72,12 @@ const ROLE_DEFAULTS = {
     closings: ["read"],
     documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
     rural: ["read"],
+    sales_central: ["read"],
     propostas: ["read","create","update","delete"]
   },
   preposto: {
     dashboard: ["read"], quotes: ["read","create","update"], tasks: ["read","create","update"],
+    sales_central: ["read"],
     propostas: ["read","create","update", "delete"]
   },
   cliente: { client_portal: ["read"] },
