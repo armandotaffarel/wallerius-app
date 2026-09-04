@@ -92,7 +92,9 @@
           }
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
+          "user_condition": {
+            "role": "backoffice"
+          }
         },
         {
           "data.salesperson_email": "{{user.email}}"
@@ -105,7 +107,7 @@
               }
             },
             {
-              "data.grupo_id": "{{user.data.grupo_id}}"
+              "data.reseller_id": "{{user.data.reseller_id}}"
             }
           ]
         },
