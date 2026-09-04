@@ -16,8 +16,20 @@ const URGENCIA_STYLES = {
 export default function OverviewTab({ base, vendedores, metrics, teamKpis, range, periodMonths, isVendedor, user }) {
   const navigate = useNavigate();
 
-  const priorities = useMemo(() => computePriorities(base, vendedores), [base, vendedores]);
-  const funnel = useMemo(() => computeTeamFunnel(base), [base]);
+  const priorities = useMemo(() => {
+    const all = computePriorities(base, vendedores);
+    if (isVendedor && user?.email) {
+      return all.filter((p) => p.vendedor_email === user.email);
+    }
+    return all;
+  }, [base, vendedores, isVendedor, user]);
+  const funnel = useMemo(() => {
+    if (isVendedor && user?.email) {
+      const filteredBase = { ...base, opportunities: base.opportunities.filter((o) => o.salesperson_email === user.email) };
+      return computeTeamFunnel(filteredBase);
+    }
+    return computeTeamFunnel(base);
+  }, [base, isVendedor, user]);
 
   const ranking = useMemo(() =>
     [...metrics].sort((a, b) => b.premium - a.premium).slice(0, 5),
@@ -28,9 +40,11 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
   return (
     <div className="space-y-4">
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
+      <div className={`grid grid-cols-2 md:grid-cols-4 gap-3 ${isVendedor ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
         <SalesCentralKpi icon={DollarSign} label={isVendedor ? "Meu Prêmio" : "Prêmio Total"} value={fmtBRL(teamKpis?.premium || 0)} tone="blue" sub={`${teamKpis?.closedDeals || 0} negócios fechados`} />
-        <SalesCentralKpi icon={TrendingUp} label={isVendedor ? "Minha Comissão" : "Comissão Total"} value={fmtBRL(teamKpis?.commission || 0)} tone="green" />
+        {!isVendedor && (
+          <SalesCentralKpi icon={TrendingUp} label="Comissão Total" value={fmtBRL(teamKpis?.commission || 0)} tone="green" />
+        )}
         <SalesCentralKpi icon={Target} label="Meta" value={fmtBRL(teamKpis?.teamGoal || 0)} tone="default" sub={`${teamKpis?.achievement || 0}% atingido`} />
         <SalesCentralKpi icon={FileText} label="Cotações em Aberto" value={String(teamKpis?.openQuotes || 0)} tone="orange" sub={`Conversão ${teamKpis?.conversion || 0}%`} />
         <SalesCentralKpi icon={AlertTriangle} label="Atividades Vencidas" value={String(teamKpis?.overdueTasks || 0)} tone="red" />
@@ -48,15 +62,17 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
               </div>
               <div className="ml-auto"><StatusPill status={myMetric.status} /></div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className={`grid grid-cols-2 ${isVendedor ? "md:grid-cols-3" : "md:grid-cols-4"} gap-3`}>
               <div className="bg-muted/30 rounded-lg p-3">
                 <p className="text-[11px] text-muted-foreground">Prêmio</p>
                 <p className="text-lg font-heading font-semibold text-primary">{fmtBRL(myMetric.premium)}</p>
               </div>
-              <div className="bg-muted/30 rounded-lg p-3">
-                <p className="text-[11px] text-muted-foreground">Comissão</p>
-                <p className="text-lg font-heading font-semibold text-secondary">{fmtBRL(myMetric.commission)}</p>
-              </div>
+              {!isVendedor && (
+                <div className="bg-muted/30 rounded-lg p-3">
+                  <p className="text-[11px] text-muted-foreground">Comissão</p>
+                  <p className="text-lg font-heading font-semibold text-secondary">{fmtBRL(myMetric.commission)}</p>
+                </div>
+              )}
               <div className="bg-muted/30 rounded-lg p-3">
                 <p className="text-[11px] text-muted-foreground">Meta</p>
                 <p className="text-lg font-heading font-semibold">{fmtBRL(myMetric.goalValue)}</p>

@@ -117,7 +117,24 @@ export default function SalesCentral() {
       .filter(Boolean);
   }, [base, vendedores, periodMonths]);
 
-  const teamKpis = useMemo(() => (base ? computeTeamKpis(base, metrics, periodMonths[0]) : null), [base, metrics, periodMonths]);
+  // Para vendedores, filtra o base para conter apenas seus próprios registros,
+  // garantindo que todas as abas (Rotina, Alertas, Visão Geral) vejam só o seu.
+  const scopedBase = useMemo(() => {
+    if (!base) return base;
+    if (!isVendedor || !user?.email) return base;
+    const email = user.email;
+    return {
+      ...base,
+      policies: base.policies.filter((p) => p.salesperson_email === email),
+      quotes: base.quotes.filter((q) => q.salesperson_email === email || q.preposto_email === email || q.preposto1_vendedor_email === email || q.preposto2_vendedor_email === email),
+      tasks: base.tasks.filter((t) => t.assignee_email === email),
+      opportunities: base.opportunities.filter((o) => o.salesperson_email === email),
+      clients: base.clients.filter((c) => c.salesperson_email === email),
+      goals: base.goals.filter((g) => g.level === "salesperson" && g.target_id === email),
+    };
+  }, [base, isVendedor, user]);
+
+  const teamKpis = useMemo(() => (scopedBase ? computeTeamKpis(scopedBase, metrics, periodMonths[0]) : null), [scopedBase, metrics, periodMonths]);
 
   const regioes = useMemo(() => {
     if (!base) return [];
@@ -193,7 +210,7 @@ export default function SalesCentral() {
           <TabsTrigger value="anotacoes">Anotações</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4">
-          <OverviewTab base={base} vendedores={vendedores} metrics={metrics} teamKpis={teamKpis} range={range} periodMonths={periodMonths} isVendedor={isVendedor} user={user} />
+          <OverviewTab base={scopedBase} vendedores={vendedores} metrics={metrics} teamKpis={teamKpis} range={range} periodMonths={periodMonths} isVendedor={isVendedor} user={user} />
         </TabsContent>
         {isMaster && (
           <TabsContent value="equipe" className="mt-4">
@@ -201,13 +218,13 @@ export default function SalesCentral() {
           </TabsContent>
         )}
         <TabsContent value="rotina" className="mt-4">
-          <RotinaTab base={base} vendedores={vendedores} />
+          <RotinaTab base={scopedBase} vendedores={vendedores} />
         </TabsContent>
         <TabsContent value="metas" className="mt-4">
-          <MetasTab base={base} vendedores={vendedores} metrics={metrics} isVendedor={isVendedor} user={user} />
+          <MetasTab base={scopedBase} vendedores={vendedores} metrics={metrics} isVendedor={isVendedor} user={user} />
         </TabsContent>
         <TabsContent value="alertas" className="mt-4">
-          <AlertasTab base={base} vendedores={vendedores} isVendedor={isVendedor} isMaster={isMaster} user={user} />
+          <AlertasTab base={scopedBase} vendedores={vendedores} isVendedor={isVendedor} isMaster={isMaster} user={user} />
         </TabsContent>
         <TabsContent value="anotacoes" className="mt-4">
           <VendedorNotasTab user={user} vendedores={vendedores} isMaster={isMaster} />
