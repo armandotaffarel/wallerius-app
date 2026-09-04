@@ -133,13 +133,22 @@
           }
         },
         {
-          "data.reseller_id": "{{user.data.reseller_id}}"
-        },
-        {
           "data.salesperson_email": "{{user.email}}"
         },
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         }
       ]
     },
@@ -154,9 +163,6 @@
           "user_condition": {
             "role": "admin_revenda"
           }
-        },
-        {
-          "data.reseller_id": "{{user.data.reseller_id}}"
         },
         {
           "data.salesperson_email": "{{user.email}}"
@@ -177,9 +183,6 @@
           "user_condition": {
             "role": "admin_revenda"
           }
-        },
-        {
-          "data.reseller_id": "{{user.data.reseller_id}}"
         },
         {
           "data.salesperson_email": "{{user.email}}"
