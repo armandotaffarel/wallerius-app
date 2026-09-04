@@ -2,21 +2,25 @@
   "name": "Preposto",
   "type": "object",
   "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome completo do preposto (vendedor)"
+    },
+    "email": {
+      "type": "string",
+      "description": "E-mail de contato do preposto"
+    },
+    "estado": {
+      "type": "string",
+      "description": "Estado (UF) do preposto"
+    },
     "codigo": {
       "type": "string",
       "description": "C\u00f3digo do preposto (ex: 0123)"
     },
-    "nome": {
-      "type": "string",
-      "description": "Nome do preposto"
-    },
     "cpf_cnpj": {
       "type": "string",
       "description": "CPF ou CNPJ do preposto (usado para identificar e vincular quando ele criar cadastro na plataforma)"
-    },
-    "email": {
-      "type": "string",
-      "description": "E-mail de contato do preposto (opcional, preenchido quando ele ainda n\u00e3o tem conta na plataforma)"
     },
     "telefone": {
       "type": "string",

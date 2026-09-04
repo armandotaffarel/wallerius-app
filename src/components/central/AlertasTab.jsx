@@ -101,7 +101,7 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
           resolved_by_name: user?.full_name || "",
         });
         setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, status } : a)));
-      } else if (isMaster) {
+      } else {
         const created = await base44.entities.SalesAlert.create({
           ...alert,
           status,
