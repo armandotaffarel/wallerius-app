@@ -4,15 +4,51 @@ import { ArrowLeft, Phone, Mail, Building2, Target, TrendingUp, FileText, CheckC
 import { base44 } from "@/api/base44Client";
 import Avatar from "@/components/central/Avatar";
 import StatusPill from "@/components/central/StatusPill";
-import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
-  loadSalesCentralBase,
   fetchVendedores,
   computeVendedorMetrics,
   fmtBRL,
 } from "@/lib/salesCentralData";
+import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import {
+  indexMovementsByPolicy,
+  applyMovementsToPolicies,
+} from "@/lib/policyMovementEnricher";
 import ProfileSummaryTab from "@/components/central/ProfileSummaryTab";
+
+// Carrega apenas os dados do vendedor específico (leve, sem carregar 3000 registros de cada entidade).
+async function loadVendedorBase(email) {
+  const [policiesRaw, quotesRaw, movementsRaw, clientsRaw, tasksRaw, opportunitiesRaw, goalsRaw, resellersRaw] =
+    await Promise.all([
+      base44.entities.Policy.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
+      base44.entities.Quote.list("-created_date", 500).catch(() => []),
+      base44.entities.PolicyMovement.list("-created_date", 500).catch(() => []),
+      base44.entities.Client.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
+      base44.entities.Task.filter({ assignee_email: email }, "-created_date", 500).catch(() => []),
+      base44.entities.CRMOpportunity.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
+      base44.entities.Goal.list("-created_date", 100).catch(() => []),
+      base44.entities.Reseller.list("name", 200).catch(() => []),
+    ]);
+
+  const effectuatedAsPolicies = quotesRaw
+    .filter((q) => q.status === "negocio_efetivado" && q.salesperson_email === email)
+    .map(quoteToPolicyLike);
+  const mergedPolicies = [...policiesRaw, ...effectuatedAsPolicies];
+  const movementsByPolicy = indexMovementsByPolicy(movementsRaw);
+  const enrichedPolicies = applyMovementsToPolicies(mergedPolicies, movementsByPolicy);
+
+  return {
+    policies: enrichedPolicies,
+    quotes: quotesRaw,
+    movements: movementsRaw,
+    clients: clientsRaw,
+    tasks: tasksRaw,
+    opportunities: opportunitiesRaw,
+    goals: goalsRaw,
+    resellers: resellersRaw,
+  };
+}
 
 export default function SalespersonProfile() {
   const { email } = useParams();
@@ -20,27 +56,29 @@ export default function SalespersonProfile() {
   const [loading, setLoading] = useState(true);
   const [base, setBase] = useState(null);
   const [vendedor, setVendedor] = useState(null);
-  const [tab, setTab] = useState("resumo");
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
-        const [b, vends] = await Promise.all([loadSalesCentralBase(), fetchVendedores()]);
-        setBase(b);
         const decoded = decodeURIComponent(email);
+        const [vends, b] = await Promise.all([fetchVendedores(), loadVendedorBase(decoded)]);
+        if (cancelled) return;
+        setBase(b);
         setVendedor(vends.find((v) => v.email === decoded) || { email: decoded, full_name: decoded });
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
+    return () => { cancelled = true; };
   }, [email]);
 
   const nowMonth = useMemo(() => `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`, []);
   const metric = useMemo(() => (base && vendedor ? computeVendedorMetrics(base, vendedor, nowMonth) : null), [base, vendedor, nowMonth]);
 
-  const opps = useMemo(() => (base ? base.opportunities.filter((o) => o.salesperson_email === vendedor?.email) : []), [base, vendedor]);
-  const tasks = useMemo(() => (base ? base.tasks.filter((t) => t.assignee_email === vendedor?.email) : []), [base, vendedor]);
-  const clients = useMemo(() => (base ? base.clients.filter((c) => c.salesperson_email === vendedor?.email) : []), [base, vendedor]);
+  const opps = useMemo(() => (base ? base.opportunities : []), [base]);
+  const tasks = useMemo(() => (base ? base.tasks : []), [base]);
+  const clients = useMemo(() => (base ? base.clients : []), [base]);
 
   if (loading || !base) {
     return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>;
@@ -76,7 +114,7 @@ export default function SalespersonProfile() {
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value="resumo">
         <TabsList>
           <TabsTrigger value="resumo">Resumo</TabsTrigger>
         </TabsList>

@@ -24,13 +24,13 @@ const navGroups = [
       { path: "/renovacoes-empresariais", icon: Building2, label: "Renovações Empresariais", permKey: "renovations_empresariais", roles: ["master"] },
       { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
       { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
-      { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" }
+      { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" },
+      { path: "/central-vendedores", icon: Users, label: "Central de Vendedores", permKey: "sales_central", isNew: true }
     ]
   },
   {
     label: "Gestão",
     items: [
-      { path: "/central-vendedores", icon: Users, label: "Central de Vendedores", permKey: "sales_central", isNew: true },
       { path: "/goals", icon: Target, label: "Metas", permKey: "goals" },
       { path: "/performance-junior", icon: BarChart3, label: "Performance Vendedores", permKey: "performance_junior" },
       { path: "/vinculacoes", icon: Network, label: "Gestão de Acessos", permKey: "vinculacoes" },
