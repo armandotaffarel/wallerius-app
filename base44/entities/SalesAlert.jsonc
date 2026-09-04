@@ -126,6 +126,18 @@
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "vendedor"
+              }
+            },
+            {
+              "data.vendedor_email": "{{user.email}}"
+            }
+          ]
         }
       ]
     },
