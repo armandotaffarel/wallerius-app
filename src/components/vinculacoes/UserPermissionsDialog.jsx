@@ -90,7 +90,7 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, resell
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label>Perfil (role)</Label>
-              <Select value={form.role} onValueChange={(v) => setForm((f) => ({ ...f, role: v }))}>
+              <Select value={form.role} onValueChange={(v) => setForm((f) => ({ ...f, role: v, permissions: JSON.parse(JSON.stringify(roleDefaults(v))) }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ROLES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
