@@ -564,8 +564,9 @@ Deno.serve(async (req) => {
 
       case 'assign_preposto': {
         if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        const { preposto_email, preposto_name, preposto_revenda_id, preposto_revenda_name } = body;
+        const { preposto_id, preposto_email, preposto_name, preposto_revenda_id, preposto_revenda_name } = body;
         await updateQuote(svc, quote, user, {
+          preposto_id: preposto_id || '',
           preposto_email: preposto_email || '',
           preposto_name: preposto_name || '',
           preposto_revenda_id: preposto_revenda_id || '',
