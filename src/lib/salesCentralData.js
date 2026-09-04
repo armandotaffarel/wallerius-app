@@ -43,7 +43,8 @@ const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export async function fetchVendedores() {
   try {
     const res = await base44.functions.invoke("listUsersByRole", { role: "vendedor" });
-    return (res?.users || [])
+    const users = res?.users || res?.data?.users || [];
+    return (users)
       .filter((u) => u.status !== "inativo")
       .map((u) => ({
         id: u.id,

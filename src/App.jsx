@@ -19,6 +19,8 @@ import Salespeople from './pages/Salespeople';
 import Users from './pages/Users';
 import RuralInsurance from './pages/RuralInsurance';
 import VendedoresPerformanceJunior from './pages/VendedoresPerformanceJunior';
+import SalesCentral from './pages/SalesCentral';
+import SalespersonProfile from './pages/SalespersonProfile';
 import CRM from './pages/CRM';
 import Goals from './pages/Goals';
 import Trainings from './pages/Trainings';
@@ -88,6 +90,8 @@ const AuthenticatedApp = () => {
         <Route path="/users" element={<Users />} />
         <Route path="/rural" element={<RuralInsurance />} />
         <Route path="/performance-junior" element={<VendedoresPerformanceJunior />} />
+        <Route path="/central-vendedores" element={<SalesCentral />} />
+        <Route path="/central-vendedores/vendedor/:email" element={<SalespersonProfile />} />
         <Route path="/crm" element={<CRM />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/trainings" element={<Trainings />} />

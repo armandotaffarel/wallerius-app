@@ -25,6 +25,7 @@ export const ENTITY_PERMS = [
   { key: "insurers",          label: "Seguradoras",            ops: ["read","create","update"] },
   { key: "vinculacoes",       label: "Gestão de Vinculações", ops: ["read","update"] },
   { key: "rural",             label: "Seguro Rural",            ops: ["read"] },
+  { key: "sales_central",        label: "Central de Vendedores",   ops: ["read","update"] },
   { key: "performance_junior",label: "Performance Vendedores", ops: ["read"] },
   { key: "trainings",         label: "Treinamentos",           ops: ["read"] },
   { key: "tools",             label: "Ferramentas",            ops: ["read"] },
@@ -49,7 +50,7 @@ const ROLE_DEFAULTS = {
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
     insurance_lines: ["read","create","update"], insurers: ["read","create","update"],
-    sales_coach: ["read"], propostas: ["read","create","update","delete"]
+    sales_coach: ["read"], sales_central: ["read","update"], propostas: ["read","create","update","delete"]
   },
   admin_revenda: {
     dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],

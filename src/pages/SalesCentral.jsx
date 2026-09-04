@@ -1,0 +1,190 @@
+import { useState, useEffect, useMemo } from "react";
+import { useOutletContext } from "react-router-dom";
+import { Users, RefreshCw } from "lucide-react";
+import PageHeader from "@/components/shared/PageHeader";
+import SalesCentralFilters from "@/components/central/SalesCentralFilters";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import OverviewTab from "@/components/central/OverviewTab";
+import EquipeTab from "@/components/central/EquipeTab";
+import RotinaTab from "@/components/central/RotinaTab";
+import MetasTab from "@/components/central/MetasTab";
+import AlertasTab from "@/components/central/AlertasTab";
+import {
+  loadSalesCentralBase,
+  fetchVendedores,
+  computeVendedorMetrics,
+  computeTeamKpis,
+} from "@/lib/salesCentralData";
+
+const PERIOD_PRESETS = [
+  { key: "this_month", label: "Mês corrente" },
+  { key: "last_month", label: "Mês anterior" },
+  { key: "this_quarter", label: "Trimestre" },
+  { key: "this_half", label: "Semestre" },
+  { key: "this_year", label: "Ano" },
+];
+
+function periodRange(key) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  if (key === "this_month") return { start: new Date(y, m, 1), end: new Date(y, m + 1, 0), label: now.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) };
+  if (key === "last_month") {
+    const lm = m === 0 ? 11 : m - 1;
+    const ly = m === 0 ? y - 1 : y;
+    return { start: new Date(ly, lm, 1), end: new Date(ly, lm + 1, 0), label: new Date(ly, lm, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) };
+  }
+  if (key === "this_quarter") {
+    const q = Math.floor(m / 3);
+    return { start: new Date(y, q * 3, 1), end: new Date(y, q * 3 + 3, 0), label: `T${Math.floor(m / 3) + 1}/${y}` };
+  }
+  if (key === "this_half") {
+    const h = m < 6 ? 0 : 6;
+    return { start: new Date(y, h, 1), end: new Date(y, h + 6, 0), label: `S${m < 6 ? 1 : 2}/${y}` };
+  }
+  return { start: new Date(y, 0, 1), end: new Date(y, 11, 31), label: String(y) };
+}
+
+function monthKeyFromDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export default function SalesCentral() {
+  const { user } = useOutletContext() || {};
+  const [loading, setLoading] = useState(true);
+  const [base, setBase] = useState(null);
+  const [vendedores, setVendedores] = useState([]);
+  const [periodKey, setPeriodKey] = useState("this_month");
+  const [vendedorFilter, setVendedorFilter] = useState("todos");
+  const [regiaoFilter, setRegiaoFilter] = useState("todas");
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("overview");
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [b, vends] = await Promise.all([loadSalesCentralBase(), fetchVendedores()]);
+      setBase(b);
+      setVendedores(vends);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadData(); }, []);
+
+  const range = useMemo(() => periodRange(periodKey), [periodKey]);
+  const periodMonths = useMemo(() => {
+    const months = [];
+    const cur = new Date(range.start);
+    while (cur <= range.end) {
+      months.push(monthKeyFromDate(cur));
+      cur.setMonth(cur.getMonth() + 1);
+    }
+    return months;
+  }, [range]);
+
+  // Métricas por vendedor agregadas em todos os meses do período
+  const metrics = useMemo(() => {
+    if (!base || !vendedores.length) return [];
+    return vendedores
+      .map((v) => {
+        let agg = null;
+        for (const mk of periodMonths) {
+          const m = computeVendedorMetrics(base, v, mk);
+          if (!agg) agg = { ...m, premium: 0, commission: 0, netPremium: 0, closedDeals: 0 };
+          agg.premium += m.premium;
+          agg.commission += m.commission;
+          agg.netPremium += m.netPremium;
+          agg.closedDeals += m.closedDeals;
+        }
+        if (agg) {
+          agg.achievement = agg.goalValue > 0 ? Math.round((agg.premium / agg.goalValue) * 100) : 0;
+        }
+        return agg;
+      })
+      .filter(Boolean);
+  }, [base, vendedores, periodMonths]);
+
+  const teamKpis = useMemo(() => (base ? computeTeamKpis(base, metrics, periodMonths[0]) : null), [base, metrics, periodMonths]);
+
+  const regioes = useMemo(() => {
+    if (!base) return [];
+    const set = new Set();
+    base.clients.forEach((c) => { if (c.state) set.add(c.state); });
+    return Array.from(set).sort();
+  }, [base]);
+
+  if (loading || !base) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 md:p-6 space-y-4 max-w-[1600px] mx-auto">
+      <PageHeader
+        title="Central de Vendedores"
+        subtitle="Gestão comercial da equipe: rotina, performance e desenvolvimento"
+        icon={Users}
+        actions={
+          <button onClick={loadData} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md hover:bg-muted/50">
+            <RefreshCw className="h-3.5 w-3.5" /> Atualizar
+          </button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2 justify-between">
+        <div className="flex items-center gap-1 bg-muted/60 rounded-lg p-1">
+          {PERIOD_PRESETS.map((p) => (
+            <button
+              key={p.key}
+              onClick={() => setPeriodKey(p.key)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${periodKey === p.key ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <SalesCentralFilters
+          periodLabel={range.label}
+          vendedorFilter={vendedorFilter}
+          setVendedorFilter={setVendedorFilter}
+          vendedores={vendedores}
+          regiaoFilter={regiaoFilter}
+          setRegiaoFilter={setRegiaoFilter}
+          regioes={regioes}
+          search={search}
+          setSearch={setSearch}
+        />
+      </div>
+
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 max-w-3xl">
+          <TabsTrigger value="overview">Visão Geral</TabsTrigger>
+          <TabsTrigger value="equipe">Equipe</TabsTrigger>
+          <TabsTrigger value="rotina">Rotina Comercial</TabsTrigger>
+          <TabsTrigger value="metas">Metas</TabsTrigger>
+          <TabsTrigger value="alertas">Alertas</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="mt-4">
+          <OverviewTab base={base} vendedores={vendedores} metrics={metrics} teamKpis={teamKpis} range={range} periodMonths={periodMonths} />
+        </TabsContent>
+        <TabsContent value="equipe" className="mt-4">
+          <EquipeTab base={base} vendedores={vendedores} metrics={metrics} />
+        </TabsContent>
+        <TabsContent value="rotina" className="mt-4">
+          <RotinaTab base={base} vendedores={vendedores} />
+        </TabsContent>
+        <TabsContent value="metas" className="mt-4">
+          <MetasTab base={base} vendedores={vendedores} metrics={metrics} />
+        </TabsContent>
+        <TabsContent value="alertas" className="mt-4">
+          <AlertasTab base={base} vendedores={vendedores} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

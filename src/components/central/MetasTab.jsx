@@ -1,0 +1,97 @@
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { Target, TrendingUp, Trophy, AlertTriangle, Gauge } from "lucide-react";
+import SalesCentralKpi from "@/components/central/SalesCentralKpi";
+import Avatar from "@/components/central/Avatar";
+import StatusPill from "@/components/central/StatusPill";
+import { fmtBRL, businessDaysRemaining } from "@/lib/salesCentralData";
+
+export default function MetasTab({ base, vendedores, metrics }) {
+  const navigate = useNavigate();
+
+  const teamGoal = useMemo(() => metrics.reduce((s, m) => s + m.goalValue, 0), [metrics]);
+  const teamPremium = useMemo(() => metrics.reduce((s, m) => s + m.premium, 0), [metrics]);
+  const teamProjection = useMemo(() => metrics.reduce((s, m) => s + m.projection, 0), [metrics]);
+  const achievement = teamGoal > 0 ? Math.round((teamPremium / teamGoal) * 100) : 0;
+  const projAchievement = teamGoal > 0 ? Math.round((teamProjection / teamGoal) * 100) : 0;
+  const gap = teamGoal - teamProjection;
+  const remainingDays = businessDaysRemaining();
+  const onTrack = metrics.filter((m) => ["acima_meta", "no_ritmo"].includes(m.status)).length;
+  const atRisk = metrics.filter((m) => ["abaixo_ritmo", "atencao"].includes(m.status)).length;
+
+  const sorted = useMemo(() => [...metrics].sort((a, b) => b.achievement - a.achievement), [metrics]);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <SalesCentralKpi icon={Target} label="Meta da Equipe" value={fmtBRL(teamGoal)} tone="default" sub={`${remainingDays} dias úteis restantes`} />
+        <SalesCentralKpi icon={TrendingUp} label="Realizado" value={fmtBRL(teamPremium)} tone="blue" sub={`${achievement}% da meta`} />
+        <SalesCentralKpi icon={Gauge} label="Projeção" value={fmtBRL(teamProjection)} tone={projAchievement >= 100 ? "green" : "orange"} sub={`${projAchievement}% projetado`} />
+        <SalesCentralKpi icon={AlertTriangle} label="Gap Projetado" value={fmtBRL(Math.max(gap, 0))} tone={gap > 0 ? "red" : "green"} sub={gap > 0 ? "abaixo da meta" : "meta coberta"} />
+      </div>
+
+      {/* Progresso da Equipe */}
+      <div className="bg-card border border-border rounded-xl shadow-soft p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-heading font-semibold">Progresso da Equipe</h3>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-secondary" /> No ritmo ({onTrack})</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-chart-3" /> Atenção ({atRisk})</span>
+          </div>
+        </div>
+        <div className="space-y-3">
+          {sorted.map((m) => (
+            <div key={m.email} className="flex items-center gap-3 cursor-pointer hover:bg-muted/30 -mx-2 px-2 py-1.5 rounded-lg" onClick={() => navigate(`/central-vendedores/vendedor/${encodeURIComponent(m.email)}`)}>
+              <Avatar name={m.vendedor.nickname || m.vendedor.full_name} email={m.email} size={32} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-sm font-medium truncate">{m.vendedor.nickname || m.vendedor.full_name}</span>
+                  <span className="text-xs text-muted-foreground">{fmtBRL(m.premium)} / {fmtBRL(m.goalValue)}</span>
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full transition-all ${m.achievement >= 100 ? "bg-secondary" : m.achievement >= 70 ? "bg-chart-3" : "bg-destructive"}`} style={{ width: `${Math.min(m.achievement, 100)}%` }} />
+                </div>
+              </div>
+              <div className="text-right shrink-0 w-16">
+                <p className={`text-sm font-semibold ${m.achievement >= 100 ? "text-secondary" : m.achievement >= 70 ? "text-chart-3" : "text-destructive"}`}>{m.achievement}%</p>
+                <StatusPill status={m.status} />
+              </div>
+            </div>
+          ))}
+          {sorted.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Nenhuma meta configurada para a equipe.</p>}
+        </div>
+      </div>
+
+      {/* Ritmo da Meta */}
+      <div className="bg-card border border-border rounded-xl shadow-soft p-4">
+        <h3 className="text-sm font-heading font-semibold mb-3 flex items-center gap-2"><Gauge className="h-4 w-4 text-primary" /> Ritmo da Meta</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <RitmoCard label="No Ritmo / Acima" count={onTrack} total={metrics.length} tone="green" />
+          <RitmoCard label="Atenção" count={metrics.filter((m) => m.status === "atencao").length} total={metrics.length} tone="orange" />
+          <RitmoCard label="Abaixo do Ritmo" count={metrics.filter((m) => m.status === "abaixo_ritmo").length} total={metrics.length} tone="red" />
+        </div>
+        <div className="mt-4 p-3 bg-muted/30 rounded-lg text-xs text-muted-foreground">
+          <strong>Dias úteis restantes no mês:</strong> {remainingDays}. A projeção considera a média diária atual do vendedor multiplicada pelos dias úteis restantes — mesma base do Dashboard.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RitmoCard({ label, count, total, tone }) {
+  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+  const cls = { green: "text-secondary", orange: "text-chart-3", red: "text-destructive" };
+  const bar = { green: "bg-secondary", orange: "bg-chart-3", red: "bg-destructive" };
+  return (
+    <div className="bg-muted/30 rounded-lg p-3">
+      <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+      <div className="flex items-baseline gap-1.5">
+        <span className={`text-2xl font-heading font-semibold ${cls[tone]}`}>{count}</span>
+        <span className="text-xs text-muted-foreground">({pct}%)</span>
+      </div>
+      <div className="h-1.5 bg-background rounded-full overflow-hidden mt-2">
+        <div className={`h-full rounded-full ${bar[tone]}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
