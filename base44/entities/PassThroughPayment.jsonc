@@ -139,9 +139,6 @@
           }
         },
         {
-          "data.partner_email": "{{user.email}}"
-        },
-        {
           "$and": [
             {
               "user_condition": {
