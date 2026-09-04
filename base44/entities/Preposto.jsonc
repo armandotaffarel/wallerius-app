@@ -10,6 +10,50 @@
       "type": "string",
       "description": "Nome do preposto"
     },
+    "cpf_cnpj": {
+      "type": "string",
+      "description": "CPF ou CNPJ do preposto (usado para identificar e vincular quando ele criar cadastro na plataforma)"
+    },
+    "email": {
+      "type": "string",
+      "description": "E-mail de contato do preposto (opcional, preenchido quando ele ainda n\u00e3o tem conta na plataforma)"
+    },
+    "telefone": {
+      "type": "string",
+      "description": "Telefone de contato"
+    },
+    "vendedor_email": {
+      "type": "string",
+      "description": "E-mail do vendedor respons\u00e1vel pelo preposto (link com cadastro na plataforma)"
+    },
+    "vendedor_name": {
+      "type": "string",
+      "description": "Nome do vendedor respons\u00e1vel (denormalizado)"
+    },
+    "reseller_id": {
+      "type": "string",
+      "description": "Revenda vinculada (derivada do vendedor, denormalizada para RLS)"
+    },
+    "reseller_name": {
+      "type": "string",
+      "description": "Nome da revenda (denormalizada)"
+    },
+    "grupo_id": {
+      "type": "string",
+      "description": "Grupo/parceiro (derivado da revenda, denormalizado para RLS)"
+    },
+    "linked_user_id": {
+      "type": "string",
+      "description": "ID do Usu\u00e1rio na plataforma quando o preposto criar cadastro (v\u00ednculo posterior)"
+    },
+    "linked_user_email": {
+      "type": "string",
+      "description": "E-mail do cadastro vinculado na plataforma"
+    },
+    "observacoes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es sobre o preposto"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -20,7 +64,6 @@
     }
   },
   "required": [
-    "codigo",
     "nome"
   ],
   "rls": {
@@ -71,14 +114,10 @@
           }
         },
         {
-          "user_condition": {
-            "role": "vendedor"
-          }
+          "data.vendedor_email": "{{user.email}}"
         },
         {
-          "user_condition": {
-            "role": "preposto"
-          }
+          "data.linked_user_email": "{{user.email}}"
         }
       ]
     },
