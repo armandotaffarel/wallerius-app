@@ -100,9 +100,6 @@
           }
         },
         {
-          "data.salesperson_email": "{{user.email}}"
-        },
-        {
           "$and": [
             {
               "user_condition": {
