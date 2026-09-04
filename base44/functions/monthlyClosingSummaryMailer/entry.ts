@@ -105,6 +105,26 @@ Deno.serve(async (req) => {
     const pct = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? '-' : `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`);
     const money = (v) => brl(v).replace(/\u00A0/g, ' ');
 
+    // === Resumo por vendedor ===
+    const bySeller = {};
+    for (const p of monthPolicies) {
+      const key = p.salesperson_name || p.salesperson_email || 'Sem vendedor';
+      if (!bySeller[key]) bySeller[key] = { count: 0, premium: 0, net: 0, commission: 0 };
+      bySeller[key].count += 1;
+      bySeller[key].premium += Number(p.premium || 0);
+      bySeller[key].net += Number(p.net_premium || p.premium || 0);
+      bySeller[key].commission += Number(p.commission_value || 0);
+    }
+    const sellerLines = Object.entries(bySeller)
+      .map(([name, v]) => {
+        const rate = v.net > 0 ? (v.commission / v.net) * 100 : 0;
+        return [
+          `${name}`,
+          `   Apolices: ${v.count} | Premio: ${money(v.premium)} | Comissao: ${money(v.commission)} (${pct(rate.toFixed(2))})`,
+        ].join('\n');
+      })
+      .join('\n\n');
+
     const polLines = [...monthPolicies]
       .sort((a, b) => Number(b.premium || 0) - Number(a.premium || 0))
       .map((p, i) => {
@@ -140,6 +160,11 @@ Deno.serve(async (req) => {
       `Cotacoes registradas no mes: ${registered.length}`,
       `Conversao: ${conversionRate}%`,
       `Processos em aberto (hoje): ${open.length}`,
+      '',
+      '====================================================',
+      'RESUMO POR VENDEDOR',
+      '====================================================',
+      Object.keys(bySeller).length ? sellerLines : 'Nenhum vendedor vinculado no periodo.',
       '',
       '====================================================',
       `APOLICES VIGENTES NO MES (${count})`,
