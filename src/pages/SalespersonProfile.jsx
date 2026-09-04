@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { ArrowLeft, Phone, Mail, Building2, Target, TrendingUp, FileText, CheckCircle2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import Avatar from "@/components/central/Avatar";
@@ -56,6 +56,8 @@ async function loadVendedorBase(email) {
 export default function SalespersonProfile() {
   const { email } = useParams();
   const navigate = useNavigate();
+  const { userRole } = useOutletContext();
+  const isVendedor = userRole === "vendedor" || userRole === "preposto";
   const [loading, setLoading] = useState(true);
   const [base, setBase] = useState(null);
   const [vendedor, setVendedor] = useState(null);
@@ -122,7 +124,7 @@ export default function SalespersonProfile() {
           <TabsTrigger value="resumo">Resumo</TabsTrigger>
         </TabsList>
         <TabsContent value="resumo" className="mt-4">
-          <ProfileSummaryTab vendedor={vendedor} base={base} metric={metric} opps={opps} tasks={tasks} clients={clients} />
+          <ProfileSummaryTab vendedor={vendedor} base={base} metric={metric} opps={opps} tasks={tasks} clients={clients} isVendedor={isVendedor} />
         </TabsContent>
       </Tabs>
     </div>

@@ -46,14 +46,14 @@ const ROLE_DEFAULTS = {
   master: Object.fromEntries(ENTITY_PERMS.map((e) => [e.key, e.ops])),
   admin:  Object.fromEntries(ENTITY_PERMS.map((e) => [e.key, e.ops])),
   backoffice: {
-    dashboard: ["read"], tasks: ["read","create","update","delete"], quotes: ["read","create","update","delete"],
+    tasks: ["read","create","update","delete"], quotes: ["read","create","update","delete"],
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
     insurance_lines: ["read","create","update"], insurers: ["read","create","update"],
     sales_coach: ["read"], propostas: ["read","create","update","delete"]
   },
   admin_revenda: {
-    dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
+    crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read","create","update","delete"],
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
     clients: ["read","create","update","delete"], insurance_lines: ["read"], insurers: ["read"],
@@ -61,13 +61,13 @@ const ROLE_DEFAULTS = {
     propostas: ["read","create","update","delete"]
   },
   gestor_grupo: {
-    dashboard: ["read"], crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
+    crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],
     gestao_apolices: ["read"],
     goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"],
     propostas: ["read"]
   },
   vendedor: {
-    dashboard: ["read"], crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
+    crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
     closings: ["read"],
     documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
@@ -76,12 +76,12 @@ const ROLE_DEFAULTS = {
     propostas: ["read","create","update","delete"]
   },
   preposto: {
-    dashboard: ["read"], quotes: ["read","create","update"], tasks: ["read","create","update"],
+    quotes: ["read","create","update"], tasks: ["read","create","update"],
     sales_central: ["read"],
     propostas: ["read","create","update", "delete"]
   },
   cliente: { client_portal: ["read"] },
-  user: { dashboard: ["read"] }
+  user: {}
 };
 
 export const roleDefaults = (role) => ROLE_DEFAULTS[role] || {};

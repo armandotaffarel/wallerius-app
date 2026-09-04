@@ -20,7 +20,7 @@ const COMPETENCIES = [
   { key: "relacionamento", label: "Relacionamento" },
 ];
 
-export default function ProfileSummaryTab({ vendedor, base, metric, opps, tasks, clients }) {
+export default function ProfileSummaryTab({ vendedor, base, metric, opps, tasks, clients, isVendedor }) {
   const [coaching, setCoaching] = useState([]);
   const [newAction, setNewAction] = useState("");
   const [newIndicator, setNewIndicator] = useState("");
@@ -139,7 +139,7 @@ export default function ProfileSummaryTab({ vendedor, base, metric, opps, tasks,
           <h3 className="text-sm font-heading font-semibold mb-3">Diagnóstico do Mês</h3>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <DiagRow label="Prêmio" value={fmtBRL(metric?.premium || 0)} />
-            <DiagRow label="Comissão" value={fmtBRL(metric?.commission || 0)} />
+            {!isVendedor && <DiagRow label="Comissão" value={fmtBRL(metric?.commission || 0)} />}
             <DiagRow label="Negócios fechados" value={String(metric?.closedDeals || 0)} />
             <DiagRow label="Conversão" value={`${metric?.conversion || 0}%`} />
             <DiagRow label="Pipeline aberto" value={fmtBRL(metric?.pipelineValue || 0)} />
