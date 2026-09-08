@@ -15,6 +15,7 @@ import UserPermissionsDialog from "@/components/vinculacoes/UserPermissionsDialo
 import InviteUserDialog from "@/components/vinculacoes/InviteUserDialog";
 import PrepostoFormDialog from "@/components/vinculacoes/PrepostoFormDialog";
 import PrepostoLinkDialog from "@/components/vinculacoes/PrepostoLinkDialog";
+import NicknameEditDialog from "@/components/vinculacoes/NicknameEditDialog";
 import ArvoreVinculos from "@/components/vinculacoes/ArvoreVinculos";
 import StatusBadge from "@/components/shared/StatusBadge";
 
@@ -51,6 +52,8 @@ export default function Vinculacoes() {
   const [linkDialog, setLinkDialog] = useState(false);
   const [linkingPreposto, setLinkingPreposto] = useState(null);
   const [vendedoresList, setVendedoresList] = useState([]);
+  const [nickDialog, setNickDialog] = useState(false);
+  const [nickUser, setNickUser] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -180,6 +183,18 @@ export default function Vinculacoes() {
     await load();
   };
 
+  const saveNickname = async (user, payload) => {
+    try {
+      await base44.entities.User.update(user.id, payload);
+      setNickDialog(false);
+      setNickUser(null);
+      await load();
+      flash(payload.nickname ? "Nome de exibição atualizado." : "Apelido removido.");
+    } catch (e) {
+      setError("Não foi possível salvar o nome de exibição: " + (e.message || String(e)));
+    }
+  };
+
   const linkPreposto = async (payload) => {
     if (!linkingPreposto) return;
     try {
@@ -297,6 +312,17 @@ export default function Vinculacoes() {
                               <div className="truncate max-w-[210px] leading-tight">{displayName}</div>
                               <div className="text-[11px] text-muted-foreground truncate max-w-[210px]">{u.email}</div>
                             </div>
+                            {u.role !== "master" && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-6 w-6 shrink-0"
+                                title="Editar nome de exibição"
+                                onClick={() => { setNickUser(u); setNickDialog(true); }}
+                              >
+                                <Edit className="h-3 w-3 text-muted-foreground" />
+                              </Button>
+                            )}
                           </div>
                         </td>
                         <td className="py-2.5 px-3 text-xs whitespace-nowrap">{ROLE_LABEL[u.role] || u.role}</td>
@@ -584,6 +610,12 @@ export default function Vinculacoes() {
         preposto={linkingPreposto}
         users={users}
         onLink={linkPreposto}
+      />
+      <NicknameEditDialog
+        open={nickDialog}
+        onOpenChange={(v) => { setNickDialog(v); if (!v) setNickUser(null); }}
+        user={nickUser}
+        onSave={saveNickname}
       />
     </div>
   );
