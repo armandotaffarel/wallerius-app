@@ -253,10 +253,22 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
               </div>
               <div>
                 <Label className="text-xs">Revenda *</Label>
-                <Select value={revendaId || "none"} onValueChange={(v) => setRevendaId(v === "none" ? "" : v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar revenda" /></SelectTrigger>
+                <Select value={revendaId} onValueChange={setRevendaId}>
+                  <SelectTrigger className="bg-muted/50">
+                    <SelectValue placeholder="Selecionar revenda" />
+                    {revendaId && (
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        onClick={(e) => { e.stopPropagation(); e.preventDefault(); setRevendaId(""); }}
+                        className="ml-auto mr-1 inline-flex items-center justify-center text-muted-foreground hover:text-destructive"
+                        title="Limpar revenda"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Nenhuma (limpar)</SelectItem>
                     {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
