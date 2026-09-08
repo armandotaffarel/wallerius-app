@@ -107,13 +107,21 @@ export default function SalesCentral() {
     return months;
   }, [range]);
 
+  // Preposto_ids que possuem um vendedor-preposto ativo na lista — usados para
+  // garantir que cada fechamento conte apenas uma vez no ranking (atribuição ao
+  // preposto quando preposto_id está vinculado, evitando duplicidade).
+  const claimedPrepostoIds = useMemo(
+    () => new Set(vendedores.filter((v) => v.is_preposto && v.preposto_id).map((v) => v.preposto_id)),
+    [vendedores]
+  );
+
   const metrics = useMemo(() => {
     if (!base || !vendedores.length) return [];
     return vendedores
       .map((v) => {
         let agg = null;
         for (const mk of periodMonths) {
-          const m = computeVendedorMetrics(base, v, mk);
+          const m = computeVendedorMetrics(base, v, mk, claimedPrepostoIds);
           if (!agg) agg = { ...m, premium: 0, commission: 0, netPremium: 0, closedDeals: 0 };
           agg.premium += m.premium;
           agg.commission += m.commission;
@@ -126,7 +134,7 @@ export default function SalesCentral() {
         return agg;
       })
       .filter(Boolean);
-  }, [base, vendedores, periodMonths]);
+  }, [base, vendedores, periodMonths, claimedPrepostoIds]);
 
   // Para vendedores, filtra o base para conter apenas seus próprios registros,
   // garantindo que todas as abas (Rotina, Alertas, Visão Geral) vejam só o seu.

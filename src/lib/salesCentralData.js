@@ -158,12 +158,23 @@ export function businessDaysElapsed(reference = new Date()) {
 }
 
 // Métricas por vendedor dentro do período (início de vigência = start_date).
-export function computeVendedorMetrics(base, vendedor, periodKey) {
+// claimedPrepostoIds: conjunto dos preposto_id que possuem um vendedor-preposto
+// ativo na lista. Quando uma apólice/quote tem preposto_id vinculado a um desses,
+// a produção pertence ao preposto — não deve ser contada também para o usuário
+// cadastrado via salesperson_email (evita duplicidade no ranking, ex.: processo
+// do FERNANDO TAFARELO atribuído simultaneamente ao mateus e à Elizete).
+export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepostoIds) {
   const email = vendedor.email;
   const prepostoId = vendedor.preposto_id;
+  const claimedIds = claimedPrepostoIds || new Set();
+  const belongsToActivePreposto = (p) =>
+    p.preposto_id && claimedIds.has(p.preposto_id) && p.preposto_id !== prepostoId;
+
   const policiesMine = base.policies.filter((p) => {
     // Preposto vinculado por ID (não requer e-mail)
     if (prepostoId && p.preposto_id === prepostoId) return true;
+    // Se a apólice pertence a um preposto ativo diferente, não conta para este usuário
+    if (belongsToActivePreposto(p)) return false;
     // Vendedor cadastrado ou preposto com e-mail — casamento por e-mail
     return (
       p.salesperson_email === email ||
@@ -183,9 +194,14 @@ export function computeVendedorMetrics(base, vendedor, periodKey) {
 
   // Cotações em aberto (todas, não por período) — indicador operacional.
   const openQuotes = base.quotes.filter(
-    (q) =>
-      (q.salesperson_email === email || q.preposto_email === email) &&
-      !TERMINAL_QUOTE_STATUSES.includes(q.status)
+    (q) => {
+      if (prepostoId && q.preposto_id === prepostoId) return true;
+      if (belongsToActivePreposto(q)) return false;
+      return (
+        (q.salesperson_email === email || q.preposto_email === email) &&
+        !TERMINAL_QUOTE_STATUSES.includes(q.status)
+      );
+    }
   ).length;
 
   // Conversão = fechados / (fechados + abertos) no período.
