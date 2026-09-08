@@ -277,10 +277,21 @@ export function computeVendedorMetrics(base, vendedor, periodKey) {
 }
 
 // KPIs consolidados da equipe inteira.
-export function computeTeamKpis(base, metrics, periodKey) {
-  const premium = metrics.reduce((s, m) => s + m.premium, 0);
-  const commission = metrics.reduce((s, m) => s + m.commission, 0);
-  const closedDeals = metrics.reduce((s, m) => s + m.closedDeals, 0);
+// Os totais de prêmio/comissão/negócios vêm direto da base (todas as apólices + quotes
+// negocio_efetivado já convertidos em policy-like), filtrados pelos meses do período —
+// não da soma por vendedor. Isso garante que produções sem vendedor atribuído (apólices
+// importadas sem salesperson_email, quotes com e-mail não cadastrado, etc.) entrem no
+// total emitido do período, refletindo o valor real e não apenas o atribuído.
+export function computeTeamKpis(base, metrics, periodMonths) {
+  const inPeriod = (periodMonths && periodMonths.length)
+    ? base.policies.filter((p) => periodMonths.includes(MONTH_KEY(p)))
+    : base.policies;
+
+  const premium = inPeriod.reduce((s, p) => s + safeNum(p.premium), 0);
+  const commission = inPeriod.reduce((s, p) => s + safeNum(p.commission_value), 0);
+  const closedDeals = inPeriod.length;
+
+  // Cotações em aberto e conversão continuam por vendedor (cotações atribuídas a alguém).
   const openQuotes = metrics.reduce((s, m) => s + m.openQuotes, 0);
   const clientsDistributed = base.clients.filter((c) => c.salesperson_email).length;
   const overdueTasks = base.tasks.filter(

@@ -134,7 +134,7 @@ export default function SalesCentral() {
     };
   }, [base, isVendedor, user]);
 
-  const teamKpis = useMemo(() => (scopedBase ? computeTeamKpis(scopedBase, metrics, periodMonths[0]) : null), [scopedBase, metrics, periodMonths]);
+  const teamKpis = useMemo(() => (scopedBase ? computeTeamKpis(scopedBase, metrics, periodMonths) : null), [scopedBase, metrics, periodMonths]);
 
   const regioes = useMemo(() => {
     if (!base) return [];
