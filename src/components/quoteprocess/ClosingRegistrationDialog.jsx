@@ -260,6 +260,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
                       <span
                         role="button"
                         tabIndex={-1}
+                        onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
                         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setRevendaId(""); }}
                         className="ml-auto mr-1 inline-flex items-center justify-center text-muted-foreground hover:text-destructive"
                         title="Limpar revenda"
