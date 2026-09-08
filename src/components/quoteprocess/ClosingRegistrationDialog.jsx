@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectSeparator } from "@/components/ui/select";
 import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { Upload, FileText, Loader2, X } from "lucide-react";
@@ -33,6 +33,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [insuranceLines, setInsuranceLines] = useState([]);
   const [insurers, setInsurers] = useState([]);
   const [vendedores, setVendedores] = useState([]);
+  const [prepostos, setPrepostos] = useState([]);
   const [revendas, setRevendas] = useState([]);
   const [preposto1Email, setPreposto1Email] = useState(quote?.preposto1_vendedor_email || "");
   const [preposto1RevendaId, setPreposto1RevendaId] = useState(quote?.preposto1_revenda_id || "");
@@ -42,6 +43,10 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   // processos (ex.: 112/113/117) ficavam atribuídos ao operador, deturpando comissões/relatórios.
   const [vendedorEmail, setVendedorEmail] = useState(quote?.salesperson_email || "");
   const [vendedorName, setVendedorName] = useState(quote?.salesperson_name || "");
+  // Quando o vendedor responsável é um preposto sem cadastro na plataforma, a
+  // vinculação é feita por ID (preposto_id) em vez de e-mail — permite registrar
+  // fechamentos em nome de vendedores que ainda não têm conta (ex.: Elizete/EG SEGUROS).
+  const [vendedorPrepostoId, setVendedorPrepostoId] = useState(quote?.preposto_id || "");
   const [revendaId, setRevendaId] = useState(quote?.reseller_id || "");
   const [validationError, setValidationError] = useState("");
   const { toast } = useToast();
@@ -50,6 +55,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
     base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
+    base44.entities.Preposto.filter({ status: "ativo" }, "nome", 500).then(setPrepostos).catch(() => {});
     // Carrega apenas revendas ativas — garante que o operador só selecione revendas
     // válidas para concluir a efetivação. Caso a revenda já gravada no processo tenha
     // sido desativada, ela é adicionada à lista para continuidade visual do seletor.
@@ -90,10 +96,22 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   };
 
   // Ao escolher o vendedor, auto-preenche a revenda dele (o operador pode ajustar depois).
-  const handleVendedorChange = (email) => {
-    setVendedorEmail(email);
-    const v = vendedores.find((x) => x.email === email);
-    setVendedorName(v ? getUserDisplayName(v) : email);
+  // Prepostos sem cadastro são selecionados por ID (valor "preposto:<id>"), e a revenda
+  // do preposto é auto-preenchida quando disponível.
+  const handleVendedorChange = (val) => {
+    if (val.startsWith("preposto:")) {
+      const pid = val.replace("preposto:", "");
+      const p = prepostos.find((x) => x.id === pid);
+      setVendedorPrepostoId(pid);
+      setVendedorEmail(p?.email || "");
+      setVendedorName(p?.nome || "");
+      if (p?.reseller_id) setRevendaId(p.reseller_id);
+      return;
+    }
+    setVendedorPrepostoId("");
+    setVendedorEmail(val);
+    const v = vendedores.find((x) => x.email === val);
+    setVendedorName(v ? getUserDisplayName(v) : val);
     if (v?.reseller_id) setRevendaId(v.reseller_id);
   };
 
@@ -116,8 +134,8 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const handleSubmit = async (e) => {
     e.preventDefault();
     const rate = parseFloat(commissionRate);
-    if (!vendedorEmail || !revendaId) {
-      const msg = "Informe o vendedor responsável e a revenda à qual ele pertence antes de registrar o fechamento.";
+    if ((!vendedorEmail && !vendedorPrepostoId) || !revendaId) {
+      const msg = "Informe o vendedor responsável (ou preposto) e a revenda à qual ele pertence antes de registrar o fechamento.";
       setValidationError(msg);
       toast({ title: "Vendedor e revenda obrigatórios", description: msg, variant: "destructive" });
       return;
@@ -179,6 +197,11 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       salesperson_email: vendedorEmail,
       salesperson_name: vendedorName,
       reseller_id: revendaId,
+      // Quando o vendedor responsável é um preposto sem cadastro, envia o ID para
+      // o backend vincular a produção por preposto_id (RLS/métricas por ID).
+      preposto_id: vendedorPrepostoId || undefined,
+      preposto_email: vendedorPrepostoId ? vendedorEmail : undefined,
+      preposto_name: vendedorPrepostoId ? vendedorName : undefined,
       preposto1_vendedor_email: preposto1Email,
       preposto1_vendedor_name: preposto1 ? getUserDisplayName(preposto1) : "",
       preposto1_revenda_id: preposto1RevendaId,
@@ -214,10 +237,17 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs">Vendedor Responsável *</Label>
-                <Select value={vendedorEmail} onValueChange={handleVendedorChange}>
+                <Select value={vendedorPrepostoId ? `preposto:${vendedorPrepostoId}` : vendedorEmail} onValueChange={handleVendedorChange}>
                   <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar vendedor" /></SelectTrigger>
                   <SelectContent>
                     {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                    {prepostos.length > 0 && (
+                      <>
+                        <SelectSeparator />
+                        <p className="px-2 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Prepostos (sem cadastro)</p>
+                        {prepostos.map((p) => <SelectItem key={p.id} value={`preposto:${p.id}`}>{p.nome} (preposto)</SelectItem>)}
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>

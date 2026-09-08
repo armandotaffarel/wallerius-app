@@ -618,6 +618,7 @@ Deno.serve(async (req) => {
           preposto1_vendedor_email, preposto1_vendedor_name, preposto1_revenda_id, preposto1_revenda_name,
           preposto2_vendedor_email, preposto2_vendedor_name, preposto2_revenda_id, preposto2_revenda_name,
           salesperson_email: body_sp_email, salesperson_name: body_sp_name, reseller_id: body_reseller_id,
+          preposto_id: body_preposto_id, preposto_email: body_preposto_email, preposto_name: body_preposto_name,
         } = body;
         const rate = (commission_rate !== undefined && commission_rate !== null && commission_rate !== '') ? commission_rate : quote.commission_rate_worked;
         if (!client_name || !net_premium || !total_premium || !rate) {
@@ -628,7 +629,12 @@ Deno.serve(async (req) => {
         const eff_sp_email = (body_sp_email || quote.salesperson_email || '').trim();
         const eff_sp_name = (body_sp_name || quote.salesperson_name || '').trim();
         const eff_reseller_id = (body_reseller_id || quote.reseller_id || '').trim();
-        if (!eff_sp_email) return Response.json({ error: 'Informe o vendedor responsável antes de registrar o fechamento.' }, { status: 400 });
+        // Preposto responsável sem cadastro na plataforma: vinculado por ID, permite
+        // registrar fechamento em nome de vendedores sem conta (salesperson_email vazio).
+        const eff_preposto_id = (body_preposto_id || quote.preposto_id || '').trim();
+        const eff_preposto_email = (body_preposto_email || quote.preposto_email || '').trim();
+        const eff_preposto_name = (body_preposto_name || quote.preposto_name || '').trim();
+        if (!eff_sp_email && !eff_preposto_id) return Response.json({ error: 'Informe o vendedor responsável antes de registrar o fechamento.' }, { status: 400 });
         if (!eff_reseller_id) return Response.json({ error: 'Informe a revenda do vendedor antes de registrar o fechamento.' }, { status: 400 });
         const eff_grupo_id = (await resolveGrupoId(svc, quote, eff_reseller_id)) || quote.grupo_id || '';
 
@@ -650,6 +656,7 @@ Deno.serve(async (req) => {
           // Carimba o vendedor/revenda/grupo efetivos no ato do fechamento (barreira).
           salesperson_email: eff_sp_email, salesperson_name: eff_sp_name || eff_sp_email,
           reseller_id: eff_reseller_id, grupo_id: eff_grupo_id,
+          preposto_id: eff_preposto_id, preposto_email: eff_preposto_email, preposto_name: eff_preposto_name,
           preposto1_vendedor_email: preposto1_vendedor_email || '', preposto1_vendedor_name: preposto1_vendedor_name || '',
           preposto1_revenda_id: preposto1_revenda_id || '', preposto1_revenda_name: preposto1_revenda_name || '',
           preposto2_vendedor_email: preposto2_vendedor_email || '', preposto2_vendedor_name: preposto2_vendedor_name || '',
