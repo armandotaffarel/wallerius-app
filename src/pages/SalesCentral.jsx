@@ -40,8 +40,19 @@ function periodRange(key) {
     return { start: new Date(y, q * 3, 1), end: new Date(y, q * 3 + 3, 0), label: `T${Math.floor(m / 3) + 1}/${y}` };
   }
   if (key === "this_half") {
-    const h = m < 6 ? 0 : 6;
-    return { start: new Date(y, h, 1), end: new Date(y, h + 6, 0), label: `S${m < 6 ? 1 : 2}/${y}` };
+    // Semestre móvel: últimos 6 meses incluindo o mês corrente.
+    // O semestre civil (S2 = Jul–Dez) coincide com o trimestre Q3 quando os meses
+    // futuros ainda não têm produção, dando a impressão de que o semestre "não
+    // atualiza". A janela móvel sempre mostra 6 meses reais de produção acumulada.
+    const start = new Date(y, m - 5, 1);
+    const end = new Date(y, m + 1, 0);
+    const fmt = (d) => d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+    const sy = start.getFullYear();
+    const ey = end.getFullYear();
+    const label = sy === ey
+      ? `${fmt(start)}–${fmt(end)} ${sy}`
+      : `${fmt(start)}/${sy}–${fmt(end)}/${ey}`;
+    return { start, end, label };
   }
   return { start: new Date(y, 0, 1), end: new Date(y, 11, 31), label: String(y) };
 }
