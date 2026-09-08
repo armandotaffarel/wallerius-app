@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ENTITY_PERMS, OP_LABEL, roleDefaults } from "@/lib/permissions";
 import PermissionToggle from "./PermissionToggle";
@@ -18,6 +19,7 @@ const ALL_OPS = ["read", "create", "update", "delete"];
 
 export default function UserPermissionsDialog({ open, onOpenChange, user, resellers, grupos, onSave }) {
   const [form, setForm] = useState({
+    nickname: "",
     role: "vendedor",
     reseller_id: "",
     grupo_id_override: "",
@@ -33,6 +35,7 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, resell
           ? JSON.parse(JSON.stringify(existing))
           : JSON.parse(JSON.stringify(roleDefaults(role)));
       setForm({
+        nickname: user?.nickname || "",
         role,
         reseller_id: user?.reseller_id || "",
         grupo_id_override: user?.grupo_id || "",
@@ -67,6 +70,7 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, resell
         ? (form.grupo_id_override || null)
         : grupoFromReseller;
     onSave({
+      nickname: form.nickname.trim(),
       role: form.role,
       reseller_id: form.reseller_id || null,
       grupo_id,
@@ -87,6 +91,19 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, resell
         </DialogHeader>
 
         <div className="space-y-4 py-2 max-h-[72vh] overflow-y-auto">
+          <div className="space-y-1.5">
+            <Label>Nome de exibição (apelido)</Label>
+            <Input
+              value={form.nickname}
+              onChange={(e) => setForm((f) => ({ ...f, nickname: e.target.value }))}
+              placeholder="Ex.: Prime Corretora de Seguros"
+              className="bg-muted/50"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Nome mensurável exibido no ranking, CRM, tarefas e relatórios. Quando vazio, o sistema usa o nome da conta ou o e-mail.
+            </p>
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label>Perfil (role)</Label>
