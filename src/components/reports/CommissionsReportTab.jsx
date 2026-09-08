@@ -22,7 +22,10 @@ export default function CommissionsReportTab({ policies = [], resellers = [], pe
     insurer: p.insurer,
     net_premium: p.net_premium || p.premium || 0,
     commission_rate: p.commission_rate || 0,
-    commission_value: dealCommission(p),
+    // Comissão vigente (já líquida de endossos/cancelamentos/estornos) quando a
+    // apólice possui movimentações; senão recalcula pela fórmula padrão.
+    commission_value: p._has_movements ? Number(p.commission_value || 0) : dealCommission(p),
+    is_cancelada: p._has_movements && ["cancelada_por_solicitacao", "cancelada_por_inadimplencia", "encerrada"].includes(p.status),
     salesperson: p.salesperson_name || p.salesperson_email || "Não atribuído",
     reseller_id: p.reseller_id,
     start_date: p.start_date,

@@ -14,6 +14,7 @@ import ProductivityReportTab from "../components/reports/ProductivityReportTab";
 import OverviewBySellerTab from "../components/reports/OverviewBySellerTab";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 
 const TABS = ["Visão Geral", "Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
 
@@ -44,6 +45,7 @@ export default function Reports() {
   const [opportunities, setOpportunities] = useState([]);
   const [resellers, setResellers] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [movements, setMovements] = useState([]);
   const [userMap, setUserMap] = useState({});
   const [closedSalesperson, setClosedSalesperson] = useState("todos");
   const [closedPeriod, setClosedPeriod] = useState("12");
@@ -54,15 +56,21 @@ export default function Reports() {
     base44.entities.CRMOpportunity.list("-created_date", 500).then(list => setOpportunities(list.filter(afterReset))).catch(() => {});
     base44.entities.Reseller.list().then(setResellers).catch(() => {});
     base44.entities.Task.list("-updated_date", 500).then(setTasks).catch(() => {});
+    base44.entities.PolicyMovement.list("-created_date", 2000).then((list) => setMovements(list || [])).catch(() => {});
     base44.entities.User.list().then(users => setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])))).catch(() => {});
   }, []);
+
+  // Movimentações pós-emissão (endossos, cancelamentos, estornos) aplicadas
+  // algebricamente sobre prêmio/comissão/status — sem isso, relatórios financeiros
+  // continuavam mostrando valores originais mesmo após um cancelamento/endosso.
+  const movementsByPolicy = useMemo(() => indexMovementsByPolicy(movements), [movements]);
 
   // Negócios fechados diretamente (status "negocio_efetivado") nunca geram um registro em Policy —
   // sem isso, ficariam de fora de todos os relatórios financeiros baseados em apólices.
   const allPolicies = useMemo(() => {
     const effectuated = quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
-    return [...policies, ...effectuated];
-  }, [policies, quotes]);
+    return applyMovementsToPolicies([...policies, ...effectuated], movementsByPolicy);
+  }, [policies, quotes, movementsByPolicy]);
 
   const upcomingRenewals = useMemo(() => {
     const now = new Date();
@@ -94,7 +102,7 @@ export default function Reports() {
       const net = p.net_premium || p.premium || 0;
       commissionByMonth[key] = (commissionByMonth[key] || 0) + net * ((p.commission_rate || 0) / 100);
     });
-    return list.map(({ key, m }) => ({ m, premium: premiumByMonth[key] || 0, commission: commissionByMonth[key] || 0 }));
+    return list.map(({ key, m }) => ({ key, m, premium: premiumByMonth[key] || 0, commission: commissionByMonth[key] || 0 }));
   }, [allPolicies, period]);
 
   const totalPremium = monthlyData.reduce((s, d) => s + d.premium, 0);
