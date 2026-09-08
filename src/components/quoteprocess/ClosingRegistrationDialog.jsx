@@ -35,10 +35,6 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [vendedores, setVendedores] = useState([]);
   const [prepostos, setPrepostos] = useState([]);
   const [revendas, setRevendas] = useState([]);
-  const [preposto1Email, setPreposto1Email] = useState(quote?.preposto1_vendedor_email || "");
-  const [preposto1RevendaId, setPreposto1RevendaId] = useState(quote?.preposto1_revenda_id || "");
-  const [preposto2Email, setPreposto2Email] = useState(quote?.preposto2_vendedor_email || "");
-  const [preposto2RevendaId, setPreposto2RevendaId] = useState(quote?.preposto2_revenda_id || "");
   // Barreira de fechamento: vendedor de fato + revenda são obrigatórios. Sem isso,
   // processos (ex.: 112/113/117) ficavam atribuídos ao operador, deturpando comissões/relatórios.
   const [vendedorEmail, setVendedorEmail] = useState(quote?.salesperson_email || "");
@@ -71,29 +67,6 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       setRevendas(active);
     });
   }, [quote?.reseller_id]);
-
-  const isVendaInterna = (revendaId) => {
-    const r = revendas.find((x) => x.id === revendaId);
-    return r?.name === "Venda Interna";
-  };
-
-  // Quando a revenda escolhida para um preposto é "Venda Interna", o vendedor desse mesmo
-  // preposto é preenchido automaticamente com o vendedor da própria cotação, sem seleção manual.
-  const handlePreposto1RevendaChange = (v) => {
-    const id = v === "none" ? "" : v;
-    setPreposto1RevendaId(id);
-    if (isVendaInterna(id)) {
-      setPreposto1Email(quote?.salesperson_email || "");
-    }
-  };
-
-  const handlePreposto2RevendaChange = (v) => {
-    const id = v === "none" ? "" : v;
-    setPreposto2RevendaId(id);
-    if (isVendaInterna(id)) {
-      setPreposto2Email(quote?.salesperson_email || "");
-    }
-  };
 
   // Ao escolher o vendedor, auto-preenche a revenda dele (o operador pode ajustar depois).
   // Prepostos sem cadastro são selecionados por ID (valor "preposto:<id>"), e a revenda
@@ -177,10 +150,6 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     }
     setValidationError("");
     setSaving(true);
-    const preposto1 = vendedores.find((v) => v.email === preposto1Email);
-    const preposto1Revenda = revendas.find((r) => r.id === preposto1RevendaId);
-    const preposto2 = vendedores.find((v) => v.email === preposto2Email);
-    const preposto2Revenda = revendas.find((r) => r.id === preposto2RevendaId);
     await onSubmit({
       client_name: clientName,
       insured_email: insuredEmail,
@@ -202,14 +171,6 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       preposto_id: vendedorPrepostoId || undefined,
       preposto_email: vendedorPrepostoId ? vendedorEmail : undefined,
       preposto_name: vendedorPrepostoId ? vendedorName : undefined,
-      preposto1_vendedor_email: preposto1Email,
-      preposto1_vendedor_name: preposto1 ? getUserDisplayName(preposto1) : "",
-      preposto1_revenda_id: preposto1RevendaId,
-      preposto1_revenda_name: preposto1Revenda?.name || "",
-      preposto2_vendedor_email: preposto2Email,
-      preposto2_vendedor_name: preposto2 ? getUserDisplayName(preposto2) : "",
-      preposto2_revenda_id: preposto2RevendaId,
-      preposto2_revenda_name: preposto2Revenda?.name || "",
     });
     setSaving(false);
   };
@@ -338,70 +299,6 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
               {!hideCommission && (
                 <div><Label className="text-xs">Comissão (%) *</Label><Input type="number" step="0.01" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} placeholder="Ex: 10" className="bg-muted/50" /></div>
               )}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-foreground mb-2">Prepostos do Fechamento</p>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <p className="text-[11px] text-muted-foreground">Preposto 1</p>
-                <div>
-                  <Label className="text-xs">Preposto</Label>
-                  {isVendaInterna(preposto1RevendaId) ? (
-                    <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
-                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático - Venda Interna)</span>
-                    </p>
-                  ) : (
-                    <Select value={preposto1Email || "none"} onValueChange={(v) => setPreposto1Email(v === "none" ? "" : v)}>
-                      <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Nenhum</SelectItem>
-                        {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-                <div>
-                  <Label className="text-xs">Revenda</Label>
-                  <Select value={preposto1RevendaId || "none"} onValueChange={handlePreposto1RevendaChange}>
-                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhuma</SelectItem>
-                      {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-[11px] text-muted-foreground">Preposto 2</p>
-                <div>
-                  <Label className="text-xs">Preposto</Label>
-                  {isVendaInterna(preposto2RevendaId) ? (
-                    <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/50">
-                      {quote?.salesperson_name || quote?.salesperson_email || "Vendedor da cotação"} <span className="text-[10px] text-muted-foreground">(automático - Venda Interna)</span>
-                    </p>
-                  ) : (
-                    <Select value={preposto2Email || "none"} onValueChange={(v) => setPreposto2Email(v === "none" ? "" : v)}>
-                      <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Nenhum</SelectItem>
-                        {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-                <div>
-                  <Label className="text-xs">Revenda</Label>
-                  <Select value={preposto2RevendaId || "none"} onValueChange={handlePreposto2RevendaChange}>
-                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhuma</SelectItem>
-                      {revendas.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
             </div>
           </div>
 
