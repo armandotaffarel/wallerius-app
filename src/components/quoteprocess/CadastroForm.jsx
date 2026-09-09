@@ -67,7 +67,9 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
 
   const handleSend = async () => {
     setError("");
-    if (!form.ramo || !form.client_name) { setError("Preencha o ramo e o nome do cliente antes de enviar."); return; }
+    if (!form.ramo || !form.client_name || !String(form.client_name).trim()) { setError("Preencha o ramo e o nome/razão social do cliente antes de enviar."); return; }
+    if (!form.client_cpf_cnpj || !String(form.client_cpf_cnpj).trim()) { setError("Informe o CPF/CNPJ do segurado antes de enviar."); return; }
+    if (!form.state || !String(form.state).trim()) { setError("Informe o Estado (UF) do segurado antes de enviar."); return; }
     setSending(true);
     const documentUrls = (form.documents || []).map((d) => (typeof d === "string" ? d : d?.url)).filter(Boolean);
     await base44.entities.Quote.update(quote.id, { type: form.ramo, client_name: form.client_name, details: form, documents: documentUrls });
@@ -83,10 +85,9 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
   // apólice e a comissão vinculadas — para corrigir o processo depois de fechado.
   const handleSaveCadastro = async () => {
     setError("");
-    if (!form.client_name || !String(form.client_name).trim()) {
-      setError("Preencha o nome do cliente antes de salvar.");
-      return;
-    }
+    if (!form.client_name || !String(form.client_name).trim()) { setError("Preencha o nome/razão social do cliente antes de salvar."); return; }
+    if (!form.client_cpf_cnpj || !String(form.client_cpf_cnpj).trim()) { setError("Informe o CPF/CNPJ do segurado antes de salvar."); return; }
+    if (!form.state || !String(form.state).trim()) { setError("Informe o Estado (UF) do segurado antes de salvar."); return; }
     setSavingCadastro(true);
     const documentUrls = (form.documents || []).map((d) => (typeof d === "string" ? d : d?.url)).filter(Boolean);
     const res = await base44.functions.invoke("quoteProcessAction", {
