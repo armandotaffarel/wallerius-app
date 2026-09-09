@@ -1,0 +1,46 @@
+{
+  "name": "Lembrete di\u00e1rio - Renova\u00e7\u00f5es Empresariais",
+  "description": "Envia e-mail de lembrete aos respons\u00e1veis pelas renova\u00e7\u00f5es empresariais cuja data do lembrete \u00e9 hoje.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 11 * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "lembrete_di_rio_renova_es_empresariais",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "renovationReminderMailer",
+            "args": {
+              "secret": "qa_renovation_reminder_5f3a9c1b7e8d2a4c6b0f1a2e9d7c8b4a"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "renovationReminderMailer"
+  }
+}

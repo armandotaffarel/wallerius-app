@@ -1,0 +1,46 @@
+{
+  "name": "Validador do Sistema (a cada 2h)",
+  "description": "Roda a IA Validadora do Sistema automaticamente a cada 2 horas, validando cota\u00e7\u00f5es/fechamentos/comiss\u00f5es/vendedor/revenda e gravando o relat\u00f3rio.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "interval",
+      "cron_expression": null,
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": 2,
+      "interval_unit": "hours",
+      "interval_anchor": "2026-08-24T18:42:10.526000",
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "validador_do_sistema_a_cada_2h",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "systemValidator",
+            "args": {
+              "secret": "qa_system_validator_4f8a1c7e3b9d2f6a5c0e8b1d4f7a9c3e"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "systemValidator"
+  }
+}

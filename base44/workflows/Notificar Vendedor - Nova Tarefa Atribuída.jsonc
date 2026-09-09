@@ -1,0 +1,39 @@
+{
+  "name": "Notificar Vendedor - Nova Tarefa Atribu\u00edda",
+  "description": "Cria um aviso interno para o vendedor quando uma nova tarefa \u00e9 criada com um respons\u00e1vel atribu\u00eddo.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Task"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notificar_vendedor_nova_tarefa_atribu_da",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "taskAssignedNotifier",
+            "args": {
+              "secret": "tk_2b8e4d1a6c9f30e7b5d8a1c4f6902e35"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "taskAssignedNotifier"
+  }
+}
