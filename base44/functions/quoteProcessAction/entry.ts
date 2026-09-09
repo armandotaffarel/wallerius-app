@@ -749,6 +749,55 @@ Deno.serve(async (req) => {
         return Response.json({ success: true });
       }
 
+      case 'update_cadastro': {
+        // Edita o cadastro do processo (cliente, CPF/CNPJ e ramo) depois que ele já saiu
+        // da etapa de cadastro — inclusive depois de fechado. Propaga nome/CPF/ramo para
+        // o fechamento, a apólice e a comissão vinculadas, mantendo tudo sincronizado
+        // quando o processo foi registrado em nome de PF/PJ errado e precisa ser corrigido.
+        if (!isOwner && !isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { type, client_name, client_cpf_cnpj, details, documents } = body;
+        if (!client_name || !String(client_name).trim()) return Response.json({ error: 'Nome do cliente é obrigatório.' }, { status: 400 });
+
+        const changes = {
+          type: type || quote.type,
+          client_name,
+          client_cpf_cnpj: client_cpf_cnpj || '',
+          details: details || quote.details,
+          documents: documents || quote.documents || [],
+        };
+
+        // Sincroniza o nome/documento do segurado no objeto `closing` (quando existir).
+        if (quote.closing && typeof quote.closing === 'object' && Object.keys(quote.closing).length > 0) {
+          changes.closing = { ...quote.closing, insured_name: client_name, insured_document: client_cpf_cnpj || quote.closing.insured_document || '' };
+        }
+
+        await updateQuote(svc, quote, user, changes);
+
+        // Propaga para apólices vinculadas (por quote_id ou process_number).
+        let policies = await svc.entities.Policy.filter({ quote_id: quote.id });
+        if (!policies || policies.length === 0) {
+          policies = await svc.entities.Policy.filter({ policy_number: quote.process_number });
+        }
+        for (const pol of (policies || [])) {
+          await svc.entities.Policy.update(pol.id, {
+            client_name,
+            insurance_line: type || quote.type || pol.insurance_line,
+          });
+        }
+
+        // Propaga para comissões vinculadas (policy_number = process_number).
+        const commissions = await svc.entities.Commission.filter({ policy_number: quote.process_number });
+        for (const c of (commissions || [])) {
+          await svc.entities.Commission.update(c.id, {
+            client_name,
+            insurance_line: type || quote.type || c.insurance_line,
+          });
+        }
+
+        await addTimeline(svc, quote, user, 'cadastro_atualizado', `${displayName(user)} atualizou o cadastro do processo${type ? ` (ramo: ${type})` : ''}`, quote.status, quote.status);
+        return Response.json({ success: true });
+      }
+
       default: {
         return Response.json({ error: 'Ação desconhecida.' }, { status: 400 });
       }

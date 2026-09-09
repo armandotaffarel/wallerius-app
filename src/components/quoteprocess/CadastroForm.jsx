@@ -10,11 +10,14 @@ import QuoteDocumentsUpload from "@/components/quoteprocess/QuoteDocumentsUpload
 import QuoteTemplateBar from "@/components/quoteprocess/QuoteTemplateBar";
 import { getCategory } from "@/lib/quoteBranchConfig";
 import { useAuth } from "@/lib/AuthContext";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function CadastroForm({ quote, canEdit, onSent, showSendButton = true }) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [form, setForm] = useState({ ramo: quote.type === "A definir" ? "" : quote.type, client_name: quote.client_name || "", client_cpf_cnpj: quote.client_cpf_cnpj || "", ...(quote.details || {}) });
   const [sending, setSending] = useState(false);
+  const [savingCadastro, setSavingCadastro] = useState(false);
   const [error, setError] = useState("");
   const saveTimer = useRef(null);
   const category = getCategory(form.ramo);
@@ -28,17 +31,17 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
   const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
   useEffect(() => {
-    if (!canEdit) return;
+    if (!canEdit || quote.status !== "cadastrando") return;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       // `documents` precisa ser gravado no campo top-level do Quote (array de strings),
       // não só dentro de `details.documents` (objetos), para que os PDFs anexados no
       // Cadastro apareçam no registro da apólice ao finalizar o processo.
       const documentUrls = (form.documents || []).map((d) => (typeof d === "string" ? d : d?.url)).filter(Boolean);
-      base44.entities.Quote.update(quote.id, { type: form.ramo || "A definir", client_name: form.client_name, details: form, documents: documentUrls });
+      base44.entities.Quote.update(quote.id, { type: form.ramo || "A definir", client_name: form.client_name, client_cpf_cnpj: form.client_cpf_cnpj, details: form, documents: documentUrls });
     }, 800);
     return () => clearTimeout(saveTimer.current);
-  }, [form, canEdit, quote.id]);
+  }, [form, canEdit, quote.id, quote.status]);
 
   // Quando o processo está vinculado a um cliente cadastrado (Client), trazer para o
   // formulário os demais dados (telefone, UF, município) que ainda não existem, sem
@@ -74,6 +77,37 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
     onSent();
   };
 
+  // Salvar cadastro após o processo ter saído da etapa de cadastro (inclui processos
+  // já fechados). Diferente do autosave (que só roda em "cadastrando"), este botão
+  // grava explicitamente o cadastro e propaga nome/CPF/ramo para o fechamento, a
+  // apólice e a comissão vinculadas — para corrigir o processo depois de fechado.
+  const handleSaveCadastro = async () => {
+    setError("");
+    if (!form.client_name || !String(form.client_name).trim()) {
+      setError("Preencha o nome do cliente antes de salvar.");
+      return;
+    }
+    setSavingCadastro(true);
+    const documentUrls = (form.documents || []).map((d) => (typeof d === "string" ? d : d?.url)).filter(Boolean);
+    const res = await base44.functions.invoke("quoteProcessAction", {
+      action: "update_cadastro",
+      quote_id: quote.id,
+      type: form.ramo || "A definir",
+      client_name: form.client_name,
+      client_cpf_cnpj: form.client_cpf_cnpj,
+      details: form,
+      documents: documentUrls,
+    });
+    setSavingCadastro(false);
+    if (res.data?.error) {
+      setError(res.data.error);
+      toast({ title: "Erro ao salvar cadastro", description: res.data.error, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Cadastro atualizado", description: "As alterações foram salvas e propagadas para o fechamento e a apólice." });
+    onSent();
+  };
+
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-5">
       <h3 className="text-sm font-heading font-semibold">Cadastro do Processo</h3>
@@ -100,11 +134,18 @@ export default function CadastroForm({ quote, canEdit, onSent, showSendButton = 
         <p className="text-xs font-medium text-muted-foreground mb-2">Anexos</p>
         <QuoteDocumentsUpload form={form} set={set} />
       </div>
-      {showSendButton && error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-xs text-destructive">{error}</p>}
       {canEdit && showSendButton && (
         <div className="flex justify-end pt-2 border-t border-border">
           <Button disabled={sending} onClick={handleSend} className="bg-primary text-primary-foreground">
             {sending ? "Enviando..." : "ENVIAR PARA A COTAÇÃO"}
+          </Button>
+        </div>
+      )}
+      {canEdit && quote.status !== "cadastrando" && (
+        <div className="flex justify-end pt-2 border-t border-border">
+          <Button disabled={savingCadastro} onClick={handleSaveCadastro} className="bg-primary text-primary-foreground">
+            {savingCadastro ? "Salvando..." : "Salvar Alterações do Cadastro"}
           </Button>
         </div>
       )}
