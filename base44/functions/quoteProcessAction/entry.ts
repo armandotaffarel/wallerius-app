@@ -773,6 +773,26 @@ Deno.serve(async (req) => {
 
         await updateQuote(svc, quote, user, changes);
 
+        // Log de auditoria simples e dedicado: registra quem alterou, quando (created_date
+        // embutido) e os valores anteriores dos campos centrais do cadastro, sempre que o
+        // cadastro é alterado após o fechamento do processo.
+        const prevCadastro = { type: quote.type, client_name: quote.client_name, client_cpf_cnpj: quote.client_cpf_cnpj };
+        const newCadastro = { type: changes.type, client_name: changes.client_name, client_cpf_cnpj: changes.client_cpf_cnpj };
+        const changedCadastro = ['type', 'client_name', 'client_cpf_cnpj'].filter((k) => JSON.stringify(prevCadastro[k]) !== JSON.stringify(newCadastro[k]));
+        if (changedCadastro.length > 0) {
+          await svc.entities.AuditLog.create({
+            entity_type: 'quote',
+            entity_id: quote.id,
+            record_label: `Processo nº ${quote.process_number} — Cadastro alterado após fechamento`,
+            action: 'update',
+            changed_fields: changedCadastro,
+            previous_values: prevCadastro,
+            new_values: newCadastro,
+            user_email: user?.email || '',
+            user_name: displayName(user),
+          });
+        }
+
         // Propaga para apólices vinculadas (por quote_id ou process_number).
         let policies = await svc.entities.Policy.filter({ quote_id: quote.id });
         if (!policies || policies.length === 0) {
