@@ -224,7 +224,9 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
     try {
       const parsed = await importInsurerPdfFile(file);
       console.log("[importInsurerPdf] resultado da IA:", parsed);
-      const { count } = applyParsedToForm(parsed, form, setForm);
+      // overwrite=true: o PDF é a fonte autoritativa da cotação real e deve
+      // substituir os dados genéricos do modelo de proposta auto-aplicado.
+      const { count } = applyParsedToForm(parsed, form, setForm, { overwrite: true });
       if (count > 0) {
         toast({ title: "PDF importado!", description: `${count} campo(s) preenchido(s) automaticamente.` });
       } else {
