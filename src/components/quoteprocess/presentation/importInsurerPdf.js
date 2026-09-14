@@ -151,12 +151,25 @@ Regras:
   Além disso, em "items[]": insured_value = valor da coluna BÁSICA do item; franquia = "P.O.S <pos>% · Franquia <franquia R$>" da coluna BÁSICA.
   NÃO resuma em poucas coberturas globais — preencha items[].coverages de TODOS os itens.`;
 
+// Verifica se o resultado da extração tem conteúdo útil (não é tudo vazio).
+function hasUsefulData(data) {
+  if (!data || typeof data !== "object") return false;
+  const opts = Array.isArray(data.options) ? data.options : [];
+  const items = Array.isArray(data.items) ? data.items : [];
+  const hasOptContent = opts.some((o) => o.insurer || o.total_premium || o.net_premium || (o.coverages || []).length);
+  const hasItem = items.length > 0;
+  const hasScalar = !!(data.insured_name || data.branch || data.proposal_number || data.insurer);
+  return hasOptContent || hasItem || hasScalar;
+}
+
 export async function importInsurerPdfFile(file) {
   const { file_url } = await base44.integrations.Core.UploadFile({ file });
 
-  // Tenta primeiro o modelo robusto em visão/tabelas longas (matrizes completas
-  // de equipamentos). Se ele falhar (indisponibilidade/timeout do modelo), cai
-  // para o modelo automático padrão — assim a importação não fica bloqueada.
+  // 1) Tenta o modelo robusto em visão/tabelas longas (matrizes de equipamentos).
+  // 2) Se falhar/retornar vazio, cai para o modelo automático (padrão).
+  // 3) Se ainda assim vier vazio (PDF scaneado/imagem que os modelos de visão
+  //    não leem), usa o ExtractDataFromUploadedFile — ferramenta dedicada da
+  //    plataforma para extração de PDF (OCR + texto estruturado).
   const tryExtract = async (model) =>
     base44.integrations.Core.InvokeLLM({
       prompt: EXTRACTION_PROMPT,
@@ -167,14 +180,34 @@ export async function importInsurerPdfFile(file) {
 
   try {
     const data = await tryExtract("gemini_3_1_pro");
-    if (data && typeof data === "object" && Object.keys(data).length) return data;
+    if (hasUsefulData(data)) return data;
   } catch (err) {
     console.warn("[importInsurerPdf] gemini_3_1_pro falhou, tentando modelo automático:", err);
   }
 
-  // Fallback: modelo automático (sem model explícito)
-  const data = await tryExtract(undefined);
-  return data || {};
+  try {
+    const data = await tryExtract(undefined);
+    if (hasUsefulData(data)) return data;
+  } catch (err) {
+    console.warn("[importInsurerPdf] modelo automático falhou:", err);
+  }
+
+  // Fallback dedicado: extração de PDF com OCR (ExtractDataFromUploadedFile)
+  try {
+    const extracted = await base44.integrations.Core.ExtractDataFromUploadedFile({
+      file_url,
+      json_schema: EXTRACTION_SCHEMA,
+    });
+    if (extracted?.status === "success" && extracted.output) {
+      const out = Array.isArray(extracted.output) ? extracted.output[0] : extracted.output;
+      if (hasUsefulData(out)) return out;
+    }
+  } catch (err) {
+    console.warn("[importInsurerPdf] ExtractDataFromUploadedFile falhou:", err);
+  }
+
+  // Se nada funcionou, retorna vazio (o chamador mostra o toast de diagnóstico)
+  return {};
 }
 
 const isEmpty = (v) => v === undefined || v === null || String(v).trim() === "";

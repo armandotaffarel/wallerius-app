@@ -223,13 +223,23 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
     setImporting(true);
     try {
       const parsed = await importInsurerPdfFile(file);
+      console.log("[importInsurerPdf] resultado da IA:", parsed);
       const { count } = applyParsedToForm(parsed, form, setForm);
       if (count > 0) {
         toast({ title: "PDF importado!", description: `${count} campo(s) preenchido(s) automaticamente.` });
       } else {
+        // Diagnóstico: mostra o que a IA devolveu para identificar se veio vazio
+        // ou se os campos não casaram com o schema do form.
+        const keys = parsed && typeof parsed === "object" ? Object.keys(parsed).filter((k) => {
+          const v = parsed[k];
+          return !(v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0));
+        }) : [];
+        const desc = keys.length
+          ? `IA retornou apenas: ${keys.join(", ")}. O PDF pode não ser uma cotação de seguro (verifique se é uma proposta assinada/apólice).`
+          : "A IA não retornou nenhum campo. Verifique se o PDF não está protegido/scaneado e tente novamente.";
         toast({
           title: "PDF lido, mas sem dados reconhecidos.",
-          description: "A IA não identificou campos de cotação no documento. Verifique se é uma cotação de seguro válida (não um PDF de proposta assinada/apólice).",
+          description: desc,
           variant: "destructive",
         });
       }
