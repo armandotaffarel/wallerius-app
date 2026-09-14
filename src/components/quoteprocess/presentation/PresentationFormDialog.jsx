@@ -149,6 +149,25 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
   const { toast } = useToast();
 
   const handleAssembleWithAi = async () => {
+    // Pré-requisito: a IA só consegue montar a apresentação se houver dados
+    // técnicos (coberturas, itens, prêmios, seguradora). Esses dados vêm do
+    // PDF da seguradora importado no Passo 1 e/ou do modelo do ramo. Sem
+    // nenhum dos dois, a IA devolve uma apresentação vazia com o aviso
+    // "não identifica os dados técnicos" — então orientamos o usuário em
+    // vez de disparar a montagem fadada ao erro.
+    const hasImportedData =
+      (Array.isArray(form.options) && form.options.some((o) => o.insurer || o.total_premium || (o.coverages || []).length)) ||
+      (Array.isArray(form.items) && form.items.length > 0) ||
+      (Array.isArray(form.coverages) && form.coverages.length > 0);
+    const hasTemplate = templates.length > 0;
+    if (!hasImportedData && !hasTemplate) {
+      toast({
+        title: "Importe o PDF da seguradora primeiro (Passo 1).",
+        description: "A IA precisa dos dados técnicos do PDF (seguradora, coberturas, prêmios) para montar a apresentação. Clique em \"Importar PDF da Seguradora\" e depois em \"Montar com IA\".",
+        variant: "destructive",
+      });
+      return;
+    }
     setAssembling(true);
     try {
       const parsed = await assemblePresentationWithAi(quote, form);
