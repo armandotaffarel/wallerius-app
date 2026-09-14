@@ -206,6 +206,30 @@ export async function importInsurerPdfFile(file) {
     console.warn("[importInsurerPdf] ExtractDataFromUploadedFile falhou:", err);
   }
 
+  // Último recurso: transcrever o PDF para texto (sem schema, a IA descreve o
+  // documento livremente) e então extrair os dados estruturados dessa
+  // transcrição. Funciona quando o modelo lê o PDF mas não consegue estruturar
+  // diretamente com o schema complexo.
+  try {
+    const transcription = await base44.integrations.Core.InvokeLLM({
+      prompt:
+        "Transcreva TODOS os dados desta cotação de seguro em texto estruturado, preservando valores, coberturas, franquias, formas de pagamento e vigências. Seja fiel ao documento, não invente nada.",
+      file_urls: [file_url],
+      model: "gemini_3_1_pro",
+    });
+    const text = typeof transcription === "string" ? transcription : JSON.stringify(transcription);
+    if (text && text.length > 40) {
+      const data = await base44.integrations.Core.InvokeLLM({
+        prompt: `${EXTRACTION_PROMPT}\n\n--- TRANSCRIÇÃO DA COTAÇÃO ---\n${text}`,
+        response_json_schema: EXTRACTION_SCHEMA,
+        model: "gemini_3_1_pro",
+      });
+      if (hasUsefulData(data)) return data;
+    }
+  } catch (err) {
+    console.warn("[importInsurerPdf] transcrição+extração falhou:", err);
+  }
+
   // Se nada funcionou, retorna vazio (o chamador mostra o toast de diagnóstico)
   return {};
 }
