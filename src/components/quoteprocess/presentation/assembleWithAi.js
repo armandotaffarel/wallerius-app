@@ -185,6 +185,7 @@ REGRAS DE PREENCHIMENTO:
 - Em "options", crie uma entrada por opção/precificação existente; se só houver uma, mantenha só uma.
 - Em "items", mapeie os objetos do seguro a partir do PDF importado ou do modelo.
 - VALOR DO EQUIPAMENTO: em seguros de EQUIPAMENTOS (agrícolas, máquinas, pivôs, implementos), o valor do equipamento (item.insured_value) É o valor da COBERTURA BÁSICA. Use o limite/valor da cobertura "Cobertura Básica"/"COBERTURA BÁSICA" da respectiva opção/item (vincule cada item à sua cobertura básica quando houver múltiplos).
+- ANEXO 2 (EQUIPAMENTOS): em seguros de EQUIPAMENTOS, as coberturas detalhadas e a tabela de franquias/condições por cobertura e por item estão no ANEXO 2 da cotação da seguradora. Localize o ANEXO 2 e extraia os valores reais de franquia e limite de cada cobertura e de cada item — não deixe apenas "CONFORME ANEXO 2". Para cada item, crie a respectiva cobertura básica em options[].coverages com objeto = nome do item e traga a franquia real do ANEXO 2.
 - CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional presente no PDF/modelo. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos). Toda cláusula adicional deve referenciar o item quando aplicável.
 - Gere "title" e "subtitle" comerciais curtos e atrativos.
 - Valores monetários como string "R$ 1.234,56". Datas como "DD/MM/AAAA".

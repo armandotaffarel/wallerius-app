@@ -129,7 +129,8 @@ Regras:
 - Não invente dados; se o campo não existir, use "" ou [].
 - "branch" deve ser o ramo do seguro (ex: AUTOMÓVEL, MULTIRISCO RURAL, EQUIPAMENTOS AGRÍCOLAS, PATRIMONIAL).
 - VALOR DO EQUIPAMENTO: em seguros de EQUIPAMENTOS (agrícolas, máquinas, pivôs, implementos), o valor do equipamento (item.insured_value) É o valor da COBERTURA BÁSICA. Preencha insured_value de cada item com o limite/valor da cobertura denominada "Cobertura Básica" / "COBERTURA BÁSICA" da respectiva opção/item.
-- CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional/benefício do PDF. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos).`;
+- CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional/benefício do PDF. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos).
+- ANEXO DE COBERTURAS E FRANQUIAS (EQUIPAMENTOS): em cotações de equipamentos, as coberturas detalhadas e a tabela de franquias/condições por cobertura e por item costumam estar em um ANEXO (frequentemente "ANEXO 2"). Localize o ANEXO de coberturas e franquias e extraia os valores REAIS de franquia e limite de cada cobertura e de cada item — não deixe apenas "CONFORME ANEXO 2"; traga o conteúdo/valor do ANEXO. Se houver tabela de franquia por tipo de equipamento/cobertura, preencha item.franquia e coverage.deductible com o valor real extraído do ANEXO.`;
 
 export async function importInsurerPdfFile(file) {
   const { file_url } = await base44.integrations.Core.UploadFile({ file });
