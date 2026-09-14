@@ -228,15 +228,17 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
         toast({ title: "PDF importado!", description: `${count} campo(s) preenchido(s) automaticamente.` });
       } else {
         toast({
-          title: "Não foi possível ler os dados deste PDF.",
-          description: "Verifique se é uma cotação de seguro válida.",
+          title: "PDF lido, mas sem dados reconhecidos.",
+          description: "A IA não identificou campos de cotação no documento. Verifique se é uma cotação de seguro válida (não um PDF de proposta assinada/apólice).",
           variant: "destructive",
         });
       }
     } catch (err) {
+      console.error("[importInsurerPdf] erro:", err);
+      const reason = (err?.message || err?.error || String(err || "")).slice(0, 180);
       toast({
         title: "Não foi possível ler os dados deste PDF.",
-        description: "Verifique se é uma cotação de seguro válida.",
+        description: reason ? `Erro: ${reason}` : "Verifique se é uma cotação de seguro válida e tente novamente.",
         variant: "destructive",
       });
     } finally {

@@ -153,14 +153,27 @@ Regras:
 
 export async function importInsurerPdfFile(file) {
   const { file_url } = await base44.integrations.Core.UploadFile({ file });
-  const data = await base44.integrations.Core.InvokeLLM({
-    prompt: EXTRACTION_PROMPT,
-    file_urls: [file_url],
-    response_json_schema: EXTRACTION_SCHEMA,
-    // Modelo robusto em visão/tabelas longas: necessário para extrair matrizes
-    // completas (ex.: ANEXO 2 de equipamentos com 21 itens × 6 coberturas).
-    model: "gemini_3_1_pro",
-  });
+
+  // Tenta primeiro o modelo robusto em visão/tabelas longas (matrizes completas
+  // de equipamentos). Se ele falhar (indisponibilidade/timeout do modelo), cai
+  // para o modelo automático padrão — assim a importação não fica bloqueada.
+  const tryExtract = async (model) =>
+    base44.integrations.Core.InvokeLLM({
+      prompt: EXTRACTION_PROMPT,
+      file_urls: [file_url],
+      response_json_schema: EXTRACTION_SCHEMA,
+      model,
+    });
+
+  try {
+    const data = await tryExtract("gemini_3_1_pro");
+    if (data && typeof data === "object" && Object.keys(data).length) return data;
+  } catch (err) {
+    console.warn("[importInsurerPdf] gemini_3_1_pro falhou, tentando modelo automático:", err);
+  }
+
+  // Fallback: modelo automático (sem model explícito)
+  const data = await tryExtract(undefined);
   return data || {};
 }
 
