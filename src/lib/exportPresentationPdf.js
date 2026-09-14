@@ -325,15 +325,16 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
         setColor(doc, C_WHITE);
         doc.setFontSize(8);
         doc.setFont(undefined, "bold");
+        const itemCovHasDed = covs.some((c) => c.deductible);
         doc.text("COBERTURA", 17, y + 5.5);
-        doc.text("LIMITE / VALOR", 110, y + 5.5);
-        doc.text("DESCRIÇÃO", 150, y + 5.5);
+        doc.text("LIMITE / VALOR", 100, y + 5.5);
+        doc.text(itemCovHasDed ? "FRANQUIA" : "DESCRIÇÃO", 150, y + 5.5);
         y += 8;
         covs.forEach((c, ci) => {
-          const nameLines = doc.splitTextToSize(c.name || "-", 90);
-          const limLines  = doc.splitTextToSize(c.limit || "-", 36);
-          const descLines = doc.splitTextToSize(c.description || "-", 44);
-          const rowH = Math.max(nameLines.length, limLines.length, descLines.length) * 5 + 6;
+          const nameLines = doc.splitTextToSize(c.name || "-", 80);
+          const limLines  = doc.splitTextToSize(c.limit || "-", 46);
+          const dedLines  = doc.splitTextToSize(c.deductible || c.description || "-", 44);
+          const rowH = Math.max(nameLines.length, limLines.length, dedLines.length) * 5 + 6;
           checkBreak(rowH + 2);
           const rowBg = ci % 2 === 0 ? [255, 255, 255] : [248, 250, 253];
           setColor(doc, rowBg, "fill");
@@ -344,8 +345,8 @@ export async function buildPresentationPdf(presentation, quote, settings = {}) {
           doc.setFontSize(8.5);
           doc.setFont(undefined, "normal");
           doc.text(nameLines, 17, y + 6);
-          doc.text(limLines, 110, y + 6);
-          doc.text(descLines, 150, y + 6);
+          doc.text(limLines, 100, y + 6);
+          doc.text(dedLines, 150, y + 6);
           y += rowH;
           });
           y += 8;

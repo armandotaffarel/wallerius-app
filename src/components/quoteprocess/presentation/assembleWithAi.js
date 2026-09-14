@@ -19,7 +19,7 @@ const CAMPOS_DO_SISTEMA = [
   "coverage_start, coverage_end (vigência)",
   "document_origin_number, previous_insurer, previous_premium, previous_validity (somente REN)",
   "salesperson_name, salesperson_email, reseller_name",
-  "items[] (objetos do seguro: name, brand, model, year, plate, serial_number, location, insured_value, franquia, description)",
+  "items[] (objetos do seguro: name, brand, model, year, plate, serial_number, location, insured_value, franquia, coverages[] (name, limit, deductible), description)",
   "options[] (uma por seguradora/opção: insurer, product, proposal_number, net_premium, total_premium, iof, deductible, deductible_type, highlights, commercial_note, coverages[], assistances[], clauses[] (title, text, objeto = item referente), payment_forms[])",
   "coverages[] globais, assistances[] globais, clauses[] globais, additional_infos[]",
   "general_notes, technical_notice",
@@ -65,6 +65,19 @@ const ASSEMBLE_SCHEMA = {
           location: { type: "string" },
           insured_value: { type: "string" },
           franquia: { type: "string" },
+          coverages: {
+            type: "array",
+            description: "Coberturas deste item (matriz por item do ANEXO 2 em equipamentos)",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                limit: { type: "string" },
+                deductible: { type: "string", description: "Franquia (P.O.S + valor)" },
+                description: { type: "string" },
+              },
+            },
+          },
         },
       },
     },
@@ -185,7 +198,11 @@ REGRAS DE PREENCHIMENTO:
 - Em "options", crie uma entrada por opção/precificação existente; se só houver uma, mantenha só uma.
 - Em "items", mapeie os objetos do seguro a partir do PDF importado ou do modelo.
 - VALOR DO EQUIPAMENTO: em seguros de EQUIPAMENTOS (agrícolas, máquinas, pivôs, implementos), o valor do equipamento (item.insured_value) É o valor da COBERTURA BÁSICA. Use o limite/valor da cobertura "Cobertura Básica"/"COBERTURA BÁSICA" da respectiva opção/item (vincule cada item à sua cobertura básica quando houver múltiplos).
-- ANEXO 2 (EQUIPAMENTOS): em seguros de EQUIPAMENTOS, as coberturas detalhadas e a tabela de franquias/condições por cobertura e por item estão no ANEXO 2 da cotação da seguradora. Localize o ANEXO 2 e extraia os valores reais de franquia e limite de cada cobertura e de cada item — não deixe apenas "CONFORME ANEXO 2". Para cada item, crie a respectiva cobertura básica em options[].coverages com objeto = nome do item e traga a franquia real do ANEXO 2.
+- ANEXO 2 — MATRIZ DE COBERTURAS E FRANQUIAS POR ITEM (EQUIPAMENTOS): quando o "pdf_seguradora_importado" trouxER coberturas por item (matriz do ANEXO 2, com linhas = itens e colunas = cobertura/limite/P.O.S/franquia), preserve TODAS as entradas por item em "items[].coverages" — uma entrada por coluna de cobertura de cada item, com:
+    - name = "Cobertura Básica", "Danos Elétricos", "Quebra de Vidros", "RC Maquinária", "Despesas com Salvamento", "Furto Simples"
+    - limit = valor R$ da coluna do item
+    - deductible = "P.O.S <pos>% · Franquia <franquia R$>" (ou "Não tem" quando vazia)
+  NÃO resuma em coberturas globais e NÃO deixe "CONFORME ANEXO 2". Em "items[]", insured_value = valor da BÁSICA do item e franquia = "P.O.S <pos>% · Franquia <franquia R$>" da BÁSICA.
 - CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional presente no PDF/modelo. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos). Toda cláusula adicional deve referenciar o item quando aplicável.
 - Gere "title" e "subtitle" comerciais curtos e atrativos.
 - Valores monetários como string "R$ 1.234,56". Datas como "DD/MM/AAAA".
@@ -282,6 +299,9 @@ export async function assemblePresentationWithAi(quote, currentForm) {
   const data = await base44.integrations.Core.InvokeLLM({
     prompt: `${PROMPT}\n${JSON.stringify(ctx)}`,
     response_json_schema: ASSEMBLE_SCHEMA,
+    // Modelo robusto para preservar matrizes longas por item (ex.: ANEXO 2 de
+    // equipamentos — 21 itens × 6 coberturas) sem truncar na passagem.
+    model: "gemini_3_1_pro",
   });
 
   return data || {};

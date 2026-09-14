@@ -168,7 +168,7 @@
           },
           "coverages": {
             "type": "array",
-            "description": "Coberturas deste item espec\u00edfico",
+            "description": "Coberturas deste item espec\u00edfico (matriz por item, ex.: ANEXO 2 de equipamentos)",
             "items": {
               "type": "object",
               "properties": {
@@ -177,6 +177,10 @@
                 },
                 "limit": {
                   "type": "string"
+                },
+                "deductible": {
+                  "type": "string",
+                  "description": "Franquia desta cobertura do item (P.O.S + valor, ex.: \"P.O.S 10% \u00b7 Franquia R$ 6.000,00\")"
                 },
                 "description": {
                   "type": "string"

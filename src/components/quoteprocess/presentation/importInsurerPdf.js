@@ -40,6 +40,19 @@ const EXTRACTION_SCHEMA = {
           location: { type: "string" },
           insured_value: { type: "string", description: "Valor segurado (R$)" },
           franquia: { type: "string" },
+          coverages: {
+            type: "array",
+            description: "Coberturas deste item (matriz por item do ANEXO 2 em equipamentos)",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                limit: { type: "string" },
+                deductible: { type: "string", description: "Franquia (P.O.S + valor)" },
+                description: { type: "string" },
+              },
+            },
+          },
         },
       },
     },
@@ -130,7 +143,13 @@ Regras:
 - "branch" deve ser o ramo do seguro (ex: AUTOMÓVEL, MULTIRISCO RURAL, EQUIPAMENTOS AGRÍCOLAS, PATRIMONIAL).
 - VALOR DO EQUIPAMENTO: em seguros de EQUIPAMENTOS (agrícolas, máquinas, pivôs, implementos), o valor do equipamento (item.insured_value) É o valor da COBERTURA BÁSICA. Preencha insured_value de cada item com o limite/valor da cobertura denominada "Cobertura Básica" / "COBERTURA BÁSICA" da respectiva opção/item.
 - CLÁUSULAS ADICIONAIS: inclua em "options[].clauses" toda cláusula adicional/benefício do PDF. Em "objeto", informe o NOME do item ao qual a cláusula se refere (deixe "" quando for geral/aplicável a todos).
-- ANEXO DE COBERTURAS E FRANQUIAS (EQUIPAMENTOS): em cotações de equipamentos, as coberturas detalhadas e a tabela de franquias/condições por cobertura e por item costumam estar em um ANEXO (frequentemente "ANEXO 2"). Localize o ANEXO de coberturas e franquias e extraia os valores REAIS de franquia e limite de cada cobertura e de cada item — não deixe apenas "CONFORME ANEXO 2"; traga o conteúdo/valor do ANEXO. Se houver tabela de franquia por tipo de equipamento/cobertura, preencha item.franquia e coverage.deductible com o valor real extraído do ANEXO.`;
+- ANEXO 2 — MATRIZ DE COBERTURAS E FRANQUIAS POR ITEM (EQUIPAMENTOS): em cotações de equipamentos existe um ANEXO (frequentemente "ANEXO 2") com uma tabela cujas linhas são os ITENS e cujas colunas são, para cada cobertura, o LIMITE (R$), o P.O.S (%) e a FRANQUIA (R$). Você DEVE extrair TODAS as linhas (todos os itens) dessa tabela — não resuma, não pegue só a primeira, não deixe "CONFORME ANEXO 2".
+  Para CADA item, preencha "items[].coverages" com uma entrada por coluna de cobertura do ANEXO 2:
+    - name = nome da cobertura ("Cobertura Básica", "Danos Elétricos", "Quebra de Vidros", "RC Maquinária", "Despesas com Salvamento", "Furto Simples")
+    - limit = valor R$ daquela coluna para o item (ex.: "R$ 395.000,00"); para Furto Simples use o valor da coluna FURTO SIMPLES
+    - deductible = combine P.O.S e FRANQUIA no formato "P.O.S <pos>% · Franquia <franquia R$>" (ex.: "P.O.S 10% · Franquia R$ 6.000,00"); quando a franquia estiver vazia use "Não tem"
+  Além disso, em "items[]": insured_value = valor da coluna BÁSICA do item; franquia = "P.O.S <pos>% · Franquia <franquia R$>" da coluna BÁSICA.
+  NÃO resuma em poucas coberturas globais — preencha items[].coverages de TODOS os itens.`;
 
 export async function importInsurerPdfFile(file) {
   const { file_url } = await base44.integrations.Core.UploadFile({ file });
@@ -138,6 +157,9 @@ export async function importInsurerPdfFile(file) {
     prompt: EXTRACTION_PROMPT,
     file_urls: [file_url],
     response_json_schema: EXTRACTION_SCHEMA,
+    // Modelo robusto em visão/tabelas longas: necessário para extrair matrizes
+    // completas (ex.: ANEXO 2 de equipamentos com 21 itens × 6 coberturas).
+    model: "gemini_3_1_pro",
   });
   return data || {};
 }
