@@ -16,13 +16,13 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
   const [ramos, setRamos] = useState([]);
   const [vendedores, setVendedores] = useState([]);
   const [operadores, setOperadores] = useState([]);
-  const [form, setForm] = useState({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "" });
+  const [form, setForm] = useState({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "", is_endosso: false });
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setForm({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "" });
+    setForm({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "", is_endosso: false });
     setLoading(true);
     Promise.allSettled([
       base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])),
@@ -46,6 +46,7 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
     await onCreated({
       type: form.type,
       client_name: form.client_name?.trim() || undefined,
+      is_endosso: form.is_endosso,
       ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected), self_operator: form.self_operator } : {}),
       ...(isOperator && form.operator_choice === "self" ? { self_operator: true } : {}),
       ...(isOperator && form.operator_choice === "other" && selectedOp ? { operator_email: selectedOp.email, operator_name: getUserDisplayName(selectedOp) } : {}),
@@ -77,6 +78,18 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
               <Label className="text-xs font-medium">Cliente (opcional)</Label>
               <Input value={form.client_name} onChange={(e) => set("client_name", e.target.value)} placeholder="Nome do cliente" className="bg-muted/50" />
             </div>
+            <label className="flex items-center gap-2.5 rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5 cursor-pointer hover:bg-muted/40 transition-colors">
+              <input
+                type="checkbox"
+                checked={form.is_endosso}
+                onChange={(e) => set("is_endosso", e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-primary"
+              />
+              <span className="text-xs font-medium">
+                Endosso
+                <span className="block text-[11px] font-normal text-muted-foreground">Alteração de apólice vigente do mesmo cliente. Permite criar mesmo com outro processo em aberto.</span>
+              </span>
+            </label>
             {isOperator && (
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Vendedor responsável (opcional)</Label>

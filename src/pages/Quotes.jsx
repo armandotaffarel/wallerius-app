@@ -102,13 +102,14 @@ export default function Quotes() {
 
   // Criação unificada (operadores e vendedores): recebe o payload rico do
   // NewQuoteKanbanDialog (ramo + cliente + vendedor + escolha de operador).
-  const handleCreate = async ({ type, client_name, salesperson_email, salesperson_name, self_operator, operator_email, operator_name }) => {
+  const handleCreate = async ({ type, client_name, salesperson_email, salesperson_name, self_operator, operator_email, operator_name, is_endosso }) => {
     setCreating(true);
     try {
       const res = await base44.functions.invoke("quoteProcessAction", {
         action: "create",
         type: type || "A definir",
         ...(client_name ? { client_name } : {}),
+        ...(is_endosso ? { is_endosso: true } : {}),
         ...(salesperson_email ? { salesperson_email, salesperson_name } : {}),
         ...(self_operator ? { self_operator: true } : {}),
         ...(operator_email ? { operator_email, operator_name } : {}),

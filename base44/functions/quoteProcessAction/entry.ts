@@ -143,10 +143,14 @@ Deno.serve(async (req) => {
       //  - renovacao_carteira SEM apólice anterior: cliente + ramo (fallback — cobre
       //    renovações de carteira cadastradas sem o número da apólice previa, padrão
       //    das duplicatas que surgiram em 28-31/08)
+      // Endossos (alteração de apólice vigente do mesmo cliente+ramo) ignoram a
+      // barreira anti-duplicação: é legítimo ter dois processos em aberto para o
+      // mesmo cliente + ramo quando um deles é um endosso.
+      const isEndosso = !!body.is_endosso;
       const hasPriorPolicy = origem === 'renovacao_carteira' && body.prior_policy_number && body.prior_policy_number.trim();
       const hasType = origem === 'novo_negocio' && body.type;
       const fallbackType = origem === 'renovacao_carteira' && !hasPriorPolicy && body.type;
-      if (body.client_name && (hasType || hasPriorPolicy || fallbackType)) {
+      if (!isEndosso && body.client_name && (hasType || hasPriorPolicy || fallbackType)) {
         const clientInput = body.client_name.trim().toLowerCase();
         let existing = null;
         if (hasPriorPolicy) {
@@ -189,6 +193,7 @@ Deno.serve(async (req) => {
         status: 'cadastrando',
         priority: 'media',
         origem,
+        is_endosso: !!body.is_endosso,
         client_id: body.client_id || '',
         client_name: body.client_name || '',
         client_cpf_cnpj: body.client_cpf_cnpj || '',
