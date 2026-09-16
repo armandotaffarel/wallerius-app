@@ -60,6 +60,22 @@ export default function CurrentPresentationCard({ quote }) {
           </Button>
         </a>
       </div>
+      {(latest.general_notes || latest.technical_notice) && (
+        <div className="w-full mt-1 pt-3 border-t border-border/60 space-y-2">
+          {latest.general_notes && (
+            <div>
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Observações</p>
+              <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{latest.general_notes}</p>
+            </div>
+          )}
+          {latest.technical_notice && (
+            <div>
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Aviso Técnico</p>
+              <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{latest.technical_notice}</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
