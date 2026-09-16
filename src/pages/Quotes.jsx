@@ -10,6 +10,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import QuoteRequestsQueue from "@/components/quotes/QuoteRequestsQueue";
 import QuotesTable from "@/components/quotes/QuotesTable";
+import QuotesGroupedList from "@/components/quotes/QuotesGroupedList";
 import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
 import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
 import { cn } from "@/lib/utils";
@@ -312,6 +313,8 @@ export default function Quotes() {
           <p>Não foi possível carregar os processos.</p>
           <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
         </div>
+      ) : quickFilter === null ? (
+        <QuotesGroupedList quotes={sorted} userMap={userMap} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
       ) : (
         <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
       )}
