@@ -287,7 +287,16 @@ export default function LostRenewalsTab({ user, userRole }) {
         "Cliente": r.policy.client_name || "",
         "Ramo": r.policy.insurance_line || "",
         "Seguradora Ant.": r.policy.insurer || "",
-        "Vencimento": r.policy.end_date ? parseLocalDate(r.policy.end_date).toLocaleDateString("pt-BR") : "",
+        "Vigência Anterior": (() => {
+          const s = parseLocalDate(r.policy.start_date), e = parseLocalDate(r.policy.end_date);
+          return s && e ? `${s.toLocaleDateString("pt-BR")} → ${e.toLocaleDateString("pt-BR")}` : e ? e.toLocaleDateString("pt-BR") : "";
+        })(),
+        "Próxima Renovação": (() => {
+          const e = parseLocalDate(r.policy.end_date);
+          if (!e) return "";
+          const n = new Date(e.getFullYear() + 1, e.getMonth(), e.getDate());
+          return n.toLocaleDateString("pt-BR");
+        })(),
         "Vendedor": r.policy.salesperson_name || r.policy.salesperson_email || "",
         "Etapa": STAGE_BY_KEY[r.stage]?.label || "",
         "Status": r.quote?.status || r.policy.status || "",
@@ -379,7 +388,7 @@ export default function LostRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Ramo", "Seguradora Ant.", "Próx. Vencimento", ...(isSeller ? [] : ["Prêmio Perdido"]), "Vendedor", "Etapa", "Status", ""].map((h, i) => (
+                  {["Processo", "Cliente", "Ramo", "Seguradora Ant.", "Vigência Anterior", "Próxima Renovação", ...(isSeller ? [] : ["Prêmio Perdido"]), "Vendedor", "Etapa", "Status", ""].map((h, i) => (
                     <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -388,7 +397,10 @@ export default function LostRenewalsTab({ user, userRole }) {
                 {filtered.map((r) => {
                   const p = r.policy, q = r.quote;
                   const stageInfo = STAGE_BY_KEY[r.stage];
-                  const daysExpired = p.end_date ? Math.round((today - parseLocalDate(p.end_date)) / DAY_MS) : null;
+                  const priorStart = parseLocalDate(p.start_date);
+                  const priorEnd = parseLocalDate(p.end_date);
+                  const nextRenewal = priorEnd ? new Date(priorEnd.getFullYear() + 1, priorEnd.getMonth(), priorEnd.getDate()) : null;
+                  const daysToNext = nextRenewal ? Math.round((nextRenewal - today) / DAY_MS) : null;
                   return (
                     <tr
                       key={p.id}
@@ -401,10 +413,17 @@ export default function LostRenewalsTab({ user, userRole }) {
                       <td className="px-4 py-3 text-sm text-foreground">{p.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{p.insurance_line || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                        {priorStart && priorEnd
+                          ? `${priorStart.toLocaleDateString("pt-BR")} → ${priorEnd.toLocaleDateString("pt-BR")}`
+                          : priorEnd ? priorEnd.toLocaleDateString("pt-BR") : "-"}
+                      </td>
                       <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">
-                        {p.end_date ? parseLocalDate(p.end_date).toLocaleDateString("pt-BR") : "-"}
-                        {daysExpired !== null && (
-                          <span className={`ml-1 text-[10px] ${daysExpired > 60 ? "text-destructive" : "text-amber-500"}`}>{daysExpired}d</span>
+                        {nextRenewal ? nextRenewal.toLocaleDateString("pt-BR") : "-"}
+                        {daysToNext !== null && (
+                          <span className={`ml-1 text-[10px] ${daysToNext < 0 ? "text-destructive" : daysToNext <= 30 ? "text-amber-500" : "text-muted-foreground"}`}>
+                            {daysToNext < 0 ? `${Math.abs(daysToNext)}d atrás` : `${daysToNext}d`}
+                          </span>
                         )}
                       </td>
                       {!isSeller && <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{fmt(p.premium)}</td>}
