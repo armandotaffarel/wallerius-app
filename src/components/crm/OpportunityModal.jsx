@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import CurrencyInput from "@/components/shared/CurrencyInput";
 import OpportunityDocumentsUpload from "./OpportunityDocumentsUpload";
 import { useToast } from "@/components/ui/use-toast";
 import { validateNextFollowup } from "@/lib/dateValidation";
@@ -35,7 +36,7 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    setForm(opp ? { ...empty, ...opp, estimated_premium: opp.estimated_premium?.toString() || "" } : empty);
+    setForm(opp ? { ...empty, ...opp, estimated_premium: opp.estimated_premium || "" } : empty);
     setValidationError("");
   }, [opp, open]);
 
@@ -52,7 +53,7 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
     }
     setValidationError("");
     setSaving(true);
-    await onSave({ ...form, estimated_premium: parseFloat(form.estimated_premium) || 0 });
+    await onSave({ ...form, estimated_premium: Number(form.estimated_premium) || 0 });
     setSaving(false);
     onOpenChange(false);
   };
@@ -97,7 +98,7 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Prêmio Estimado (R$)</Label>
-              <Input type="number" value={form.estimated_premium} onChange={e => set("estimated_premium", e.target.value)} className="bg-muted/50" />
+              <CurrencyInput value={form.estimated_premium} onChange={v => set("estimated_premium", v)} className="bg-muted/50" />
             </div>
             <div>
               <Label className="text-xs">Data de Retorno (opcional)</Label>
