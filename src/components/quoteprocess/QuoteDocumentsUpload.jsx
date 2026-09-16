@@ -24,11 +24,11 @@ export default function QuoteDocumentsUpload({ form, set }) {
 
   return (
     <div>
-      <Label className="text-xs mb-2 block">Documentos (PDF)</Label>
+      <Label className="text-xs mb-2 block">Documentos (PDF, KML/KMZ, imagens)</Label>
       <label className="flex items-center gap-2 p-3 rounded-lg border border-dashed border-border cursor-pointer hover:border-primary/40 transition-colors">
         <Paperclip className="h-4 w-4 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar PDF (opcional)"}</span>
-        <input type="file" accept="application/pdf" multiple className="hidden" onChange={handleUpload} disabled={uploading} />
+        <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar arquivos (PDF, KML/KMZ, imagens)"}</span>
+        <input type="file" accept="application/pdf,.kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,image/png,image/jpeg,image/webp,image/gif" multiple className="hidden" onChange={handleUpload} disabled={uploading} />
         {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary ml-auto" />}
       </label>
       {(form.documents || []).length > 0 && (
