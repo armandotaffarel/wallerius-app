@@ -112,21 +112,12 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
                 </thead>
                 <tbody>
                   {[...metrics].sort((a, b) => b.premium - a.premium).map((m) => (
-                    <tr key={m.email} className="border-t border-border/60 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/central-vendedores/vendedor/${encodeURIComponent(m.email)}`)}>
+                    <tr key={m.email} className="border-t border-border/60 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/closings?seller=${encodeURIComponent(m.email)}&period=this_month`)} title="Ver fechamentos do mês deste vendedor">
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <Avatar name={m.vendedor.nickname || m.vendedor.full_name} email={m.email} size={32} />
                           <div className="min-w-0">
-                            <p
-                              className="font-medium truncate cursor-pointer hover:text-primary transition-colors inline-flex items-center gap-1"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(`/closings?seller=${encodeURIComponent(m.email)}&period=this_month`);
-                              }}
-                              title="Ver fechamentos do mês deste vendedor"
-                            >
-                              {m.vendedor.nickname || m.vendedor.full_name || m.email}
-                            </p>
+                            <p className="font-medium truncate hover:text-primary transition-colors">{m.vendedor.nickname || m.vendedor.full_name || m.email}</p>
                             <p className="text-[11px] text-muted-foreground truncate">{m.clientsCount} clientes · {m.openQuotes} cotações abertas</p>
                           </div>
                         </div>
