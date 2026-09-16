@@ -21,6 +21,18 @@
     "client_phone": {
       "type": "string"
     },
+    "client_id": {
+      "type": "string",
+      "description": "Cliente vinculado (refer\u00eancia \u00e0 entidade Client) \u2014 permite a aba Atividades do CRM operar a mesma fonte de dados da Gest\u00e3o de Tarefas"
+    },
+    "opportunity_id": {
+      "type": "string",
+      "description": "Oportunidade de CRM vinculada \u00e0 tarefa (exibe a atividade na linha do tempo da oportunidade)"
+    },
+    "quotation_id": {
+      "type": "string",
+      "description": "Cota\u00e7\u00e3o vinculada \u00e0 tarefa, quando relacionada a um processo de cota\u00e7\u00e3o"
+    },
     "product": {
       "type": "string",
       "enum": [

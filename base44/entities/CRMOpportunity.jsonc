@@ -14,6 +14,18 @@
     "client_email": {
       "type": "string"
     },
+    "client_id": {
+      "type": "string",
+      "description": "Cliente vinculado (refer\u00eancia \u00e0 entidade Client). Reaproveitado ao criar cota\u00e7\u00e3o \u2014 evita duplicar o cliente."
+    },
+    "property_name": {
+      "type": "string",
+      "description": "Propriedade / empresa (denominada no campo do cadastro do cliente)"
+    },
+    "city": {
+      "type": "string",
+      "description": "Cidade do cliente/oportunidade"
+    },
     "product": {
       "type": "string",
       "enum": [
@@ -28,6 +40,10 @@
         "other"
       ]
     },
+    "ramo": {
+      "type": "string",
+      "description": "Ramo de seguro (nome do ramo cadastrado em InsuranceLine) \u2014 corresponde ao Quote.type e permite pr\u00e9-preencher a cota\u00e7\u00e3o no ramo correto"
+    },
     "stage": {
       "type": "string",
       "enum": [
@@ -37,9 +53,20 @@
         "negotiation",
         "won",
         "lost",
-        "renewal"
+        "renewal",
+        "lead_identificado",
+        "contato_efetivo",
+        "diagnostico_risco",
+        "aguardando_dados",
+        "pronto_para_cotar",
+        "em_cotacao",
+        "proposta_apresentada",
+        "negociacao",
+        "emissao",
+        "perdido"
       ],
-      "default": "lead"
+      "default": "lead",
+      "description": "Etapa do funil. Valores novos (lead_identificado...perdido) convivem com os antigos (lead, contact, proposal, negotiation, won, lost, renewal) \u2014 o frontend mapeia os antigos para os novos na exibi\u00e7\u00e3o, sem regravar registros existentes."
     },
     "estimated_premium": {
       "type": "number"
@@ -75,6 +102,49 @@
     },
     "notes": {
       "type": "string"
+    },
+    "risk_description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do risco (reaproveitada ao criar a cota\u00e7\u00e3o)"
+    },
+    "insured_items": {
+      "type": "array",
+      "description": "Bens a serem segurados (reaproveitados ao criar a cota\u00e7\u00e3o)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "current_insurer": {
+      "type": "string",
+      "description": "Seguradora atual (ap\u00f3lice vigente), quando renova\u00e7\u00e3o"
+    },
+    "current_policy_end_date": {
+      "type": "string",
+      "description": "Data de vencimento da ap\u00f3lice atual (renova\u00e7\u00e3o)"
+    },
+    "last_movement_at": {
+      "type": "string",
+      "description": "Data/hora da \u00faltima movimenta\u00e7\u00e3o da oportunidade (sincronizada com a cota\u00e7\u00e3o vinculada)"
+    },
+    "next_action": {
+      "type": "string",
+      "description": "Pr\u00f3xima a\u00e7\u00e3o definida para a oportunidade"
+    },
+    "quotation_id": {
+      "type": "string",
+      "description": "Cota\u00e7\u00e3o vinculada criada a partir desta oportunidade (v\u00ednculo oportunidade \u2192 cota\u00e7\u00e3o)"
+    },
+    "quotation_number": {
+      "type": "string",
+      "description": "N\u00ba do processo da cota\u00e7\u00e3o vinculada (denormalizado para exibi\u00e7\u00e3o no CRM)"
+    },
+    "quotation_status": {
+      "type": "string",
+      "description": "Status da cota\u00e7\u00e3o vinculada, sincronizado pelo backend (quoteProcessAction) a cada transi\u00e7\u00e3o"
+    },
+    "ready_to_quote_at": {
+      "type": "string",
+      "description": "Data/hora em que a oportunidade atingiu a etapa 'Pronto para cotar'"
     },
     "reseller_id": {
       "type": "string"

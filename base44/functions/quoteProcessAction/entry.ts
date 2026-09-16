@@ -89,6 +89,47 @@ async function updateQuote(svc, quote, user, changes) {
       user_name: user ? displayName(user) : '',
     });
   }
+  // Sincroniza a oportunidade de CRM vinculada quando o status (ou outros
+  // campos) da cotação muda — mantém o CRM como espelho da cotação.
+  if (quote?.opportunity_id) {
+    await syncOpportunityFromQuote(svc, { ...quote, ...changes });
+  }
+}
+
+// Mapeia status da cotação (Quote) → etapa do CRM (CRMOpportunity).
+// Mesma tabela do frontend (crmStageMap.js) — fonte única de verdade para
+// sincronização bidirecional. Mantida aqui para o backend não depender do
+// cliente e vice-versa; se alterar uma, altere a outra.
+const QUOTE_STATUS_TO_CRM_STAGE = {
+  cadastrando: 'em_cotacao', aguardando_atribuicao: 'em_cotacao', atribuida_operador: 'em_cotacao',
+  em_cotacao: 'em_cotacao', em_negociacao_seguradora: 'em_cotacao', pendencia_informacoes: 'em_cotacao',
+  pronta_enviar_vendedor: 'proposta_apresentada', enviada_vendedor: 'proposta_apresentada', proposta_apresentada: 'proposta_apresentada',
+  em_negociacao: 'negociacao', revisao_solicitada: 'negociacao', negociacao_fechada: 'negociacao', dados_fechamento_pendente: 'negociacao',
+  aguardando_transmissao: 'emissao', atribuida_transmissao: 'emissao', em_transmissao: 'emissao', pendencia_transmissao: 'emissao',
+  transmitida: 'emissao', apolice_emitida: 'emissao', negocio_efetivado: 'emissao',
+  negocio_perdido: 'perdido', cancelada: 'perdido',
+};
+
+// Sincroniza a oportunidade de CRM vinculada à cotação: atualiza
+// quotation_status, quotation_number e a etapa (stage) do funil a partir do
+// status atual da Quote. Silencioso — falhas pontuais não interrompem o fluxo
+// principal da cotação (a cotação é a fonte primária; a oportunidade é espelho).
+async function syncOpportunityFromQuote(svc, quote) {
+  const oppId = quote?.opportunity_id;
+  if (!oppId) return;
+  try {
+    const opps = await svc.entities.CRMOpportunity.filter({ id: oppId });
+    const opp = opps?.[0];
+    if (!opp) return;
+    const newStage = QUOTE_STATUS_TO_CRM_STAGE[quote.status] || opp.stage;
+    const changes = { quotation_status: quote.status || '', quotation_number: quote.process_number || opp.quotation_number || '', last_movement_at: now() };
+    if (newStage && newStage !== opp.stage) changes.stage = newStage;
+    // Só grava se algo mudou de fato.
+    const changed = Object.keys(changes).some((k) => JSON.stringify(changes[k]) !== JSON.stringify(opp[k] ?? null));
+    if (changed) await svc.entities.CRMOpportunity.update(oppId, changes);
+  } catch {
+    // best-effort: a sincronização nunca pode quebrar a operação da cotação.
+  }
 }
 
 Deno.serve(async (req) => {
@@ -208,6 +249,31 @@ Deno.serve(async (req) => {
         }
       }
 
+      // 3b) Barreira de vínculo com oportunidade de CRM: se a criação veio de
+      //     uma oportunidade (opportunity_id) que JÁ possui cotação vinculada,
+      //     não cria duplicata — retorna a cotação existente para o frontend
+      //     oferecer "Abrir cotação". Apenas Master pode forçar a criação de
+      //     uma segunda cotação (body.allow_second_quote).
+      let opp_clientName = '';
+      let opp_readyAt = now();
+      if (body.opportunity_id) {
+        try {
+          const linkedOpps = await svc.entities.CRMOpportunity.filter({ id: body.opportunity_id });
+          const opp = linkedOpps?.[0];
+          if (opp) {
+            opp_clientName = opp.client_name || '';
+            opp_readyAt = opp.ready_to_quote_at || now();
+            if (opp.quotation_id && !body.allow_second_quote) {
+              const existingQ = await svc.entities.Quote.filter({ id: opp.quotation_id });
+              const eq = existingQ?.[0];
+              if (eq && DUPLICATE_OPEN_STATUSES.includes(eq.status)) {
+                return Response.json({ error: 'duplicate_opportunity_quote', existing: { id: eq.id, process_number: eq.process_number, status: eq.status } }, { status: 409 });
+              }
+            }
+          }
+        } catch { /* best-effort */ }
+      }
+
       const priorFields = origem === 'renovacao_carteira' ? {
         prior_policy_number: body.prior_policy_number || '',
         prior_insurer: body.prior_insurer || '',
@@ -226,6 +292,7 @@ Deno.serve(async (req) => {
         origem,
         is_endosso: !!body.is_endosso,
         client_id: body.client_id || '',
+        opportunity_id: body.opportunity_id || '',
         client_name: body.client_name || '',
         client_cpf_cnpj: body.client_cpf_cnpj || '',
         salesperson_email,
@@ -256,6 +323,22 @@ Deno.serve(async (req) => {
       }
       if (createdForOther) {
         await notify(svc, salesperson_email, 'Novo processo criado para você', `${displayName(user)} criou o processo nº ${process_number} e atribuiu você como vendedor responsável.`, `/quote-process?id=${quote.id}`, reseller_id);
+      }
+      // Vínculo bidirecional oportunidade ↔ cotação: grava quotation_id/number na
+      // oportunidade de origem e avança a etapa para "Em cotação". Registra na
+      // linha do tempo da cotação a origem CRM.
+      if (body.opportunity_id) {
+        try {
+          await svc.entities.CRMOpportunity.update(body.opportunity_id, {
+            quotation_id: quote.id,
+            quotation_number: quote.process_number,
+            quotation_status: quote.status,
+            stage: 'em_cotacao',
+            ready_to_quote_at: opp_readyAt,
+            last_movement_at: now(),
+          });
+          await addTimeline(svc, quote, user, 'cotacao_criada_do_crm', `Cotação criada a partir da oportunidade de CRM "${opp_clientName || ''}" e vinculada à oportunidade.`, null, 'cadastrando');
+        } catch { /* best-effort: o vínculo nunca pode impedir a criação da cotação */ }
       }
       return Response.json({ success: true, quote });
     }

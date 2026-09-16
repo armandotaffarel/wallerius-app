@@ -76,6 +76,10 @@
     "client_id": {
       "type": "string"
     },
+    "opportunity_id": {
+      "type": "string",
+      "description": "Oportunidade de CRM de origem (v\u00ednculo cota\u00e7\u00e3o \u2192 oportunidade). Quando preenchido, o status da cota\u00e7\u00e3o sincroniza a etapa da oportunidade."
+    },
     "client_name": {
       "type": "string"
     },

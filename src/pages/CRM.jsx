@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import OpportunityModal from "../components/crm/OpportunityModal";
 import OpportunityCard from "../components/crm/OpportunityCard";
+import CreateQuoteFromOpportunityDialog from "@/components/crm/CreateQuoteFromOpportunityDialog";
 import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
 import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
 import PeriodFilter from "@/components/shared/PeriodFilter";
@@ -42,6 +43,7 @@ export default function CRM() {
   const [userMap, setUserMap] = useState({});
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
+  const [createQuoteOpp, setCreateQuoteOpp] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -247,6 +249,7 @@ export default function CRM() {
                                   userRole={user?.role}
                                   onEdit={() => { setEditing(opp); setModalOpen(true); }}
                                   onDelete={() => handleDelete(opp.id)}
+                                  onCreateQuote={(opp) => setCreateQuoteOpp(opp)}
                                 />
                               </div>
                             )}
@@ -306,6 +309,7 @@ export default function CRM() {
       )}
 
       <OpportunityModal open={modalOpen} onOpenChange={setModalOpen} opp={editing} onSave={handleSave} />
+      <CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={(o) => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} />
       <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
     </div>
   );
