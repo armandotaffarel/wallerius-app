@@ -20,6 +20,8 @@ Deno.serve(async (req) => {
       full_name: u.full_name,
       display_name: u.display_name,
       nickname: u.nickname,
+      role: u.role,
+      status: u.status,
     }));
     return Response.json({ users: list });
   } catch (error) {
