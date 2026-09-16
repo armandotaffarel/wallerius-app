@@ -25,6 +25,14 @@ export default function Closings() {
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
 
+  // Atalho da Central de Vendedores: ?seller=<email>&period=<preset> abre os
+  // fechamentos já filtrados pelo vendedor clicado e pelo período informado.
+  const [sellerParam] = useState(() => new URLSearchParams(window.location.search).get("seller"));
+  const [periodParam] = useState(() => new URLSearchParams(window.location.search).get("period"));
+  useEffect(() => {
+    if (periodParam && periodParam !== "all") setPeriodKey(periodParam);
+  }, [periodParam]);
+
   const handleSort = (key) => {
     if (sortKey === key) {
       setSortDir(d => (d === "desc" ? "asc" : "desc"));
@@ -112,6 +120,12 @@ export default function Closings() {
       effectuated_at: q.effectuated_at || q.closing_coverage_start || q.updated_date,
       base_closing_date: q.effectuated_at || q.closing_coverage_start || q.updated_date,
     }));
+    // Atalho da Central de Vendedores: aplica o filtro de vendedor passado na
+    // URL (?seller=<email>), resolvido para o nome de exibição usado na lista.
+    if (sellerParam) {
+      const resolved = userMap[sellerParam];
+      if (resolved) setSalespersonFilter(resolved);
+    }
     setQuotes([...quotesResolved, ...policiesAsClosings]);
     setLoading(false);
   };

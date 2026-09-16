@@ -117,7 +117,16 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
                         <div className="flex items-center gap-2.5">
                           <Avatar name={m.vendedor.nickname || m.vendedor.full_name} email={m.email} size={32} />
                           <div className="min-w-0">
-                            <p className="font-medium truncate">{m.vendedor.nickname || m.vendedor.full_name || m.email}</p>
+                            <p
+                              className="font-medium truncate cursor-pointer hover:text-primary transition-colors inline-flex items-center gap-1"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/closings?seller=${encodeURIComponent(m.email)}&period=this_month`);
+                              }}
+                              title="Ver fechamentos do mês deste vendedor"
+                            >
+                              {m.vendedor.nickname || m.vendedor.full_name || m.email}
+                            </p>
                             <p className="text-[11px] text-muted-foreground truncate">{m.clientsCount} clientes · {m.openQuotes} cotações abertas</p>
                           </div>
                         </div>
