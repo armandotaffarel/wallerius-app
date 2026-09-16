@@ -10,6 +10,13 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
 import StatusBadge from "@/components/shared/StatusBadge";
+import SortableTh from "@/components/shared/SortableTh";
+
+// Próxima renovação = fim da vigência anterior + 12 meses.
+const computeNextRenewal = (endStr) => {
+  const e = parseLocalDate(endStr);
+  return e ? new Date(e.getFullYear() + 1, e.getMonth(), e.getDate()) : null;
+};
 
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
 const DAY_MS = 86400000;
@@ -62,6 +69,13 @@ export default function LostRenewalsTab({ user, userRole }) {
   const [stageFilter, setStageFilter] = useState("all");
   const [renewalOpen, setRenewalOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
+  const [sortKey, setSortKey] = useState("nextRenewal");
+  const [sortDir, setSortDir] = useState("asc");
+
+  const handleSort = (key) => {
+    if (key === sortKey) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
+  };
 
   const isOperator = userRole === "master" || userRole === "backoffice";
   const isMaster = userRole === "master";
@@ -142,7 +156,8 @@ export default function LostRenewalsTab({ user, userRole }) {
       const recoveryDays = rq && recoveredAt && p.end_date
         ? Math.round((parseLocalDate(recoveredAt) - parseLocalDate(p.end_date)) / DAY_MS)
         : null;
-      return { policy: p, quote: rq, stage, recoveredAt, recoveryDays };
+      const nextRenewal = computeNextRenewal(p.end_date);
+      return { policy: p, quote: rq, stage, recoveredAt, recoveryDays, nextRenewal };
     });
 
     // Recuperações representadas apenas por Quote de carteira (apólice anterior
@@ -173,7 +188,7 @@ export default function LostRenewalsTab({ user, userRole }) {
         salesperson_name: q.salesperson_name || "",
         status: "expired",
       };
-      quoteRows.push({ policy: synth, quote: q, stage: quoteToStage(q.status), recoveredAt: q.effectuated_at || q.policy_issued_at || null, recoveryDays: null });
+      quoteRows.push({ policy: synth, quote: q, stage: quoteToStage(q.status), recoveredAt: q.effectuated_at || q.policy_issued_at || null, recoveryDays: null, nextRenewal: computeNextRenewal(synth.end_date) });
     });
 
     return [...policyRows, ...quoteRows];
@@ -195,7 +210,20 @@ export default function LostRenewalsTab({ user, userRole }) {
       return [p.policy_number, q?.process_number, p.client_name, p.insurer, p.insurance_line, p.salesperson_name, p.salesperson_email]
         .some((v) => v && v.toLowerCase().includes(term));
     })
-    .sort((a, b) => parseLocalDate(b.policy.end_date) - parseLocalDate(a.policy.end_date));
+    .sort((a, b) => {
+      let av, bv;
+      switch (sortKey) {
+        case "cliente": av = (a.policy.client_name || "").toLowerCase(); bv = (b.policy.client_name || "").toLowerCase(); break;
+        case "vigencia": av = parseLocalDate(a.policy.end_date)?.getTime() || 0; bv = parseLocalDate(b.policy.end_date)?.getTime() || 0; break;
+        case "nextRenewal": av = a.nextRenewal?.getTime() || 0; bv = b.nextRenewal?.getTime() || 0; break;
+        case "premium": av = a.policy.premium || 0; bv = b.policy.premium || 0; break;
+        case "vendedor": av = (a.policy.salesperson_name || a.policy.salesperson_email || "").toLowerCase(); bv = (b.policy.salesperson_name || b.policy.salesperson_email || "").toLowerCase(); break;
+        default: av = 0; bv = 0;
+      }
+      if (av < bv) return sortDir === "asc" ? -1 : 1;
+      if (av > bv) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
 
   // KPIs de recuperação
   const perdidas90 = rows.filter((r) => {
@@ -389,9 +417,17 @@ export default function LostRenewalsTab({ user, userRole }) {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Processo", "Cliente", "Ramo", "Seguradora Ant.", "Vigência Anterior", "Próxima Renovação", ...(isSeller ? [] : ["Prêmio Perdido"]), "Vendedor", "Etapa", "Status", ""].map((h, i) => (
-                    <th key={i} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
-                  ))}
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">Processo</th>
+                  <SortableTh label="Cliente" sortKey="cliente" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">Ramo</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">Seguradora Ant.</th>
+                  <SortableTh label="Vigência Anterior" sortKey="vigencia" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  <SortableTh label="Próxima Renovação" sortKey="nextRenewal" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  {!isSeller && <SortableTh label="Prêmio Perdido" sortKey="premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} align="left" />}
+                  <SortableTh label="Vendedor" sortKey="vendedor" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">Etapa</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">Status</th>
+                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap"></th>
                 </tr>
               </thead>
               <tbody>
@@ -400,7 +436,7 @@ export default function LostRenewalsTab({ user, userRole }) {
                   const stageInfo = STAGE_BY_KEY[r.stage];
                   const priorStart = parseLocalDate(p.start_date);
                   const priorEnd = parseLocalDate(p.end_date);
-                  const nextRenewal = priorEnd ? new Date(priorEnd.getFullYear() + 1, priorEnd.getMonth(), priorEnd.getDate()) : null;
+                  const nextRenewal = r.nextRenewal;
                   const daysToNext = nextRenewal ? Math.round((nextRenewal - today) / DAY_MS) : null;
                   return (
                     <tr
