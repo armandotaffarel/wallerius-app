@@ -15,6 +15,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
 import { isDateInRange } from "@/lib/periodPresets";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { withRetry } from "@/lib/retry";
 
 const PERF_PRESETS = [
   { key: "this_week", label: "Semanal" },
@@ -155,9 +156,9 @@ export default function VendedoresPerformanceJunior() {
       try {
         setLoading(true);
         const [polData, goalData, resData] = await Promise.all([
-          base44.entities.Policy.list("-created_date", 2000),
-          base44.entities.Goal.list("-created_date", 1000),
-          base44.entities.Reseller.list("-created_date", 500)
+          withRetry(() => base44.entities.Policy.list("-created_date", 2000)).catch(() => []),
+          withRetry(() => base44.entities.Goal.list("-created_date", 1000)).catch(() => []),
+          withRetry(() => base44.entities.Reseller.list("-created_date", 500)).catch(() => []),
         ]);
         // Negócios fechados que ainda não viraram apólice formal (status
         // "negocio_efetivado") — processo leve, sem transmissão. Sem isso, vendas
@@ -165,7 +166,7 @@ export default function VendedoresPerformanceJunior() {
         // apareciam nos totais/ranque de performance (ex.: Nayra, Lucas, Mateus).
         let quoteData = [];
         try {
-          quoteData = await base44.entities.Quote.list("-created_date", 2000);
+          quoteData = await withRetry(() => base44.entities.Quote.list("-created_date", 2000));
         } catch (e) {
           quoteData = [];
         }
@@ -178,7 +179,7 @@ export default function VendedoresPerformanceJunior() {
 
         let uData = [];
         try {
-          uData = await base44.entities.User.list("-created_date", 1000);
+          uData = await withRetry(() => base44.entities.User.list("-created_date", 1000));
         } catch (e) {
           uData = [];
         }

@@ -11,6 +11,7 @@ import {
   indexMovementsByPolicy,
   applyMovementsToPolicies,
 } from "@/lib/policyMovementEnricher";
+import { withRetry, batchedAll } from "@/lib/retry";
 
 export const TERMINAL_QUOTE_STATUSES = [
   "apolice_emitida",
@@ -43,8 +44,8 @@ const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export async function fetchVendedores() {
   try {
     const [res, prepostos] = await Promise.all([
-      base44.functions.invoke("listUsersByRole", { role: "vendedor" }),
-      base44.entities.Preposto.list("-created_date", 500).catch(() => []),
+      withRetry(() => base44.functions.invoke("listUsersByRole", { role: "vendedor" })).catch(() => ({})),
+      withRetry(() => base44.entities.Preposto.list("-created_date", 500)).catch(() => []),
     ]);
     const users = res?.users || res?.data?.users || [];
     const fromUsers = (users)
@@ -100,17 +101,22 @@ export async function fetchVendedores() {
 
 // Carrega todo o conjunto base usado pelo Dashboard, já enriquecido.
 export async function loadSalesCentralBase() {
-  const [policiesRaw, quotesRaw, movementsRaw, clientsRaw, tasksRaw, opportunitiesRaw, goalsRaw, resellersRaw] =
-    await Promise.all([
-      base44.entities.Policy.list("-created_date", 3000).catch(() => []),
-      base44.entities.Quote.list("-created_date", 3000).catch(() => []),
-      base44.entities.PolicyMovement.list("-created_date", 3000).catch(() => []),
-      base44.entities.Client.list("-created_date", 3000).catch(() => []),
-      base44.entities.Task.list("-created_date", 3000).catch(() => []),
-      base44.entities.CRMOpportunity.list("-created_date", 1000).catch(() => []),
-      base44.entities.Goal.list("-created_date", 500).catch(() => []),
-      base44.entities.Reseller.list("name", 500).catch(() => []),
-    ]);
+  // Lotes de 3 chamadas para reduzir requisições concorrentes e evitar 429
+  // (limite de taxa da plataforma). Cada chamada tem re-tentativa com backoff.
+  const [
+    policiesRaw, quotesRaw, movementsRaw,
+    clientsRaw, tasksRaw, opportunitiesRaw,
+    goalsRaw, resellersRaw,
+  ] = await batchedAll([
+    () => withRetry(() => base44.entities.Policy.list("-created_date", 3000)).catch(() => []),
+    () => withRetry(() => base44.entities.Quote.list("-created_date", 3000)).catch(() => []),
+    () => withRetry(() => base44.entities.PolicyMovement.list("-created_date", 3000)).catch(() => []),
+    () => withRetry(() => base44.entities.Client.list("-created_date", 3000)).catch(() => []),
+    () => withRetry(() => base44.entities.Task.list("-created_date", 3000)).catch(() => []),
+    () => withRetry(() => base44.entities.CRMOpportunity.list("-created_date", 1000)).catch(() => []),
+    () => withRetry(() => base44.entities.Goal.list("-created_date", 500)).catch(() => []),
+    () => withRetry(() => base44.entities.Reseller.list("name", 500)).catch(() => []),
+  ], 3);
 
   const effectuatedAsPolicies = quotesRaw
     .filter((q) => q.status === "negocio_efetivado")
