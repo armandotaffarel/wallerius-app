@@ -1,6 +1,7 @@
 import { TrendingUp, Target, CheckCircle2, AlertCircle, Activity, Percent } from "lucide-react";
 import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import { normalizeStage, stageLabel, stageColor } from "@/lib/crmStageMap";
+import CrmKpiCard from "./CrmKpiCard";
 
 const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -42,11 +43,12 @@ export default function DesempenhoTab({ opps, tasks, viewAsVendedor, isMaster, v
   return (
     <div className="space-y-4">
       <h3 className="text-sm font-heading font-semibold">{title}</h3>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <SalesCentralKpi icon={TrendingUp} label="Pipeline (R$)" value={pipelineValue.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} tone="orange" />
-        <SalesCentralKpi icon={Target} label="Negócios Ganhos" value={String(won.length)} sub={wonValue ? `R$ ${wonValue.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}` : ""} tone="green" />
-        <SalesCentralKpi icon={Percent} label="Conversão" value={`${conversion}%`} sub={`${won.length}/${scoped.length}`} tone="blue" />
-        <SalesCentralKpi icon={AlertCircle} label="Perdidas" value={String(lost.length)} tone="red" />
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <CrmKpiCard label="Prêmio emitido" value={`R$ ${Math.round(wonValue/1000)} mil`} sub="no período selecionado" tone="green" />
+        <CrmKpiCard label="Pipeline potencial" value={`R$ ${Math.round(pipelineValue/1000)} mil`} sub={`${open.length} oportunidades`} tone="blue" />
+        <CrmKpiCard label="Conversão em emissão" value={`${conversion}%`} sub={`${won.length} de ${won.length + lost.length}`} tone="blue" />
+        <CrmKpiCard label="Tempo até 1º contato" value="—" sub="meta: até 4 horas" tone="orange" />
+        <CrmKpiCard label="Atividades concluídas" value={`${execution}%`} sub={`${tasksDone} de ${myTasks.length}`} tone="purple" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

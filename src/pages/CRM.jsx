@@ -19,6 +19,9 @@ import CrmVisaoGeralTab from "@/components/crm/CrmVisaoGeralTab";
 import AtividadesTab from "@/components/crm/AtividadesTab";
 import DesempenhoTab from "@/components/crm/DesempenhoTab";
 import ConciliacaoTab from "@/components/crm/ConciliacaoTab";
+import AlertasTab from "@/components/central/AlertasTab";
+import CrmKpiCard from "@/components/crm/CrmKpiCard";
+import { normalizeStage } from "@/lib/crmStageMap";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 const BASE_STAGES = [
@@ -54,6 +57,7 @@ export default function CRM() {
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [createQuoteOpp, setCreateQuoteOpp] = useState(null);
+  const [activeTab, setActiveTab] = useState("visao");
 
   const isMaster = user?.role === "master";
 
@@ -158,52 +162,76 @@ export default function CRM() {
   const totalEstimated = filtered.filter(o => o.stage !== "lost").reduce((s, o) => s + (o.estimated_premium || 0), 0);
   const showTeamPanel = isMaster && !viewAsVendedor;
 
+  const isVendedorView = !!viewAsVendedor;
+  const subtitleMap = {
+    visao: isVendedorView
+      ? "Você está vendo exatamente o que o vendedor vê dentro do CRM."
+      : "Uma única tela para acompanhar vendedor, cliente, documentos, cotação e próxima ação.",
+    pipeline: "Visualize a evolução de cada oportunidade até a emissão.",
+    atividades: "Acompanhe contatos, reuniões, retornos e movimentações registrados pela equipe.",
+    avisos: "Centralize perguntas, cobranças, confirmações e respostas vinculadas às oportunidades.",
+    desempenho: "Compare execução, conversão, qualidade do acompanhamento e resultado comercial.",
+    conciliacao: "Diagnóstico de vínculo entre o CRM e as cotações.",
+  };
+  const subtitle = subtitleMap[activeTab] || subtitleMap.visao;
+
+  // KPIs do Pipeline
+  const pipeOpen = filtered.filter(o => !["won","lost","perdido","emissao"].includes(normalizeStage(o.stage)));
+  const pipeValue = pipeOpen.reduce((s,o) => s + (o.estimated_premium || 0), 0);
+  const semMovPipe = pipeOpen.filter(o => { const d = o.updated_date || o.created_date; return d && (Date.now() - new Date(d).getTime()) / 86400000 > 7; });
+  const prontasPipe = pipeOpen.filter(o => normalizeStage(o.stage) === "pronto_para_cotar");
+  const emCotPipe = pipeOpen.filter(o => normalizeStage(o.stage) === "em_cotacao");
+  const propostasPipe = pipeOpen.filter(o => ["proposta_apresentada","negociacao"].includes(normalizeStage(o.stage)));
+
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold text-foreground">CRM — Pipeline de Vendas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {filtered.filter(o => o.stage !== "lost").length} oportunidades • Pipeline: R$ {totalEstimated.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            {viewAsVendedor && isMaster && <span className="ml-2 text-primary">· Visão: {vendedorLabel}</span>}
-          </p>
+          <h1 className="text-2xl font-heading font-bold text-foreground">CRM — Operação Comercial</h1>
+          <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           {isMaster && vendedorOptions.length > 0 && (
             <Select value={viewAsVendedor || "equipe"} onValueChange={v => setViewAsVendedor(v === "equipe" ? null : v)}>
-              <SelectTrigger className="w-52 bg-muted/50"><span className="inline-flex items-center gap-1.5"><Eye className="h-3.5 w-3.5 text-muted-foreground" /><SelectValue /></span></SelectTrigger>
+              <SelectTrigger className="w-56 bg-muted/50">
+                <span className="inline-flex items-center gap-1.5"><Eye className="h-3.5 w-3.5 text-muted-foreground" /><SelectValue /></span>
+              </SelectTrigger>
               <SelectContent>
-                <SelectItem value="equipe">Visão da equipe</SelectItem>
-                {vendedorOptions.map(s => <SelectItem key={s.email} value={s.email}>{s.label}</SelectItem>)}
+                <SelectItem value="equipe">Visão Master (equipe)</SelectItem>
+                {vendedorOptions.map(s => <SelectItem key={s.email} value={s.email}>Ver como {s.label}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
           <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
-            <Plus className="h-4 w-4 mr-2" /> Nova Oportunidade
+            <Plus className="h-4 w-4 mr-2" /> Nova oportunidade
           </Button>
         </div>
       </div>
 
-      {showTeamPanel && (
-        <TeamActivityPanel items={opps} emailField="salesperson_email" nameField="salesperson_name" selected={null} onSelect={() => {}} userMap={userMap} />
-      )}
-
-      <Tabs defaultValue="visao" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList>
-          <TabsTrigger value="visao">Visão Geral</TabsTrigger>
+          <TabsTrigger value="visao">Visão geral</TabsTrigger>
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="atividades">Atividades</TabsTrigger>
+          <TabsTrigger value="avisos">Avisos e cobranças</TabsTrigger>
           <TabsTrigger value="desempenho">Desempenho</TabsTrigger>
           {isMaster && <TabsTrigger value="conciliacao">Conciliação</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="visao">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <CrmVisaoGeralTab opps={filtered} userMap={userMap} />}
+            : <CrmVisaoGeralTab opps={filtered} tasks={tasks} userMap={userMap} isMaster={isMaster} viewAsVendedor={viewAsVendedor} vendedorLabel={vendedorLabel} vendedorOptions={vendedorOptions} onClearVendedor={() => setViewAsVendedor(null)} onSetVendedor={setViewAsVendedor} search={search} setSearch={setSearch} onEditOpp={(o) => { setEditing(o); setModalOpen(true); }} />}
         </TabsContent>
 
         <TabsContent value="pipeline" className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <CrmKpiCard label="Pipeline potencial" value={`R$ ${Math.round(pipeValue/1000)} mil`} sub={`${pipeOpen.length} oportunidades`} tone="blue" />
+            <CrmKpiCard label="Sem movimento" value={String(semMovPipe.length)} sub="há mais de 7 dias" tone="orange" />
+            <CrmKpiCard label="Prontas para cotar" value={String(prontasPipe.length)} sub="dados completos" tone="purple" />
+            <CrmKpiCard label="Em cotação" value={String(emCotPipe.length)} sub={`R$ ${Math.round(emCotPipe.reduce((s,o)=>s+(o.estimated_premium||0),0)/1000)} mil potenciais`} tone="blue" />
+            <CrmKpiCard label="Propostas apresentadas" value={String(propostasPipe.length)} sub={`R$ ${Math.round(propostasPipe.reduce((s,o)=>s+(o.estimated_premium||0),0)/1000)} mil potenciais`} tone="green" />
+          </div>
           {/* Filtros do pipeline */}
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-sm">
@@ -296,6 +324,11 @@ export default function CRM() {
         <TabsContent value="atividades">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
             : <AtividadesTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} />}
+        </TabsContent>
+
+        <TabsContent value="avisos">
+          {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+            : <AlertasTab base={{ opportunities: filtered, tasks, quotes: [], clients: [] }} vendedores={vendedores} isVendedor={!isMaster} isMaster={isMaster} user={user} />}
         </TabsContent>
 
         <TabsContent value="desempenho">

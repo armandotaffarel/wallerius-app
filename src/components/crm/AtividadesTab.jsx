@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { normalizeStage, stageLabel } from "@/lib/crmStageMap";
+import CrmKpiCard from "./CrmKpiCard";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—");
 
@@ -26,6 +27,15 @@ export default function AtividadesTab({ tasks, setTasks, viewAsVendedor, isMaste
     filter === "aberta" ? !t.completed : filter === "concluida" ? t.completed : true
   );
 
+  const _todayStr = new Date().toDateString();
+  const kpiHoje = mine.filter((t) => t.due_date && new Date(t.due_date).toDateString() === _todayStr);
+  const kpiHojePend = kpiHoje.filter((t) => !t.completed).length;
+  const kpiConcluidas = mine.filter((t) => t.completed).length;
+  const kpiAtrasadas = mine.filter((t) => !t.completed && t.due_date && new Date(t.due_date) < new Date(_todayStr));
+  const kpiAtrasadas7 = kpiAtrasadas.filter((t) => (Date.now() - new Date(t.due_date).getTime()) / 86400000 > 7).length;
+  const kpiSemResultado = mine.filter((t) => !t.completed && t.due_date && (Date.now() - new Date(t.due_date).getTime()) / 86400000 > 3).length;
+  const kpiPct = mine.length > 0 ? Math.round((kpiConcluidas / mine.length) * 100) : 0;
+
   const toggleComplete = async (t) => {
     const completed = !t.completed;
     const patch = { completed, completed_at: completed ? new Date().toISOString() : "" };
@@ -42,6 +52,13 @@ export default function AtividadesTab({ tasks, setTasks, viewAsVendedor, isMaste
 
   return (
     <div className="space-y-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <CrmKpiCard label="Programadas hoje" value={String(kpiHoje.length)} sub={`${kpiHojePend} pendentes`} tone="blue" />
+        <CrmKpiCard label="Concluídas" value={String(kpiConcluidas)} sub={`${kpiPct}% da agenda`} tone="green" />
+        <CrmKpiCard label="Atrasadas" value={String(kpiAtrasadas.length)} sub={`${kpiAtrasadas7} há mais de 7 dias`} tone="red" />
+        <CrmKpiCard label="Contatos registrados" value={String(mine.length)} sub="atividades no período" tone="orange" />
+        <CrmKpiCard label="Sem resultado" value={String(kpiSemResultado)} sub="tentativas sem resposta" tone="purple" />
+      </div>
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-1 bg-muted/60 rounded-lg p-0.5">
           {["aberta", "concluida", "todas"].map((f) => (
