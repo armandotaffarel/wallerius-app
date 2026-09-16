@@ -91,6 +91,24 @@
         "other"
       ]
     },
+    "prospection_agent_name": {
+      "type": "string",
+      "description": "Nome de quem fez a prospec\u00e7\u00e3o (digitado manualmente)"
+    },
+    "first_contact_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do primeiro contato realizado com o cliente"
+    },
+    "first_contact_return_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data prevista para dar retorno ao primeiro contato"
+    },
+    "conversation_notes": {
+      "type": "string",
+      "description": "Como foi a conversa/contato realizado (detalhamento)"
+    },
     "last_contact": {
       "type": "string"
     },

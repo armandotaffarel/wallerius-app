@@ -9,7 +9,7 @@ import OpportunityDocumentsUpload from "./OpportunityDocumentsUpload";
 import { useToast } from "@/components/ui/use-toast";
 import { validateNextFollowup } from "@/lib/dateValidation";
 
-const empty = { client_name: "", client_phone: "", client_email: "", product: "rural", stage: "lead", estimated_premium: "", next_followup: "", origin: "prospecting", notes: "", documents: [] };
+const empty = { client_name: "", client_phone: "", client_email: "", product: "rural", stage: "lead", estimated_premium: "", next_followup: "", origin: "prospecting", prospection_agent_name: "", first_contact_date: "", first_contact_return_date: "", conversation_notes: "", notes: "", documents: [] };
 
 const products = [
   { v: "rural", l: "Seguro Rural" }, { v: "equipment", l: "Equipamentos Agrícolas" },
@@ -113,6 +113,24 @@ export default function OpportunityModal({ open, onOpenChange, opp, onSave }) {
               <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
               <SelectContent>{origins.map(o => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}</SelectContent>
             </Select>
+          </div>
+          <div>
+            <Label className="text-xs">Quem fez a prospecção (nome)</Label>
+            <Input value={form.prospection_agent_name} onChange={e => set("prospection_agent_name", e.target.value)} className="bg-muted/50" placeholder="Nome do responsável pela prospecção" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">Data do 1º contato</Label>
+              <Input type="date" value={form.first_contact_date} onChange={e => set("first_contact_date", e.target.value)} className="bg-muted/50" />
+            </div>
+            <div>
+              <Label className="text-xs">Retorno do 1º contato</Label>
+              <Input type="date" value={form.first_contact_return_date} onChange={e => set("first_contact_return_date", e.target.value)} className="bg-muted/50" />
+            </div>
+          </div>
+          <div>
+            <Label className="text-xs">Como foi a conversa</Label>
+            <Textarea value={form.conversation_notes} onChange={e => set("conversation_notes", e.target.value)} rows={3} className="bg-muted/50" placeholder="Detalhe como foi o contato/conversa com o cliente" />
           </div>
           <div>
             <Label className="text-xs">Observações</Label>
