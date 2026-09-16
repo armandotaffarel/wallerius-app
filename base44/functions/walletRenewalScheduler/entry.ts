@@ -60,6 +60,23 @@ Deno.serve(async (req) => {
         }
         continue;
       }
+      // Guarda contra duplicação: se já existe uma renovação MANUAL em aberto
+      // (auto_renewal_generated=false) do mesmo cliente + ramo, ela representa o
+      // ciclo atual trabalhado pelo usuário — vincula orig a ela como sucessora
+      // e NÃO gera uma automática duplicada.
+      const normName = (s) => (s || '').trim().toLowerCase();
+      const manualMatch = all.find((q) =>
+        q.id !== orig.id &&
+        !q.auto_renewal_generated &&
+        !q.successor_renewal_id &&
+        OPEN_STATUSES.includes(q.status) &&
+        normName(q.client_name) === normName(orig.client_name) &&
+        (q.type || '').trim().toLowerCase() === (orig.type || '').trim().toLowerCase()
+      );
+      if (manualMatch) {
+        await svc.entities.Quote.update(orig.id, { successor_renewal_id: manualMatch.id, successor_renewal_created_at: now() });
+        continue;
+      }
       const process_number = await nextProcessNumber(svc);
       // Próxima renovação herda cliente, vendedor, revenda, grupo e os dados da
       // apólice anterior (que se torna a "atual"). Vigência fim fica vazia para

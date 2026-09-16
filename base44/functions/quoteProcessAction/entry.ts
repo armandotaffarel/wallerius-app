@@ -169,12 +169,25 @@ Deno.serve(async (req) => {
           const days = Math.ceil((end - today) / DAY_MS);
           return days <= 30 && days >= -7;
         };
+        // CPF "real" = dígitos válidos (11 ou 14) e não-todos-zeros.
+        // Muitas renovações antigas ficaram com CPF placeholder "000.000.000-00",
+        // o que fazia a detecção casar clientes diferentes. Agora o critério
+        // principal é o NOME do cliente; o CPF só é exigido quando ambos
+        // (entrada e candidato) têm um CPF real.
+        const isPlaceholderDoc = (s) => { const d = (s || '').replace(/\D/g, ''); return !d || d.length < 11 || d === '0'.repeat(d.length); };
+        const inputCpfReal = cpfNorm && !isPlaceholderDoc(cpfNorm);
+        const matchesClient = (q) => {
+          if ((q.client_name || '').trim().toLowerCase() !== clientInput) return false;
+          if (!inputCpfReal) return true;
+          if (isPlaceholderDoc(q.client_cpf_cnpj)) return true;
+          return (q.client_cpf_cnpj || '').replace(/\D/g, '') === cpfNorm;
+        };
         const recent = await svc.entities.Quote.filter({ origem: 'renovacao_carteira', type: body.type }, '-created_date', 200);
         const candidates = recent.filter((q) =>
           [...DUPLICATE_OPEN_STATUSES, 'transmitida'].includes(q.status) &&
           !q.successor_renewal_id &&
           isDue(q.prior_coverage_end) &&
-          (cpfNorm ? (q.client_cpf_cnpj || '').replace(/\D/g, '') === cpfNorm : (q.client_name || '').trim().toLowerCase() === clientInput)
+          matchesClient(q)
         );
         if (candidates.length > 0 && !body.confirm_link_successors) {
           return Response.json({
