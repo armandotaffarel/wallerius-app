@@ -212,6 +212,7 @@ export default function QuoteProcess() {
 
       {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada", "enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status) && (
         <ProposalsSection
+          quote={quote}
           proposals={proposals}
           canEdit={isOperator}
           onAdd={(proposal) => invoke("add_proposal", { proposal })}

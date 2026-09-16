@@ -1,12 +1,41 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Star } from "lucide-react";
+import { Plus, FileText, Star, StickyNote, AlertTriangle } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import ProposalFormDialog from "./ProposalFormDialog";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
-export default function ProposalsSection({ proposals, canEdit, onAdd, canChoose, onChoose, hideCommission }) {
+export default function ProposalsSection({ quote, proposals, canEdit, onAdd, canChoose, onChoose, hideCommission }) {
   const [open, setOpen] = useState(false);
+  const [notes, setNotes] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!quote?.id) return;
+      try {
+        let list = await base44.entities.QuotePresentation.filter(
+          { quote_id: quote.id, status: "generated" },
+          "-version",
+          1
+        );
+        if (!list.length) {
+          list = await base44.entities.QuotePresentation.filter(
+            { quote_id: quote.id },
+            "-version",
+            1
+          );
+        }
+        if (active) setNotes(list[0] || null);
+      } catch (e) {
+        if (active) setNotes(null);
+      }
+    })();
+    return () => { active = false; };
+  }, [quote?.id]);
+
+  const hasNotes = notes && (notes.general_notes || notes.technical_notice);
 
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-3">
@@ -43,6 +72,29 @@ export default function ProposalsSection({ proposals, canEdit, onAdd, canChoose,
           </div>
         ))}
       </div>
+
+      {hasNotes && (
+        <div className="border-t border-border/60 pt-3 space-y-2">
+          {notes.general_notes && (
+            <div className="flex gap-2">
+              <StickyNote className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Observações</p>
+                <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{notes.general_notes}</p>
+              </div>
+            </div>
+          )}
+          {notes.technical_notice && (
+            <div className="flex gap-2">
+              <AlertTriangle className="h-3.5 w-3.5 text-chart-3 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Aviso Técnico</p>
+                <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{notes.technical_notice}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <ProposalFormDialog open={open} onOpenChange={setOpen} onSave={onAdd} />
     </div>
