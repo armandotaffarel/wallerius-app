@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { exportToCsv } from "@/lib/exportCsv";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import NewWalletRenewalDialog from "@/components/quotes/NewWalletRenewalDialog";
+import StatusBadge from "@/components/shared/StatusBadge";
 
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
 const DAY_MS = 86400000;
@@ -433,7 +434,7 @@ export default function LostRenewalsTab({ user, userRole }) {
                           {stageInfo.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{q?.status || p.status || "-"}</td>
+                      <td className="px-4 py-3"><StatusBadge status={q?.status || p.status || ""} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                           {r.stage === "a_recuperar" && (
