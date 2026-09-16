@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Hash, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/shared/StatusBadge";
+import SortableTh from "@/components/shared/SortableTh";
 import { cn } from "@/lib/utils";
 
 const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
@@ -21,34 +23,98 @@ function relativeUpdated(d) {
   return date.toLocaleDateString("pt-BR");
 }
 
-// Tabela de cotações — cabeçalhos de coluna destacados acima de cada campo,
-// indicadores visuais mínimos por linha (ponto de SLA no cliente e no prazo),
-// data relativa em "Atualizado" e ações compactas em ícones.
-// closingDateMode: exibe a coluna "Fechado em" (data do fechamento) em vez de
-// "Atualizado", usada na aba "Cotações Fechadas". A ordenação por essa data é
-// responsabilidade da página (Quotes.jsx) — aqui só renderizamos o valor.
+// Tabela de cotações — cabeçalhos clicáveis para ordenar por qualquer coluna
+// (processo, cliente, ramo, vendedor, operador, status, prazo, criação,
+// atualizado/fechado em). A ordenação é local à tabela; no modo agrupado
+// (QuotesGroupedList) cada seção ordena independentemente.
+// closingDateMode: exibe "Fechado em" (data do fechamento) em vez de "Atualizado".
 const closingDateOf = (q) => q.effectuated_at || q.closing_coverage_start || q.updated_date;
 const fmtDate = (d) => (d ? new Date(typeof d === "string" && d.includes("T") ? d : `${d}T00:00:00`).toLocaleDateString("pt-BR") : "-");
 
+const SORT_MAP = {
+  "Processo": "process_number",
+  "Cliente": "client_name",
+  "Ramo": "type",
+  "Vendedor": "vendedor",
+  "Operador": "operador",
+  "Status": "status",
+  "Prazo": "sla_deadline",
+  "Criação": "created_date",
+  "Atualizado": "updated_date",
+  "Fechado em": "effectuated_at",
+  "Apólice Anterior": "prior_policy_number",
+  "Vig. Anterior": "prior_coverage_start",
+  "Prêmio Ant.": "prior_premium",
+};
+
 export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closingDateMode = false, carteiraMode = false }) {
+  const [sortKey, setSortKey] = useState(null);
+  const [direction, setDirection] = useState("asc");
+
   const COLS = carteiraMode
     ? ["Processo", "Cliente", "Ramo", "Apólice Anterior", "Vig. Anterior", "Prêmio Ant.", "Vendedor", "Status", "Atualizado", "Ações"]
     : closingDateMode
       ? ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Criação", "Fechado em", "Ações"]
       : ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Criação", "Atualizado", "Ações"];
+
+  const valueFor = (q, key) => {
+    switch (key) {
+      case "process_number": return q.process_number || "";
+      case "client_name": return (q.client_name || "").toLowerCase();
+      case "type": return (q.type || "").toLowerCase();
+      case "vendedor": return (userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "").toLowerCase();
+      case "operador": return (userMap[q.operator_email] || q.operator_name || q.operator_email || "").toLowerCase();
+      case "status": return q.status || "";
+      case "sla_deadline": return q.sla_deadline || "";
+      case "created_date": return q.created_date || "";
+      case "updated_date": return q.updated_date || "";
+      case "effectuated_at": return closingDateOf(q) || "";
+      case "prior_policy_number": return q.prior_policy_number || "";
+      case "prior_coverage_start": return q.prior_coverage_start || "";
+      case "prior_premium": return Number(q.prior_premium || 0);
+      default: return "";
+    }
+  };
+
+  const handleSort = (key) => {
+    if (sortKey === key) {
+      setDirection((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setDirection("asc");
+    }
+  };
+
+  const sorted = sortKey
+    ? [...quotes].sort((a, b) => {
+        const va = valueFor(a, sortKey);
+        const vb = valueFor(b, sortKey);
+        const cmp = sortKey === "prior_premium"
+          ? (va - vb)
+          : String(va).localeCompare(String(vb), "pt-BR");
+        return direction === "asc" ? cmp : -cmp;
+      })
+    : quotes;
+
+  const renderHeader = (label) => {
+    const key = SORT_MAP[label];
+    if (!key) {
+      return <th key={label} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{label}</th>;
+    }
+    return <SortableTh key={label} label={label} sortKey={key} activeKey={sortKey} direction={direction} onSort={handleSort} />;
+  };
+
   return (
     <div className="bg-white border border-border rounded-xl overflow-hidden shadow-soft">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b border-border">
-              {COLS.map((h) => (
-                <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
-              ))}
+              {COLS.map(renderHeader)}
             </tr>
           </thead>
           <tbody>
-            {quotes.map((q) => {
+            {sorted.map((q) => {
               const isFinalized = FINALIZADAS_STATUSES.includes(q.status);
               const isOverdue = q.sla_deadline && !isFinalized && new Date(q.sla_deadline) < new Date();
               const isDueSoon = q.sla_deadline && !isFinalized && !isOverdue && (new Date(q.sla_deadline) - new Date()) <= DUE_SOON_MS;
@@ -139,7 +205,7 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
           </tbody>
         </table>
       </div>
-      {quotes.length === 0 && (
+      {sorted.length === 0 && (
         <div className="py-12 text-center text-sm text-muted-foreground">Nenhum processo encontrado</div>
       )}
     </div>
