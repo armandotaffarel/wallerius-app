@@ -323,7 +323,7 @@ export default function CRM() {
 
         <TabsContent value="atividades">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <AtividadesTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} />}
+            : <AtividadesTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} user={user} />}
         </TabsContent>
 
         <TabsContent value="avisos">
