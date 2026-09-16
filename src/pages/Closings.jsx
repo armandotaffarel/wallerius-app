@@ -28,6 +28,7 @@ export default function Closings() {
   // Atalho da Central de Vendedores: ?seller=<email>&period=<preset> abre os
   // fechamentos já filtrados pelo vendedor clicado e pelo período informado.
   const [sellerParam] = useState(() => new URLSearchParams(window.location.search).get("seller"));
+  const [prepostoIdParam] = useState(() => new URLSearchParams(window.location.search).get("preposto_id"));
   const [periodParam] = useState(() => new URLSearchParams(window.location.search).get("period"));
   useEffect(() => {
     if (periodParam && periodParam !== "all") setPeriodKey(periodParam);
@@ -111,6 +112,7 @@ export default function Closings() {
     // antigos, usamos updated_date como melhor aproximação da data real do fechamento.
     const quotesResolved = quoteData.map((q) => ({
       ...q,
+      preposto_id: q.preposto_id || null,
       reseller_name: resellerMap[q.reseller_id] || null,
       salesperson_name: resolveName(q.salesperson_email, q.salesperson_name),
       // Fallback em 2 níveis: efetivação → início de vigência → última atualização.
@@ -122,6 +124,8 @@ export default function Closings() {
     }));
     // Atalho da Central de Vendedores: aplica o filtro de vendedor passado na
     // URL (?seller=<email>), resolvido para o nome de exibição usado na lista.
+    // Para prepostos sem cadastro, usa ?preposto_id=<id> (a produção é atribuída
+    // por preposto_id, não por nome nas colunas de preposto).
     if (sellerParam) {
       const resolved = userMap[sellerParam];
       if (resolved) setSalespersonFilter(resolved);
@@ -202,6 +206,7 @@ export default function Closings() {
     .filter((q) => !term || q.client_name?.toLowerCase().includes(term) || q.process_number?.includes(term))
     .filter((q) => salespersonFilter === "all" || q.salesperson_name === salespersonFilter)
     .filter((q) => insurerFilter === "all" || normalizeInsurer(q.closed_insurer) === normalizeInsurer(insurerFilter))
+    .filter((q) => !prepostoIdParam || q.preposto_id === prepostoIdParam)
     .filter((q) => prepostoFilter === "all" || q.preposto1_vendedor_name === prepostoFilter || q.preposto2_vendedor_name === prepostoFilter)
     .filter((q) => resellerFilter === "all" || q.reseller_name === resellerFilter)
     .filter((q) => isDateInRange(q.base_closing_date || q.effectuated_at, periodRange))

@@ -111,8 +111,20 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
                   </tr>
                 </thead>
                 <tbody>
-                  {[...metrics].sort((a, b) => b.premium - a.premium).map((m) => (
-                    <tr key={m.email} className="border-t border-border/60 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/closings?seller=${encodeURIComponent(m.email)}&period=this_month`)} title="Ver fechamentos do mês deste vendedor">
+                  {[...metrics].sort((a, b) => b.premium - a.premium).map((m) => {
+                    // Prepostos sem cadastro (e-mail sintético "preposto:<id>") não
+                    // resolvem no userMap do Closings. Nesses casos, filtramos pela
+                    // coluna de preposto (nome) em vez de pelo vendedor (e-mail).
+                    const isPreposto = m.vendedor?.is_preposto;
+                    const prepostoId = m.vendedor?.preposto_id;
+                    // Prepostos sem cadastro (e-mail sintético "preposto:<id>") não
+                    // resolvem no userMap do Closings. Filtramos pelo preposto_id,
+                    // que é como a produção é atribuída nos registros de fechamento.
+                    const closingUrl = isPreposto && prepostoId
+                      ? `/closings?preposto_id=${encodeURIComponent(prepostoId)}&period=this_month`
+                      : `/closings?seller=${encodeURIComponent(m.email)}&period=this_month`;
+                    return (
+                    <tr key={m.email} className="border-t border-border/60 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(closingUrl)} title="Ver fechamentos do mês deste vendedor">
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <Avatar name={m.vendedor.nickname || m.vendedor.full_name} email={m.email} size={32} />
@@ -129,7 +141,8 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
                       </td>
                       <td className="px-3 py-2.5 text-center"><StatusPill status={m.status} /></td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {metrics.length === 0 && (
                     <tr><td colSpan={5} className="text-center text-muted-foreground py-8 text-sm">Nenhum vendedor ativo.</td></tr>
                   )}
