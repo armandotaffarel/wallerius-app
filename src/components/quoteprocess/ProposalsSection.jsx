@@ -1,41 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Star, StickyNote, AlertTriangle } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { Plus, FileText, Star, StickyNote } from "lucide-react";
 import ProposalFormDialog from "./ProposalFormDialog";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
 export default function ProposalsSection({ quote, proposals, canEdit, onAdd, canChoose, onChoose, hideCommission }) {
   const [open, setOpen] = useState(false);
-  const [notes, setNotes] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      if (!quote?.id) return;
-      try {
-        let list = await base44.entities.QuotePresentation.filter(
-          { quote_id: quote.id, status: "generated" },
-          "-version",
-          1
-        );
-        if (!list.length) {
-          list = await base44.entities.QuotePresentation.filter(
-            { quote_id: quote.id },
-            "-version",
-            1
-          );
-        }
-        if (active) setNotes(list[0] || null);
-      } catch (e) {
-        if (active) setNotes(null);
-      }
-    })();
-    return () => { active = false; };
-  }, [quote?.id]);
-
-  const hasNotes = notes && (notes.general_notes || notes.technical_notice);
 
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-3">
@@ -57,44 +28,34 @@ export default function ProposalsSection({ quote, proposals, canEdit, onAdd, can
               <p className="text-sm font-semibold text-foreground">{p.insurer}</p>
               {p.recommended && <span className="flex items-center gap-1 text-[10px] text-secondary"><Star className="h-3 w-3 fill-secondary" /> Recomendada</span>}
             </div>
+            {p.product && <p className="text-xs text-muted-foreground">Produto: <span className="text-foreground font-medium">{p.product}</span></p>}
             <p className="text-xs text-muted-foreground">Prêmio líquido: <span className="text-foreground font-medium">{fmt(p.net_premium)}</span></p>
             <p className="text-xs text-muted-foreground">Prêmio total: <span className="text-foreground font-medium">{fmt(p.total_premium)}</span></p>
             {!hideCommission && (
               <p className="text-xs text-muted-foreground">Comissão: <span className="text-foreground font-medium">{p.commission_rate}% ({fmt(p.commission_value)})</span></p>
             )}
+            {p.deductible && <p className="text-xs text-muted-foreground">Franquia: <span className="text-foreground font-medium">{p.deductible}</span></p>}
+            {p.installments_count && <p className="text-xs text-muted-foreground">Parcelas: <span className="text-foreground font-medium">{p.installments_count}x{p.installment_value ? ` de ${fmt(p.installment_value)}` : ""}</span></p>}
+            {p.validity_date && <p className="text-xs text-muted-foreground">Validade: <span className="text-foreground font-medium">{new Date(p.validity_date + "T00:00:00").toLocaleDateString("pt-BR")}</span></p>}
             {(p.pdf_urls || []).map((d, i) => (
               <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline"><FileText className="h-3.5 w-3.5" /> {d.name || `Ver PDF ${i + 1}`}</a>
             ))}
             {!p.pdf_urls?.length && p.pdf_url && <a href={p.pdf_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline"><FileText className="h-3.5 w-3.5" /> Ver PDF</a>}
+            {p.notes && (
+              <div className="pt-2 mt-1 border-t border-border/50 flex gap-2">
+                <StickyNote className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Observações</p>
+                  <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{p.notes}</p>
+                </div>
+              </div>
+            )}
             {canChoose && (
               <Button size="sm" variant="outline" className="w-full h-7 text-xs mt-1" onClick={() => onChoose(p)}>Selecionar esta proposta</Button>
             )}
           </div>
         ))}
       </div>
-
-      {hasNotes && (
-        <div className="border-t border-border/60 pt-3 space-y-2">
-          {notes.general_notes && (
-            <div className="flex gap-2">
-              <StickyNote className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
-              <div>
-                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Observações</p>
-                <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{notes.general_notes}</p>
-              </div>
-            </div>
-          )}
-          {notes.technical_notice && (
-            <div className="flex gap-2">
-              <AlertTriangle className="h-3.5 w-3.5 text-chart-3 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Aviso Técnico</p>
-                <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">{notes.technical_notice}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       <ProposalFormDialog open={open} onOpenChange={setOpen} onSave={onAdd} />
     </div>
