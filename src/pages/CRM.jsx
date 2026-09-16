@@ -221,7 +221,7 @@ export default function CRM() {
 
         <TabsContent value="visao">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <CrmVisaoGeralTab opps={filtered} tasks={tasks} userMap={userMap} isMaster={isMaster} viewAsVendedor={viewAsVendedor} vendedorLabel={vendedorLabel} vendedorOptions={vendedorOptions} onClearVendedor={() => setViewAsVendedor(null)} onSetVendedor={setViewAsVendedor} search={search} setSearch={setSearch} onEditOpp={(o) => { setEditing(o); setModalOpen(true); }} />}
+            : <CrmVisaoGeralTab opps={filtered} tasks={tasks} userMap={userMap} isMaster={isMaster} viewAsVendedor={viewAsVendedor} vendedorLabel={vendedorLabel} vendedorOptions={vendedorOptions} onClearVendedor={() => setViewAsVendedor(null)} onSetVendedor={setViewAsVendedor} search={search} setSearch={setSearch} onEditOpp={(o) => { setEditing(o); setModalOpen(true); }} user={user} onReload={load} />}
         </TabsContent>
 
         <TabsContent value="pipeline" className="space-y-4">

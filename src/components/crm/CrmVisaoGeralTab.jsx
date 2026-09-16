@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import CrmKpiCard from "./CrmKpiCard";
+import RegistrarContatoDialog from "./RegistrarContatoDialog";
 import {
   normalizeStage, stageLabel, stageColor,
   CRM_STAGES_NEW, missingFieldsForReadyToQuote, fieldLabel,
@@ -33,11 +34,13 @@ const OPEN_STAGES = new Set([
 export default function CrmVisaoGeralTab({
   opps, tasks, userMap, isMaster, viewAsVendedor, vendedorLabel,
   vendedorOptions, onClearVendedor, onSetVendedor, search, setSearch, onEditOpp,
+  user, onReload,
 }) {
   const navigate = useNavigate();
   const [alerts, setAlerts] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [etapaFilter, setEtapaFilter] = useState("all");
+  const [contatoOpp, setContatoOpp] = useState(null);
 
   useEffect(() => {
     base44.entities.SalesAlert.list("-raised_at", 200).then(setAlerts).catch(() => {});
@@ -280,7 +283,7 @@ export default function CrmVisaoGeralTab({
                   );
                 })()}
                 <div className="flex items-center gap-2 mt-3">
-                  <Button size="sm" onClick={() => navigate("/tasks")} className="h-8 text-xs">
+                  <Button size="sm" onClick={() => setContatoOpp(selected)} className="h-8 text-xs">
                     <Phone className="h-3.5 w-3.5 mr-1.5" /> Registrar contato
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => onEditOpp(selected)} className="h-8 text-xs">
@@ -293,6 +296,13 @@ export default function CrmVisaoGeralTab({
             )}
           </div>
         </div>
+        <RegistrarContatoDialog
+          open={!!contatoOpp}
+          onOpenChange={(v) => !v && setContatoOpp(null)}
+          opp={contatoOpp}
+          user={user}
+          onReload={onReload}
+        />
       </div>
     );
   }
