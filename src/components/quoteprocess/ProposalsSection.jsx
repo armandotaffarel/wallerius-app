@@ -31,9 +31,7 @@ export default function ProposalsSection({ quote, proposals, canEdit, onAdd, can
             {p.product && <p className="text-xs text-muted-foreground">Produto: <span className="text-foreground font-medium">{p.product}</span></p>}
             <p className="text-xs text-muted-foreground">Prêmio líquido: <span className="text-foreground font-medium">{fmt(p.net_premium)}</span></p>
             <p className="text-xs text-muted-foreground">Prêmio total: <span className="text-foreground font-medium">{fmt(p.total_premium)}</span></p>
-            {!hideCommission && (
-              <p className="text-xs text-muted-foreground">Comissão: <span className="text-foreground font-medium">{p.commission_rate}% ({fmt(p.commission_value)})</span></p>
-            )}
+            <p className="text-xs text-muted-foreground">Comissão: <span className="text-foreground font-medium">{p.commission_rate}%{!hideCommission ? ` (${fmt(p.commission_value)})` : ""}</span></p>
             {p.deductible && <p className="text-xs text-muted-foreground">Franquia: <span className="text-foreground font-medium">{p.deductible}</span></p>}
             {p.installments_count && <p className="text-xs text-muted-foreground">Parcelas: <span className="text-foreground font-medium">{p.installments_count}x{p.installment_value ? ` de ${fmt(p.installment_value)}` : ""}</span></p>}
             {p.validity_date && <p className="text-xs text-muted-foreground">Validade: <span className="text-foreground font-medium">{new Date(p.validity_date + "T00:00:00").toLocaleDateString("pt-BR")}</span></p>}
