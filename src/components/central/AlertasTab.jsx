@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { BellRing, CheckCircle2, Shield, Plus, ExternalLink, Users, CheckSquare, FileText, User } from "lucide-react";
+import { BellRing, CheckCircle2, Shield, Plus, ExternalLink, Users, CheckSquare, FileText, User, ClipboardCheck, Check, X } from "lucide-react";
 import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import { base44 } from "@/api/base44Client";
 import { generateAlerts, DEFAULT_ALERT_RULES } from "@/lib/salesCentralData";
@@ -76,7 +76,8 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
   }, [myAlerts, newAlerts]);
 
   const resolved = useMemo(() => myAlerts.filter((a) => a.status === "resolvido"), [myAlerts]);
-  const filtered = filter === "aberto" ? allOpen : filter === "resolvido" ? resolved : allOpen;
+  const pendingCharges = useMemo(() => allOpen.filter((a) => a.requires_response && !a.response).length, [allOpen]);
+  const filtered = filter === "aberto" ? allOpen : filter === "resolvido" ? resolved : filter === "cobranca" ? allOpen.filter((a) => a.requires_response) : allOpen;
 
   const persistNew = async () => {
     const existingKeys = new Set(alerts.map((a) => a.dedup_key));
@@ -116,6 +117,40 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
     }
   };
 
+  const respond = async (alert, response) => {
+    try {
+      const now = new Date().toISOString();
+      if (alert.id) {
+        await base44.entities.SalesAlert.update(alert.id, {
+          response,
+          responded_at: now,
+          responded_by_email: user?.email,
+          responded_by_name: user?.full_name || "",
+          status: "resolvido",
+          resolved_at: now,
+          resolved_by_email: user?.email,
+          resolved_by_name: user?.full_name || "",
+        });
+        setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, response, status: "resolvido" } : a)));
+      } else {
+        const created = await base44.entities.SalesAlert.create({
+          ...alert,
+          response,
+          responded_at: now,
+          responded_by_email: user?.email,
+          responded_by_name: user?.full_name || "",
+          status: "resolvido",
+          resolved_at: now,
+          resolved_by_email: user?.email,
+          resolved_by_name: user?.full_name || "",
+        });
+        setAlerts((prev) => [created, ...prev]);
+      }
+    } catch (e) {
+      toast({ title: "Erro ao registrar resposta", variant: "destructive" });
+    }
+  };
+
   const toggleRule = async (rule) => {
     const updated = { ...rule, is_active: !rule.is_active, updated_at: new Date().toISOString() };
     try {
@@ -149,6 +184,7 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-1">
           <SalesCentralKpi icon={BellRing} label="Alertas Abertos" value={String(allOpen.length)} tone="red" />
           <SalesCentralKpi icon={CheckCircle2} label="Resolvidos" value={String(resolved.length)} tone="green" />
+          <SalesCentralKpi icon={ClipboardCheck} label="Cobranças Pendentes" value={String(pendingCharges)} tone="orange" />
           {isMaster && <SalesCentralKpi icon={Shield} label="Regras Ativas" value={String(rules.filter((r) => r.is_active).length)} tone="blue" sub={`${rules.length} regras`} />}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -171,8 +207,8 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h3 className="text-sm font-heading font-semibold flex items-center gap-2"><BellRing className="h-4 w-4 text-destructive" /> {isVendedor ? "Meus Alertas" : "Central de Alertas"}</h3>
             <div className="flex items-center gap-1 bg-muted/60 rounded-lg p-0.5">
-              {["aberto", "resolvido"].map((f) => (
-                <button key={f} onClick={() => setFilter(f)} className={`px-2.5 py-1 rounded text-xs font-medium ${filter === f ? "bg-card shadow-soft text-foreground" : "text-muted-foreground"}`}>{f === "aberto" ? "Abertos" : "Resolvidos"}</button>
+              {["aberto", "cobranca", "resolvido"].map((f) => (
+                <button key={f} onClick={() => setFilter(f)} className={`px-2.5 py-1 rounded text-xs font-medium ${filter === f ? "bg-card shadow-soft text-foreground" : "text-muted-foreground"}`}>{f === "aberto" ? "Abertos" : f === "cobranca" ? "Cobranças" : "Resolvidos"}</button>
               ))}
             </div>
           </div>
@@ -187,6 +223,11 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-medium">{a.is_manual && a.message ? a.message : a.rule_label}</p>
+                      {a.alert_kind === "cobranca" && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-destructive/10 text-destructive shrink-0">
+                          <ClipboardCheck className="h-3 w-3" /> Cobrança
+                        </span>
+                      )}
                       {linkMeta && (
                         <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted ${linkMeta.className} shrink-0`}>
                           {LinkIcon && <LinkIcon className="h-3 w-3" />}
@@ -198,20 +239,40 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
                       {a.context_label && `${a.context_label} · `}
                       {a.vendedor_name || "Equipe"}
                       {a.is_manual && a.created_by_name && ` · por ${a.created_by_name}`}
+                      {a.due_date && a.status === "aberto" && ` · Prazo: ${new Date(a.due_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`}
                     </p>
                   </div>
                   {a.status === "aberto" && (
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      {a.context_link && (
-                        <button onClick={() => navigate(a.context_link)} className="text-[11px] text-primary hover:text-primary/80 px-1.5 py-0.5 rounded hover:bg-primary/10 font-medium inline-flex items-center gap-1" title={`Abrir no ${linkMeta?.label || "módulo"}`}>
-                          <ExternalLink className="h-3 w-3" /> Abrir
-                        </button>
+                      {a.requires_response && !a.response ? (
+                        <>
+                          <button onClick={() => respond(a, "sim")} className="text-[11px] text-secondary hover:text-secondary/80 px-2 py-1 rounded bg-secondary/10 hover:bg-secondary/20 font-semibold inline-flex items-center gap-1">
+                            <Check className="h-3 w-3" /> Sim
+                          </button>
+                          <button onClick={() => respond(a, "nao")} className="text-[11px] text-destructive hover:text-destructive/80 px-2 py-1 rounded bg-destructive/10 hover:bg-destructive/20 font-semibold inline-flex items-center gap-1">
+                            <X className="h-3 w-3" /> Não
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {a.context_link && (
+                            <button onClick={() => navigate(a.context_link)} className="text-[11px] text-primary hover:text-primary/80 px-1.5 py-0.5 rounded hover:bg-primary/10 font-medium inline-flex items-center gap-1" title={`Abrir no ${linkMeta?.label || "módulo"}`}>
+                              <ExternalLink className="h-3 w-3" /> Abrir
+                            </button>
+                          )}
+                          <button onClick={() => resolve(a, "ignorado")} className="text-[11px] text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted">Ignorar</button>
+                          <button onClick={() => resolve(a, "resolvido")} className="text-[11px] text-secondary hover:text-secondary/80 px-1.5 py-0.5 rounded hover:bg-secondary/10 font-medium">Resolver</button>
+                        </>
                       )}
-                      <button onClick={() => resolve(a, "ignorado")} className="text-[11px] text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted">Ignorar</button>
-                      <button onClick={() => resolve(a, "resolvido")} className="text-[11px] text-secondary hover:text-secondary/80 px-1.5 py-0.5 rounded hover:bg-secondary/10 font-medium">Resolver</button>
                     </div>
                   )}
-                  {a.status === "resolvido" && <span className="text-[11px] text-secondary shrink-0">✓ Resolvido</span>}
+                  {a.status === "resolvido" && (
+                    a.requires_response ? (
+                      <span className={`text-[11px] shrink-0 inline-flex items-center gap-1 ${a.response === "sim" ? "text-secondary" : "text-destructive"}`}>
+                        {a.response === "sim" ? <><Check className="h-3 w-3" /> Sim</> : <><X className="h-3 w-3" /> Não</>}
+                      </span>
+                    ) : <span className="text-[11px] text-secondary shrink-0">✓ Resolvido</span>
+                  )}
                 </div>
               );
             })}

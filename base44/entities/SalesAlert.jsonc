@@ -14,6 +14,49 @@
       "type": "string",
       "description": "Mensagem personalizada do alerta (alertas manuais criados pelo master)"
     },
+    "alert_kind": {
+      "type": "string",
+      "enum": [
+        "aviso",
+        "cobranca"
+      ],
+      "default": "aviso",
+      "description": "Tipo de alerta manual: aviso (informativo, sem resposta exigida) ou cobran\u00e7a (exige resposta obrigat\u00f3ria Sim/N\u00e3o do vendedor)"
+    },
+    "requires_response": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica se o alerta exige resposta obrigat\u00f3ria do vendedor (Sim/N\u00e3o). True para cobran\u00e7as."
+    },
+    "response": {
+      "type": "string",
+      "enum": [
+        "sim",
+        "nao"
+      ],
+      "description": "Resposta obrigat\u00f3ria do vendedor (Sim/N\u00e3o) para cobran\u00e7as"
+    },
+    "responded_at": {
+      "type": "string",
+      "description": "Data/hora em que o vendedor respondeu \u00e0 cobran\u00e7a"
+    },
+    "responded_by_email": {
+      "type": "string",
+      "description": "E-mail do vendedor que respondeu \u00e0 cobran\u00e7a"
+    },
+    "responded_by_name": {
+      "type": "string",
+      "description": "Nome do vendedor que respondeu \u00e0 cobran\u00e7a"
+    },
+    "response_note": {
+      "type": "string",
+      "description": "Justificativa/coment\u00e1rio do vendedor ao responder \u00e0 cobran\u00e7a"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Prazo limite para resposta da cobran\u00e7a"
+    },
     "priority": {
       "type": "string",
       "enum": [

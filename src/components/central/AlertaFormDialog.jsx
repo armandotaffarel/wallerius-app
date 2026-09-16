@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
@@ -12,9 +13,11 @@ import { useToast } from "@/components/ui/use-toast";
 // permitindo que o vendedor clique no alerta e vá direto ao registro.
 export default function AlertaFormDialog({ open, onOpenChange, vendedores, user, onCreated }) {
   const [selected, setSelected] = useState([]);
+  const [alertKind, setAlertKind] = useState("aviso"); // aviso | cobranca
   const [priority, setPriority] = useState("atencao");
   const [category, setCategory] = useState("operacional");
   const [message, setMessage] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [linkType, setLinkType] = useState("none"); // none | crm | task
   const [linkTargetId, setLinkTargetId] = useState("");
   const [opportunities, setOpportunities] = useState([]);
@@ -26,9 +29,11 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
   useEffect(() => {
     if (open) {
       setSelected([]);
+      setAlertKind("aviso");
       setPriority("atencao");
       setCategory("operacional");
       setMessage("");
+      setDueDate("");
       setLinkType("none");
       setLinkTargetId("");
     }
@@ -113,6 +118,9 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
           rule_type: "manual_master",
           rule_label: message.trim().slice(0, 120),
           message: message.trim(),
+          alert_kind: alertKind,
+          requires_response: alertKind === "cobranca",
+          due_date: alertKind === "cobranca" ? dueDate || undefined : undefined,
           priority,
           category,
           vendedor_email: email,
@@ -162,6 +170,25 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
               {vendedores.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">Nenhum vendedor disponível.</p>}
             </div>
           </div>
+          <div className="space-y-1.5">
+            <Label>Tipo</Label>
+            <Select value={alertKind} onValueChange={setAlertKind}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="aviso">Aviso (informativo)</SelectItem>
+                <SelectItem value="cobranca">Cobrança (resposta obrigatória)</SelectItem>
+              </SelectContent>
+            </Select>
+            {alertKind === "cobranca" && (
+              <p className="text-[11px] text-muted-foreground">O vendedor deverá responder Sim ou Não antes de resolver o alerta.</p>
+            )}
+          </div>
+          {alertKind === "cobranca" && (
+            <div className="space-y-1.5">
+              <Label>Prazo para resposta (opcional)</Label>
+              <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Prioridade</Label>
