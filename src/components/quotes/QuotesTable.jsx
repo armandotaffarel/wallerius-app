@@ -34,8 +34,8 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
   const COLS = carteiraMode
     ? ["Processo", "Cliente", "Ramo", "Apólice Anterior", "Vig. Anterior", "Prêmio Ant.", "Vendedor", "Status", "Atualizado", "Ações"]
     : closingDateMode
-      ? ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Fechado em", "Ações"]
-      : ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Atualizado", "Ações"];
+      ? ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Criação", "Fechado em", "Ações"]
+      : ["Processo", "Cliente", "Ramo", "Vendedor", "Operador", "Status", "Prazo", "Criação", "Atualizado", "Ações"];
   return (
     <div className="bg-white border border-border rounded-xl overflow-hidden shadow-soft">
       <div className="overflow-x-auto">
@@ -113,6 +113,11 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
                           </>
                         ) : "-"}
                       </div>
+                    </td>
+                  )}
+                  {!carteiraMode && (
+                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                      {fmtDate(q.created_date)}
                     </td>
                   )}
                   <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">

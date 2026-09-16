@@ -67,10 +67,10 @@ const statusLabels = {
   aguardando_atribuicao: "Aguardando Atribuição",
   atribuida_operador: "Atribuída ao Operador",
   em_cotacao: "Em Cotação",
-  em_negociacao_seguradora: "Em Negociação com a Seguradora",
+  em_negociacao_seguradora: "Aguardando Retorno de Cotações",
   pendencia_informacoes: "Pendência de Informações",
   pronta_enviar_vendedor: "Pronta para Enviar",
-  enviada_vendedor: "Enviada para o Vendedor",
+  enviada_vendedor: "Enviada ao Vendedor",
   proposta_apresentada: "Proposta Apresentada",
   em_negociacao: "Em Negociação",
   revisao_solicitada: "Revisão Solicitada",
@@ -89,7 +89,7 @@ const statusLabels = {
 export default function StatusBadge({ status }) {
   return (
     <span className={cn(
-      "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border",
+      "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide border whitespace-nowrap",
       statusStyles[status] || "bg-muted text-muted-foreground border-border"
     )}>
       {statusLabels[status] || status}

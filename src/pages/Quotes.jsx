@@ -204,10 +204,10 @@ export default function Quotes() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Cotações</h1>
-          <p className="text-sm text-muted-foreground mt-1">{viewMode === "kanban" && quickFilter !== "solicitadas" ? "Arraste as cotações entre as etapas de negociação" : quickFilter === "solicitadas" ? "Fila de atribuição, cotação e transmissão" : `${filtered.length} processos`}</p>
+          <p className="text-sm text-muted-foreground mt-1">{viewMode === "kanban" ? "Arraste as cotações entre as etapas de negociação" : quickFilter === "solicitadas" ? "Fila de atribuição, cotação e transmissão" : `${filtered.length} processos`}</p>
         </div>
         <div className="flex items-center gap-2">
-          {quickFilter !== "solicitadas" && (
+          {(quickFilter !== "solicitadas" || isOperator) && (
             <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-0.5">
               <button
                 onClick={() => setViewMode("lista")}
@@ -293,7 +293,7 @@ export default function Quotes() {
         </div>
       )}
 
-      {quickFilter === "solicitadas" ? (
+      {quickFilter === "solicitadas" && !(isOperator && viewMode === "kanban") ? (
         <QuoteRequestsQueue user={user} userRole={userRole} />
       ) : viewMode === "kanban" ? (
         <QuoteKanbanBoard
