@@ -17,12 +17,23 @@ export default function Documents() {
   const [typeFilter, setTypeFilter] = useState(ALL);
 
   useEffect(() => {
+    // Re-tentativa simples para erros 429 (limite de taxa): espera e tenta de novo.
+    const withRetry = async (fn, attempts = 3) => {
+      for (let i = 0; i < attempts; i++) {
+        try { return await fn(); }
+        catch (e) {
+          if (i === attempts - 1) throw e;
+          const wait = 800 * (i + 1);
+          await new Promise((r) => setTimeout(r, wait));
+        }
+      }
+    };
     const load = async () => {
       setLoading(true);
-      const [policies, quotes] = await Promise.all([
-        base44.entities.Policy.list("-created_date", 300),
-        base44.entities.Quote.list("-created_date", 300),
-      ]);
+      // Sequencial (em vez de Promise.all) para reduzir requisições concorrentes
+      // e evitar 429 (limite de taxa da plataforma).
+      const policies = await withRetry(() => base44.entities.Policy.list("-created_date", 300));
+      const quotes = await withRetry(() => base44.entities.Quote.list("-created_date", 300));
 
       const list = [];
       policies.forEach((p) => {
