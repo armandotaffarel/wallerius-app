@@ -125,11 +125,7 @@ Deno.serve(async (req) => {
       // separado das cotações que entram normalmente.
       const origem = body.origem === 'renovacao_carteira' ? 'renovacao_carteira' : 'novo_negocio';
 
-      // Barreira anti-duplicação: impede criar um processo quando já existe outro em
-      // aberto (saída da cotação) para a mesma chave. Para novo_negocio, a chave é
-      // cliente + ramo; para renovacao_carteira, é cliente + nº da apólice anterior.
-      // Protege contra cliques duplicados / criação acidental (ex.: caso 144 a partir
-      // do 116) sem bloquear reabertura de processos já finalizados.
+      // Barreira anti-duplicação e supressão de geração automática.
       const DUPLICATE_OPEN_STATUSES = [
         'cadastrando', 'aguardando_atribuicao', 'atribuida_operador', 'em_cotacao',
         'em_negociacao_seguradora', 'pendencia_informacoes', 'pronta_enviar_vendedor',
@@ -137,43 +133,65 @@ Deno.serve(async (req) => {
         'negociacao_fechada', 'dados_fechamento_pendente', 'aguardando_transmissao',
         'atribuida_transmissao', 'em_transmissao', 'pendencia_transmissao',
       ];
-      // Chave de duplicação:
-      //  - novo_negocio: cliente + ramo
-      //  - renovacao_carteira COM apólice anterior: cliente + nº da apólice anterior
-      //  - renovacao_carteira SEM apólice anterior: cliente + ramo (fallback — cobre
-      //    renovações de carteira cadastradas sem o número da apólice previa, padrão
-      //    das duplicatas que surgiram em 28-31/08)
       // Endossos (alteração de apólice vigente do mesmo cliente+ramo) ignoram a
       // barreira anti-duplicação: é legítimo ter dois processos em aberto para o
       // mesmo cliente + ramo quando um deles é um endosso.
       const isEndosso = !!body.is_endosso;
+      const cpfNorm = (body.client_cpf_cnpj || '').replace(/\D/g, '');
+      const clientInput = (body.client_name || '').trim().toLowerCase();
       const hasPriorPolicy = origem === 'renovacao_carteira' && body.prior_policy_number && body.prior_policy_number.trim();
-      const hasType = origem === 'novo_negocio' && body.type;
-      const fallbackType = origem === 'renovacao_carteira' && !hasPriorPolicy && body.type;
-      if (!isEndosso && body.client_name && (hasType || hasPriorPolicy || fallbackType)) {
-        const clientInput = body.client_name.trim().toLowerCase();
-        let existing = null;
-        if (hasPriorPolicy) {
-          const priorInput = body.prior_policy_number.trim();
-          const recent = await svc.entities.Quote.filter({ origem: 'renovacao_carteira', prior_policy_number: priorInput }, '-created_date', 200);
-          existing = recent.find((q) =>
-            DUPLICATE_OPEN_STATUSES.includes(q.status) &&
-            (q.client_name || '').trim().toLowerCase() === clientInput
-          );
-        } else {
-          // novo_negocio OU renovacao_carteira sem apólice anterior → chave cliente + ramo
-          const recent = await svc.entities.Quote.filter({ origem, type: body.type }, '-created_date', 200);
-          existing = recent.find((q) =>
-            DUPLICATE_OPEN_STATUSES.includes(q.status) &&
-            (q.client_name || '').trim().toLowerCase() === clientInput
-          );
-        }
+
+      // 1) Duplicação exata por apólice anterior (renovação com nº da apólice
+      //    anterior) — bloqueio duro, pois é o mesmo contrato anterior.
+      if (!isEndosso && hasPriorPolicy && clientInput) {
+        const priorInput = body.prior_policy_number.trim();
+        const recent = await svc.entities.Quote.filter({ origem: 'renovacao_carteira', prior_policy_number: priorInput }, '-created_date', 200);
+        const existing = recent.find((q) => DUPLICATE_OPEN_STATUSES.includes(q.status) && (q.client_name || '').trim().toLowerCase() === clientInput);
         if (existing) {
-          const detail = hasPriorPolicy ? ' / apólice anterior' : ` (${body.type.trim()})`;
-          return Response.json(
-            { error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente${detail}. Reabra ou finalize esse processo antes de criar um novo idêntico.` },
-            { status: 409 }
-          );
+          return Response.json({ error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente / apólice anterior. Reabra ou finalize esse processo antes de criar um novo idêntico.` }, { status: 409 });
+        }
+      }
+
+      // 2) Supressão de renovação automática: ao criar uma renovação de carteira
+      //    manual, identifica processos de renovação em aberto do mesmo cliente +
+      //    ramo, sem sucessor e vencendo (janela de geração automática do
+      //    agendador). O operador valida antes de criar; ao confirmar, o novo
+      //    processo manual é vinculado como sucessor desses processos, impedindo
+      //    que o agendador (walletRenewalScheduler) gere um duplicado.
+      let linkSuccessorIds = [];
+      if (!isEndosso && origem === 'renovacao_carteira' && body.type && (cpfNorm || clientInput)) {
+        const today = new Date();
+        const DAY_MS = 86400000;
+        const isDue = (endStr) => {
+          if (!endStr) return false;
+          const end = new Date(endStr);
+          if (isNaN(end.getTime())) return false;
+          const days = Math.ceil((end - today) / DAY_MS);
+          return days <= 30 && days >= -7;
+        };
+        const recent = await svc.entities.Quote.filter({ origem: 'renovacao_carteira', type: body.type }, '-created_date', 200);
+        const candidates = recent.filter((q) =>
+          [...DUPLICATE_OPEN_STATUSES, 'transmitida'].includes(q.status) &&
+          !q.successor_renewal_id &&
+          isDue(q.prior_coverage_end) &&
+          (cpfNorm ? (q.client_cpf_cnpj || '').replace(/\D/g, '') === cpfNorm : (q.client_name || '').trim().toLowerCase() === clientInput)
+        );
+        if (candidates.length > 0 && !body.confirm_link_successors) {
+          return Response.json({
+            error: 'pending_auto_renewals',
+            candidates: candidates.map((c) => ({ id: c.id, process_number: c.process_number, type: c.type, prior_coverage_end: c.prior_coverage_end, prior_insurer: c.prior_insurer, client_name: c.client_name })),
+          }, { status: 409 });
+        }
+        if (body.confirm_link_successors) linkSuccessorIds = candidates.map((c) => c.id);
+      }
+
+      // 3) Barreira genérica cliente + ramo para NOVO_NEGOCIO (renovações já
+      //    tratadas acima com validação + supressão do agendador).
+      if (!isEndosso && origem === 'novo_negocio' && body.client_name && body.type) {
+        const recent = await svc.entities.Quote.filter({ origem, type: body.type }, '-created_date', 200);
+        const existing = recent.find((q) => DUPLICATE_OPEN_STATUSES.includes(q.status) && (q.client_name || '').trim().toLowerCase() === clientInput);
+        if (existing) {
+          return Response.json({ error: `Já existe o processo nº ${existing.process_number} em aberto para este cliente (${body.type.trim()}). Reabra ou finalize esse processo antes de criar um novo idêntico.` }, { status: 409 });
         }
       }
 
@@ -215,6 +233,14 @@ Deno.serve(async (req) => {
         action: 'create', new_values: { status: 'cadastrando', salesperson_email },
         user_email: user.email, user_name: displayName(user),
       });
+      // Vincula o novo processo manual como sucessor das renovações em aberto
+      // detectadas, suprimindo a geração automática duplicada do agendador.
+      if (linkSuccessorIds.length > 0) {
+        for (const origId of linkSuccessorIds) {
+          try { await svc.entities.Quote.update(origId, { successor_renewal_id: quote.id, successor_renewal_created_at: now() }); } catch { /* falha pontual não bloqueia a criação */ }
+        }
+        await addTimeline(svc, quote, user, 'renovacao_vinculada_manual', `Processo vinculado manualmente como sucessor de ${linkSuccessorIds.length} renovação(ões) em aberto para impedir geração automática duplicada.`, null, 'cadastrando');
+      }
       if (createdForOther) {
         await notify(svc, salesperson_email, 'Novo processo criado para você', `${displayName(user)} criou o processo nº ${process_number} e atribuiu você como vendedor responsável.`, `/quote-process?id=${quote.id}`, reseller_id);
       }

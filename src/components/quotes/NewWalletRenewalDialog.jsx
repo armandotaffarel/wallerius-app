@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { cn } from "@/lib/utils";
 import CurrencyInput from "@/components/shared/CurrencyInput";
-import { Loader2, UploadCloud, X } from "lucide-react";
+import { Loader2, UploadCloud, X, AlertTriangle } from "lucide-react";
 
 // Máscara dinâmica de CPF (###.###.###-##, 11 dígitos) e CNPJ (##.###.###/####-##, 14 dígitos).
 // O formato é decidido pela quantidade de dígitos: ≤ 11 = CPF, > 11 = CNPJ.
@@ -52,9 +52,12 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
   const [apoliceFile, setApoliceFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState(null);
+  const [confirmCandidates, setConfirmCandidates] = useState(null);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { setConfirmCandidates(null); setPendingPayload(null); return; }
     const p = prefill || {};
     setForm({
       type: p.type || "", client_id: p.client_id || "", client_name: p.client_name || "", client_cpf_cnpj: p.client_cpf_cnpj || "", salesperson_email: p.salesperson_email || "",
@@ -110,38 +113,69 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
     setApoliceFile(file);
   };
 
+  const buildPayload = async () => {
+    let prior_apolice_url = "";
+    let prior_apolice_name = "";
+    if (apoliceFile) {
+      setUploading(true);
+      const res = await base44.integrations.Core.UploadFile({ file: apoliceFile });
+      prior_apolice_url = res?.file_url || "";
+      prior_apolice_name = apoliceFile.name;
+      setUploading(false);
+    }
+    const selected = vendedores.find((v) => v.email === form.salesperson_email);
+    return {
+      origem: "renovacao_carteira",
+      type: form.type,
+      client_id: form.client_id || undefined,
+      client_name: form.client_name.trim(),
+      client_cpf_cnpj: form.client_cpf_cnpj.trim() || undefined,
+      ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected) } : {}),
+      prior_policy_number: form.prior_policy_number.trim(),
+      prior_insurer: form.prior_insurer.trim(),
+      prior_coverage_start: form.prior_coverage_start,
+      prior_coverage_end: form.prior_coverage_end,
+      prior_premium: Number(form.prior_premium) || 0,
+      prior_apolice_url,
+      prior_apolice_name,
+    };
+  };
+
   const handleSubmit = async () => {
     if (!form.type || !form.client_name || !form.client_cpf_cnpj) return;
     setCreating(true);
     try {
-      let prior_apolice_url = "";
-      let prior_apolice_name = "";
-      if (apoliceFile) {
-        setUploading(true);
-        const res = await base44.integrations.Core.UploadFile({ file: apoliceFile });
-        prior_apolice_url = res?.file_url || "";
-        prior_apolice_name = apoliceFile.name;
-        setUploading(false);
+      const payload = await buildPayload();
+      const result = await onCreated(payload);
+      if (result?.pendingCandidates) {
+        setPendingPayload(payload);
+        setConfirmCandidates(result.pendingCandidates);
+        return;
       }
-      const selected = vendedores.find((v) => v.email === form.salesperson_email);
-      await onCreated({
-        origem: "renovacao_carteira",
-        type: form.type,
-        client_id: form.client_id || undefined,
-        client_name: form.client_name.trim(),
-        client_cpf_cnpj: form.client_cpf_cnpj.trim() || undefined,
-        ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected) } : {}),
-        prior_policy_number: form.prior_policy_number.trim(),
-        prior_insurer: form.prior_insurer.trim(),
-        prior_coverage_start: form.prior_coverage_start,
-        prior_coverage_end: form.prior_coverage_end,
-        prior_premium: Number(form.prior_premium) || 0,
-        prior_apolice_url,
-        prior_apolice_name,
-      });
+      if (!result?.ok && result?.error) {
+        alert(typeof result.error === "string" ? result.error : "Não foi possível criar o processo.");
+      }
     } finally {
       setCreating(false);
       setUploading(false);
+    }
+  };
+
+  // Confirma a criação vinculado o novo processo como sucessor das renovações em
+  // aberto detectadas, suprimindo a geração automática duplicada pelo agendador.
+  const handleConfirmLink = async () => {
+    if (!pendingPayload) return;
+    setConfirming(true);
+    try {
+      const result = await onCreated({ ...pendingPayload, confirm_link_successors: true });
+      if (result?.ok) {
+        setConfirmCandidates(null);
+        setPendingPayload(null);
+      } else if (result?.error) {
+        alert(typeof result.error === "string" ? result.error : "Não foi possível criar o processo.");
+      }
+    } finally {
+      setConfirming(false);
     }
   };
 
@@ -252,6 +286,40 @@ export default function NewWalletRenewalDialog({ open, onOpenChange, onCreated, 
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Validação de renovação em aberto: identifica pelo cliente + ramo e pede
+          confirmação antes de criar, vinculando como sucessor para suprimir a
+          geração automática duplicada do agendador. */}
+      <Dialog open={!!confirmCandidates} onOpenChange={(v) => { if (!v) setConfirmCandidates(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /> Renovação em aberto detectada</DialogTitle>
+            <DialogDescription>
+              Já existe(m) processo(s) de renovação em aberto para este cliente e ramo, vencendo, que o sistema geraria automaticamente. Para evitar duplicação, o novo processo será vinculado como sucessor e a geração automática será suprimida.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {(confirmCandidates || []).map((c) => (
+              <div key={c.id} className="border border-border rounded-lg p-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-semibold text-foreground">Nº {c.process_number}</span>
+                  <span className="text-muted-foreground">{c.type || "-"}</span>
+                </div>
+                <p className="text-muted-foreground mt-0.5">{c.client_name || "-"}</p>
+                <p className="text-muted-foreground mt-0.5">
+                  {c.prior_insurer ? `${c.prior_insurer} · ` : ""}Venc.: {c.prior_coverage_end ? new Date(c.prior_coverage_end + "T00:00:00").toLocaleDateString("pt-BR") : "-"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmCandidates(null)} disabled={confirming}>Cancelar</Button>
+            <Button onClick={handleConfirmLink} disabled={confirming} className="bg-primary text-primary-foreground gap-1.5">
+              {confirming ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Vinculando…</> : "Vincular e Criar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

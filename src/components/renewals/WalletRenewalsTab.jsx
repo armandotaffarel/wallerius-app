@@ -125,7 +125,15 @@ export default function WalletRenewalsTab({ user, userRole }) {
       if (res.data?.quote) {
         setWalletDialogOpen(false);
         navigate(`/quote-process?id=${res.data.quote.id}`);
+        return { ok: true };
       }
+      // Barreira de duplicação/supressão retorna candidatos para validação.
+      if (res.data?.error === "pending_auto_renewals" && res.data?.candidates) {
+        return { ok: false, pendingCandidates: res.data.candidates };
+      }
+      return { ok: false, error: res.data?.error || "Falha ao criar processo" };
+    } catch (e) {
+      return { ok: false, error: e?.message || "Falha ao criar processo" };
     } finally {
       setCreating(false);
     }
