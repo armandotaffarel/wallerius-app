@@ -232,19 +232,27 @@ export default function LostRenewalsTab({ user, userRole }) {
   }).length;
   const premioPerdido = rows.reduce((s, r) => s + (r.policy.premium || 0), 0);
   const emRecuperacao = rows.filter((r) => r.stage !== "a_recuperar" && r.stage !== "recuperada").length;
-  const recuperadas = rows.filter((r) => r.stage === "recuperada");
-  const recuperadas90 = recuperadas.filter((r) => {
-    const d = parseLocalDate(r.recoveredAt);
-    return d && d >= ninetyDaysAgo && d <= today;
-  }).length;
-  const comissaoRecuperada = recuperadas
-    .filter((r) => {
-      const d = parseLocalDate(r.recoveredAt);
-      return d && d >= ninetyDaysAgo && d <= today;
+
+  // Recuperações concluídas computadas a partir de TODOS os recontatos (inclusive
+  // os já fechados, que não aparecem na tabela de processos abertos).
+  const recuperadasAll = recoveryQuotes
+    .map((q) => {
+      const recoveredAt = parseLocalDate(q.effectuated_at || q.policy_issued_at);
+      if (quoteToStage(q.status) !== "recuperada" || !recoveredAt) return null;
+      const priorEnd = parseLocalDate(q.prior_coverage_end);
+      const recoveryDays = priorEnd ? Math.round((recoveredAt - priorEnd) / DAY_MS) : null;
+      return { recoveredAt, recoveryDays, worked: q.worked_commission || 0 };
     })
-    .reduce((s, r) => s + (r.quote?.worked_commission || 0), 0);
-  const taxaRecuperacao = rows.length > 0 ? Math.round((recuperadas.length / rows.length) * 100) : null;
-  const tempos = recuperadas.map((r) => r.recoveryDays).filter((v) => v !== null && v >= 0);
+    .filter(Boolean);
+  const inLast90 = (d) => d && d >= ninetyDaysAgo && d <= today;
+  const recuperadas90 = recuperadasAll.filter((r) => inLast90(r.recoveredAt)).length;
+  const comissaoRecuperada = recuperadasAll
+    .filter((r) => inLast90(r.recoveredAt))
+    .reduce((s, r) => s + (r.worked || 0), 0);
+  const taxaRecuperacao = (recuperadasAll.length + rows.length) > 0
+    ? Math.round((recuperadasAll.length / (recuperadasAll.length + rows.length)) * 100)
+    : null;
+  const tempos = recuperadasAll.map((r) => r.recoveryDays).filter((v) => v !== null && v >= 0);
   const tempoMedio = tempos.length > 0 ? Math.round(tempos.reduce((s, v) => s + v, 0) / tempos.length) : null;
   const pctEmRecuperacao = rows.length > 0 ? Math.round((emRecuperacao / rows.length) * 100) : 0;
 
