@@ -10,13 +10,16 @@ import {
   normalizeStage, stageLabel, stageColor,
   CRM_STAGES_NEW, missingFieldsForReadyToQuote, fieldLabel,
 } from "@/lib/crmStageMap";
+import { toUtcDate } from "@/lib/dateFormat";
 
 const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const todayStr = new Date().toDateString();
 const daysSince = (d) => (d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : null);
+// Formata no fuso de Brasília (America/Sao_Paulo). toUtcDate corrige strings
+// ISO sem "Z" vindas da plataforma (interpretadas como UTC) antes da conversão.
 const fmtDateTime = (d) =>
   d
-    ? new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    ? toUtcDate(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
     : "—";
 
 const OPEN_STAGES = new Set([
