@@ -9,6 +9,38 @@ import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const VENDOR_SOLICITADAS_STATUSES = ["aguardando_atribuicao", "atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes"];
 
+// Classifica a origem do processo na fila:
+// - NOVO: origem=novo_negocio (cotação que entra normalmente)
+// - RENOVAÇÃO: origem=renovacao_carteira com vigência anterior ainda válida (>= hoje)
+// - RECUPERAÇÃO: origem=renovacao_carteira com vigência anterior vencida (< hoje)
+const parseLocalDateQ = (s) => {
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+};
+const ORIGEM_STYLES = {
+  novo: "bg-primary/10 text-primary border-primary/20",
+  renovacao: "bg-chart-3/10 text-chart-3 border-chart-3/20",
+  recuperacao: "bg-destructive/10 text-destructive border-destructive/20",
+};
+const ORIGEM_LABELS = {
+  novo: "COTAÇÃO NOVO",
+  renovacao: "COTAÇÃO PARA RENOVAÇÃO",
+  recuperacao: "COTAÇÃO PARA RECUPERAÇÃO",
+};
+const getOrigem = (q) => {
+  if (q.origem !== "renovacao_carteira") return "novo";
+  const end = parseLocalDateQ(q.prior_coverage_end);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (!end) return "renovacao";
+  return end < today ? "recuperacao" : "renovacao";
+};
+
 const timeSince = (date) => {
   if (!date) return "-";
   const mins = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
@@ -80,6 +112,11 @@ export default function QuoteRequestsQueue({ user, userRole }) {
       <td className="px-4 py-3"><div className="flex items-center gap-1.5 text-sm font-semibold"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number}</div></td>
       <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
       <td className="px-4 py-3 text-xs text-muted-foreground">{q.type}</td>
+      <td className="px-4 py-3">
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide border whitespace-nowrap ${ORIGEM_STYLES[getOrigem(q)]}`}>
+          {ORIGEM_LABELS[getOrigem(q)]}
+        </span>
+      </td>
       <td className="px-4 py-3 text-xs text-muted-foreground">{isOperator ? (q.salesperson_email || "-") : (q.operator_email || "-")}</td>
       <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
       <td className="px-4 py-3 text-xs text-muted-foreground"><div className="flex items-center gap-1"><Clock className="h-3 w-3" />{timeSince(q.sent_to_operator_at || q.created_date)}</div></td>
@@ -101,8 +138,8 @@ export default function QuoteRequestsQueue({ user, userRole }) {
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-muted/30">
-              {["Processo", "Cliente", "Ramo", isOperator ? "Vendedor" : "Operador", "Status", "Tempo", ""].map((h) => (
-                <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
+              {["Processo", "Cliente", "Ramo", "Origem", isOperator ? "Vendedor" : "Operador", "Status", "Tempo", ""].map((h) => (
+                <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>

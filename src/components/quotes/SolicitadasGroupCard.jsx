@@ -4,6 +4,40 @@ import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { base44 } from "@/api/base44Client";
 
+// Classifica a origem do processo na fila:
+// - NOVO: origem=novo_negocio (cotação que entra normalmente)
+// - RENOVAÇÃO: origem=renovacao_carteira com vigência anterior ainda válida (>= hoje)
+// - RECUPERAÇÃO: origem=renovacao_carteira com vigência anterior vencida (< hoje)
+const parseLocalDate = (s) => {
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+};
+
+const ORIGEM_STYLES = {
+  novo: "bg-primary/10 text-primary border-primary/20",
+  renovacao: "bg-chart-3/10 text-chart-3 border-chart-3/20",
+  recuperacao: "bg-destructive/10 text-destructive border-destructive/20",
+};
+const ORIGEM_LABELS = {
+  novo: "COTAÇÃO NOVO",
+  renovacao: "COTAÇÃO PARA RENOVAÇÃO",
+  recuperacao: "COTAÇÃO PARA RECUPERAÇÃO",
+};
+
+const getOrigem = (q) => {
+  if (q.origem !== "renovacao_carteira") return "novo";
+  const end = parseLocalDate(q.prior_coverage_end);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (!end) return "renovacao";
+  return end < today ? "recuperacao" : "renovacao";
+};
+
 // Card da etapa "Cotações Solicitadas" — processos enviados pelo vendedor que
 // estão aguardando um operador (backoffice) ou Master pegar. O botão "Enviar
 // para Em Cotação" atribui o processo ao operador (assign_to_me), movendo-o
@@ -33,7 +67,7 @@ export default function SolicitadasGroupCard({ quotes, userMap, userRole, onOpen
     }
   };
 
-  const COLS = ["Processo", "Cliente", "Ramo", "Vendedor", "Status", "Tempo", "Ações"];
+  const COLS = ["Processo", "Cliente", "Ramo", "Origem", "Vendedor", "Status", "Tempo", "Ações"];
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden shadow-soft">
@@ -61,6 +95,11 @@ export default function SolicitadasGroupCard({ quotes, userMap, userRole, onOpen
                 </td>
                 <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">{q.type || "-"}</td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide border whitespace-nowrap ${ORIGEM_STYLES[getOrigem(q)]}`}>
+                    {ORIGEM_LABELS[getOrigem(q)]}
+                  </span>
+                </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
                 <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                 <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
