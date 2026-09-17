@@ -13,6 +13,8 @@ import QuotesTable from "@/components/quotes/QuotesTable";
 import QuotesGroupedList from "@/components/quotes/QuotesGroupedList";
 import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
 import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
+import SolicitarCotacaoDialog from "@/components/quotes/SolicitarCotacaoDialog";
+import QuotesFilterBar from "@/components/quotes/QuotesFilterBar";
 import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
@@ -30,6 +32,7 @@ export default function Quotes() {
   const [userMap, setUserMap] = useState({});
   const [loadError, setLoadError] = useState(false);
   const [kanbanDialogOpen, setKanbanDialogOpen] = useState(false);
+  const [solicitarOpen, setSolicitarOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [viewMode, setViewMode] = useState("lista"); // 'lista' | 'kanban'
@@ -122,7 +125,12 @@ export default function Quotes() {
     }
   };
 
-  const handleNewQuoteClick = () => setKanbanDialogOpen(true);
+  const handleNewQuoteClick = () => (isOperator ? setKanbanDialogOpen(true) : setSolicitarOpen(true));
+
+  const handleSolicitarSubmitted = async () => {
+    setQuickFilter("solicitadas");
+    await load();
+  };
 
   const handleDelete = (quote) => {
     requestDeleteConfirmation(async () => {
@@ -248,6 +256,11 @@ export default function Quotes() {
         onCreated={handleCreate}
         isOperator={isOperator}
       />
+      <SolicitarCotacaoDialog
+        open={solicitarOpen}
+        onOpenChange={setSolicitarOpen}
+        onSubmitted={handleSolicitarSubmitted}
+      />
 
       {quickFilter !== "solicitadas" && viewMode === "lista" && (
         <div className="relative max-w-md">
@@ -257,40 +270,18 @@ export default function Quotes() {
       )}
 
       {viewMode === "lista" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant={quickFilter === null ? "default" : "outline"}
-            className={quickFilter === null ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
-            onClick={() => setQuickFilter(null)}
-          >
-            Todas
-          </Button>
-          {QUICK_FILTERS.map((f) => (
-            <Button
-              key={f.key}
-              size="sm"
-              variant={quickFilter === f.key ? "default" : "outline"}
-              className={quickFilter === f.key ? "bg-primary text-primary-foreground h-7 px-3 text-xs" : "h-7 px-3 text-xs"}
-              onClick={() => setQuickFilter(quickFilter === f.key ? null : f.key)}
-            >
-              {f.label}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {quickFilter !== "solicitadas" && viewMode === "lista" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={vendedorEmail || "all"} onValueChange={(v) => setVendedorEmail(v === "all" ? "" : v)}>
-            <SelectTrigger className="w-56 h-8 text-xs bg-muted/40"><SelectValue placeholder="Todos os corretores" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os corretores</SelectItem>
-              {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
-        </div>
+        <QuotesFilterBar
+          quickFilter={quickFilter}
+          setQuickFilter={setQuickFilter}
+          vendedorEmail={vendedorEmail}
+          setVendedorEmail={setVendedorEmail}
+          vendedores={vendedores}
+          periodKey={periodKey}
+          setPeriodKey={setPeriodKey}
+          customRange={customRange}
+          setCustomRange={setCustomRange}
+          showScope={quickFilter !== "solicitadas"}
+        />
       )}
 
       {quickFilter === "solicitadas" && !(isOperator && viewMode === "kanban") ? (
