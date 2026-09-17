@@ -284,6 +284,7 @@ export default function Quotes() {
           setCustomRange={setCustomRange}
           showScope={quickFilter !== "solicitadas"}
           isOperator={isOperator}
+          solicitadasCount={quotes.filter((q) => q.status === "aguardando_atribuicao").length}
         />
       )}
 

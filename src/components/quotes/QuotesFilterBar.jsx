@@ -30,6 +30,7 @@ export default function QuotesFilterBar({
   setCustomRange,
   showScope = true,
   isOperator = false,
+  solicitadasCount = 0,
 }) {
   // A aba "Cotações Solicitadas" (fila de atribuição) é restrita a
   // operadores/Master — vendedores não acessam a fila de cotação.
@@ -54,6 +55,11 @@ export default function QuotesFilterBar({
                 )}
               >
                 {t.label}
+                {t.key === "solicitadas" && solicitadasCount > 0 && (
+                  <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-destructive text-destructive-foreground animate-alert-blink align-middle">
+                    {solicitadasCount}
+                  </span>
+                )}
               </button>
             </div>
           );
