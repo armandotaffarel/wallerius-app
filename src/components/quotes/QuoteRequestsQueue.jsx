@@ -73,6 +73,35 @@ const getOrigem = (q) => {
   return end < today ? "recuperacao" : "renovacao";
 };
 
+// Formata datas no fuso de Brasília (dd/mm/aaaa).
+const fmtBrasiliaDate = (s) => {
+  const d = parseBrasiliaDate(s);
+  if (!d) return "-";
+  return d.toLocaleDateString("pt-BR", { timeZone: BRASILIA_TZ });
+};
+// Soma meses a uma data preservando o dia quando possível.
+const addMonths = (date, months) => {
+  const d = new Date(date);
+  const day = d.getDate();
+  d.setMonth(d.getMonth() + months);
+  if (d.getDate() !== day) d.setDate(0); // corrige overflow (ex.: 31/01 + 1m)
+  return d;
+};
+// Célula de vencimento do seguro por origem:
+// - NOVO: sem vencimento (cotação nova)
+// - RENOVAÇÃO: somente a data de vencimento da apólice (vigência anterior)
+// - RECUPERAÇÃO: último vencimento + novo vencimento calculado (12 meses após)
+const vencimentoCell = (q) => {
+  const origem = getOrigem(q);
+  if (origem === "novo") return "-";
+  const end = parseBrasiliaDate(q.prior_coverage_end);
+  if (!end) return "-";
+  const lastFmt = fmtBrasiliaDate(q.prior_coverage_end);
+  if (origem === "renovacao") return lastFmt;
+  const novoEnd = addMonths(end, 12);
+  return `${lastFmt} → ${novoEnd.toLocaleDateString("pt-BR", { timeZone: BRASILIA_TZ })}`;
+};
+
 const timeSince = (date) => {
   if (!date) return "-";
   const ref = parseBrasiliaDate(date) || new Date(date);
@@ -152,6 +181,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
           {ORIGEM_LABELS[getOrigem(q)]}
         </span>
       </td>
+      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{vencimentoCell(q)}</td>
       <td className="px-4 py-3 text-xs text-muted-foreground">{isOperator ? (q.salesperson_email || "-") : (q.operator_email || "-")}</td>
       <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
       <td className="px-4 py-3 text-xs text-muted-foreground"><div className="flex items-center gap-1"><Clock className="h-3 w-3" />{timeSince(q.sent_to_operator_at || q.created_date)}</div></td>
@@ -173,7 +203,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-muted/30">
-              {["Processo", "Cliente", "Ramo", "Origem", isOperator ? "Vendedor" : "Operador", "Status", "Tempo", ""].map((h) => (
+              {["Processo", "Cliente", "Ramo", "Origem", "Vencimento", isOperator ? "Vendedor" : "Operador", "Status", "Tempo", ""].map((h) => (
                 <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
               ))}
             </tr>
