@@ -200,7 +200,11 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   // exibidos nas seções (disponíveis + atribuídos a mim + enviados + transmissão
   // + apólices emitidas). Os contadores dos pills de Origem derivam deste
   // conjunto — e não do total de cotações do sistema.
-  const QUEUE_STATUSES = ["aguardando_atribuicao","atribuida_operador","em_cotacao","em_negociacao_seguradora","pendencia_informacoes","revisao_solicitada","enviada_vendedor","proposta_apresentada","em_negociacao","negociacao_fechada","dados_fechamento_pendente","aguardando_transmissao","atribuida_transmissao","em_transmissao","pendencia_transmissao","transmitida","apolice_emitida"];
+  // A fila "Cotações Solicitadas" mostra apenas o que está de fato aguardando
+  // atribuição (Disponíveis) + os estágios de transmissão/apólice (que não têm
+  // aba própria). Cotações em cotação/negociação saem daqui e passam a aparecer
+  // na aba "Todas" (grupo Em Cotação) e "Em Negociação".
+  const QUEUE_STATUSES = ["aguardando_atribuicao","aguardando_transmissao","atribuida_transmissao","em_transmissao","pendencia_transmissao","transmitida","apolice_emitida"];
   const queueQuotes = isOperator
     ? quotes.filter((q) => {
         if (!QUEUE_STATUSES.includes(q.status)) return false;
@@ -260,8 +264,6 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   }
 
   const disponiveis = byPriority(byOrigem(queueQuotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email)));
-  const minhas = byWait(byOrigem(queueQuotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(q.status))));
-  const enviadas = byWait(byOrigem(queueQuotes.filter((q) => q.operator_email === user?.email && ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(q.status))));
   const transmDisponiveis = byOrigem(queueQuotes.filter((q) => q.status === "aguardando_transmissao" && !q.transmission_operator_email));
   const transmMinhas = byOrigem(queueQuotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status)));
   const transmConcluidas = byOrigem(queueQuotes.filter((q) => q.status === "apolice_emitida"));
@@ -276,7 +278,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
     );
   };
 
-  const hasAny = [disponiveis, minhas, enviadas, transmDisponiveis, transmMinhas, transmConcluidas].some((r) => r.length > 0);
+  const hasAny = [disponiveis, transmDisponiveis, transmMinhas, transmConcluidas].some((r) => r.length > 0);
 
   return (
     <div className="space-y-6">
@@ -284,16 +286,6 @@ export default function QuoteRequestsQueue({ user, userRole }) {
       <Section title="Disponíveis" rows={disponiveis} actionFor={(q) => (
         <Button size="sm" disabled={busyId === q.id} onClick={() => assignToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
           {busyId === q.id ? "Atribuindo..." : "ATRIBUIR PARA MIM"}
-        </Button>
-      )} />
-      <Section title="Atribuídas a Mim" rows={minhas} actionFor={(q) => (
-        <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
-          Sem Retorno
-        </Button>
-      )} />
-      <Section title="Enviadas ao Vendedor" rows={enviadas} actionFor={(q) => (
-        <Button size="sm" variant="outline" disabled={busyId === q.id} onClick={() => closeQuote(q.id)} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
-          Sem Retorno
         </Button>
       )} />
       <Section title="Transmissão Disponível" rows={transmDisponiveis} actionFor={(q) => (
