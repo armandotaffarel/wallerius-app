@@ -6,22 +6,54 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
+import { cn } from "@/lib/utils";
 
 const VENDOR_SOLICITADAS_STATUSES = ["aguardando_atribuicao", "atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes"];
 
-// Classifica a origem do processo na fila:
-// - NOVO: origem=novo_negocio (cotação que entra normalmente)
-// - RENOVAÇÃO: origem=renovacao_carteira com vigência anterior ainda válida (>= hoje)
-// - RECUPERAÇÃO: origem=renovacao_carteira com vigência anterior vencida (< hoje)
-const parseLocalDateQ = (s) => {
+// Horário de Brasília (America/Sao_Paulo, UTC-3 — Brasil não tem DST desde 2019).
+// Toda comparação de vencimento e cálculo de tempo de espera usa este fuso,
+// garantindo consistência independentemente do fuso do navegador do operador.
+const BRASILIA_TZ = "America/Sao_Paulo";
+const brasiliaParts = (date = new Date()) => {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: BRASILIA_TZ,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
+  const p = {};
+  fmt.formatToParts(date).forEach((pt) => { p[pt.type] = pt.value; });
+  return p;
+};
+const brasiliaNow = () => {
+  const p = brasiliaParts();
+  return new Date(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}-03:00`);
+};
+const brasiliaToday = () => {
+  const p = brasiliaParts();
+  return new Date(`${p.year}-${p.month}-${p.day}T00:00:00-03:00`);
+};
+// Interpreta datas no fuso de Brasília: vencimentos "YYYY-MM-DD" viram meia-noite
+// de Brasília; timestamps ISO absolutos (com T/Z) continuam absolutos.
+const parseBrasiliaDate = (s) => {
   if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s) && s.length <= 10) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}T00:00:00-03:00`);
+  }
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const rest = s.slice(10);
+    if (/T/.test(rest)) return new Date(s);
     const [y, m, d] = s.slice(0, 10).split("-").map(Number);
-    return new Date(y, m - 1, d);
+    return new Date(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}T00:00:00-03:00`);
   }
   const d = new Date(s);
   return isNaN(d.getTime()) ? null : d;
 };
+
+// Classifica a origem do processo na fila:
+// - NOVO: origem=novo_negocio (cotação que entra normalmente) — prioridade 1
+// - RECUPERAÇÃO: origem=renovacao_carteira com vigência anterior vencida (< hoje) — prioridade 2
+// - RENOVAÇÃO: origem=renovacao_carteira com vigência anterior válida (>= hoje) — prioridade 3
 const ORIGEM_STYLES = {
   novo: "bg-primary/10 text-primary border-primary/20",
   renovacao: "bg-chart-3/10 text-chart-3 border-chart-3/20",
@@ -32,18 +64,20 @@ const ORIGEM_LABELS = {
   renovacao: "COTAÇÃO PARA RENOVAÇÃO",
   recuperacao: "COTAÇÃO PARA RECUPERAÇÃO",
 };
+const ORIGEM_ORDER = { novo: 0, recuperacao: 1, renovacao: 2 };
 const getOrigem = (q) => {
   if (q.origem !== "renovacao_carteira") return "novo";
-  const end = parseLocalDateQ(q.prior_coverage_end);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const end = parseBrasiliaDate(q.prior_coverage_end);
+  const today = brasiliaToday();
   if (!end) return "renovacao";
   return end < today ? "recuperacao" : "renovacao";
 };
 
 const timeSince = (date) => {
   if (!date) return "-";
-  const mins = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
+  const ref = parseBrasiliaDate(date) || new Date(date);
+  const mins = Math.floor((brasiliaNow().getTime() - ref.getTime()) / 60000);
+  if (mins < 1) return "agora";
   if (mins < 60) return `há ${mins} min`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `há ${hours}h ${mins % 60}min`;
@@ -59,6 +93,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [loadError, setLoadError] = useState(false);
+  const [origemFilter, setOrigemFilter] = useState("all");
 
   const load = async () => {
     setLoading(true);
@@ -150,6 +185,48 @@ export default function QuoteRequestsQueue({ user, userRole }) {
     </div>
   );
 
+  const byOrigem = (qs) => (origemFilter === "all" ? qs : qs.filter((q) => getOrigem(q) === origemFilter));
+  const waitMs = (q) => new Date(q.sent_to_operator_at || q.created_date).getTime();
+  const byWait = (qs) => [...qs].sort((a, b) => waitMs(a) - waitMs(b));
+  // Prioridade da fila: NOVO > RECUPERAÇÃO > RENOVAÇÃO; dentro da mesma origem,
+  // o que espera há mais tempo vem primeiro.
+  const byPriority = (qs) => [...qs].sort((a, b) => {
+    const oa = ORIGEM_ORDER[getOrigem(a)] ?? 9;
+    const ob = ORIGEM_ORDER[getOrigem(b)] ?? 9;
+    if (oa !== ob) return oa - ob;
+    return waitMs(a) - waitMs(b);
+  });
+  const ORIGEM_FILTERS = [
+    { key: "all", label: "Todas as origens" },
+    { key: "novo", label: "COTAÇÃO NOVO" },
+    { key: "recuperacao", label: "COTAÇÃO PARA RECUPERAÇÃO" },
+    { key: "renovacao", label: "COTAÇÃO PARA RENOVAÇÃO" },
+  ];
+  const renderOrigemFilter = () => (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs font-medium text-muted-foreground mr-1">Origem:</span>
+      {ORIGEM_FILTERS.map((o) => {
+        const count = o.key === "all" ? quotes.length : quotes.filter((q) => getOrigem(q) === o.key).length;
+        return (
+          <button
+            key={o.key}
+            onClick={() => setOrigemFilter(o.key)}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium border transition-colors",
+              origemFilter === o.key ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground border-border hover:text-foreground"
+            )}
+          >
+            {o.label}
+            <span className={cn(
+              "inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] rounded-full",
+              origemFilter === o.key ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+            )}>{count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   if (loading) return <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>;
 
   if (loadError) return (
@@ -160,15 +237,21 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   );
 
   if (!isOperator) {
-    return <Table rows={quotes.filter((q) => VENDOR_SOLICITADAS_STATUSES.includes(q.status))} />;
+    const vendorRows = quotes.filter((q) => VENDOR_SOLICITADAS_STATUSES.includes(q.status));
+    return (
+      <div className="space-y-4">
+        {renderOrigemFilter()}
+        <Table rows={byOrigem(vendorRows)} />
+      </div>
+    );
   }
 
-  const disponiveis = quotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email);
-  const minhas = quotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(q.status));
-  const enviadas = quotes.filter((q) => q.operator_email === user?.email && ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(q.status));
-  const transmDisponiveis = quotes.filter((q) => q.status === "aguardando_transmissao" && !q.transmission_operator_email);
-  const transmMinhas = quotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status));
-  const transmConcluidas = quotes.filter((q) => q.status === "apolice_emitida");
+  const disponiveis = byPriority(byOrigem(quotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email)));
+  const minhas = byWait(byOrigem(quotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(q.status))));
+  const enviadas = byWait(byOrigem(quotes.filter((q) => q.operator_email === user?.email && ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(q.status))));
+  const transmDisponiveis = byOrigem(quotes.filter((q) => q.status === "aguardando_transmissao" && !q.transmission_operator_email));
+  const transmMinhas = byOrigem(quotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status)));
+  const transmConcluidas = byOrigem(quotes.filter((q) => q.status === "apolice_emitida"));
 
   const Section = ({ title, rows, actionFor }) => {
     if (!rows || rows.length === 0) return null;
@@ -184,6 +267,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
 
   return (
     <div className="space-y-6">
+      {renderOrigemFilter()}
       <Section title="Disponíveis" rows={disponiveis} actionFor={(q) => (
         <Button size="sm" disabled={busyId === q.id} onClick={() => assignToMe(q.id)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
           {busyId === q.id ? "Atribuindo..." : "ATRIBUIR PARA MIM"}
