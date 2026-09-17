@@ -133,12 +133,17 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   const transmMinhas = quotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status));
   const transmConcluidas = quotes.filter((q) => q.status === "apolice_emitida");
 
-  const Section = ({ title, rows, actionFor }) => (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <Table rows={rows} actionFor={actionFor} />
-    </div>
-  );
+  const Section = ({ title, rows, actionFor }) => {
+    if (!rows || rows.length === 0) return null;
+    return (
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <Table rows={rows} actionFor={actionFor} />
+      </div>
+    );
+  };
+
+  const hasAny = [disponiveis, minhas, enviadas, transmDisponiveis, transmMinhas, transmConcluidas].some((r) => r.length > 0);
 
   return (
     <div className="space-y-6">
@@ -164,6 +169,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
       )} />
       <Section title="Minhas Transmissões" rows={transmMinhas} />
       <Section title="Apólices Emitidas" rows={transmConcluidas} />
+      {!hasAny && <div className="py-10 text-center text-sm text-muted-foreground">Nenhum processo na fila</div>}
     </div>
   );
 }
