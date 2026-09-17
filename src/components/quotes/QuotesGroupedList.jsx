@@ -10,7 +10,7 @@ import SolicitadasGroupCard from "@/components/quotes/SolicitadasGroupCard";
 // "Cotações Solicitadas" (aguardando_atribuicao) é renderizada à parte, no
 // topo, pelo SolicitadasGroupCard — com botão de envio para "Em Cotação".
 const STATUS_GROUPS = [
-  { key: "cotacao", label: "Em Cotação", statuses: ["atribuida_operador", "em_cotacao"] },
+  { key: "cotacao", label: "Em Cotação", statuses: ["em_cotacao"] },
   { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao", "proposta_apresentada", "revisao_solicitada"] },
   { key: "pendencias", label: "Pendências", statuses: ["pendencia_informacoes", "pendencia_transmissao"] },
   { key: "envio", label: "Prontas / Enviadas", statuses: ["pronta_enviar_vendedor", "enviada_vendedor"] },
@@ -24,11 +24,11 @@ export default function QuotesGroupedList({ quotes, userMap, user, userRole, onO
   // (SolicitadasGroupCard) é visível apenas para operadores/Master; vendedores
   // apenas acompanham o status numa seção comum, sem botão de ação.
   const isOperator = ["master", "backoffice"].includes(userRole);
-  // "Cotações Solicitadas" = fila de processos enviados, ainda sem operador
-  // (cadastrando/aguardando_atribuicao). Após o operador atribuir a si
-  // (atribuida_operador) e clicar em "Iniciar Cotação" (em_cotacao), o processo
-  // passa para a seção "Em Cotação".
-  const SOLICITADAS_STATUSES = ["cadastrando", "aguardando_atribuicao"];
+  // "Cotações Solicitadas" = processos anteriores à cotação efetiva (em_cotacao):
+  // rascunho (cadastrando), aguardando atribuição e já atribuída ao operador
+  // (que ainda não clicou em "Iniciar Cotação"). Só entra em "Em Cotação" quando
+  // o operador inicia a cotação de fato (start_quotation → em_cotacao).
+  const SOLICITADAS_STATUSES = ["cadastrando", "aguardando_atribuicao", "atribuida_operador"];
   const solicitadas = quotes.filter((q) => SOLICITADAS_STATUSES.includes(q.status));
   const rest = quotes.filter((q) => !SOLICITADAS_STATUSES.includes(q.status));
 
