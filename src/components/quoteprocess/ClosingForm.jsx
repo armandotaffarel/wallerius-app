@@ -13,14 +13,31 @@ const empty = {
   coverage_start: "", coverage_end: "", payment_method: "", installments_count: "", notes: "",
 };
 
+// Espelha as informações já digitadas no processo (Cadastro / Registro de
+// Fechamento / Solicitação de Cotação) para o formulário de transmissão, evitando
+// redigitação. Dados já salvos em `quote.closing` sempre têm prioridade.
+const buildInitial = (q) => ({
+  ...empty,
+  insured_name: q?.client_name || "",
+  insured_document: q?.client_cpf_cnpj || "",
+  insured_email: q?.insured_email || "",
+  insured_phone: q?.insured_phone || "",
+  coverage_start: q?.closing_coverage_start || "",
+  payment_method: q?.payment_method || "",
+  installments_count: q?.installments_count || "",
+  city: q?.details?.city || "",
+  state: q?.details?.state || "",
+  ...(q?.closing || {}),
+});
+
 export default function ClosingForm({ quote, canEdit, onSaveDraft, onSendToTransmission }) {
-  const [form, setForm] = useState({ ...empty, ...(quote.closing || {}) });
+  const [form, setForm] = useState(() => buildInitial(quote));
   const [docs, setDocs] = useState(quote.closing_documents || []);
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => { setForm({ ...empty, ...(quote.closing || {}) }); setDocs(quote.closing_documents || []); }, [quote.id]);
+  useEffect(() => { setForm(buildInitial(quote)); setDocs(quote.closing_documents || []); }, [quote.id]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 

@@ -16,12 +16,14 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   // que mudam a seguradora/prêmio sem ajustar a data de início fazem o dashboard mensurar o
   // negócio em um mês defasado da real vigência do novo seguro.
   const isEdit = quote?.status === "negocio_efetivado";
-  const [clientName, setClientName] = useState(quote?.client_name || "");
-  const [insuredEmail, setInsuredEmail] = useState(quote?.insured_email || "");
-  const [insuredPhone, setInsuredPhone] = useState(quote?.insured_phone || "");
-  const [paymentMethod, setPaymentMethod] = useState(quote?.payment_method || "");
-  const [installmentsCount, setInstallmentsCount] = useState(quote?.installments_count || "");
-  const [coverageStart, setCoverageStart] = useState(quote?.closing_coverage_start || "");
+  // Espelha dados já preenchidos no formulário de transmissão (quote.closing) e
+  // nos campos principais da cotação — evita redigitação pelo operador.
+  const [clientName, setClientName] = useState(quote?.closing?.insured_name || quote?.client_name || "");
+  const [insuredEmail, setInsuredEmail] = useState(quote?.closing?.insured_email || quote?.insured_email || "");
+  const [insuredPhone, setInsuredPhone] = useState(quote?.closing?.insured_phone || quote?.insured_phone || "");
+  const [paymentMethod, setPaymentMethod] = useState(quote?.closing?.payment_method || quote?.payment_method || "");
+  const [installmentsCount, setInstallmentsCount] = useState(quote?.closing?.installments_count || quote?.installments_count || "");
+  const [coverageStart, setCoverageStart] = useState(quote?.closing?.coverage_start || quote?.closing_coverage_start || "");
   const [type, setType] = useState(quote?.type || "");
   const [insurer, setInsurer] = useState(quote?.closed_insurer || quote?.insurer || "");
   const [netPremium, setNetPremium] = useState(quote?.net_premium || 0);
@@ -46,6 +48,29 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [revendaId, setRevendaId] = useState(quote?.reseller_id || "");
   const [validationError, setValidationError] = useState("");
   const { toast } = useToast();
+
+  // Sincroniza os campos com os dados mais recentes do processo sempre que o
+  // diálogo abre — espelha o que já foi digitado no Cadastro / Solicitação /
+  // Formulário de Transmissão, permitindo edição sem redigitação.
+  useEffect(() => {
+    if (!open) return;
+    setClientName(quote?.closing?.insured_name || quote?.client_name || "");
+    setInsuredEmail(quote?.closing?.insured_email || quote?.insured_email || "");
+    setInsuredPhone(quote?.closing?.insured_phone || quote?.insured_phone || "");
+    setPaymentMethod(quote?.closing?.payment_method || quote?.payment_method || "");
+    setInstallmentsCount(quote?.closing?.installments_count || quote?.installments_count || "");
+    setCoverageStart(quote?.closing?.coverage_start || quote?.closing_coverage_start || "");
+    setType(quote?.type || "");
+    setInsurer(quote?.closed_insurer || quote?.insurer || "");
+    setNetPremium(quote?.net_premium || 0);
+    setTotalPremium(quote?.total_premium || 0);
+    setCommissionRate(quote?.commission_rate_worked || "");
+    setDocs(quote?.closed_documents || []);
+    setVendedorEmail(quote?.salesperson_email || "");
+    setVendedorName(quote?.salesperson_name || "");
+    setVendedorPrepostoId(quote?.preposto_id || "");
+    setRevendaId(quote?.reseller_id || "");
+  }, [open, quote]);
 
   useEffect(() => {
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
