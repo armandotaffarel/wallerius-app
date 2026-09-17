@@ -196,6 +196,20 @@ export default function QuoteRequestsQueue({ user, userRole }) {
     if (oa !== ob) return oa - ob;
     return waitMs(a) - waitMs(b);
   });
+  // Universo da fila "Cotações Solicitadas": somente processos efetivamente
+  // exibidos nas seções (disponíveis + atribuídos a mim + enviados + transmissão
+  // + apólices emitidas). Os contadores dos pills de Origem derivam deste
+  // conjunto — e não do total de cotações do sistema.
+  const QUEUE_STATUSES = ["aguardando_atribuicao","atribuida_operador","em_cotacao","em_negociacao_seguradora","pendencia_informacoes","revisao_solicitada","enviada_vendedor","proposta_apresentada","em_negociacao","negociacao_fechada","dados_fechamento_pendente","aguardando_transmissao","atribuida_transmissao","em_transmissao","pendencia_transmissao","transmitida","apolice_emitida"];
+  const queueQuotes = isOperator
+    ? quotes.filter((q) => {
+        if (!QUEUE_STATUSES.includes(q.status)) return false;
+        if (q.status === "aguardando_atribuicao" && !q.operator_email) return true;
+        if (q.status === "aguardando_transmissao" && !q.transmission_operator_email) return true;
+        if (q.status === "apolice_emitida") return true;
+        return q.operator_email === user?.email || q.transmission_operator_email === user?.email;
+      })
+    : quotes.filter((q) => VENDOR_SOLICITADAS_STATUSES.includes(q.status));
   const ORIGEM_FILTERS = [
     { key: "all", label: "Todas as origens" },
     { key: "novo", label: "COTAÇÃO NOVO" },
@@ -206,7 +220,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-medium text-muted-foreground mr-1">Origem:</span>
       {ORIGEM_FILTERS.map((o) => {
-        const count = o.key === "all" ? quotes.length : quotes.filter((q) => getOrigem(q) === o.key).length;
+        const count = o.key === "all" ? queueQuotes.length : queueQuotes.filter((q) => getOrigem(q) === o.key).length;
         return (
           <button
             key={o.key}
@@ -237,21 +251,20 @@ export default function QuoteRequestsQueue({ user, userRole }) {
   );
 
   if (!isOperator) {
-    const vendorRows = quotes.filter((q) => VENDOR_SOLICITADAS_STATUSES.includes(q.status));
     return (
       <div className="space-y-4">
         {renderOrigemFilter()}
-        <Table rows={byOrigem(vendorRows)} />
+        <Table rows={byOrigem(queueQuotes)} />
       </div>
     );
   }
 
-  const disponiveis = byPriority(byOrigem(quotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email)));
-  const minhas = byWait(byOrigem(quotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(q.status))));
-  const enviadas = byWait(byOrigem(quotes.filter((q) => q.operator_email === user?.email && ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(q.status))));
-  const transmDisponiveis = byOrigem(quotes.filter((q) => q.status === "aguardando_transmissao" && !q.transmission_operator_email));
-  const transmMinhas = byOrigem(quotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status)));
-  const transmConcluidas = byOrigem(quotes.filter((q) => q.status === "apolice_emitida"));
+  const disponiveis = byPriority(byOrigem(queueQuotes.filter((q) => q.status === "aguardando_atribuicao" && !q.operator_email)));
+  const minhas = byWait(byOrigem(queueQuotes.filter((q) => q.operator_email === user?.email && ["atribuida_operador", "em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada"].includes(q.status))));
+  const enviadas = byWait(byOrigem(queueQuotes.filter((q) => q.operator_email === user?.email && ["enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(q.status))));
+  const transmDisponiveis = byOrigem(queueQuotes.filter((q) => q.status === "aguardando_transmissao" && !q.transmission_operator_email));
+  const transmMinhas = byOrigem(queueQuotes.filter((q) => q.transmission_operator_email === user?.email && ["atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(q.status)));
+  const transmConcluidas = byOrigem(queueQuotes.filter((q) => q.status === "apolice_emitida"));
 
   const Section = ({ title, rows, actionFor }) => {
     if (!rows || rows.length === 0) return null;
