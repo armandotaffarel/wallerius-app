@@ -2,12 +2,15 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import QuotesTable from "@/components/quotes/QuotesTable";
+import SolicitadasGroupCard from "@/components/quotes/SolicitadasGroupCard";
 
 // Grupos de status para a aba "Todas" — cada seção agrupa os status de uma
 // mesma fase do funil, ordenados internamente por data de CRIAÇÃO do processo
-// (ordem já garantida pela página, que usa list("-created_date")).
+// (ordem já garantida pela página, que usa list("-created_date")). A etapa
+// "Cotações Solicitadas" (aguardando_atribuicao) é renderizada à parte, no
+// topo, pelo SolicitadasGroupCard — com botão de envio para "Em Cotação".
 const STATUS_GROUPS = [
-  { key: "cotacao", label: "Em Cotação", statuses: ["cadastrando", "aguardando_atribuicao", "atribuida_operador", "em_cotacao"] },
+  { key: "cotacao", label: "Em Cotação", statuses: ["cadastrando", "atribuida_operador", "em_cotacao"] },
   { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao", "proposta_apresentada", "revisao_solicitada"] },
   { key: "pendencias", label: "Pendências", statuses: ["pendencia_informacoes", "pendencia_transmissao"] },
   { key: "envio", label: "Prontas / Enviadas", statuses: ["pronta_enviar_vendedor", "enviada_vendedor"] },
@@ -15,18 +18,27 @@ const STATUS_GROUPS = [
   { key: "transmissao", label: "Transmissão", statuses: ["aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "transmitida"] },
 ];
 
-export default function QuotesGroupedList({ quotes, userMap, onOpen, onDelete }) {
+export default function QuotesGroupedList({ quotes, userMap, user, userRole, onOpen, onDelete, onAssigned }) {
+  // "Cotações Solicitadas" = processos enviados pelo vendedor, aguardando um
+  // operador/Master pegar (aguardando_atribuicao). Renderizados no topo em
+  // card próprio com ação de envio para "Em Cotação".
+  const solicitadas = quotes.filter((q) => q.status === "aguardando_atribuicao");
+  const rest = quotes.filter((q) => q.status !== "aguardando_atribuicao");
+
   const groups = STATUS_GROUPS
-    .map((g) => ({ ...g, items: quotes.filter((q) => g.statuses.includes(q.status)) }))
+    .map((g) => ({ ...g, items: rest.filter((q) => g.statuses.includes(q.status)) }))
     .filter((g) => g.items.length > 0);
 
   // Qualquer status não mapeado (ex.: finalizados que escapem do filtro) cai
   // num grupo "Outros" para nunca sumir da tela.
-  const otherItems = quotes.filter((q) => !STATUS_GROUPS.some((g) => g.statuses.includes(q.status)));
+  const otherItems = rest.filter((q) => !STATUS_GROUPS.some((g) => g.statuses.includes(q.status)));
   if (otherItems.length > 0) groups.push({ key: "outros", label: "Outros", items: otherItems });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {solicitadas.length > 0 && (
+        <SolicitadasGroupCard quotes={solicitadas} userMap={userMap} userRole={userRole} onOpen={onOpen} onDelete={onDelete} onAssigned={onAssigned} />
+      )}
       {groups.map((g) => (
         <GroupSection key={g.key} label={g.label} items={g.items} userMap={userMap} onOpen={onOpen} onDelete={onDelete} />
       ))}

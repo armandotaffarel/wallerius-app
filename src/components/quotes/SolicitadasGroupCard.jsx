@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { Hash, Clock, Trash2, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import StatusBadge from "@/components/shared/StatusBadge";
+import { base44 } from "@/api/base44Client";
+
+// Card da etapa "Cotações Solicitadas" — processos enviados pelo vendedor que
+// estão aguardando um operador (backoffice) ou Master pegar. O botão "Enviar
+// para Em Cotação" atribui o processo ao operador (assign_to_me), movendo-o
+// para a etapa seguinte. Visível apenas para operadores/Master; vendedores
+// apenas acompanham o status.
+const timeSince = (date) => {
+  if (!date) return "-";
+  const mins = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
+  if (mins < 60) return `há ${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `há ${hours}h ${mins % 60}min`;
+  return `há ${Math.floor(hours / 24)} dias`;
+};
+
+export default function SolicitadasGroupCard({ quotes, userMap, userRole, onOpen, onDelete, onAssigned }) {
+  const isOperator = ["master", "backoffice"].includes(userRole);
+  const [busyId, setBusyId] = useState(null);
+
+  const assign = async (quoteId) => {
+    setBusyId(quoteId);
+    try {
+      const res = await base44.functions.invoke("quoteProcessAction", { action: "assign_to_me", quote_id: quoteId });
+      if (res.data?.error) { alert(res.data.error); return; }
+      onAssigned?.();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const COLS = ["Processo", "Cliente", "Ramo", "Vendedor", "Status", "Tempo", "Ações"];
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden shadow-soft">
+      <div className="flex items-center gap-2.5 px-4 py-3 bg-muted/30 border-b border-border">
+        <span className="h-2 w-2 rounded-full bg-primary/70 shrink-0" />
+        <h3 className="text-sm font-semibold text-foreground">Cotações Solicitadas</h3>
+        <span className="text-xs font-medium text-muted-foreground bg-background border border-border rounded-full px-2 py-0.5 min-w-[24px] text-center">{quotes.length}</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-border">
+              {COLS.map((h) => (
+                <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {quotes.map((q) => (
+              <tr key={q.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number || "-"}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-sm text-foreground">{q.client_name || "-"}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{q.type || "-"}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-"}</td>
+                <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
+                <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                  <div className="flex items-center gap-1"><Clock className="h-3 w-3" />{timeSince(q.sent_to_operator_at || q.created_date)}</div>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1">
+                    {isOperator && (
+                      <Button size="sm" disabled={busyId === q.id} onClick={() => assign(q.id)} className="bg-primary text-primary-foreground h-7 px-2.5 text-xs whitespace-nowrap">
+                        {busyId === q.id ? "Enviando..." : "Enviar p/ Em Cotação"}
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-foreground hover:text-primary" onClick={() => onOpen(q)} title="Abrir processo">
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(q); }} title="Excluir">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

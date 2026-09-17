@@ -305,7 +305,7 @@ export default function Quotes() {
           <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
         </div>
       ) : quickFilter === null ? (
-        <QuotesGroupedList quotes={sorted} userMap={userMap} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
+        <QuotesGroupedList quotes={sorted} userMap={userMap} user={user} userRole={userRole} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} onAssigned={load} />
       ) : (
         <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
       )}
