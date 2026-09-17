@@ -47,7 +47,7 @@ const SORT_MAP = {
   "Prêmio Ant.": "prior_premium",
 };
 
-export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closingDateMode = false, carteiraMode = false }) {
+export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closingDateMode = false, carteiraMode = false, bare = false }) {
   const [sortKey, setSortKey] = useState(null);
   const [direction, setDirection] = useState("asc");
 
@@ -105,7 +105,7 @@ export default function QuotesTable({ quotes, userMap, onOpen, onDelete, closing
   };
 
   return (
-    <div className="bg-white border border-border rounded-xl overflow-hidden shadow-soft">
+    <div className={bare ? "overflow-hidden" : "bg-white border border-border rounded-xl overflow-hidden shadow-soft"}>
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>

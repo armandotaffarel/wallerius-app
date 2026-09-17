@@ -37,16 +37,20 @@ export default function QuotesGroupedList({ quotes, userMap, onOpen, onDelete })
 function GroupSection({ label, items, userMap, onOpen, onDelete }) {
   const [open, setOpen] = useState(true);
   return (
-    <div>
+    <div className="rounded-xl border border-border bg-card overflow-hidden shadow-soft">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 w-full mb-2"
+        className={cn(
+          "flex items-center gap-2.5 w-full px-4 py-3 bg-muted/30 hover:bg-muted/50 transition-colors",
+          open && "border-b border-border"
+        )}
       >
-        <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+        <span className="h-2 w-2 rounded-full bg-primary/70 shrink-0" />
         <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-        <span className="text-xs font-medium text-muted-foreground bg-muted rounded-full px-2 py-0.5">{items.length}</span>
+        <span className="text-xs font-medium text-muted-foreground bg-background border border-border rounded-full px-2 py-0.5 min-w-[24px] text-center">{items.length}</span>
+        <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform ml-auto", !open && "-rotate-90")} />
       </button>
-      {open && <QuotesTable quotes={items} userMap={userMap} onOpen={onOpen} onDelete={onDelete} />}
+      {open && <QuotesTable quotes={items} userMap={userMap} onOpen={onOpen} onDelete={onDelete} bare />}
     </div>
   );
 }
