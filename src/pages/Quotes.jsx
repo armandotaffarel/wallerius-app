@@ -128,7 +128,9 @@ export default function Quotes() {
   const handleNewQuoteClick = () => (isOperator ? setKanbanDialogOpen(true) : setSolicitarOpen(true));
 
   const handleSolicitarSubmitted = async () => {
-    setQuickFilter("solicitadas");
+    // A fila "Cotações Solicitadas" é restrita a operadores; vendedores
+    // permanecem na aba atual e veem sua solicitação na lista "Todas".
+    if (isOperator) setQuickFilter("solicitadas");
     await load();
   };
 
@@ -281,6 +283,7 @@ export default function Quotes() {
           customRange={customRange}
           setCustomRange={setCustomRange}
           showScope={quickFilter !== "solicitadas"}
+          isOperator={isOperator}
         />
       )}
 

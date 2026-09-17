@@ -69,8 +69,8 @@ export default function SolicitadasGroupCard({ quotes, userMap, userRole, onOpen
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
                     {isOperator && (
-                      <Button size="sm" disabled={busyId === q.id} onClick={() => assign(q.id)} className="bg-primary text-primary-foreground h-7 px-2.5 text-xs whitespace-nowrap">
-                        {busyId === q.id ? "Enviando..." : "Enviar p/ Em Cotação"}
+                      <Button size="sm" disabled={busyId === q.id} onClick={() => assign(q.id)} className="bg-primary text-primary-foreground h-6 px-2 text-[10px] font-semibold tracking-wide whitespace-nowrap">
+                        {busyId === q.id ? "Enviando..." : "ENVIAR PARA COTAÇÃO"}
                       </Button>
                     )}
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-foreground hover:text-primary" onClick={() => onOpen(q)} title="Abrir processo">

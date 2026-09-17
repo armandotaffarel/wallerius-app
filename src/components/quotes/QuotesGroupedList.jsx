@@ -20,8 +20,10 @@ const STATUS_GROUPS = [
 
 export default function QuotesGroupedList({ quotes, userMap, user, userRole, onOpen, onDelete, onAssigned }) {
   // "Cotações Solicitadas" = processos enviados pelo vendedor, aguardando um
-  // operador/Master pegar (aguardando_atribuicao). Renderizados no topo em
-  // card próprio com ação de envio para "Em Cotação".
+  // operador/Master pegar (aguardando_atribuicao). A fila com a ação de envio
+  // (SolicitadasGroupCard) é visível apenas para operadores/Master; vendedores
+  // apenas acompanham o status numa seção comum, sem botão de ação.
+  const isOperator = ["master", "backoffice"].includes(userRole);
   const solicitadas = quotes.filter((q) => q.status === "aguardando_atribuicao");
   const rest = quotes.filter((q) => q.status !== "aguardando_atribuicao");
 
@@ -36,8 +38,11 @@ export default function QuotesGroupedList({ quotes, userMap, user, userRole, onO
 
   return (
     <div className="space-y-4">
-      {solicitadas.length > 0 && (
+      {isOperator && solicitadas.length > 0 && (
         <SolicitadasGroupCard quotes={solicitadas} userMap={userMap} userRole={userRole} onOpen={onOpen} onDelete={onDelete} onAssigned={onAssigned} />
+      )}
+      {!isOperator && solicitadas.length > 0 && (
+        <GroupSection label="Cotações Solicitadas" items={solicitadas} userMap={userMap} onOpen={onOpen} onDelete={onDelete} />
       )}
       {groups.map((g) => (
         <GroupSection key={g.key} label={g.label} items={g.items} userMap={userMap} onOpen={onOpen} onDelete={onDelete} />

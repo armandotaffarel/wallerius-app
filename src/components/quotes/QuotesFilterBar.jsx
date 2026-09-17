@@ -29,14 +29,18 @@ export default function QuotesFilterBar({
   customRange,
   setCustomRange,
   showScope = true,
+  isOperator = false,
 }) {
+  // A aba "Cotações Solicitadas" (fila de atribuição) é restrita a
+  // operadores/Master — vendedores não acessam a fila de cotação.
+  const tabs = STATUS_TABS.filter((t) => t.key !== "solicitadas" || isOperator);
   return (
     <div className="flex items-center rounded-lg border border-border bg-card overflow-hidden">
       {/* Abas de status (esquerda) */}
       <div className="flex items-center">
-        {STATUS_TABS.map((t, i) => {
+        {tabs.map((t, i) => {
           const active = quickFilter === t.key;
-          const prevActive = i > 0 && quickFilter === STATUS_TABS[i - 1].key;
+          const prevActive = i > 0 && quickFilter === tabs[i - 1].key;
           return (
             <div key={t.key ?? "todas"} className="flex items-center">
               {i > 0 && !prevActive && !active && <div className="h-5 w-px bg-border/70" />}
