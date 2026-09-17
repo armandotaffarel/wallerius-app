@@ -376,12 +376,14 @@ Deno.serve(async (req) => {
         if (quote.status !== 'aguardando_atribuicao' || quote.operator_email) {
           return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
         }
-        // Atribuir ao operador já inicia a cotação: o processo sai da fila de
-        // "Cotações Solicitadas" e entra direto na fila de "Em Cotação".
-        const startedAt = now();
+        // Atribui o processo ao operador (atribuida_operador). O processo sai da
+        // fila de "Cotações Solicitadas" e entra em "Em Cotação" como atribuído.
+        // O operador então clica em "Iniciar Cotação" (start_quotation) para
+        // efetivamente iniciar a cotação (em_cotacao).
+        const assignedAt = now();
         await svc.entities.Quote.updateMany(
           { id: quote_id, status: 'aguardando_atribuicao' },
-          { $set: { operator_email: user.email, operator_name: displayName(user), status: 'em_cotacao', assigned_at: startedAt, quotation_started_at: startedAt } }
+          { $set: { operator_email: user.email, operator_name: displayName(user), status: 'atribuida_operador', assigned_at: assignedAt } }
         );
         const check = await svc.entities.Quote.get(quote_id);
         if (check.operator_email !== user.email) {
@@ -389,13 +391,13 @@ Deno.serve(async (req) => {
         }
         await svc.entities.AuditLog.create({
           entity_type: 'quote', entity_id: quote_id, record_label: `Processo nº ${quote.process_number}`,
-          action: 'update', changed_fields: ['operator_email', 'status', 'quotation_started_at'],
-          previous_values: { operator_email: quote.operator_email || null, status: quote.status, quotation_started_at: quote.quotation_started_at || null },
-          new_values: { operator_email: user.email, status: 'em_cotacao', quotation_started_at: startedAt },
+          action: 'update', changed_fields: ['operator_email', 'status', 'assigned_at'],
+          previous_values: { operator_email: quote.operator_email || null, status: quote.status, assigned_at: quote.assigned_at || null },
+          new_values: { operator_email: user.email, status: 'atribuida_operador', assigned_at: assignedAt },
           user_email: user.email, user_name: displayName(user),
         });
-        await addTimeline(svc, quote, user, 'operador_atribuido', `${displayName(user)} assumiu o processo e iniciou a cotação`, 'aguardando_atribuicao', 'em_cotacao');
-        await notify(svc, quote.salesperson_email, 'Operador atribuído', `O processo nº ${quote.process_number} foi atribuído a ${displayName(user)} e a cotação foi iniciada.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        await addTimeline(svc, quote, user, 'operador_atribuido', `${displayName(user)} assumiu o processo`, 'aguardando_atribuicao', 'atribuida_operador');
+        await notify(svc, quote.salesperson_email, 'Operador atribuído', `O processo nº ${quote.process_number} foi atribuído a ${displayName(user)}. Clique em "Iniciar Cotação" para começar.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
         return Response.json({ success: true });
       }
 
