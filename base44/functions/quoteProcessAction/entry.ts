@@ -357,14 +357,17 @@ Deno.serve(async (req) => {
         if (quote.status !== 'cadastrando') return Response.json({ error: 'Processo não está em cadastro.' }, { status: 400 });
         if (!isOwner && !isMaster) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (!quote.client_name || !quote.type) return Response.json({ error: 'Preencha cliente e ramo antes de enviar.' }, { status: 400 });
-        // Se o processo já tem um operador pré-atribuído (indicado na criação), pula a fila de atribuição.
-        if (quote.operator_email) {
-          await updateQuote(svc, quote, user, { status: 'atribuida_operador', sent_to_operator_at: now(), assigned_at: now() });
-          await addTimeline(svc, quote, user, 'cotacao_enviada', `Vendedor enviou o processo, já atribuído a ${quote.operator_name || quote.operator_email}`, 'cadastrando', 'atribuida_operador');
-        } else {
-          await updateQuote(svc, quote, user, { status: 'aguardando_atribuicao', sent_to_operator_at: now() });
-          await addTimeline(svc, quote, user, 'cotacao_enviada', 'Vendedor enviou o processo para atribuição', 'cadastrando', 'aguardando_atribuicao');
-        }
+        // Todo processo enviado para cotação vai para a fila de "Cotações
+        // Solicitadas" (aguardando_atribuicao), sem operador vinculado. O operador
+        // deve pegar o processo na fila (assign_to_me) para iniciar a cotação,
+        // garantindo o passo explícito de atribuição — mesmo quem criou o processo.
+        await updateQuote(svc, quote, user, {
+          status: 'aguardando_atribuicao',
+          operator_email: '',
+          operator_name: '',
+          sent_to_operator_at: now(),
+        });
+        await addTimeline(svc, quote, user, 'cotacao_enviada', 'Vendedor enviou o processo para a fila de atribuição', 'cadastrando', 'aguardando_atribuicao');
         return Response.json({ success: true });
       }
 

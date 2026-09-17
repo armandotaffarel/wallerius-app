@@ -10,7 +10,7 @@ import SolicitadasGroupCard from "@/components/quotes/SolicitadasGroupCard";
 // "Cotações Solicitadas" (aguardando_atribuicao) é renderizada à parte, no
 // topo, pelo SolicitadasGroupCard — com botão de envio para "Em Cotação".
 const STATUS_GROUPS = [
-  { key: "cotacao", label: "Em Cotação", statuses: ["cadastrando", "atribuida_operador", "em_cotacao"] },
+  { key: "cotacao", label: "Em Cotação", statuses: ["em_cotacao"] },
   { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao", "proposta_apresentada", "revisao_solicitada"] },
   { key: "pendencias", label: "Pendências", statuses: ["pendencia_informacoes", "pendencia_transmissao"] },
   { key: "envio", label: "Prontas / Enviadas", statuses: ["pronta_enviar_vendedor", "enviada_vendedor"] },
@@ -24,8 +24,13 @@ export default function QuotesGroupedList({ quotes, userMap, user, userRole, onO
   // (SolicitadasGroupCard) é visível apenas para operadores/Master; vendedores
   // apenas acompanham o status numa seção comum, sem botão de ação.
   const isOperator = ["master", "backoffice"].includes(userRole);
-  const solicitadas = quotes.filter((q) => q.status === "aguardando_atribuicao");
-  const rest = quotes.filter((q) => q.status !== "aguardando_atribuicao");
+  // "Cotações Solicitadas" agrupa todos os estados anteriores à cotação efetiva
+  // (em_cotacao): rascunho em cadastro, aguardando atribuição e já atribuída ao
+  // operador (que ainda não iniciou a cotação). O passo de "pegar e atribuir"
+  // (assign_to_me / start_quotation) move o processo para "Em Cotação".
+  const SOLICITADAS_STATUSES = ["cadastrando", "aguardando_atribuicao", "atribuida_operador"];
+  const solicitadas = quotes.filter((q) => SOLICITADAS_STATUSES.includes(q.status));
+  const rest = quotes.filter((q) => !SOLICITADAS_STATUSES.includes(q.status));
 
   const groups = STATUS_GROUPS
     .map((g) => ({ ...g, items: rest.filter((q) => g.statuses.includes(q.status)) }))
