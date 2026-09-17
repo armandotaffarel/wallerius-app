@@ -73,7 +73,7 @@ export default function SolicitadasGroupCard({ quotes, userMap, userRole, onOpen
     <div className="rounded-xl border border-border bg-card overflow-hidden shadow-soft">
       <div className="flex items-center gap-2.5 px-4 py-3 bg-muted/30 border-b border-border">
         <span className="h-2 w-2 rounded-full bg-primary/70 shrink-0" />
-        <h3 className="text-sm font-semibold text-foreground">Em Cotação</h3>
+        <h3 className="text-sm font-semibold text-foreground">Cotações Solicitadas</h3>
         <span className="text-xs font-medium text-muted-foreground bg-background border border-border rounded-full px-2 py-0.5 min-w-[24px] text-center">{quotes.length}</span>
       </div>
       <div className="overflow-x-auto">

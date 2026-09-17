@@ -52,7 +52,7 @@ export default function Quotes() {
   const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
   const QUICK_FILTERS = [
-    { key: "solicitadas", label: "Em Cotação" },
+    { key: "solicitadas", label: "Cotações Solicitadas" },
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
     { key: "fechadas", label: "Cotações Fechadas", statuses: FECHADAS_STATUSES },

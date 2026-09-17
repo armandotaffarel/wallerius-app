@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 // ativa, o escopo (corretor + período) é omitido — a fila não usa esses filtros.
 const STATUS_TABS = [
   { key: null, label: "Todas" },
-  { key: "solicitadas", label: "Em Cotação" },
+  { key: "solicitadas", label: "Cotações Solicitadas" },
   { key: "negociacao", label: "Em Negociação" },
   { key: "pendentes", label: "Pendentes" },
   { key: "fechadas", label: "Cotações Fechadas" },
