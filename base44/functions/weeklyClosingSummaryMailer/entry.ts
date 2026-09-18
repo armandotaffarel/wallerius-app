@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { fmtBrDateTime, fmtBrDate, BR_OFFSET_MS, buildPlainReport } from '../../shared/emailReports.ts';
+import { fmtBrDateTime, fmtBrDate, BR_OFFSET_MS, buildPlainReport, buildHtmlReport } from '../../shared/emailReports.ts';
 
 // Secret compartilhado configurado na automação (function_args.secret).
 // Bloqueia chamadas externas diretas fora da automação.
@@ -86,8 +86,14 @@ Deno.serve(async (req) => {
     const open = registered.filter((q) => q.status !== 'negocio_efetivado' && q.status !== 'negocio_perdido' && q.status !== 'cancelada');
 
     const subject = `Resumo Semanal de Fechamentos — ${periodLabel} (${closed.length} fechados)`;
-    const { body, closedPremium, closedCommission } = buildPlainReport({
+    // Formato de apresentação (HTML) com cartões de KPI e tabela dos fechamentos.
+    // O texto puro vai como alternativa multipart para clientes que não renderizam HTML.
+    const plain = buildPlainReport({
       title: 'RESUMO SEMANAL DE PRODUÇÃO',
+      periodLabel, registered, closed, open, nowMs, resellerMap,
+    });
+    const { html, closedPremium, closedCommission } = buildHtmlReport({
+      title: 'Resumo Semanal de Produção',
       periodLabel, registered, closed, open, nowMs, resellerMap,
     });
 
@@ -98,7 +104,7 @@ Deno.serve(async (req) => {
       for (const m of masters) {
         if (!m.email) continue;
         try {
-          await base44.asServiceRole.integrations.Core.SendEmail({ to: m.email, subject, body });
+          await base44.asServiceRole.integrations.Core.SendEmail({ to: m.email, subject, html, text: plain.body });
           emailed++;
         } catch (_) { /* falha por usuário ignorada */ }
       }
