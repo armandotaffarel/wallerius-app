@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const CRM_TABS = [
   { key: "visao", label: "Visão geral" },
   { key: "pipeline", label: "Pipeline" },
-  { key: "atividades", label: "Atividades" },
+  { key: "tarefas", label: "Tarefas" },
   { key: "avisos", label: "Avisos e cobranças" },
   { key: "desempenho", label: "Desempenho" },
   { key: "conciliacao", label: "Conciliação", masterOnly: true },

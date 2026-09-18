@@ -26,7 +26,6 @@ import Goals from './pages/Goals';
 import Trainings from './pages/Trainings';
 import Tools from './pages/Tools';
 import Reports from './pages/Reports';
-import Tasks from './pages/Tasks';
 import InsuranceLines from './pages/InsuranceLines';
 import Insurers from './pages/Insurers';
 import Documents from './pages/Documents';
@@ -98,7 +97,7 @@ const AuthenticatedApp = () => {
         <Route path="/trainings" element={<Trainings />} />
         <Route path="/tools" element={<Tools />} />
         <Route path="/reports" element={<Reports />} />
-        <Route path="/tasks" element={<Tasks />} />
+        <Route path="/tasks" element={<Navigate to="/crm" replace />} />
         <Route path="/insurance-lines" element={<InsuranceLines />} />
         <Route path="/insurers" element={<Insurers />} />
         <Route path="/documents" element={<Documents />} />

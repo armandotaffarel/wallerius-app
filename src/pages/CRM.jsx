@@ -15,7 +15,7 @@ import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
 import TeamActivityPanel from "@/components/shared/TeamActivityPanel";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import CrmVisaoGeralTab from "@/components/crm/CrmVisaoGeralTab";
-import AtividadesTab from "@/components/crm/AtividadesTab";
+import TarefasTab from "@/components/crm/TarefasTab";
 import DesempenhoTab from "@/components/crm/DesempenhoTab";
 import ConciliacaoTab from "@/components/crm/ConciliacaoTab";
 import AlertasTab from "@/components/central/AlertasTab";
@@ -168,7 +168,7 @@ export default function CRM() {
       ? "Você está vendo exatamente o que o vendedor vê dentro do CRM."
       : "Uma única tela para acompanhar vendedor, cliente, documentos, cotação e próxima ação.",
     pipeline: "Visualize a evolução de cada oportunidade até a emissão.",
-    atividades: "Acompanhe contatos, reuniões, retornos e movimentações registrados pela equipe.",
+    tarefas: "Gestão de Tarefas completa — Kanban, filtros e conciliação de registros vinculados ao CRM.",
     avisos: "Centralize perguntas, cobranças, confirmações e respostas vinculadas às oportunidades.",
     desempenho: "Compare execução, conversão, qualidade do acompanhamento e resultado comercial.",
     conciliacao: "Diagnóstico de vínculo entre o CRM e as cotações.",
@@ -310,9 +310,9 @@ export default function CRM() {
           )}
         </TabsContent>
 
-        <TabsContent value="atividades">
+        <TabsContent value="tarefas">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <AtividadesTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} user={user} />}
+            : <TarefasTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} user={user} />}
         </TabsContent>
 
         <TabsContent value="avisos">
