@@ -147,9 +147,10 @@ export default function Quotes() {
   const term = search.trim().toLowerCase();
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
-    // Renovações de carteira foram movidas para a página Renovações. Aqui em
-    // Cotações, nunca aparecem (mesmo nas demais abas) para preservar o isolamento.
-    if (q.origem === "renovacao_carteira") return false;
+    // Renovações de carteira foram movidas para a página Renovações e ficam
+    // ocultas das demais abas de Cotações. Exceção: renovações de carteira já
+    // efetivadas (negocio_efetivado) aparecem na aba "Cotações Fechadas".
+    if (q.origem === "renovacao_carteira" && !(quickFilter === "fechadas" && q.status === "negocio_efetivado")) return false;
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
     if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
