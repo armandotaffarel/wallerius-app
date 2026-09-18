@@ -3,6 +3,7 @@ import { Hash, Clock, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { base44 } from "@/api/base44Client";
+import { toUtcDate } from "@/lib/dateFormat";
 
 // Classifica a origem do processo na fila:
 // - NOVO: origem=novo_negocio (cotação que entra normalmente)
@@ -43,9 +44,17 @@ const getOrigem = (q) => {
 // para Em Cotação" atribui o processo ao operador (assign_to_me), movendo-o
 // para a etapa seguinte. Visível apenas para operadores/Master; vendedores
 // apenas acompanham o status.
+// Tempo decorrido desde a data até agora. O created_date da plataforma vem em
+// UTC sem sufixo "Z"; sem tratá-lo como UTC o navegador o interpreta como hora
+// local, produzindo contagens negativas (ex.: "há -179 min" em fuso Brasília).
+// toUtcDate anexa o "Z" quando necessário, e Date.now() já é um instante UTC
+// absoluto — a diferença (tempo decorrido real) é independente do fuso do viewer.
 const timeSince = (date) => {
   if (!date) return "-";
-  const mins = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
+  const ref = toUtcDate(date);
+  if (isNaN(ref.getTime())) return "-";
+  const mins = Math.floor((Date.now() - ref.getTime()) / 60000);
+  if (mins < 1) return "agora";
   if (mins < 60) return `há ${mins} min`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `há ${hours}h ${mins % 60}min`;
