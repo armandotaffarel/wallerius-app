@@ -57,8 +57,14 @@ Deno.serve(async (req) => {
       endMs = nowMs;
     }
 
-    // Carrega cotações recentes (suficiente para uma semana).
-    const quotes = await base44.asServiceRole.entities.Quote.list('-created_date', 500);
+    // Carrega cotações recentes (suficiente para uma semana) e revendas (para
+    // resolver o nome da revenda de cada fechamento no relatório).
+    const [quotes, resellerData] = await Promise.all([
+      base44.asServiceRole.entities.Quote.list('-created_date', 500),
+      base44.asServiceRole.entities.Reseller.list('-created_date', 500),
+    ]);
+    const resellerMap = {};
+    (resellerData || []).forEach((r) => { resellerMap[r.id] = r.name; });
 
     // Cotações registradas (criadas) na semana — todos os status.
     const registered = quotes.filter((q) => {
@@ -82,7 +88,7 @@ Deno.serve(async (req) => {
     const subject = `Resumo Semanal de Fechamentos — ${periodLabel} (${closed.length} fechados)`;
     const { body, closedPremium, closedCommission } = buildPlainReport({
       title: 'RESUMO SEMANAL DE PRODUÇÃO',
-      periodLabel, registered, closed, open, nowMs,
+      periodLabel, registered, closed, open, nowMs, resellerMap,
     });
 
     // Envia a todos os Masters (canal automático).

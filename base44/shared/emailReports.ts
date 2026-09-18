@@ -25,7 +25,7 @@ export function brasiliaMidnight(year, monthIdx, day = 1) {
 
 // Relatório em TEXTO PURO — mesmo formato do e-mail de fechamento (que é
 // entregue com sucesso no Zimbra). HTML pesado/imagens/emoji eram barrados.
-export function buildPlainReport({ title, periodLabel, registered, closed, open, nowMs }) {
+export function buildPlainReport({ title, periodLabel, registered, closed, open, nowMs, resellerMap = {} }) {
   const closedPremium = closed.reduce((s, q) => s + Number(q.total_premium || 0), 0);
   const closedNet = closed.reduce((s, q) => s + Number(q.net_premium || 0), 0);
   const closedCommission = closed.reduce((s, q) => s + Number(q.worked_commission || 0), 0);
@@ -63,6 +63,8 @@ export function buildPlainReport({ title, periodLabel, registered, closed, open,
         `PRÊMIO TOTAL: ${brl(q.total_premium)}`,
         `COMISSÃO: ${rate != null ? rate + '%' : '—'} | ${brl(q.worked_commission || 0)}`,
         `VENDEDOR: ${q.salesperson_name || q.salesperson_email || '—'}`,
+        `PREPOSTO: ${q.preposto1_vendedor_name || q.preposto2_vendedor_name || '—'}`,
+        `REVENDA: ${resellerMap[q.reseller_id] || q.preposto_revenda_name || q.preposto1_revenda_name || q.preposto2_revenda_name || '—'}`,
       );
     });
 
