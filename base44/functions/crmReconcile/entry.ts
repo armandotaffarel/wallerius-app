@@ -55,15 +55,21 @@ Deno.serve(async (req: Request) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'master' && user.role !== 'admin') {
-      return Response.json({ error: 'Apenas master/admin' }, { status: 403 });
+    const isMasterOrAdmin = user.role === 'master' || user.role === 'admin';
+    // Vendedores também acessam, mas veem apenas os próprios registros.
+    if (!isMasterOrAdmin && user.role !== 'vendedor') {
+      return Response.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
     const svc = base44.asServiceRole;
-    const [opps, quotes] = await Promise.all([
+    const [oppsAll, quotesAll] = await Promise.all([
       svc.entities.CRMOpportunity.list('-updated_date', 1000).catch(() => []),
       svc.entities.Quote.list('-updated_date', 3000).catch(() => []),
     ]);
+
+    // Vendedor: filtra para ver apenas os próprios registros (por e-mail).
+    const opps = isMasterOrAdmin ? oppsAll : (oppsAll as any[]).filter((o: any) => o.salesperson_email === user.email);
+    const quotes = isMasterOrAdmin ? quotesAll : (quotesAll as any[]).filter((q: any) => q.salesperson_email === user.email);
 
     const oppMap = new Map(opps.map((o: any) => [o.id, o]));
     const quotesByOpp = new Map<string, any[]>();

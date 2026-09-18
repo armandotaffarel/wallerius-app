@@ -12,7 +12,7 @@ const CRM_TABS = [
   { key: "tarefas", label: "Tarefas" },
   { key: "avisos", label: "Avisos e cobranças" },
   { key: "desempenho", label: "Desempenho" },
-  { key: "conciliacao", label: "Conciliação", masterOnly: true },
+  { key: "conciliacao", label: "Conciliação" },
 ];
 
 export default function CrmTabBar({

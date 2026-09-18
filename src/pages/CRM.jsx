@@ -326,7 +326,7 @@ export default function CRM() {
         </TabsContent>
 
         <TabsContent value="conciliacao">
-          {isMaster && <ConciliacaoTab />}
+          <ConciliacaoTab />
         </TabsContent>
       </Tabs>
 
