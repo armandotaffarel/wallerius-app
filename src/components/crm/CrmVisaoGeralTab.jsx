@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Eye, Phone, FileText, Check, X } from "lucide-react";
+import { Eye, Phone, FileText, Check, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import CrmKpiCard from "./CrmKpiCard";
 import RegistrarContatoDialog from "./RegistrarContatoDialog";
+import ClientNameLink from "./ClientNameLink";
 import {
   normalizeStage, stageLabel, stageColor,
   CRM_STAGES_NEW, missingFieldsForReadyToQuote, fieldLabel,
@@ -320,10 +320,6 @@ export default function CrmVisaoGeralTab({
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[180px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Cliente ou oportunidade" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-card" />
-        </div>
         <Select value={etapaFilter} onValueChange={setEtapaFilter}>
           <SelectTrigger className="w-44 bg-card"><SelectValue placeholder="Todas as etapas" /></SelectTrigger>
           <SelectContent>
@@ -362,7 +358,7 @@ export default function CrmVisaoGeralTab({
                       onClick={() => setSelectedId(o.id)}
                       className={`border-b border-border/40 cursor-pointer hover:bg-muted/30 ${selected?.id === o.id ? "bg-primary/5" : ""}`}
                     >
-                      <td className="px-4 py-2.5 text-sm font-medium">{o.client_name}</td>
+                      <td className="px-4 py-2.5 text-sm font-medium"><ClientNameLink clientId={o.client_id} name={o.client_name} /></td>
                       <td className="px-4 py-2.5">
                         <span className="inline-flex items-center gap-1.5">
                           <span className="h-6 w-6 rounded-full bg-primary/15 text-primary text-[10px] font-bold flex items-center justify-center">

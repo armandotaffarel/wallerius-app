@@ -1,6 +1,7 @@
 import { Phone, Calendar, Flag, MoreVertical, Edit, Trash2, AlertTriangle, CalendarClock, CheckCircle2, Circle, ListChecks } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import ClientNameLink from "@/components/crm/ClientNameLink";
 
 const productLabels = {
   rural: "Rural", equipment: "Equipamentos", patrimonial: "Patrimonial",
@@ -68,7 +69,11 @@ export default function TaskCard({ task, onEdit, onDelete, onToggleComplete, onT
         </DropdownMenu>
       </div>
 
-      {task.client_name && <p className="text-[11px] text-muted-foreground mt-0.5">{task.client_name}</p>}
+      {task.client_name && (
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          <ClientNameLink clientId={task.client_id} name={task.client_name} className="text-muted-foreground hover:text-primary" />
+        </p>
+      )}
       {task.product && <p className="text-[10px] text-muted-foreground/70 mt-0.5">{productLabels[task.product] || task.product}</p>}
 
       {task.estimated_premium > 0 && (

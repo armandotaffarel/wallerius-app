@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, Search, LayoutGrid, List, Trash2 } from "lucide-react";
+import { Plus, LayoutGrid, List, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
@@ -21,6 +20,8 @@ import ConciliacaoTab from "@/components/crm/ConciliacaoTab";
 import AlertasTab from "@/components/central/AlertasTab";
 import CrmKpiCard from "@/components/crm/CrmKpiCard";
 import CrmTabBar from "@/components/crm/CrmTabBar";
+import CrmQuickFilters from "@/components/crm/CrmQuickFilters";
+import ClientNameLink from "@/components/crm/ClientNameLink";
 import { normalizeStage } from "@/lib/crmStageMap";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
@@ -44,6 +45,7 @@ export default function CRM() {
   const [customStages, setCustomStages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [responsibleFilter, setResponsibleFilter] = useState(null);
   const [view, setView] = useState("kanban");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -102,9 +104,11 @@ export default function CRM() {
   ], [customStages]);
 
   const periodRange = getPeriodRange(periodKey, customRange);
+  const term = search.trim().toLowerCase();
   const filtered = opps.filter(o =>
-    (!search || o.client_name?.toLowerCase().includes(search.toLowerCase())) &&
+    (!term || o.client_name?.toLowerCase().includes(term) || o.salesperson_name?.toLowerCase().includes(term) || o.property_name?.toLowerCase().includes(term)) &&
     (!viewAsVendedor || o.salesperson_email === viewAsVendedor) &&
+    (!responsibleFilter || o.salesperson_email === responsibleFilter) &&
     isDateInRange(o.created_date, periodRange)
   );
 
@@ -198,6 +202,15 @@ export default function CRM() {
         </div>
       </div>
 
+      <CrmQuickFilters
+        search={search}
+        setSearch={setSearch}
+        responsibleFilter={responsibleFilter}
+        setResponsibleFilter={setResponsibleFilter}
+        vendedorOptions={vendedorOptions}
+        isMaster={isMaster}
+      />
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <CrmTabBar
           activeTab={activeTab}
@@ -223,10 +236,6 @@ export default function CRM() {
           </div>
           {/* Filtros do pipeline */}
           <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Buscar cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
-            </div>
             <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
             <Button variant="outline" size="icon" onClick={() => setView(v => v === "kanban" ? "list" : "kanban")} className="shrink-0">
               {view === "kanban" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
@@ -290,7 +299,7 @@ export default function CRM() {
                       const stage = STAGES.find(s => s.id === o.stage);
                       return (
                         <tr key={o.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(o); setModalOpen(true); }}>
-                          <td className="px-4 py-3 text-sm font-medium text-foreground">{o.client_name}</td>
+                          <td className="px-4 py-3 text-sm font-medium text-foreground"><ClientNameLink clientId={o.client_id} name={o.client_name} /></td>
                           <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{o.product || "-"}</td>
                           <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
                           <td className="px-4 py-3 text-xs text-foreground">{stage?.label || o.stage}</td>
@@ -312,7 +321,7 @@ export default function CRM() {
 
         <TabsContent value="tarefas">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <TarefasTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} user={user} />}
+            : <TarefasTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} user={user} search={search} responsibleFilter={responsibleFilter} />}
         </TabsContent>
 
         <TabsContent value="avisos">

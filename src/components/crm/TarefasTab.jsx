@@ -1,13 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, Search, LayoutGrid, List, Flag, CheckSquare, Trash2, Link2, Calendar, AlertCircle } from "lucide-react";
+import { Plus, LayoutGrid, List, Flag, CheckSquare, Trash2, Link2, Calendar, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import CrmKpiCard from "./CrmKpiCard";
+import ClientNameLink from "./ClientNameLink";
 import TaskCard from "@/components/tasks/TaskCard";
 import TaskModal from "@/components/tasks/TaskModal";
 import TaskCompletionDialog from "@/components/tasks/TaskCompletionDialog";
@@ -30,16 +29,14 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR", { day: "2-di
 // Aba "Tarefas" do CRM: a Gestão de Tarefas completa (Kanban + lista + filtros)
 // operando a mesma entidade Task — inclui a fila de vinculação para conciliar
 // registros órfãos (sem cliente/oportunidade/cotação vinculada).
-export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, viewAsVendedor }) {
+export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, viewAsVendedor, search, responsibleFilter }) {
   const { toast } = useToast();
   const [taskStages, setTaskStages] = useState([]);
-  const [search, setSearch] = useState("");
   const [view, setView] = useState("kanban");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [completionTask, setCompletionTask] = useState(null);
-  const [selectedAssignee, setSelectedAssignee] = useState(null);
   const [vincularTask, setVincularTask] = useState(null);
 
   useEffect(() => {
@@ -58,17 +55,13 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     ? tasks
     : tasks.filter((t) => t.assignee_email === viewAsVendedor || t.created_by_id === viewAsVendedor || t.assignee_email === user?.email);
 
+  const term = (search || "").trim().toLowerCase();
   const filtered = mine.filter((t) =>
-    (!search || t.title?.toLowerCase().includes(search.toLowerCase()) || t.client_name?.toLowerCase().includes(search.toLowerCase())) &&
-    (!selectedAssignee || t.assignee_email === selectedAssignee)
+    (!term || t.title?.toLowerCase().includes(term) || t.client_name?.toLowerCase().includes(term) || t.assignee_name?.toLowerCase().includes(term)) &&
+    (!responsibleFilter || t.assignee_email === responsibleFilter)
   );
 
   const byStage = (stageId) => filtered.filter((t) => t.stage === stageId);
-
-  const assigneeOptions = useMemo(() => {
-    const emails = [...new Set(tasks.map((t) => t.assignee_email).filter(Boolean))];
-    return emails.map((email) => ({ email, label: email })).sort((a, b) => a.label.localeCompare(b.label));
-  }, [tasks]);
 
   const onDragEnd = async (result) => {
     if (!result.destination) return;
@@ -180,21 +173,8 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
         </div>
       )}
 
-      {/* Filtros */}
+      {/* Ações da aba (busca e filtro de responsável ficam na barra global do CRM) */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar tarefa ou cliente..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-muted/50" />
-        </div>
-        {isMaster && !viewAsVendedor && assigneeOptions.length > 0 && (
-          <Select value={selectedAssignee || "all"} onValueChange={(v) => setSelectedAssignee(v === "all" ? null : v)}>
-            <SelectTrigger className="w-48 bg-muted/50 shrink-0"><SelectValue placeholder="Filtrar por vendedor" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os vendedores</SelectItem>
-              {assigneeOptions.map((a) => <SelectItem key={a.email} value={a.email}>{a.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
         <Button variant="outline" onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground shrink-0">
           <Plus className="h-4 w-4 mr-2" /> Nova Tarefa
         </Button>
@@ -272,7 +252,7 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
                       <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-1.5">
                         {isOverdue && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}{t.title}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{t.client_name || "-"}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground"><ClientNameLink clientId={t.client_id} name={t.client_name} fallback="-" /></td>
                       <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{t.product || "-"}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{t.estimated_premium ? `R$ ${t.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
                       <td className="px-4 py-3 text-xs"><span className={`inline-flex items-center gap-1 ${t.priority === "high" ? "text-destructive" : t.priority === "medium" ? "text-chart-3" : "text-muted-foreground"}`}><Flag className="h-3 w-3" />{t.priority === "high" ? "Alta" : t.priority === "medium" ? "Média" : "Baixa"}</span></td>
