@@ -276,7 +276,7 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
                 </div>
               );
             })}
-            {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-10">Nenhum alerta {filter === "aberto" ? "aberto" : "resolvido"}. 🎉</p>}
+            {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-10">{filter === "aberto" ? "Nenhum alerta aberto. 🎉" : filter === "resolvido" ? "Nenhum alerta resolvido ainda." : "Nenhuma cobrança pendente."}</p>}
           </div>
         </div>
 
