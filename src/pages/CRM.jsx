@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, Search, LayoutGrid, List, Trash2, Eye } from "lucide-react";
+import { Plus, Search, LayoutGrid, List, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { getUserDisplayName } from "@/lib/userDisplay";
@@ -21,6 +20,7 @@ import DesempenhoTab from "@/components/crm/DesempenhoTab";
 import ConciliacaoTab from "@/components/crm/ConciliacaoTab";
 import AlertasTab from "@/components/central/AlertasTab";
 import CrmKpiCard from "@/components/crm/CrmKpiCard";
+import CrmTabBar from "@/components/crm/CrmTabBar";
 import { normalizeStage } from "@/lib/crmStageMap";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
@@ -192,17 +192,6 @@ export default function CRM() {
           <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          {isMaster && vendedorOptions.length > 0 && (
-            <Select value={viewAsVendedor || "equipe"} onValueChange={v => setViewAsVendedor(v === "equipe" ? null : v)}>
-              <SelectTrigger className="w-56 bg-muted/50">
-                <span className="inline-flex items-center gap-1.5"><Eye className="h-3.5 w-3.5 text-muted-foreground" /><SelectValue /></span>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="equipe">Visão Master (equipe)</SelectItem>
-                {vendedorOptions.map(s => <SelectItem key={s.email} value={s.email}>Ver como {s.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
           <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" /> Nova oportunidade
           </Button>
@@ -210,14 +199,14 @@ export default function CRM() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList>
-          <TabsTrigger value="visao">Visão geral</TabsTrigger>
-          <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
-          <TabsTrigger value="atividades">Atividades</TabsTrigger>
-          <TabsTrigger value="avisos">Avisos e cobranças</TabsTrigger>
-          <TabsTrigger value="desempenho">Desempenho</TabsTrigger>
-          {isMaster && <TabsTrigger value="conciliacao">Conciliação</TabsTrigger>}
-        </TabsList>
+        <CrmTabBar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          isMaster={isMaster}
+          viewAsVendedor={viewAsVendedor}
+          setViewAsVendedor={setViewAsVendedor}
+          vendedorOptions={vendedorOptions}
+        />
 
         <TabsContent value="visao">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
