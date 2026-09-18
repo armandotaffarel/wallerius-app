@@ -42,7 +42,14 @@ const parseBrasiliaDate = (s) => {
   }
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
     const rest = s.slice(10);
-    if (/T/.test(rest)) return new Date(s);
+    if (/T/.test(rest)) {
+      // Timestamps ISO sem sufixo de fuso (sem Z nem +HH:MM) vêm da plataforma
+      // em UTC; sem o "Z" o navegador os interpreta como horário local,
+      // deslocando a contagem de tempo (ex.: "há -179 min" em fuso Brasília).
+      // Forçamos a interpretação como UTC antes de qualquer comparação.
+      if (!/[Zz]|[+-]\d{2}:?\d{2}$/.test(s)) return new Date(s + "Z");
+      return new Date(s);
+    }
     const [y, m, d] = s.slice(0, 10).split("-").map(Number);
     return new Date(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}T00:00:00-03:00`);
   }
