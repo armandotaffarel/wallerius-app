@@ -19,6 +19,7 @@ const KPI = ({ label, value, tone }) => (
 
 export default function Cancelamentos() {
   const { user, userRole } = useOutletContext();
+  const canSeeValues = userRole === "master";
   const navigate = useNavigate();
   const [movements, setMovements] = useState([]);
   const [policies, setPolicies] = useState([]);
@@ -96,10 +97,10 @@ export default function Cancelamentos() {
 
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
         <KPI label="Cancelamentos" value={kpis.count} />
-        <KPI label="Prêmio original" value={fmtBRL(kpis.premio)} />
-        <KPI label="Comissão original" value={fmtBRL(kpis.comissaoOriginal)} />
-        <KPI label="Comissão retida (paga)" value={fmtBRL(kpis.retida)} tone="text-secondary" />
-        <KPI label="Comissão cancelada" value={fmtBRL(kpis.cancelada)} tone="text-destructive" />
+        {canSeeValues && <KPI label="Prêmio original" value={fmtBRL(kpis.premio)} />}
+        {canSeeValues && <KPI label="Comissão original" value={fmtBRL(kpis.comissaoOriginal)} />}
+        {canSeeValues && <KPI label="Comissão retida (paga)" value={fmtBRL(kpis.retida)} tone="text-secondary" />}
+        {canSeeValues && <KPI label="Comissão cancelada" value={fmtBRL(kpis.cancelada)} tone="text-destructive" />}
         <KPI label="Parcelas pagas" value={kpis.parcelsPaid} />
       </div>
 
@@ -144,10 +145,10 @@ export default function Cancelamentos() {
                   <th className="text-left py-2.5 px-3">Data</th>
                   <th className="text-left py-2.5 px-3">Tipo</th>
                   <th className="text-center py-2.5 px-3">Parcelas</th>
-                  <th className="text-right py-2.5 px-3">Prêmio orig.</th>
-                  <th className="text-right py-2.5 px-3">Comissão orig.</th>
-                  <th className="text-right py-2.5 px-3">Retida (paga)</th>
-                  <th className="text-right py-2.5 px-3">Cancelada</th>
+                  {canSeeValues && <th className="text-right py-2.5 px-3">Prêmio orig.</th>}
+                  {canSeeValues && <th className="text-right py-2.5 px-3">Comissão orig.</th>}
+                  {canSeeValues && <th className="text-right py-2.5 px-3">Retida (paga)</th>}
+                  {canSeeValues && <th className="text-right py-2.5 px-3">Cancelada</th>}
                   <th className="py-2.5 px-3"></th>
                 </tr>
               </thead>
@@ -164,10 +165,10 @@ export default function Cancelamentos() {
                     <td className="py-2.5 px-3 text-xs text-center">
                       {r.paid != null && r.total != null ? `${r.paid}/${r.total}` : "—"}
                     </td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(r.premioOriginal)}</td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(r.comissaoOriginal)}</td>
-                    <td className="py-2.5 px-3 text-right text-secondary">{r.comissaoRetida != null ? fmtBRL(r.comissaoRetida) : "—"}</td>
-                    <td className="py-2.5 px-3 text-right text-destructive">{fmtBRL(r.comissaoCancelada)}</td>
+                    {canSeeValues && <td className="py-2.5 px-3 text-right">{fmtBRL(r.premioOriginal)}</td>}
+                    {canSeeValues && <td className="py-2.5 px-3 text-right">{fmtBRL(r.comissaoOriginal)}</td>}
+                    {canSeeValues && <td className="py-2.5 px-3 text-right text-secondary">{r.comissaoRetida != null ? fmtBRL(r.comissaoRetida) : "—"}</td>}
+                    {canSeeValues && <td className="py-2.5 px-3 text-right text-destructive">{fmtBRL(r.comissaoCancelada)}</td>}
                     <td className="py-2.5 px-3 text-right"><ChevronRight className="h-4 w-4 text-muted-foreground" /></td>
                   </tr>
                 ))}

@@ -22,6 +22,9 @@ export default function ApoliceDetail() {
   const navigate = useNavigate();
   const { user, userRole } = useOutletContext();
   const canEdit = EDIT_ROLES.includes(userRole);
+  // Operadores (backoffice) mexem somente em cancelamentos; demais movimentações (endosso,
+  // reativação, estorno, comissão, agenda) ficam restritas a master/admin.
+  const isMaster = ["master", "admin"].includes(userRole);
 
   const [policy, setPolicy] = useState(null);
   const [originQuote, setOriginQuote] = useState(null);
@@ -109,13 +112,13 @@ export default function ApoliceDetail() {
 
       {canEdit && (
         <div className="flex flex-wrap gap-2 bg-muted/20 border border-border rounded-xl p-3">
-          <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "endosso_aumento" })}><Plus className="h-3.5 w-3.5" />Endosso</Button>
+          {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "endosso_aumento" })}><Plus className="h-3.5 w-3.5" />Endosso</Button>}
           <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "cancelamento_solicitado" })}><Ban className="h-3.5 w-3.5" />Cancelamento</Button>
           <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "cancelamento_inadimplencia" })}>Inadimplência</Button>
-          <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "reativacao" })}><RefreshCw className="h-3.5 w-3.5" />Reativação</Button>
-          <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "estorno" })}><Undo2 className="h-3.5 w-3.5" />Estorno</Button>
-          <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "entry" })}><DollarSign className="h-3.5 w-3.5" />Comissão recebida</Button>
-          <Button size="sm" variant="outline" onClick={generateAgenda}><FilePlus2 className="h-3.5 w-3.5" />Gerar agenda</Button>
+          {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "reativacao" })}><RefreshCw className="h-3.5 w-3.5" />Reativação</Button>}
+          {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "estorno" })}><Undo2 className="h-3.5 w-3.5" />Estorno</Button>}
+          {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "entry" })}><DollarSign className="h-3.5 w-3.5" />Comissão recebida</Button>}
+          {isMaster && <Button size="sm" variant="outline" onClick={generateAgenda}><FilePlus2 className="h-3.5 w-3.5" />Gerar agenda</Button>}
         </div>
       )}
 
@@ -133,7 +136,7 @@ export default function ApoliceDetail() {
         <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} /></TabsContent>
         <TabsContent value="parcelas" className="pt-4"><ApoliceParcelasTab schedule={schedule} canEdit={canEdit} onEditStatus={editParcelaStatus} /></TabsContent>
         <TabsContent value="comissoes" className="pt-4"><ApoliceComissoesTab conciliations={conciliations} canEdit={canEdit} onApprove={approveEntry} onReject={rejectEntry} onNewEntry={() => setDialog({ kind: "entry" })} /></TabsContent>
-        <TabsContent value="movimentacoes" className="pt-4"><ApoliceMovementsTab movements={movements} canEdit={canEdit} onNewMovement={() => setDialog({ kind: "movement", type: "endosso_aumento" })} /></TabsContent>
+        <TabsContent value="movimentacoes" className="pt-4"><ApoliceMovementsTab movements={movements} canEdit={isMaster} onNewMovement={() => setDialog({ kind: "movement", type: "endosso_aumento" })} /></TabsContent>
         <TabsContent value="repasses" className="pt-4"><ApoliceRepassesTab passThroughs={passThroughs} policy={policy} user={user} summary={summary} canEdit={canEdit} onSave={load} /></TabsContent>
         <TabsContent value="historico" className="pt-4"><ApoliceHistoryTab auditLogs={auditLogs} timeline={[]} /></TabsContent>
       </Tabs>

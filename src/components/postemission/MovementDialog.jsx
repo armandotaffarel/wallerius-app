@@ -42,6 +42,9 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
   const isEndosso = type === "endosso_aumento" || type === "endosso_reducao";
   const isCancel = type === "cancelamento_solicitado" || type === "cancelamento_inadimplencia";
   const isEstorno = type === "estorno";
+  // Apenas master/admin verificam os cálculos de comissão do cancelamento.
+  // Operadores (backoffice) informam somente parcelas pagas, motivo e PDF.
+  const isMaster = ["master", "admin"].includes(user?.role);
 
   // Pré-cálculo do cancelamento conforme a regra selecionada — alimenta o
   // resumo do formulário e os deltas que serão gravados na PolicyMovement.
@@ -248,61 +251,71 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
           {isCancel && (
             <div className="space-y-3 border border-border rounded-md p-3 bg-muted/20">
               <p className="text-xs font-medium text-foreground">Parâmetros do fechamento</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs">Total de parcelas</Label>
-                  <Input type="number" min="1" max="36" value={cancelTotalInstallments} onChange={(e) => setCancelTotalInstallments(e.target.value)} className="bg-muted/50" />
-                </div>
+              <div className={isMaster ? "grid grid-cols-2 gap-3" : "space-y-3"}>
+                {isMaster && (
+                  <div>
+                    <Label className="text-xs">Total de parcelas</Label>
+                    <Input type="number" min="1" max="36" value={cancelTotalInstallments} onChange={(e) => setCancelTotalInstallments(e.target.value)} className="bg-muted/50" />
+                  </div>
+                )}
                 <div>
                   <Label className="text-xs">Parcelas pagas</Label>
                   <Input type="number" min="0" max={cancelTotalInstallments || 1} value={cancelPaidInstallments} onChange={(e) => setCancelPaidInstallments(e.target.value)} className="bg-muted/50" />
                 </div>
-                <div>
-                  <Label className="text-xs">Início da vigência</Label>
-                  <Input type="date" value={cancelStartDate} onChange={(e) => setCancelStartDate(e.target.value)} className="bg-muted/50" />
-                </div>
-                <div>
-                  <Label className="text-xs">Fim da vigência</Label>
-                  <Input type="date" value={cancelEndDate} onChange={(e) => setCancelEndDate(e.target.value)} className="bg-muted/50" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs">Regra de retenção</Label>
-                  <Select value={cancelRule} onValueChange={setCancelRule}>
-                    <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="auto">Automática (padrão)</SelectItem>
-                      <SelectItem value="pro_rata_temporal">Prorrata temporária (vigência)</SelectItem>
-                      <SelectItem value="pro_rata_parcela">Prorrata por parcelas (pago)</SelectItem>
-                      <SelectItem value="manual_factor">Fator manual (%)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {cancelRule === "manual_factor" && (
+                {isMaster && (
                   <div>
-                    <Label className="text-xs">Fator de retenção (%)</Label>
-                    <Input type="number" min="0" max="100" value={cancelManualFactorPct} onChange={(e) => setCancelManualFactorPct(e.target.value)} className="bg-muted/50" />
+                    <Label className="text-xs">Início da vigência</Label>
+                    <Input type="date" value={cancelStartDate} onChange={(e) => setCancelStartDate(e.target.value)} className="bg-muted/50" />
+                  </div>
+                )}
+                {isMaster && (
+                  <div>
+                    <Label className="text-xs">Fim da vigência</Label>
+                    <Input type="date" value={cancelEndDate} onChange={(e) => setCancelEndDate(e.target.value)} className="bg-muted/50" />
                   </div>
                 )}
               </div>
-              {cancelResult && (
-                <div className="text-xs space-y-1.5 bg-background/60 border border-border/60 rounded p-2.5">
-                  <div className="font-medium text-foreground mb-1.5">Resumo do cancelamento</div>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                    <div>Prêmio total: <span className="font-medium text-foreground">{fmtBRL(cancelResult.total_premium)}</span></div>
-                    <div>Parcela unitária: <span className="font-medium text-foreground">{fmtBRL(cancelResult.parcela)}</span></div>
-                    <div>Total pago: <span className="font-medium text-foreground">{fmtBRL(cancelResult.paid_amount)}</span></div>
-                    <div>Fator de retenção: <span className="font-medium text-foreground">{cancelResult.summary.fator_retencao}</span></div>
-                    <div>Prêmio retido (seguradora): <span className="font-medium text-foreground">{cancelResult.summary.retido_seguradora}</span></div>
-                    <div>Devolvido ao segurado: <span className="font-medium text-foreground">{cancelResult.summary.devolvido_segurado}</span></div>
-                    <div>Comissão retida (corretor): <span className="font-medium text-foreground">{cancelResult.summary.comissao_retencao}</span></div>
-                    <div>Comissão a cancelar: <span className="font-medium text-destructive">{cancelResult.summary.comissao_devolucao}</span></div>
-                    <div className="text-muted-foreground">Δ Prêmio: <span className="font-medium text-destructive">{fmtBRL(cancelResult.premium_delta)}</span></div>
-                    <div className="text-muted-foreground">Δ Comissão: <span className="font-medium text-destructive">{fmtBRL(cancelResult.commission_delta)}</span></div>
-                    <div className="col-span-2 text-muted-foreground">Parcelas a cancelar (agenda): a partir de <span className="font-medium text-foreground">{cancelResult.cancel_from_installment}</span> · {cancelResult.future_installments_cancelled} restante{cancelResult.future_installments_cancelled === 1 ? "" : "s"}</div>
+              {isMaster && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs">Regra de retenção</Label>
+                      <Select value={cancelRule} onValueChange={setCancelRule}>
+                        <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="auto">Automática (padrão)</SelectItem>
+                          <SelectItem value="pro_rata_temporal">Prorrata temporária (vigência)</SelectItem>
+                          <SelectItem value="pro_rata_parcela">Prorrata por parcelas (pago)</SelectItem>
+                          <SelectItem value="manual_factor">Fator manual (%)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {cancelRule === "manual_factor" && (
+                      <div>
+                        <Label className="text-xs">Fator de retenção (%)</Label>
+                        <Input type="number" min="0" max="100" value={cancelManualFactorPct} onChange={(e) => setCancelManualFactorPct(e.target.value)} className="bg-muted/50" />
+                      </div>
+                    )}
                   </div>
-                </div>
+                  {cancelResult && (
+                    <div className="text-xs space-y-1.5 bg-background/60 border border-border/60 rounded p-2.5">
+                      <div className="font-medium text-foreground mb-1.5">Resumo do cancelamento</div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                        <div>Prêmio total: <span className="font-medium text-foreground">{fmtBRL(cancelResult.total_premium)}</span></div>
+                        <div>Parcela unitária: <span className="font-medium text-foreground">{fmtBRL(cancelResult.parcela)}</span></div>
+                        <div>Total pago: <span className="font-medium text-foreground">{fmtBRL(cancelResult.paid_amount)}</span></div>
+                        <div>Fator de retenção: <span className="font-medium text-foreground">{cancelResult.summary.fator_retencao}</span></div>
+                        <div>Prêmio retido (seguradora): <span className="font-medium text-foreground">{cancelResult.summary.retido_seguradora}</span></div>
+                        <div>Devolvido ao segurado: <span className="font-medium text-foreground">{cancelResult.summary.devolvido_segurado}</span></div>
+                        <div>Comissão retida (corretor): <span className="font-medium text-foreground">{cancelResult.summary.comissao_retencao}</span></div>
+                        <div>Comissão a cancelar: <span className="font-medium text-destructive">{cancelResult.summary.comissao_devolucao}</span></div>
+                        <div className="text-muted-foreground">Δ Prêmio: <span className="font-medium text-destructive">{fmtBRL(cancelResult.premium_delta)}</span></div>
+                        <div className="text-muted-foreground">Δ Comissão: <span className="font-medium text-destructive">{fmtBRL(cancelResult.commission_delta)}</span></div>
+                        <div className="col-span-2 text-muted-foreground">Parcelas a cancelar (agenda): a partir de <span className="font-medium text-foreground">{cancelResult.cancel_from_installment}</span> · {cancelResult.future_installments_cancelled} restante{cancelResult.future_installments_cancelled === 1 ? "" : "s"}</div>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
