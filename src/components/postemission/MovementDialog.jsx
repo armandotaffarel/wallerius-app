@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Paperclip, X, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
@@ -35,6 +36,8 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
   const [cancelRule, setCancelRule] = useState("auto");
   const [cancelManualFactorPct, setCancelManualFactorPct] = useState(50);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [documentName, setDocumentName] = useState("");
 
   const isEndosso = type === "endosso_aumento" || type === "endosso_reducao";
   const isCancel = type === "cancelamento_solicitado" || type === "cancelamento_inadimplencia";
@@ -75,9 +78,27 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
     setCancelEndDate(policy?.end_date || "");
     setCancelRule("auto");
     setCancelManualFactorPct(50);
+    setDocumentName("");
   };
 
   const close = (v) => { if (!v) reset(); onOpenChange(v); };
+
+  // Upload do documento de cancelamento (PDF ou imagem) — armazenamento privado.
+  const handleDocUpload = async (e) => {
+    const file = (e.target.files || [])[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      setDocumentUrl(file_uri);
+      setDocumentName(file.name);
+    } catch (err) {
+      alert("Erro ao enviar arquivo: " + (err?.message || err));
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -292,17 +313,38 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
             </div>
           )}
           <div>
-            <Label className="text-xs">Data do efeito</Label>
+            <Label className="text-xs">{isCancel ? "Data do cancelamento" : "Data do efeito"}</Label>
             <Input type="date" value={effectDate} onChange={(e) => setEffectDate(e.target.value)} className="bg-muted/50" />
           </div>
           <div>
-            <Label className="text-xs">Motivo</Label>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} className="bg-muted/50" placeholder="Motivo da movimentação" />
+            <Label className="text-xs">{isCancel ? "Motivo do cancelamento" : "Motivo"}</Label>
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} className="bg-muted/50" placeholder={isCancel ? "Motivo do cancelamento" : "Motivo da movimentação"} />
           </div>
-          <div>
-            <Label className="text-xs">Documento (URL)</Label>
-            <Input value={documentUrl} onChange={(e) => setDocumentUrl(e.target.value)} className="bg-muted/50" placeholder="https://..." />
-          </div>
+          {isCancel ? (
+            <div>
+              <Label className="text-xs">Apólice cancelada — PDF ou imagem</Label>
+              {documentUrl ? (
+                <div className="flex items-center justify-between text-xs bg-muted/30 rounded-md px-2 py-1.5">
+                  <span className="truncate text-foreground" title={documentName}>{documentName || "Documento anexado"}</span>
+                  <button type="button" onClick={() => { setDocumentUrl(""); setDocumentName(""); }} className="text-muted-foreground hover:text-destructive">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex items-center gap-2 p-3 rounded-lg border border-dashed border-border cursor-pointer hover:border-primary/40 transition-colors">
+                  <Paperclip className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">{uploading ? "Enviando..." : "Anexar PDF ou imagem"}</span>
+                  <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="hidden" onChange={handleDocUpload} disabled={uploading} />
+                  {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary ml-auto" />}
+                </label>
+              )}
+            </div>
+          ) : (
+            <div>
+              <Label className="text-xs">Documento (URL)</Label>
+              <Input value={documentUrl} onChange={(e) => setDocumentUrl(e.target.value)} className="bg-muted/50" placeholder="https://..." />
+            </div>
+          )}
           <div>
             <Label className="text-xs">Observações</Label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="bg-muted/50" rows={2} />
