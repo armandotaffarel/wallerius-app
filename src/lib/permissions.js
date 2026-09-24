@@ -31,7 +31,8 @@ export const ENTITY_PERMS = [
   { key: "tools",             label: "Ferramentas",            ops: ["read"] },
   { key: "portal_gestor",     label: "Portal do Gestor",       ops: ["read"] },
   { key: "renovations_empresariais", label: "Renovações Empresariais", ops: ["read","create","update","delete"] },
-  { key: "propostas", label: "Propostas", ops: ["read","create","update","delete"] }
+  { key: "propostas", label: "Propostas", ops: ["read","create","update","delete"] },
+  { key: "cancellations", label: "Cancelamentos", ops: ["read","create","update"] }
 ];
 
 export const OP_LABEL = {
@@ -50,7 +51,8 @@ const ROLE_DEFAULTS = {
     policies: ["read","create","update","delete"], renewals: ["read","update"], documents: ["read"],
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
     insurance_lines: ["read","create","update"], insurers: ["read","create","update"],
-    sales_coach: ["read"], propostas: ["read","create","update","delete"]
+    sales_coach: ["read"], propostas: ["read","create","update","delete"],
+    cancellations: ["read","create","update"]
   },
   admin_revenda: {
     crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
@@ -58,7 +60,8 @@ const ROLE_DEFAULTS = {
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
     clients: ["read","create","update","delete"], insurance_lines: ["read"], insurers: ["read"],
     trainings: ["read"], tools: ["read"],
-    propostas: ["read","create","update","delete"]
+    propostas: ["read","create","update","delete"],
+    cancellations: ["read"]
   },
   gestor_grupo: {
     crm: ["read","update"], tasks: ["read"], policies: ["read"], renewals: ["read"],

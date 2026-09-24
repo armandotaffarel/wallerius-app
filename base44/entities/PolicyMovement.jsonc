@@ -63,6 +63,22 @@
       "type": "number",
       "description": "Valor absoluto da movimenta\u00e7\u00e3o financeira"
     },
+    "cancel_total_installments": {
+      "type": "number",
+      "description": "Total de parcelas do fechamento (somente cancelamento)"
+    },
+    "cancel_paid_installments": {
+      "type": "number",
+      "description": "Parcelas pagas at\u00e9 o cancelamento (somente cancelamento)"
+    },
+    "commission_retained": {
+      "type": "number",
+      "description": "Comiss\u00e3o retida (parte \"paga\" proporcional ao pr\u00eamio retido) \u2014 somente cancelamento"
+    },
+    "commission_returned": {
+      "type": "number",
+      "description": "Comiss\u00e3o devolvida/cancelada (parte n\u00e3o retida) \u2014 somente cancelamento"
+    },
     "direction": {
       "type": "string",
       "enum": [

@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { base44 } from "@/api/base44Client";
 import PolicyFormDialog from "../components/policies/PolicyFormDialog";
 import ImportPoliciesDialog from "../components/policies/ImportPoliciesDialog";
+import MovementDialog from "@/components/postemission/MovementDialog";
+import { Ban } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
 import SortableTh from "../components/shared/SortableTh";
 import { exportToCsv } from "@/lib/exportCsv";
@@ -71,6 +73,9 @@ export default function Policies() {
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
   const canSeeValues = userRole === "master";
+  const canEdit = ["master", "backoffice"].includes(userRole);
+  const isCancelledStatus = (s) => ["cancelled", "cancelada_por_solicitacao", "cancelada_por_inadimplencia"].includes(s);
+  const [cancelPolicy, setCancelPolicy] = useState(null);
 
   const handleSort = (key) => {
     if (sortKey === key) {
@@ -140,9 +145,11 @@ export default function Policies() {
 
   const fmt = v => v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-";
 
-  const totalNetPremium = filtered.reduce((s, p) => s + (p.net_premium || 0), 0);
-  const totalGrossPremium = filtered.reduce((s, p) => s + (p.premium || 0), 0);
-  const totalCommission = filtered.reduce((s, p) => s + (p.commission_value || 0), 0);
+  const activeForTotals = filtered.filter(p => !isCancelledStatus(p.status));
+  const cancelledCount = filtered.length - activeForTotals.length;
+  const totalNetPremium = activeForTotals.reduce((s, p) => s + (p.net_premium || 0), 0);
+  const totalGrossPremium = activeForTotals.reduce((s, p) => s + (p.premium || 0), 0);
+  const totalCommission = activeForTotals.reduce((s, p) => s + (p.commission_value || 0), 0);
 
   const daysToExpiry = (end_date) => {
     const d = parseDateOnly(end_date);
@@ -174,7 +181,7 @@ export default function Policies() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Apólices</h1>
-          <p className="text-sm text-muted-foreground mt-1">{filtered.length} apólices na carteira</p>
+          <p className="text-sm text-muted-foreground mt-1">{filtered.length} apólices na carteira{cancelledCount > 0 ? ` · ${cancelledCount} cancelada(s) não somam nos totais` : ""}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -318,7 +325,16 @@ export default function Policies() {
                           <span className="text-muted-foreground/40 text-xs">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <StatusBadge status={p.status} />
+                          {canEdit && !fromQuote && !isCancelledStatus(p.status) && (
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setCancelPolicy(p); }} className="inline-flex items-center gap-1 text-[10px] text-destructive hover:text-destructive/80 hover:underline" title="Registrar cancelamento">
+                              <Ban className="h-3 w-3" /> Cancelar
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -330,6 +346,9 @@ export default function Policies() {
 
       <PolicyFormDialog open={open} onOpenChange={setOpen} policy={editing} onSave={handleSave} userRole={userRole} />
       <ImportPoliciesDialog open={importOpen} onOpenChange={setImportOpen} onImported={load} />
+      {cancelPolicy && (
+        <MovementDialog open onOpenChange={(v) => { if (!v) setCancelPolicy(null); }} policy={cancelPolicy} user={user} type="cancelamento_solicitado" onSaved={load} />
+      )}
     </div>
   );
 }

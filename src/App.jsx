@@ -34,6 +34,7 @@ import QuoteProcess from './pages/QuoteProcess';
 import Closings from './pages/Closings';
 import GestaoApolices from './pages/GestaoApolices';
 import ApoliceDetail from './pages/ApoliceDetail';
+import Cancelamentos from './pages/Cancelamentos';
 import Vinculacoes from './pages/Vinculacoes';
 import SystemValidator from './pages/SystemValidator';
 import OAuthConsent from './pages/OAuthConsent';
@@ -108,6 +109,7 @@ const AuthenticatedApp = () => {
         <Route path="/closings" element={<Closings />} />
         <Route path="/gestao-apolices" element={<GestaoApolices />} />
         <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
+        <Route path="/cancelamentos" element={<Cancelamentos />} />
         <Route path="/vinculacoes" element={<Vinculacoes />} />
         <Route path="/system-validator" element={<SystemValidator />} />
         <Route path="/vendas-kanban" element={<Navigate to="/quotes" replace />} />

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History, ScanSearch, Users } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History, ScanSearch, Users, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
 
@@ -45,7 +45,8 @@ const navGroups = [
       { path: "/closings", icon: DollarSign, label: "Fechamentos", permKey: "closings", roles: ["master"] },
       { path: "/commissions", icon: DollarSign, label: "Comissões", permKey: "commissions", roles: ["master"] },
       { path: "/reports", icon: BarChart3, label: "Relatórios", permKey: "reports", roles: ["master"] },
-      { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", permKey: "gestao_apolices" }
+      { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", permKey: "gestao_apolices" },
+      { path: "/cancelamentos", icon: Ban, label: "Cancelamentos", permKey: "cancellations", roles: ["master", "backoffice"] }
     ]
   },
   {
