@@ -329,9 +329,9 @@ export default function Policies() {
                         <div className="flex items-center gap-2">
                           <StatusBadge status={p.status} />
                           {canEdit && !fromQuote && !isCancelledStatus(p.status) && (
-                            <button type="button" onClick={(e) => { e.stopPropagation(); setCancelPolicy(p); }} className="inline-flex items-center gap-1 text-[10px] text-destructive hover:text-destructive/80 hover:underline" title="Registrar cancelamento">
-                              <Ban className="h-3 w-3" /> Cancelar
-                            </button>
+                            <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setCancelPolicy(p); }} className="h-7 px-2.5 text-xs text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive" title="Registrar cancelamento">
+                              <Ban className="h-3.5 w-3.5" /> Cancelar
+                            </Button>
                           )}
                         </div>
                       </td>
