@@ -15,7 +15,17 @@ const empty = {
   validity_date: "", notes: "", pdf_urls: [], recommended: false,
 };
 
-export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
+// Normaliza uma proposta existente para o formato do formulário (strings numéricas como texto).
+const fromProposal = (p) => ({
+  ...empty,
+  ...p,
+  commission_rate: p.commission_rate != null ? String(p.commission_rate) : "",
+  passthrough_rate: p.passthrough_rate != null ? String(p.passthrough_rate) : "",
+  installments_count: p.installments_count != null ? String(p.installments_count) : "",
+  pdf_urls: Array.isArray(p.pdf_urls) ? p.pdf_urls : (p.pdf_url ? [{ url: p.pdf_url, name: "Proposta.pdf" }] : []),
+});
+
+export default function ProposalFormDialog({ open, onOpenChange, onSave, editing }) {
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -24,6 +34,13 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
   useEffect(() => {
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
   }, []);
+
+  // Pré-preenche o formulário quando aberto para edição, ou limpa para nova proposta.
+  useEffect(() => {
+    if (open) {
+      setForm(editing ? fromProposal(editing) : empty);
+    }
+  }, [open, editing]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -69,7 +86,7 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle className="font-heading">Adicionar Proposta</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="font-heading">{editing ? "Editar Proposta" : "Adicionar Proposta"}</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -126,7 +143,7 @@ export default function ProposalFormDialog({ open, onOpenChange, onSave }) {
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar Proposta"}</Button>
+            <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : (editing ? "Atualizar Proposta" : "Salvar Proposta")}</Button>
           </div>
         </form>
       </DialogContent>

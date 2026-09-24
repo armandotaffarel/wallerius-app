@@ -481,6 +481,23 @@ Deno.serve(async (req) => {
         return Response.json({ success: true, proposal });
       }
 
+      case 'edit_proposal': {
+        if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        const { proposal_id, proposal } = body;
+        if (!proposal_id) return Response.json({ error: 'proposal_id obrigatório.' }, { status: 400 });
+        const existing = await svc.entities.Proposal.get(proposal_id);
+        if (!existing || existing.quote_id !== quote_id) return Response.json({ error: 'Proposta inválida.' }, { status: 400 });
+        // Preserva os vínculos de RLS (vendedor/preposto) já carimbados no registro original,
+        // para que a edição não desvincule PDFs da proposta do vendedor/preposto responsável.
+        await svc.entities.Proposal.update(proposal_id, {
+          ...proposal,
+          salesperson_email: existing.salesperson_email,
+          preposto_email: existing.preposto_email,
+        });
+        await addTimeline(svc, quote, user, 'proposta_editada', `Proposta editada: ${proposal?.insurer || existing.insurer || '-'}`, quote.status, quote.status);
+        return Response.json({ success: true });
+      }
+
       case 'set_insurer_negotiation': {
         if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const { active, note } = body;

@@ -1,19 +1,32 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Star, StickyNote } from "lucide-react";
+import { Plus, FileText, Star, StickyNote, Pencil } from "lucide-react";
 import ProposalFormDialog from "./ProposalFormDialog";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
-export default function ProposalsSection({ quote, proposals, canEdit, onAdd, canChoose, onChoose, hideCommission }) {
+export default function ProposalsSection({ quote, proposals, canEdit, onAdd, onEdit, canChoose, onChoose, hideCommission }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+
+  const openNew = () => { setEditing(null); setOpen(true); };
+  const openEdit = (p) => { setEditing(p); setOpen(true); };
+  const handleOpenChange = (v) => { setOpen(v); if (!v) setEditing(null); };
+
+  const handleSave = async (data) => {
+    if (editing && onEdit) {
+      await onEdit(editing.id, data);
+    } else {
+      await onAdd(data);
+    }
+  };
 
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-heading font-semibold">Propostas ({proposals.length})</h3>
         {canEdit && (
-          <Button size="sm" onClick={() => setOpen(true)} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
+          <Button size="sm" onClick={openNew} className="bg-primary text-primary-foreground h-7 px-2 text-xs">
             <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar Proposta
           </Button>
         )}
@@ -24,9 +37,16 @@ export default function ProposalsSection({ quote, proposals, canEdit, onAdd, can
       <div className="grid sm:grid-cols-2 gap-3">
         {proposals.map((p) => (
           <div key={p.id} className="border border-border/60 rounded-lg p-3 space-y-1.5 bg-muted/20">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-foreground">{p.insurer}</p>
-              {p.recommended && <span className="flex items-center gap-1 text-[10px] text-secondary"><Star className="h-3 w-3 fill-secondary" /> Recomendada</span>}
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-foreground truncate">{p.insurer}</p>
+              <div className="flex items-center gap-2 shrink-0">
+                {p.recommended && <span className="flex items-center gap-1 text-[10px] text-secondary"><Star className="h-3 w-3 fill-secondary" /> Recomendada</span>}
+                {canEdit && (
+                  <button type="button" onClick={() => openEdit(p)} className="text-muted-foreground hover:text-primary" title="Editar proposta">
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
             {p.product && <p className="text-xs text-muted-foreground">Produto: <span className="text-foreground font-medium">{p.product}</span></p>}
             <p className="text-xs text-muted-foreground">Prêmio líquido: <span className="text-foreground font-medium">{fmt(p.net_premium)}</span></p>
@@ -55,7 +75,7 @@ export default function ProposalsSection({ quote, proposals, canEdit, onAdd, can
         ))}
       </div>
 
-      <ProposalFormDialog open={open} onOpenChange={setOpen} onSave={onAdd} />
+      <ProposalFormDialog open={open} onOpenChange={handleOpenChange} onSave={handleSave} editing={editing} />
     </div>
   );
 }
