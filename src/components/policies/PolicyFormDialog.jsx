@@ -21,11 +21,12 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
   const [form, setForm] = useState(emptyPolicy);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
   const canSeeValues = userRole === "master";
 
   useEffect(() => {
     setForm(policy
-      ? { ...emptyPolicy, ...policy, premium: policy.premium?.toString() || "", net_premium: policy.net_premium?.toString() || "", commission_rate: policy.commission_rate?.toString() || "", commission_value: policy.commission_value?.toString() || "", documents: policy.documents || [] }
+      ? { ...emptyPolicy, ...policy, start_date: policy.start_date?.slice(0, 10) || "", end_date: policy.end_date?.slice(0, 10) || "", premium: policy.premium?.toString() || "", net_premium: policy.net_premium?.toString() || "", commission_rate: policy.commission_rate?.toString() || "", commission_value: policy.commission_value?.toString() || "", documents: policy.documents || [] }
       : emptyPolicy
     );
   }, [policy, open]);
@@ -48,6 +49,8 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setError("");
+    try {
     const netPremium = parseFloat(form.net_premium) || 0;
     const commissionRate = parseFloat(form.commission_rate) || 0;
     await onSave({
@@ -57,8 +60,12 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
       commission_rate: commissionRate,
       commission_value: Number((netPremium * commissionRate / 100).toFixed(2)),
     });
-    setSaving(false);
     onOpenChange(false);
+    } catch (err) {
+      setError(err?.message || "Não foi possível salvar a apólice.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -160,6 +167,7 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
             </div>
           </div>
 
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">

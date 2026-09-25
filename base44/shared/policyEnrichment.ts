@@ -9,7 +9,6 @@ export const round = (v: number): number => Math.round((Number(v) || 0) * 100) /
 // de uma apólice, para entrar nos mesmos totais/gráficos. start_date = início de vigência.
 export function quoteToPolicyLike(q: any): any {
   return {
-    id: `quote-${q.id}`,
     policy_number: q.process_number,
     insurer: q.closed_insurer || q.insurer,
     insurance_line: q.type,
@@ -17,7 +16,7 @@ export function quoteToPolicyLike(q: any): any {
     net_premium: q.net_premium || 0,
     start_date: q.closing_coverage_start || q.effectuated_at || q.updated_date,
     coverage_start: q.closing_coverage_start || "",
-    end_date: "",
+    end_date: q.closing?.coverage_end || q.transmission_data?.coverage_end || "",
     client_id: q.client_id || "",
     client_name: q.client_name,
     reseller_id: q.reseller_id,
@@ -28,6 +27,11 @@ export function quoteToPolicyLike(q: any): any {
     commission_value: q.worked_commission || 0,
     documents: [],
     created_date: q.effectuated_at || q.created_date,
+    ...q.transmission_data?.policy_adjustments,
+    id: `quote-${q.id}`,
+    quote_id: q.id,
+    process_number: q.process_number,
+    installments_count: q.installments_count || q.closing?.installments_count,
   };
 }
 

@@ -15,6 +15,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { logChange } from "@/lib/auditLog";
 import { policyCommissionValue } from "@/lib/commissionCalc";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { updatePolicyRecord, isQuotePolicy } from "@/lib/policyRecord";
 import { afterReset } from "@/lib/reportsDataFilters";
 import { parseDateOnly, formatDateOnlyBR } from "@/lib/dateFormat";
 
@@ -110,15 +111,14 @@ export default function Policies() {
   const handleSave = async (form) => {
     let savedPolicy;
     if (editing) {
-      await base44.entities.Policy.update(editing.id, form);
-      savedPolicy = { ...editing, ...form };
+      savedPolicy = await updatePolicyRecord(editing, form);
       await logChange({ user, entityType: "policy", entityId: editing.id, recordLabel: form.policy_number, action: "update", oldData: editing, newData: form });
     } else {
       savedPolicy = await base44.entities.Policy.create({ ...form, salesperson_email: user?.email });
       await logChange({ user, entityType: "policy", entityId: savedPolicy.id, recordLabel: savedPolicy.policy_number, action: "create", newData: form });
     }
     // Auto-create/update renewal if end_date is set and policy is active
-    if (savedPolicy?.end_date && form.status === "active") {
+    if (savedPolicy?.end_date && form.status === "active" && !isQuotePolicy(savedPolicy)) {
       await upsertRenewal(savedPolicy, user?.email);
     }
     load();
@@ -290,13 +290,12 @@ export default function Policies() {
                 {filtered.map(p => {
                   const days = daysToExpiry(p.end_date);
                   const urgent = days !== null && days <= 30 && days >= 0;
-                  const fromQuote = typeof p.id === "string" && p.id.startsWith("quote-");
                   return (
                     <tr
                       key={p.id}
-                      className={`border-b border-border/50 hover:bg-muted/20 ${fromQuote ? "" : "cursor-pointer"}`}
-                      onClick={() => { if (!fromQuote) { setEditing(p); setOpen(true); } }}
-                      title={fromQuote ? "Negócio fechado direto na cotação (somente leitura aqui)" : undefined}
+                      className={`border-b border-border/50 hover:bg-muted/20 ${canEdit ? "cursor-pointer" : ""}`}
+                      onClick={() => { if (canEdit) { setEditing(p); setOpen(true); } }}
+                      title={canEdit ? "Ajustar apólice" : undefined}
                     >
                       <td className="px-4 py-3 font-mono text-xs text-foreground">{p.policy_number}</td>
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{p.client_name || "-"}</td>
@@ -328,7 +327,7 @@ export default function Policies() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <StatusBadge status={p.status} />
-                          {canEdit && !fromQuote && !isCancelledStatus(p.status) && (
+                          {canEdit && !isCancelledStatus(p.status) && (
                             <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setCancelPolicy(p); }} className="h-7 px-2.5 text-xs text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive" title="Registrar cancelamento">
                               <Ban className="h-3.5 w-3.5" /> Cancelar
                             </Button>

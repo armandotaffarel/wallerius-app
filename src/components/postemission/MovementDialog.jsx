@@ -12,6 +12,7 @@ import { getUserDisplayName } from "@/lib/userDisplay";
 import { logChange } from "@/lib/auditLog";
 import { MOVEMENT_TYPES, originalCommission, round, fmtBRL } from "@/lib/postEmission";
 import { calcCancellation } from "@/lib/cancellationCalc";
+import { updatePolicyRecord } from "@/lib/policyRecord";
 
 // Dialog genérico para registrar movimentações pós-emissão (endosso, cancelamento,
 // estorno, reativação, etc.). Nunca altera a apólice original; cria uma
@@ -29,8 +30,8 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
   const [cancelFrom, setCancelFrom] = useState(1);
   const [cancelTotalInstallments, setCancelTotalInstallments] = useState(policy?.installments_count || 12);
   const [cancelPaidInstallments, setCancelPaidInstallments] = useState(0);
-  const [cancelStartDate, setCancelStartDate] = useState(policy?.start_date || "");
-  const [cancelEndDate, setCancelEndDate] = useState(policy?.end_date || "");
+  const [cancelStartDate, setCancelStartDate] = useState(policy?.start_date?.slice(0, 10) || "");
+  const [cancelEndDate, setCancelEndDate] = useState(policy?.end_date?.slice(0, 10) || "");
   // 'auto' = regra padrão (prorrata temporária para solicitação; prorrata por parcela
   // para inadimplência). Opções manuais sobrepõem quando a seguradora envia fator próprio.
   const [cancelRule, setCancelRule] = useState("auto");
@@ -77,8 +78,8 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
     setValue(0); setDocumentUrl(""); setNotes(""); setCancelFrom(1);
     setCancelTotalInstallments(policy?.installments_count || 12);
     setCancelPaidInstallments(0);
-    setCancelStartDate(policy?.start_date || "");
-    setCancelEndDate(policy?.end_date || "");
+    setCancelStartDate(policy?.start_date?.slice(0, 10) || "");
+    setCancelEndDate(policy?.end_date?.slice(0, 10) || "");
     setCancelRule("auto");
     setCancelManualFactorPct(50);
     setDocumentName("");
@@ -168,13 +169,13 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
       if (isCancel) {
         const sched = await base44.entities.PolicyCommissionSchedule.filter({ policy_id: policy.id });
         for (const p of sched) {
-          if (p.installment_number >= Number(cancelFrom) && !["recebida", "parcialmente_recebida"].includes(p.status)) {
+          if (p.installment_number >= Number(cancelResult?.cancel_from_installment || cancelFrom) && !["recebida", "parcialmente_recebida"].includes(p.status)) {
             await base44.entities.PolicyCommissionSchedule.update(p.id, { status: "cancelada", notes: `Cancelada por ${type} em ${recordDate}` });
           }
         }
         // Atualiza status da apólice
-        await base44.entities.Policy.update(policy.id, { status: type === "cancelamento_inadimplencia" ? "cancelled" : "cancelled" });
-        await logChange({ user, entityType: "policy", entityId: policy.id, recordLabel: policy.policy_number || policy.id, action: "update", oldData: { status: policy.status }, newData: { status: "cancelled", cancel_from_installment: Number(cancelFrom) } });
+        await updatePolicyRecord(policy, { status: "cancelled" });
+        await logChange({ user, entityType: "policy", entityId: policy.id, recordLabel: policy.policy_number || policy.id, action: "update", oldData: { status: policy.status }, newData: { status: "cancelled", cancel_from_installment: Number(cancelResult?.cancel_from_installment || cancelFrom) } });
       }
 
       if (isEstorno) {
@@ -224,7 +225,7 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-md bg-card border-border">
+      <DialogContent className="sm:max-w-md bg-card border-border max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading">{meta.label || "Registrar movimentação"}</DialogTitle>
         </DialogHeader>
@@ -327,7 +328,7 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
           )}
           <div>
             <Label className="text-xs">{isCancel ? "Data do cancelamento" : "Data do efeito"}</Label>
-            <Input type="date" value={effectDate} onChange={(e) => setEffectDate(e.target.value)} className="bg-muted/50" />
+            <Input type="date" required value={effectDate} onChange={(e) => setEffectDate(e.target.value)} className="bg-muted/50" />
           </div>
           <div>
             <Label className="text-xs">{isCancel ? "Motivo do cancelamento" : "Motivo"}</Label>
@@ -364,7 +365,7 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => close(false)}>Cancelar</Button>
-            <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Registrar"}</Button>
+            <Button type="submit" disabled={saving || uploading} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Registrar"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

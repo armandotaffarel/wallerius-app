@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Ban, ChevronRight } from "lucide-react";
 import { formatDateOnlyBR } from "@/lib/dateFormat";
+import { getPolicyRecord } from "@/lib/policyRecord";
+import StoredDocumentLink from "@/components/shared/StoredDocumentLink";
 
 const CANCEL_TYPES = ["cancelamento_solicitado", "cancelamento_inadimplencia"];
 const CANCEL_LABEL = { cancelamento_solicitado: "Solicitação", cancelamento_inadimplencia: "Inadimplência" };
@@ -35,8 +37,11 @@ export default function Cancelamentos() {
       base44.entities.PolicyMovement.list("-created_date", 1000),
       base44.entities.Policy.list("-created_date", 500),
     ]);
-    setMovements((mv || []).filter((m) => CANCEL_TYPES.includes(m.type) && !m.is_canceled));
-    setPolicies(pol || []);
+    const cancellations = (mv || []).filter((m) => CANCEL_TYPES.includes(m.type) && !m.is_canceled);
+    const quotePolicyIds = [...new Set(cancellations.map(m => m.policy_id).filter(id => id?.startsWith("quote-")))];
+    const quotePolicies = await Promise.all(quotePolicyIds.map(getPolicyRecord));
+    setMovements(cancellations);
+    setPolicies([...(pol || []), ...quotePolicies]);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -149,6 +154,7 @@ export default function Cancelamentos() {
                   {canSeeValues && <th className="text-right py-2.5 px-3">Comissão orig.</th>}
                   {canSeeValues && <th className="text-right py-2.5 px-3">Retida (paga)</th>}
                   {canSeeValues && <th className="text-right py-2.5 px-3">Cancelada</th>}
+                  <th className="py-2.5 px-3">Apólice cancelada</th>
                   <th className="py-2.5 px-3"></th>
                 </tr>
               </thead>
@@ -169,6 +175,7 @@ export default function Cancelamentos() {
                     {canSeeValues && <td className="py-2.5 px-3 text-right">{fmtBRL(r.comissaoOriginal)}</td>}
                     {canSeeValues && <td className="py-2.5 px-3 text-right text-secondary">{r.comissaoRetida != null ? fmtBRL(r.comissaoRetida) : "—"}</td>}
                     {canSeeValues && <td className="py-2.5 px-3 text-right text-destructive">{fmtBRL(r.comissaoCancelada)}</td>}
+                    <td className="py-2.5 px-3 text-xs"><StoredDocumentLink uri={r.m.document_url} /></td>
                     <td className="py-2.5 px-3 text-right"><ChevronRight className="h-4 w-4 text-muted-foreground" /></td>
                   </tr>
                 ))}

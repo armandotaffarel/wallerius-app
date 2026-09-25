@@ -1,4 +1,5 @@
 import { fmtBRL, fmtDate, MOVEMENT_TYPES } from "@/lib/postEmission";
+import StoredDocumentLink from "@/components/shared/StoredDocumentLink";
 
 export default function ApoliceMovementsTab({ movements, canEdit, onNewMovement, onVoid }) {
   return (
@@ -22,6 +23,7 @@ export default function ApoliceMovementsTab({ movements, canEdit, onNewMovement,
                 <th className="text-right py-2 px-3">Δ Comissão</th>
                 <th className="text-left py-2 px-3">Responsável</th>
                 <th className="text-left py-2 px-3">Situação</th>
+                <th className="text-left py-2 px-3">Documento</th>
               </tr>
             </thead>
             <tbody>
@@ -35,6 +37,7 @@ export default function ApoliceMovementsTab({ movements, canEdit, onNewMovement,
                   <td className="py-2.5 px-3 text-right">{m.commission_delta ? fmtBRL(m.commission_delta) : "-"}</td>
                   <td className="py-2.5 px-3 text-xs">{m.user_name || m.user_email || "-"}</td>
                   <td className="py-2.5 px-3 text-xs">{m.is_canceled ? "Anulada" : "Ativa"}</td>
+                  <td className="py-2.5 px-3 text-xs"><StoredDocumentLink uri={m.document_url} /></td>
                 </tr>
               ))}
             </tbody>

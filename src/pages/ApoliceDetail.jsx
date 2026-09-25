@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { getPolicyRecord } from "@/lib/policyRecord";
 import { buildSummary, generateSchedule, originalCommission } from "@/lib/postEmission";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export default function ApoliceDetail() {
   const load = async () => {
     setLoading(true);
     const [p, mv, sc, cc, pt, al] = await Promise.all([
-      base44.entities.Policy.get(id),
+      getPolicyRecord(id),
       base44.entities.PolicyMovement.filter({ policy_id: id }),
       base44.entities.PolicyCommissionSchedule.filter({ policy_id: id }),
       base44.entities.CommissionConciliation.filter({ policy_id: id }),
