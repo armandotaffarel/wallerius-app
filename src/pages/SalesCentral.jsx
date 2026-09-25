@@ -10,6 +10,7 @@ import RotinaTab from "@/components/central/RotinaTab";
 import MetasTab from "@/components/central/MetasTab";
 import AlertasTab from "@/components/central/AlertasTab";
 import VendedorNotasTab from "@/components/central/VendedorNotasTab";
+import DiagnosticoTab from "@/components/central/DiagnosticoTab";
 import {
   loadSalesCentralBase,
   fetchVendedores,
@@ -94,7 +95,7 @@ export default function SalesCentral() {
     }
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { if (isMaster || isVendedor) loadData(); }, [isMaster, isVendedor]);
 
   const range = useMemo(() => periodRange(periodKey), [periodKey]);
   const periodMonths = useMemo(() => {
@@ -117,23 +118,7 @@ export default function SalesCentral() {
 
   const metrics = useMemo(() => {
     if (!base || !vendedores.length) return [];
-    return vendedores
-      .map((v) => {
-        let agg = null;
-        for (const mk of periodMonths) {
-          const m = computeVendedorMetrics(base, v, mk, claimedPrepostoIds);
-          if (!agg) agg = { ...m, premium: 0, commission: 0, netPremium: 0, closedDeals: 0 };
-          agg.premium += m.premium;
-          agg.commission += m.commission;
-          agg.netPremium += m.netPremium;
-          agg.closedDeals += m.closedDeals;
-        }
-        if (agg) {
-          agg.achievement = agg.goalValue > 0 ? Math.round((agg.premium / agg.goalValue) * 100) : 0;
-        }
-        return agg;
-      })
-      .filter(Boolean);
+    return vendedores.map(v => computeVendedorMetrics(base, v, periodMonths, claimedPrepostoIds));
   }, [base, vendedores, periodMonths, claimedPrepostoIds]);
 
   // Para vendedores, filtra o base para conter apenas seus próprios registros,
@@ -193,12 +178,12 @@ export default function SalesCentral() {
       />
 
       <div className="flex flex-wrap items-center gap-2 justify-between">
-        <div className="flex items-center gap-1 bg-muted/60 rounded-lg p-1">
+        <div className="flex items-center gap-1 bg-muted/60 rounded-lg p-1 max-w-full overflow-x-auto">
           {PERIOD_PRESETS.map((p) => (
             <button
               key={p.key}
               onClick={() => setPeriodKey(p.key)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${periodKey === p.key ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"}`}
+              className={`px-3 py-1.5 shrink-0 rounded-md text-xs font-medium transition-colors ${periodKey === p.key ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"}`}
             >
               {p.label}
             </button>
@@ -220,13 +205,14 @@ export default function SalesCentral() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className={`grid w-full grid-cols-2 max-w-3xl ${isMaster ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
-          <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-          {isMaster && <TabsTrigger value="equipe">Equipe</TabsTrigger>}
-          <TabsTrigger value="rotina">Rotina Comercial</TabsTrigger>
-          <TabsTrigger value="metas">Metas</TabsTrigger>
-          <TabsTrigger value="alertas">Alertas</TabsTrigger>
-          <TabsTrigger value="anotacoes">Anotações</TabsTrigger>
+        <TabsList className="flex w-full max-w-full overflow-x-auto justify-start gap-1 h-auto">
+          <TabsTrigger className="shrink-0 whitespace-nowrap" value="overview">Visão Geral</TabsTrigger>
+          {isMaster && <TabsTrigger className="shrink-0 whitespace-nowrap" value="equipe">Equipe</TabsTrigger>}
+          <TabsTrigger className="shrink-0 whitespace-nowrap" value="rotina">Rotina Comercial</TabsTrigger>
+          <TabsTrigger className="shrink-0 whitespace-nowrap" value="metas">Metas</TabsTrigger>
+          <TabsTrigger className="shrink-0 whitespace-nowrap" value="alertas">Alertas</TabsTrigger>
+          <TabsTrigger className="shrink-0 whitespace-nowrap" value="anotacoes">Anotações</TabsTrigger>
+          {isMaster && <TabsTrigger className="shrink-0 whitespace-nowrap" value="diagnostico">Diagnóstico</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="mt-4">
           <OverviewTab base={scopedBase} vendedores={vendedores} metrics={metrics} teamKpis={teamKpis} range={range} periodMonths={periodMonths} isVendedor={isVendedor} user={user} />
@@ -248,6 +234,7 @@ export default function SalesCentral() {
         <TabsContent value="anotacoes" className="mt-4">
           <VendedorNotasTab user={user} vendedores={vendedores} isMaster={isMaster} />
         </TabsContent>
+        {isMaster && <TabsContent value="diagnostico" className="mt-4"><DiagnosticoTab base={base} vendedores={vendedores} /></TabsContent>}
       </Tabs>
     </div>
   );

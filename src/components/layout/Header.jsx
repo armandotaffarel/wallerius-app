@@ -1,4 +1,4 @@
-import { LogOut, ChevronDown, Shield, User, Users, Eye } from "lucide-react";
+import { LogOut, ChevronDown, Shield, User, Users, Eye, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -17,13 +17,14 @@ const roleLabels = {
   preposto: { label: "Preposto", icon: User, color: "text-chart-4" },
 };
 
-export default function Header({ user }) {
+export default function Header({ user, onMenuClick }) {
   const roleInfo = roleLabels[user?.role] || roleLabels.vendedor;
   const RoleIcon = roleInfo.icon;
   const displayName = getUserDisplayName(user);
 
   return (
     <header className="h-16 border-b border-border bg-card/70 backdrop-blur-md flex items-center gap-4 px-6 sticky top-0 z-30">
+      <button type="button" aria-label="Abrir menu" onClick={onMenuClick} className="md:hidden rounded-md p-2 text-foreground hover:bg-muted"><Menu className="h-5 w-5" /></button>
       <GlobalSearch />
       <div className="flex items-center gap-2 ml-auto">
         <NotificationsPanel />

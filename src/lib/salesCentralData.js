@@ -190,9 +190,9 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
       p.preposto2_vendedor_email === email
     );
   });
-  const inPeriod = periodKey
-    ? policiesMine.filter((p) => MONTH_KEY(p) === periodKey)
-    : policiesMine;
+  const inPeriod = Array.isArray(periodKey)
+    ? policiesMine.filter((p) => periodKey.includes(MONTH_KEY(p)))
+    : periodKey ? policiesMine.filter((p) => MONTH_KEY(p) === periodKey) : policiesMine;
 
   const premium = inPeriod.reduce((s, p) => s + safeNum(p.premium), 0);
   const commission = inPeriod.reduce((s, p) => s + safeNum(p.commission_value), 0);
