@@ -16,6 +16,7 @@ import StatCard from "@/components/shared/StatCard";
 import { isDateInRange } from "@/lib/periodPresets";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { withRetry } from "@/lib/retry";
+import { createProductionFilter } from "@/lib/productionEligibility";
 
 const PERF_PRESETS = [
   { key: "this_week", label: "Semanal" },
@@ -155,10 +156,11 @@ export default function VendedoresPerformanceJunior() {
       }
       try {
         setLoading(true);
-        const [polData, goalData, resData] = await Promise.all([
+        const [polData, goalData, resData, movements] = await Promise.all([
           withRetry(() => base44.entities.Policy.list("-created_date", 2000)).catch(() => []),
           withRetry(() => base44.entities.Goal.list("-created_date", 1000)).catch(() => []),
           withRetry(() => base44.entities.Reseller.list("-created_date", 500)).catch(() => []),
+          withRetry(() => base44.entities.PolicyMovement.list("-created_date", 3000)),
         ]);
         // Negócios fechados que ainda não viraram apólice formal (status
         // "negocio_efetivado") — processo leve, sem transmissão. Sem isso, vendas
@@ -173,7 +175,7 @@ export default function VendedoresPerformanceJunior() {
         const efetivados = (quoteData || [])
           .filter((q) => q.status === "negocio_efetivado")
           .map(quoteToPolicyLike);
-        setPolicies([...(polData || []), ...efetivados]);
+        setPolicies([...(polData || []), ...efetivados].filter(createProductionFilter(movements, polData)));
         setGoals(goalData || []);
         setResellers(resData || []);
 

@@ -6,6 +6,7 @@
 // NÃO cria segunda fonte de cálculo. Todos os indicadores derivam destes dados.
 
 import { base44 } from "@/api/base44Client";
+import { createProductionFilter } from "@/lib/productionEligibility";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import {
   indexMovementsByPolicy,
@@ -126,7 +127,7 @@ export async function loadSalesCentralBase() {
   const enrichedPolicies = applyMovementsToPolicies(mergedPolicies, movementsByPolicy);
 
   return {
-    policies: enrichedPolicies,
+    policies: enrichedPolicies.filter(createProductionFilter(movementsRaw, policiesRaw)),
     quotes: quotesRaw,
     movements: movementsRaw,
     clients: clientsRaw,
@@ -201,6 +202,7 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
   // Cotações em aberto (todas, não por período) — indicador operacional.
   const openQuotes = base.quotes.filter(
     (q) => {
+      if (TERMINAL_QUOTE_STATUSES.includes(q.status)) return false;
       if (prepostoId && q.preposto_id === prepostoId) return true;
       if (belongsToActivePreposto(q)) return false;
       return (

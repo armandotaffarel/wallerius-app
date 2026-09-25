@@ -14,6 +14,7 @@ import ProductivityReportTab from "../components/reports/ProductivityReportTab";
 import OverviewBySellerTab from "../components/reports/OverviewBySellerTab";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { createProductionFilter } from "@/lib/productionEligibility";
 import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 
 const TABS = ["Visão Geral", "Produção", "Produtividade", "Comissões", "Cotações Fechadas", "Funil de Vendas", "Revendas", "Renovações em Risco", "Resumo Mensal", "Negociações Importadas"];
@@ -64,13 +65,15 @@ export default function Reports() {
   // algebricamente sobre prêmio/comissão/status — sem isso, relatórios financeiros
   // continuavam mostrando valores originais mesmo após um cancelamento/endosso.
   const movementsByPolicy = useMemo(() => indexMovementsByPolicy(movements), [movements]);
+  const countsAsProduction = useMemo(() => createProductionFilter(movements, policies), [movements, policies]);
+  const productionQuotes = useMemo(() => quotes.filter(countsAsProduction), [quotes, countsAsProduction]);
 
   // Negócios fechados diretamente (status "negocio_efetivado") nunca geram um registro em Policy —
   // sem isso, ficariam de fora de todos os relatórios financeiros baseados em apólices.
   const allPolicies = useMemo(() => {
     const effectuated = quotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
-    return applyMovementsToPolicies([...policies, ...effectuated], movementsByPolicy);
-  }, [policies, quotes, movementsByPolicy]);
+    return applyMovementsToPolicies([...policies, ...effectuated], movementsByPolicy).filter(countsAsProduction);
+  }, [policies, quotes, movementsByPolicy, countsAsProduction]);
 
   const upcomingRenewals = useMemo(() => {
     const now = new Date();
@@ -230,15 +233,15 @@ export default function Reports() {
           </div>
         )}
 
-        {tab === "Visão Geral" && <OverviewBySellerTab quotes={quotes} tasks={tasks} userMap={userMap} policies={periodPolicies} periodLabel={`Últimos ${period} meses`} />}
+        {tab === "Visão Geral" && <OverviewBySellerTab quotes={productionQuotes} tasks={tasks} userMap={userMap} policies={periodPolicies} periodLabel={`Últimos ${period} meses`} />}
 
-        {tab === "Produtividade" && <ProductivityReportTab quotes={quotes} />}
+        {tab === "Produtividade" && <ProductivityReportTab quotes={productionQuotes} />}
 
         {tab === "Comissões" && <CommissionsReportTab policies={periodPolicies} resellers={resellers} periodLabel={`Últimos ${period} meses`} />}
 
         {tab === "Cotações Fechadas" && (
           <ClosedQuotesReportTab
-            quotes={quotes}
+            quotes={productionQuotes}
             salesperson={closedSalesperson}
             onSalespersonChange={setClosedSalesperson}
             period={closedPeriod}
@@ -300,7 +303,7 @@ export default function Reports() {
         )}
 
         {tab === "Negociações Importadas" && (
-          <ImportedNegotiationsReportTab policies={policies} resellers={resellers} />
+          <ImportedNegotiationsReportTab policies={policies.filter(countsAsProduction)} resellers={resellers} />
         )}
 
         {tab === "Renovações em Risco" && (

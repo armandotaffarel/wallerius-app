@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import { createProductionFilter } from "@/lib/productionEligibility";
 
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
@@ -59,12 +60,20 @@ export default function Quotes() {
     { key: "finalizadas", label: "Finalizadas", statuses: FINALIZADAS_STATUSES },
   ];
 
+  const loadQuotes = async () => {
+    const [data, movements] = await Promise.all([
+      base44.entities.Quote.list("-created_date", 300),
+      base44.entities.PolicyMovement.list("-created_date", 3000),
+    ]);
+    const countsAsProduction = createProductionFilter(movements);
+    setQuotes(data.map(q => countsAsProduction(q) ? q : { ...q, status: "cancelada" }));
+  };
+
   const load = async () => {
     setLoading(true);
     setLoadError(false);
     try {
-      const data = await base44.entities.Quote.list("-created_date", 300);
-      setQuotes(data);
+      await loadQuotes();
     } catch (e) {
       setLoadError(true);
       setLoading(false);
@@ -91,7 +100,7 @@ export default function Quotes() {
   // interromper a navegação do usuário.
   useEffect(() => {
     const interval = setInterval(() => {
-      base44.entities.Quote.list("-created_date", 300).then(setQuotes).catch(() => {});
+      loadQuotes().catch(() => {});
     }, 60 * 1000);
     return () => clearInterval(interval);
   }, []);

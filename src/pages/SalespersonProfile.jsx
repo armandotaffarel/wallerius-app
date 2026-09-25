@@ -11,6 +11,7 @@ import {
   fmtBRL,
 } from "@/lib/salesCentralData";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { createProductionFilter } from "@/lib/productionEligibility";
 import {
   indexMovementsByPolicy,
   applyMovementsToPolicies,
@@ -40,11 +41,16 @@ async function loadVendedorBase(email) {
     .filter((q) => q.status === "negocio_efetivado")
     .map(quoteToPolicyLike);
   const mergedPolicies = [...policiesRaw, ...effectuatedAsPolicies];
+  const policyIds = mergedPolicies.map(p => p.id);
+  const quoteIds = quotesRaw.map(q => q.id);
+  const movements = policyIds.length || quoteIds.length
+    ? await base44.entities.PolicyMovement.filter({ $or: [{ policy_id: { $in: policyIds } }, { quote_id: { $in: quoteIds } }] }, "-created_date", 3000)
+    : [];
 
   return {
-    policies: mergedPolicies,
+    policies: mergedPolicies.filter(createProductionFilter(movements, policiesRaw)),
     quotes: quotesRaw,
-    movements: [],
+    movements,
     clients: clientsRaw,
     tasks: tasksRaw,
     opportunities: opportunitiesRaw,

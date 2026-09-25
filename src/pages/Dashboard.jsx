@@ -14,6 +14,7 @@ import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { createProductionFilter } from "@/lib/productionEligibility";
 import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 
 export default function Dashboard() {
@@ -120,7 +121,7 @@ export default function Dashboard() {
     const policies = applyMovementsToPolicies(
       [...scoped.policies, ...effectuatedAsPolicies],
       movementsByPolicy
-    );
+    ).filter(createProductionFilter(rawData.movements, rawData.policies));
     return { ...scoped, policies };
   }, [rawData, selectedReseller, showResellerFilter, movementsByPolicy]);
 
@@ -131,7 +132,7 @@ export default function Dashboard() {
     const policies = applyMovementsToPolicies(
       [...rawData.policies, ...effectuatedAsPolicies],
       movementsByPolicy
-    );
+    ).filter(createProductionFilter(rawData.movements, rawData.policies));
     return { ...rawData, policies };
   }, [rawData, movementsByPolicy]);
 

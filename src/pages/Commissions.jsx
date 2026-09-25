@@ -7,6 +7,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { policyCommissionValue } from "@/lib/commissionCalc";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
+import { createProductionFilter } from "@/lib/productionEligibility";
 import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 import SortableTh from "../components/shared/SortableTh";
 
@@ -59,9 +60,10 @@ export default function Commissions() {
     () => indexMovementsByPolicy(movements),
     [movements]
   );
+  const countsAsProduction = useMemo(() => createProductionFilter(movements, policies), [movements, policies]);
   const policiesEnriched = useMemo(
-    () => applyMovementsToPolicies(policies, movementsByPolicy),
-    [policies, movementsByPolicy]
+    () => applyMovementsToPolicies(policies, movementsByPolicy).filter(countsAsProduction),
+    [policies, movementsByPolicy, countsAsProduction]
   );
 
   // Negócios fechados: apólices emitidas pelo sistema/importadas + processos efetivados diretamente,
@@ -101,6 +103,7 @@ export default function Commissions() {
     });
 
     const fromQuotes = quotes
+      .filter(countsAsProduction)
       .filter((q) => !policyNumbers.has(q.process_number))
       .map((q) => {
         const pl = quoteToPolicyLike(q);
@@ -124,7 +127,7 @@ export default function Commissions() {
       const commission_value = d.commission_vigente != null ? d.commission_vigente : policyCommissionValue(d);
       return { ...d, commission_value, reseller_value: commission_value * RESELLER_RATE };
     });
-  }, [policiesEnriched, quotes, userMap]);
+  }, [policiesEnriched, quotes, userMap, countsAsProduction]);
 
   const sortedDeals = [...deals].sort((a, b) => {
     if (!sortKey) return (b.closing_date || "").localeCompare(a.closing_date || "");

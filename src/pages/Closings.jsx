@@ -8,6 +8,7 @@ import ClosingsFilters from "@/components/closings/ClosingsFilters";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
 import PeriodFilter from "@/components/shared/PeriodFilter";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
+import { createProductionFilter } from "@/lib/productionEligibility";
 
 export default function Closings() {
   const { userRole } = useOutletContext();
@@ -65,12 +66,14 @@ export default function Closings() {
 
   const load = async () => {
     setLoading(true);
-    const [quoteData, policyData, usersRes, resellerData] = await Promise.all([
+    const [quoteData, policyData, usersRes, resellerData, movements] = await Promise.all([
       base44.entities.Quote.filter({ status: "negocio_efetivado" }, "-updated_date", 500),
       base44.entities.Policy.list("-start_date", 1000),
       base44.functions.invoke("listAllUsersBasic", {}),
       base44.entities.Reseller.list("-created_date", 500),
+      base44.entities.PolicyMovement.list("-created_date", 3000),
     ]);
+    const countsAsProduction = createProductionFilter(movements, policyData);
     // Mapa e-mail -> nome de exibição atual (apelido > nome cadastrado > nome da conta), para não depender
     // do texto de vendedor gravado no momento do fechamento (que pode estar desatualizado ou divergente).
     const userMap = {};
@@ -86,7 +89,7 @@ export default function Closings() {
     // Políticas importadas via Excel (prefixos FCH- e LEG-) usam o início de vigência (start_date) como
     // data base de "fechamento"; apólices emitidas pelo sistema continuam usando created_date, já que o
     // registro foi criado no momento certo e o start_date é a vigência (pode diferir da data real do fechamento).
-    const policiesAsClosings = policyData.map((p) => {
+    const policiesAsClosings = policyData.filter(countsAsProduction).map((p) => {
       const isImportedExcel = /^FCH-|^LEG-/i.test(p.policy_number || "");
       return {
         id: `policy-${p.id}`,
@@ -110,7 +113,7 @@ export default function Closings() {
     });
     // effectuated_at só existe em processos fechados após a introdução do campo; para registros
     // antigos, usamos updated_date como melhor aproximação da data real do fechamento.
-    const quotesResolved = quoteData.map((q) => ({
+    const quotesResolved = quoteData.filter(countsAsProduction).map((q) => ({
       ...q,
       preposto_id: q.preposto_id || null,
       reseller_name: resellerMap[q.reseller_id] || null,
@@ -143,7 +146,9 @@ export default function Closings() {
     const reloadQuotes = async () => load();
     const unsubQuote = base44.entities.Quote.subscribe((ev) => { if (ev && ev.type) reloadQuotes(); });
     const unsubPolicy = base44.entities.Policy.subscribe((ev) => { if (ev && ev.type) reloadQuotes(); });
+    const unsubMovement = base44.entities.PolicyMovement.subscribe((ev) => { if (ev && ev.type) reloadQuotes(); });
     return () => {
+      if (typeof unsubMovement === "function") unsubMovement();
       if (typeof unsubQuote === "function") unsubQuote();
       if (typeof unsubPolicy === "function") unsubPolicy();
     };
