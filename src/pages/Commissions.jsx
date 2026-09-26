@@ -21,6 +21,7 @@ const fmtDate = (d) => {
 
 export default function Commissions() {
   const { userRole } = useOutletContext();
+  const canViewFinancialSummary = userRole === "master";
   const [policies, setPolicies] = useState([]);
   const [quotes, setQuotes] = useState([]);
   const [movements, setMovements] = useState([]);
@@ -39,6 +40,7 @@ export default function Commissions() {
   };
 
   useEffect(() => {
+    if (!canViewFinancialSummary) return;
     setLoading(true);
     Promise.all([
       base44.entities.Policy.list("-created_date", 1000),
@@ -52,7 +54,7 @@ export default function Commissions() {
       setUserMap(Object.fromEntries(users.map(u => [u.email, u.nickname || u.display_name || u.full_name])));
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, []);
+  }, [canViewFinancialSummary]);
 
   // Movimentações pós-emissão indexadas por apólice (endossos, cancelamentos,
   // estornos) — aplicadas sobre comissão e prêmio para refletir ajustes no KPI.
@@ -141,6 +143,7 @@ export default function Commissions() {
   const totalReseller = deals.reduce((s, d) => s + d.reseller_value, 0);
 
   const handleExport = () => {
+    if (!canViewFinancialSummary) return;
     const rows = sortedDeals.map((d) => ({
       "Processo/Apólice": d.process_number || "",
       "Cliente": d.client_name || "",
@@ -157,7 +160,7 @@ export default function Commissions() {
     exportToCsv(`comissoes_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
-  if (userRole !== "master") {
+  if (!canViewFinancialSummary) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <ShieldAlert className="h-10 w-10 text-muted-foreground mb-3" />
