@@ -26,6 +26,7 @@ const STAGE_STYLE = {
   closed_lost: "bg-destructive/10 text-destructive border-destructive/30",
 };
 const PRIORITY = { low: { label: "Baixa", cls: "text-muted-foreground" }, medium: { label: "Média", cls: "text-chart-3" }, high: { label: "Alta", cls: "text-destructive" } };
+const PRODUCT_LABELS = { rural: "Rural", equipment: "Equipamentos", patrimonial: "Patrimonial", fleet: "Frota", life: "Vida", auto: "Auto", liability: "Responsabilidade", corporate: "Empresarial", other: "Outro" };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—");
 const isOverdue = (t) => t.due_date && !t.completed && !["closed_won", "closed_lost"].includes(t.stage) && new Date(t.due_date) < new Date(new Date().toDateString());
 const isDueToday = (t) => {
@@ -58,6 +59,19 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
   const stageLabel = (id) => {
     const custom = taskStages.find((s) => s.id === id);
     return STAGE_LABELS[id] || custom?.label || id || "—";
+  };
+
+  // Mapa de oportunidades por id para resolver ramo/vigência da tarefa vinculada
+  const oppMap = useMemo(() => Object.fromEntries(opps.map((o) => [o.id, o])), [opps]);
+  const resolveRamo = (t) => {
+    const opp = t.opportunity_id ? oppMap[t.opportunity_id] : null;
+    return opp?.ramo || (opp?.product ? PRODUCT_LABELS[opp.product] : (t.product ? PRODUCT_LABELS[t.product] : null));
+  };
+  const resolveVigenciaInfo = (t) => {
+    const opp = t.opportunity_id ? oppMap[t.opportunity_id] : null;
+    const vig = opp?.current_policy_end_date;
+    if (vig) return { label: `Vig. ${fmtDate(vig)}`, isRenewal: true };
+    return { label: "Seguro novo", isRenewal: false };
   };
 
   const mine = isMaster && !viewAsVendedor
@@ -237,11 +251,25 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
                       <div className="flex items-center gap-1.5">
                         {t.completed && <CheckCircle2 className="h-3.5 w-3.5 text-secondary shrink-0" />}
                         {overdueT && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}
-                        <p className={`font-medium ${t.completed ? "text-muted-foreground line-through" : "text-foreground"}`}>{t.title}</p>
+                        <p className={`font-medium ${t.completed ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                          <ClientNameLink clientId={t.client_id} name={t.client_name} fallback={t.title || "Sem cliente"} className="text-foreground hover:text-primary" />
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        <ClientNameLink clientId={t.client_id} name={t.client_name} fallback="Sem cliente" className="text-muted-foreground hover:text-primary" />
-                      </p>
+                      {t.title && t.title !== t.client_name && (
+                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{t.title}</p>
+                      )}
+                      {(() => {
+                        const ramo = resolveRamo(t);
+                        const vig = resolveVigenciaInfo(t);
+                        if (!ramo && !vig) return null;
+                        return (
+                          <p className="text-[11px] mt-1 flex items-center gap-1.5 flex-wrap">
+                            {ramo && <span className="font-medium text-foreground/80">{ramo}</span>}
+                            {ramo && <span className="text-border">·</span>}
+                            <span className={vig.isRenewal ? "text-muted-foreground" : "text-secondary font-medium"}>{vig.label}</span>
+                          </p>
+                        );
+                      })()}
                       {t.estimated_premium > 0 && <p className="text-xs text-secondary mt-0.5">R$ {t.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
                     </td>
                     {/* ESTÁGIO */}
