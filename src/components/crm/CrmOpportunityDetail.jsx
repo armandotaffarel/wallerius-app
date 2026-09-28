@@ -8,7 +8,7 @@ import CrmOpportunityHistory from '@/components/crm/CrmOpportunityHistory';
 import CrmContatoInline from '@/components/crm/CrmContatoInline';
 import CreateTaskFromOpportunityDialog from '@/components/crm/CreateTaskFromOpportunityDialog';
 import { useToast } from '@/components/ui/use-toast';
-import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, terminalStages, productLabels } from '@/lib/crmWorkspace';
+import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, productLabels } from '@/lib/crmWorkspace';
 import { stageLabel, quoteStatusLabel, quoteStatusColor } from '@/lib/crmStageMap';
 
 function InfoField({ label, value, fallback = 'Não informado' }) {
@@ -83,7 +83,6 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
               <p className="text-sm mt-1">{opp.next_action || 'Próxima ação a definir'}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {!terminalStages.includes(opp.stage) && <Button onClick={() => onContact(opp)}>Registrar contato (guiado)</Button>}
               <Button variant="outline" onClick={() => setTaskDialogOpen(true)}><ClipboardList className="h-4 w-4 mr-2" />Criar tarefa</Button>
               <Button variant="outline" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-2" />Editar cadastro</Button>
               {opp.quotation_id
