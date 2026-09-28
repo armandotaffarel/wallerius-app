@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import StoredDocumentLink from '@/components/shared/StoredDocumentLink';
 import CrmOpportunityHistory from '@/components/crm/CrmOpportunityHistory';
-import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, terminalStages } from '@/lib/crmWorkspace';
+import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, terminalStages, productLabels } from '@/lib/crmWorkspace';
 import { stageLabel } from '@/lib/crmStageMap';
 export default function CrmOpportunityDetail({opp,onBack,onEdit,onContact,onQuote}) {
   return <div className="space-y-6" data-testid="crm-opportunity-detail">
@@ -12,7 +12,7 @@ export default function CrmOpportunityDetail({opp,onBack,onEdit,onContact,onQuot
         <CrmOpportunityHistory opp={opp}/>
       </div>
       <aside className="rounded-xl border border-border bg-card p-5 space-y-5">
-        <div><h2 className="font-heading font-semibold">Dados da oportunidade</h2><p className="text-sm mt-3">{opp.ramo||opp.product||'Ramo a identificar'}</p><p className="text-xs text-muted-foreground mt-1">{opp.client_phone||'Telefone não informado'}<br/>{opp.client_email||'E-mail não informado'}</p></div>
+        <div><h2 className="font-heading font-semibold">Dados da oportunidade</h2><p className="text-sm mt-3">{opp.ramo||productLabels[opp.product]||'Ramo a identificar'}</p><p className="text-xs text-muted-foreground mt-1">{opp.client_phone||'Telefone não informado'}<br/>{opp.client_email||'E-mail não informado'}</p></div>
         <div className="border-t border-border pt-4 text-sm space-y-2"><p><span className="text-muted-foreground">Prêmio estimado: </span>{crmMoney(opp.estimated_premium)}</p><p><span className="text-muted-foreground">Seguradora atual: </span>{opp.current_insurer||'Não informada'}</p><p><span className="text-muted-foreground">Vencimento: </span>{crmDate(opp.current_policy_end_date)}</p><p><span className="text-muted-foreground">Canal: </span>{channelLabels[opp.contact_channel]||'Não informado'}</p></div>
         <div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Demanda e bens</h3><p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{opp.risk_description||'Não informado'}</p>{(opp.insured_items||[]).map((item,i)=><p key={i} className="text-sm mt-1">{item}</p>)}</div>
         {opp.notes&&<div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Observações</h3><p className="text-sm mt-2 whitespace-pre-wrap">{opp.notes}</p></div>}

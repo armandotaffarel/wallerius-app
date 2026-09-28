@@ -1,13 +1,17 @@
 export const terminalStages = ['won', 'emissao', 'lost', 'perdido'];
 export const activeCrmQuery = { stage: { $nin: terminalStages } };
 export const failedResults = ['sem_resposta', 'invalido', 'recusado'];
+export const productLabels = { rural: 'Rural', equipment: 'Equipamentos', patrimonial: 'Patrimonial', fleet: 'Frota', life: 'Vida', auto: 'Automóvel', liability: 'Responsabilidade civil', corporate: 'Empresarial', other: 'Outros' };
 export const channelLabels = { ligacao: 'Ligação', email: 'E-mail', presencial: 'Presencial', whatsapp: 'WhatsApp' };
 export const resultLabels = { realizado: 'Contato realizado', sem_resposta: 'Sem resposta', invalido: 'Contato inválido', recusado: 'Contato recusado' };
 export const returnLabels = { combinado: 'Combinado com o segurado', proprio: 'Agendado por mim' };
 export const crmToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const crmDate = value => value ? value.slice(0, 10).split('-').reverse().join('/') : 'Não informado';
 export const crmMoney = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-export const combineCrmQuery = (...queries) => ({ $and: queries.filter(q => q && Object.keys(q).length) });
+export const combineCrmQuery = (...queries) => {
+  const clauses = queries.filter(q => q && Object.keys(q).length);
+  return clauses.length ? { $and: clauses } : {};
+};
 export function crmScope(user, seller, search = '') {
   const query = [];
   const email = user?.role === 'master' ? seller : user?.email;

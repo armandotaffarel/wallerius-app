@@ -15,5 +15,5 @@ export default function useCrmRecords(query, sort = '-updated_date') {
     client.invalidateQueries({ queryKey: ['crm-count'] });
     client.invalidateQueries({ queryKey: ['crm-dashboard'] });
   }), [client]);
-  return { rows: list.data?.pages.flatMap(page => page.items) || [], total: total.data, loading: list.isPending, error: list.error || total.error, more: list.hasNextPage, loadingMore: list.isFetchingNextPage, loadMore: list.fetchNextPage, refresh: list.refetch };
+  return { rows: list.data?.pages.flatMap(page => page.items) || [], total: total.data, loading: list.isPending, error: list.error || total.error, more: list.hasNextPage, loadingMore: list.isFetchingNextPage, loadMore: list.fetchNextPage, refresh: () => Promise.all([list.refetch(), total.refetch()]) };
 }
