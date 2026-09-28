@@ -199,6 +199,20 @@ Deno.serve(async (req) => {
       user_name: null,
     });
 
+    // Registro dedicado de exclusão, visível somente pelo master.
+    if (action === 'delete') {
+      try {
+        await svc.entities.ExclusionLog.create({
+          entity_type: entityType,
+          entity_id: ev.entity_id,
+          record_label,
+          previous_values: oldData || {},
+          deleted_by_email: null,
+          deleted_by_name: null,
+        });
+      } catch {}
+    }
+
     // Caso especial: cancelamento/remoção de proposta fechada sem parcelas pagas.
     let cancel = null;
     if (entityType === 'quote' && oldData) {

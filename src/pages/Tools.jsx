@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { BookOpen, MessageSquare, Copy, Check, ShieldCheck, History, Layers } from "lucide-react";
+import { BookOpen, MessageSquare, Copy, Check, ShieldCheck, History, Layers, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import MasterPasswordSettings from "@/components/tools/MasterPasswordSettings";
 import AuditLogPanel from "@/components/tools/AuditLogPanel";
+import ExclusionLogPanel from "@/components/tools/ExclusionLogPanel";
 import PresentationTemplateSettings from "@/components/tools/PresentationTemplateSettings";
 import PropostaTemplateManager from "@/components/tools/PropostaTemplateManager";
 import ReportDispatcher from "@/components/tools/ReportDispatcher";
@@ -186,7 +187,7 @@ export default function Tools() {
   const { userRole } = useOutletContext();
   const [activeTab, setActiveTab] = useState("scripts");
   const tabs = userRole === "master"
-    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "propostatemplates", label: "Modelos por Ramo", icon: Layers }, { id: "reports", label: "Relatórios", icon: Mail }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }]
+    ? [...TABS, { id: "presentation", label: "Modelo de Apresentação", icon: BookOpen }, { id: "propostatemplates", label: "Modelos por Ramo", icon: Layers }, { id: "reports", label: "Relatórios", icon: Mail }, { id: "security", label: "Segurança", icon: ShieldCheck }, { id: "audit", label: "Histórico", icon: History }, { id: "exclusions", label: "Exclusões", icon: Trash2 }]
     : TABS;
 
   return (
@@ -207,7 +208,7 @@ export default function Tools() {
         })}
       </div>
 
-      <div className={["security", "audit", "presentation", "propostatemplates", "reports"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
+      <div className={["security", "audit", "exclusions", "presentation", "propostatemplates", "reports"].includes(activeTab) ? "" : "bg-card border border-border rounded-xl p-6"}>
         {activeTab === "scripts" && <ScriptsLibrary />}
         {activeTab === "quickshare" && <QuickShare />}
         {activeTab === "presentation" && <PresentationTemplateSettings />}
@@ -215,6 +216,7 @@ export default function Tools() {
         {activeTab === "reports" && <ReportDispatcher />}
         {activeTab === "security" && <MasterPasswordSettings />}
         {activeTab === "audit" && <AuditLogPanel />}
+        {activeTab === "exclusions" && <ExclusionLogPanel />}
       </div>
     </div>
   );
