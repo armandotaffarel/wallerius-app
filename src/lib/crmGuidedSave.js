@@ -13,8 +13,14 @@ export default async function crmGuidedSave(form, original, user, owner, contact
   const history = [...(latest?.contact_history || [])];
   const contactChanged = contactOnly || !latest || ['contact_date','contact_channel','contact_result','conversation_notes'].some(k => (latest[k] || '') !== (form[k] || ''));
   if (contactChanged) {
+    let contactNumber = null, contactCode = '';
+    try {
+      const res = await base44.functions.invoke('nextContactNumber', {});
+      contactNumber = res?.data?.contact_number || null;
+      contactCode = res?.data?.contact_code || '';
+    } catch (_e) { /* falha da numeração não bloqueia o registro do contato */ }
     if (latest?.conversation_notes && history.length === 0) history.push({ date: (latest.last_contact || latest.first_contact_date || '').slice(0,10), notes: latest.conversation_notes, user_name: latest.salesperson_name || '' });
-    history.push({ recorded_at: now, date: form.contact_date, channel: form.contact_channel, result: form.contact_result, notes: form.conversation_notes, return_kind: form.return_kind || '', next_followup: form.next_followup || '', next_followup_time: form.next_followup_time || '', next_action: form.next_action || '', user_name: getUserDisplayName(user) });
+    history.push({ contact_number: contactNumber, contact_code: contactCode, recorded_at: now, date: form.contact_date, channel: form.contact_channel, result: form.contact_result, notes: form.conversation_notes, return_kind: form.return_kind || '', next_followup: form.next_followup || '', next_followup_time: form.next_followup_time || '', next_action: form.next_action || '', user_name: getUserDisplayName(user) });
     patch.contact_history = history;
     patch.last_contact = `${form.contact_date}T12:00:00-03:00`;
   }

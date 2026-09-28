@@ -33,11 +33,22 @@ export default function RegistrarContatoDialog({ open, onOpenChange, opp, user, 
       const now = new Date().toISOString();
       const me = user || (await base44.auth.me().catch(() => null));
       const displayName = me ? getUserDisplayName(me) : "";
+      // Número sequencial único deste contato (distinto do nº do processo de cotação)
+      let contactNumber = null, contactCode = "";
+      try {
+        const res = await base44.functions.invoke("nextContactNumber", {});
+        contactNumber = res?.data?.contact_number || null;
+        contactCode = res?.data?.contact_code || "";
+      } catch (_e) { /* falha da numeração não bloqueia o registro do contato */ }
+      const latest = await base44.entities.CRMOpportunity.get(opp.id);
+      const history = [...(latest?.contact_history || [])];
+      history.push({ contact_number: contactNumber, contact_code: contactCode, recorded_at: now, date: now.slice(0, 10), channel: "ligacao", result: "realizado", notes: notes || "", user_name: displayName });
       const update = {
         last_contact: now,
         next_followup: nextFollowup || null,
         last_movement_at: now,
         conversation_notes: notes || "",
+        contact_history: history,
       };
       await base44.entities.CRMOpportunity.update(opp.id, update);
       await base44.entities.Task.create({

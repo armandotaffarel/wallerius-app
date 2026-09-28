@@ -160,15 +160,8 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                     {/* AÇÕES */}
                     <td className="px-5 py-4 align-top">
                       <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" onClick={() => onOpen(o)}>Abrir histórico</Button>
-                        {o.quotation_id ? (
-                          <Button size="sm" variant="outline" asChild>
-                            <Link to={`/quote-process?id=${o.quotation_id}`}>Fechamento</Link>
-                          </Button>
-                        ) : (
-                          <Button size="sm" variant="outline" onClick={() => onQuote(o)}>Fechamento</Button>
-                        )}
-                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setEncerrarOpp(o)}>Encerrar contato</Button>
+                        <Button size="sm" variant="outline" onClick={() => onOpen(o)}>Abrir processo</Button>
+                        <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setEncerrarOpp(o)}>Encerrar contato</Button>
                       </div>
                     </td>
                   </tr>
