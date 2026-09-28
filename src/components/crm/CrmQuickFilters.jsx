@@ -29,7 +29,7 @@ export default function CrmQuickFilters({
           value={responsibleFilter || "all"}
           onValueChange={(v) => setResponsibleFilter(v === "all" ? null : v)}
         >
-          <SelectTrigger className="w-56 bg-card shrink-0">
+          <SelectTrigger aria-label="Filtrar por responsável" className="w-56 bg-card shrink-0">
             <SelectValue placeholder="Todos os responsáveis" />
           </SelectTrigger>
           <SelectContent>

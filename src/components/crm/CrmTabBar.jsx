@@ -62,7 +62,7 @@ export default function CrmTabBar({
               value={viewAsVendedor || "equipe"}
               onValueChange={(v) => setViewAsVendedor(v === "equipe" ? null : v)}
             >
-              <SelectTrigger className="h-8 w-52 text-xs bg-muted/40 border-0 shadow-none">
+              <SelectTrigger aria-label="Visão do CRM" className="h-8 w-52 text-xs bg-muted/40 border-0 shadow-none">
                 <span className="inline-flex items-center gap-1.5">
                   <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                   <SelectValue />

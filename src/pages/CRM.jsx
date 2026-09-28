@@ -7,6 +7,7 @@ import CrmExpiryTab from '@/components/crm/CrmExpiryTab';
 import CrmGuidedForm from '@/components/crm/CrmGuidedForm';
 import CrmOpportunityDetail from '@/components/crm/CrmOpportunityDetail';
 import crmGuidedSave from '@/lib/crmGuidedSave';
+import CrmPipelineTab from '@/components/crm/CrmPipelineTab';
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Plus, LayoutGrid, List, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ import CrmKpiCard from "@/components/crm/CrmKpiCard";
 import CrmTabBar from "@/components/crm/CrmTabBar";
 import CrmQuickFilters from "@/components/crm/CrmQuickFilters";
 import ClientNameLink from "@/components/crm/ClientNameLink";
-import { normalizeStage } from "@/lib/crmStageMap";
+import { normalizeStage, CRM_STAGES_NEW } from "@/lib/crmStageMap";
 import { getPeriodRange, isDateInRange } from "@/lib/periodPresets";
 
 const BASE_STAGES = [
@@ -115,9 +116,11 @@ export default function CRM() {
   }, []);
 
   const STAGES = useMemo(() => [
-    ...BASE_STAGES,
+    ...CRM_STAGES_NEW.map(stage => {
+      const legacy = [...BASE_STAGES, ...TERMINAL_STAGES].find(item => normalizeStage(item.id) === stage.id);
+      return legacy || stage;
+    }),
     ...customStages.map(cs => ({ id: cs.id, label: cs.label, color: CUSTOM_COLOR, custom: true })),
-    ...TERMINAL_STAGES,
   ], [customStages]);
 
   const periodRange = getPeriodRange(periodKey, customRange);
@@ -170,7 +173,7 @@ export default function CRM() {
   };
 
   const handleDeleteStage = async (stage) => {
-    if (byStage(stage.id).length > 0) { toast({ title: "Não é possível excluir", description: "Mova as oportunidades desta coluna antes de excluí-la.", variant: "destructive" }); return; }
+    if (await base44.entities.CRMOpportunity.count({ stage: stage.id }) > 0) { toast({ title: "Não é possível excluir", description: "Mova as oportunidades desta coluna antes de excluí-la.", variant: "destructive" }); return; }
     await base44.entities.BoardStage.delete(stage.id); load();
   };
 
@@ -223,7 +226,7 @@ export default function CRM() {
         search={search}
         setSearch={setSearch}
         responsibleFilter={responsibleFilter}
-        setResponsibleFilter={setResponsibleFilter}
+        setResponsibleFilter={(value) => { setResponsibleFilter(value); if (isMaster) setViewAsVendedor(null); }}
         vendedorOptions={vendedorOptions}
         isMaster={isMaster}
       />
@@ -234,7 +237,7 @@ export default function CRM() {
           setActiveTab={setActiveTab}
           isMaster={isMaster}
           viewAsVendedor={viewAsVendedor}
-          setViewAsVendedor={setViewAsVendedor}
+          setViewAsVendedor={(value) => { setViewAsVendedor(value); setResponsibleFilter(null); }}
           vendedorOptions={vendedorOptions}
         />
 
@@ -243,96 +246,7 @@ export default function CRM() {
         <TabsContent value="vencimentos"><CrmExpiryTab user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} /></TabsContent>
 
         <TabsContent value="pipeline" className="space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <CrmKpiCard label="Pipeline potencial" value={`R$ ${Math.round(pipeValue/1000)} mil`} sub={`${pipeOpen.length} oportunidades`} tone="blue" />
-            <CrmKpiCard label="Sem movimento" value={String(semMovPipe.length)} sub="há mais de 7 dias" tone="orange" />
-            <CrmKpiCard label="Prontas para cotar" value={String(prontasPipe.length)} sub="dados completos" tone="purple" />
-            <CrmKpiCard label="Em cotação" value={String(emCotPipe.length)} sub={`R$ ${Math.round(emCotPipe.reduce((s,o)=>s+(o.estimated_premium||0),0)/1000)} mil potenciais`} tone="blue" />
-            <CrmKpiCard label="Propostas apresentadas" value={String(propostasPipe.length)} sub={`R$ ${Math.round(propostasPipe.reduce((s,o)=>s+(o.estimated_premium||0),0)/1000)} mil potenciais`} tone="green" />
-          </div>
-          {/* Filtros do pipeline */}
-          <div className="flex items-center gap-3">
-            <PeriodFilter value={periodKey} onChange={setPeriodKey} customRange={customRange} onCustomRangeChange={setCustomRange} />
-            <Button variant="outline" size="icon" onClick={() => setView(v => v === "kanban" ? "list" : "kanban")} className="shrink-0">
-              {view === "kanban" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
-            </Button>
-          </div>
-
-          {loading ? (
-            <div className="flex items-center justify-center h-48"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-          ) : view === "kanban" ? (
-            <DragDropContext onDragEnd={onDragEnd}>
-              <div className="kanban-scrollbar" style={{ display: "flex", gap: "12px", overflowX: "auto", overflowY: "hidden", paddingBottom: "12px", width: "100%", height: "calc(100vh - 360px)", minHeight: "300px" }}>
-                {STAGES.map(stage => (
-                  <div key={stage.id} style={{ minWidth: "260px", width: "260px", flexShrink: 0, display: "flex", flexDirection: "column", height: "100%" }}>
-                    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-full" style={{ borderTop: `2px solid ${stage.color}` }}>
-                      <div className="px-3 py-2.5 flex items-center justify-between border-b border-border/50 shrink-0">
-                        <span className="text-xs font-semibold text-foreground">{stage.label}</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{byStage(stage.id).length}</span>
-                          {stage.custom && <button onClick={() => handleDeleteStage(stage)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" /></button>}
-                        </div>
-                      </div>
-                      <Droppable droppableId={stage.id}>
-                        {(provided, snapshot) => (
-                          <div ref={provided.innerRef} {...provided.droppableProps} style={{ padding: "8px", minHeight: "80px", overflowY: "auto", flex: 1 }} className={`kanban-scrollbar ${snapshot.isDraggingOver ? "bg-primary/5" : ""}`}>
-                            {byStage(stage.id).map((opp, index) => (
-                              <Draggable key={opp.id} draggableId={opp.id} index={index}>
-                                {(prov) => (
-                                  <div ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} style={{ ...prov.draggableProps.style, marginBottom: "8px" }}>
-                                    <OpportunityCard opp={opp} userRole={user?.role} onEdit={() => { setEditing(opp); setModalOpen(true); }} onDelete={() => handleDelete(opp.id)} onCreateQuote={(opp) => setCreateQuoteOpp(opp)} />
-                                  </div>
-                                )}
-                              </Draggable>
-                            ))}
-                            {provided.placeholder}
-                          </div>
-                        )}
-                      </Droppable>
-                    </div>
-                  </div>
-                ))}
-                <div style={{ minWidth: "140px", flexShrink: 0 }}>
-                  <button onClick={() => setColumnDialogOpen(true)} className="w-full h-full min-h-[80px] border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors">
-                    <Plus className="h-4 w-4" /><span className="text-xs">Nova Coluna</span>
-                  </button>
-                </div>
-              </div>
-            </DragDropContext>
-          ) : (
-            <div className="bg-card border border-border rounded-xl overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/30">
-                      {["Cliente", "Produto", "Prêmio Est.", "Estágio", "Criado em", "Atualizado em", "Retorno", "Criado por", ""].map(h => (
-                        <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map(o => {
-                      const stage = STAGES.find(s => s.id === o.stage);
-                      return (
-                        <tr key={o.id} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setEditing(o); setModalOpen(true); }}>
-                          <td className="px-4 py-3 text-sm font-medium text-foreground"><ClientNameLink clientId={o.client_id} name={o.client_name} /></td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{o.product || "-"}</td>
-                          <td className="px-4 py-3 text-sm text-foreground">{o.estimated_premium ? `R$ ${o.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
-                          <td className="px-4 py-3 text-xs text-foreground">{stage?.label || o.stage}</td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground">{o.created_date ? new Date(o.created_date).toLocaleDateString("pt-BR") : "-"}</td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground">{o.updated_date ? new Date(o.updated_date).toLocaleDateString("pt-BR") : "-"}</td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground">{o.next_followup ? new Date(o.next_followup).toLocaleDateString("pt-BR") : "-"}</td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground italic">{o.salesperson_name || "-"}</td>
-                          <td className="px-4 py-3" />
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {filtered.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">Nenhuma oportunidade</div>}
-            </div>
-          )}
+          <CrmPipelineTab user={user} seller={viewAsVendedor || responsibleFilter} search={search} stages={STAGES} onEdit={openEditor} onDelete={handleDelete} onQuote={setCreateQuoteOpp} onCreateStage={() => setColumnDialogOpen(true)} onDeleteStage={handleDeleteStage} />
         </TabsContent>
 
         <TabsContent value="tarefas">
