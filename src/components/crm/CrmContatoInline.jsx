@@ -129,9 +129,9 @@ export default function CrmContatoInline({ opp, onSaved }) {
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Tipo de retorno (opcional)</Label>
+          <Label className="text-xs text-muted-foreground">Tipo de retorno <span className="text-destructive">*</span></Label>
           <Select value={returnKind} onValueChange={setReturnKind}>
-            <SelectTrigger className="w-full"><SelectValue placeholder="Não informado" /></SelectTrigger>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Selecione o tipo de retorno" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="combinado">Combinado com segurado</SelectItem>
               <SelectItem value="proprio">Agendado pelo vendedor</SelectItem>
@@ -160,7 +160,7 @@ export default function CrmContatoInline({ opp, onSaved }) {
           <Label className="text-xs text-muted-foreground">Próxima ação (opcional)</Label>
           <Input value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="Ex.: Enviar proposta, retornar ligação..." />
         </div>
-        <Button onClick={handleSave} disabled={saving || !notes.trim()}>
+        <Button onClick={handleSave} disabled={saving || !notes.trim() || !returnKind}>
           {saving ? "Salvando…" : "Registrar contato"}
         </Button>
       </div>
