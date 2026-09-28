@@ -10,7 +10,6 @@ import CadastroForm from "@/components/quoteprocess/CadastroForm";
 import RegistrationSummary from "@/components/quoteprocess/RegistrationSummary";
 import ProposalsSection from "@/components/quoteprocess/ProposalsSection";
 import PendencyPanel, { RequestPendencyDialog } from "@/components/quoteprocess/PendencyPanel";
-import ClosingForm from "@/components/quoteprocess/ClosingForm";
 import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
 import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
 import OperatorAssignPanel from "@/components/quoteprocess/OperatorAssignPanel";
@@ -210,7 +209,7 @@ export default function QuoteProcess() {
         </div>
       )}
 
-      {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada", "enviada_vendedor", "proposta_apresentada", "em_negociacao"].includes(quote.status) && (
+      {["em_cotacao", "em_negociacao_seguradora", "pendencia_informacoes", "revisao_solicitada", "enviada_vendedor", "proposta_apresentada", "em_negociacao", "negociacao_fechada", "dados_fechamento_pendente"].includes(quote.status) && (
         <ProposalsSection
           quote={quote}
           proposals={proposals}
@@ -236,14 +235,6 @@ export default function QuoteProcess() {
         </div>
       )}
 
-      {["negociacao_fechada", "dados_fechamento_pendente"].includes(quote.status) && (
-        <ClosingForm
-          quote={quote}
-          canEdit={isOwner || isMaster}
-          onSaveDraft={(data) => invoke("save_closing_data", data)}
-          onSendToTransmission={(data) => invoke("send_to_transmission", data)}
-        />
-      )}
 
       {["aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida"].includes(quote.status) && (
         <TransmissionPanel
