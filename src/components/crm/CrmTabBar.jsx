@@ -11,7 +11,6 @@ const CRM_TABS = [
   { key: "registros", label: "Todos os registros" },
   { key: "agenda", label: "Minha agenda" },
   { key: "vencimentos", label: "Vencimentos" },
-  { key: "pipeline", label: "Pipeline" },
   { key: "tarefas", label: "Tarefas" },
   { key: "avisos", label: "Avisos" },
 ];

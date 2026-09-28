@@ -10,7 +10,7 @@ import CrmSituationBadge from '@/components/crm/CrmSituationBadge';
 import CrmKpiCard from '@/components/crm/CrmKpiCard';
 import PeriodFilter from '@/components/shared/PeriodFilter';
 import { crmScope, combineCrmQuery, situationQueries, situationOf, situationLabels, productLabels, originLabels, resultLabels, crmDate, crmMoney } from '@/lib/crmWorkspace';
-import { normalizeStage } from '@/lib/crmStageMap';
+import { normalizeStage, stageLabel, stageColor } from '@/lib/crmStageMap';
 import { pipelineTotal } from '@/lib/crmPipeline';
 import { getPeriodRange } from '@/lib/periodPresets';
 
@@ -112,10 +112,10 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
       {/* Tabela de registros */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[1040px] text-sm">
             <thead className="bg-muted/30">
               <tr>
-                {['Cliente / Oportunidade', 'Ramos / Origem', 'Situação', 'Último registro', 'Ações'].map(h => (
+                {['Cliente / Oportunidade', 'Ramos / Origem', 'Etapa', 'Situação', 'Último registro', 'Ações'].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</th>
                 ))}
               </tr>
@@ -135,6 +135,13 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                     <td className="px-5 py-4 align-top">
                       <p>{o.ramo || productLabels[o.product] || 'A identificar'}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{originLabels[o.origin] || o.prospection_agent_name || 'Origem não informada'}</p>
+                    </td>
+                    {/* ETAPA DO FUNIL */}
+                    <td className="px-5 py-4 align-top">
+                      <span className="inline-flex items-center gap-2 text-xs font-medium" style={{ color: stageColor(o.stage) }}>
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: stageColor(o.stage) }} />
+                        {stageLabel(o.stage)}
+                      </span>
                     </td>
                     {/* SITUAÇÃO */}
                     <td className="px-5 py-4 align-top">
@@ -163,7 +170,7 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                 );
               })}
               {!data.loading && !data.error && !data.rows.length && (
-                <tr><td colSpan={5} className="p-10 text-center text-muted-foreground">Nenhum registro neste filtro.</td></tr>
+                <tr><td colSpan={6} className="p-10 text-center text-muted-foreground">Nenhum registro neste filtro.</td></tr>
               )}
             </tbody>
           </table>
