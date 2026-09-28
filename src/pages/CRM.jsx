@@ -176,7 +176,7 @@ export default function CRM() {
 
         <TabsContent value="avisos">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <AlertasTab base={{ opportunities: filtered, tasks, quotes: [], clients: [] }} vendedores={vendedores} isVendedor={!isMaster} isMaster={isMaster} user={user} />}
+            : <AlertasTab base={{ opportunities: filtered, tasks: tasks.filter(t => t.opportunity_id), quotes: [], clients: [] }} vendedores={isMaster && !viewAsVendedor ? vendedores : []} isVendedor={!isMaster} isMaster={isMaster} user={user} scopeEmail={viewAsVendedor || (user?.role === 'vendedor' ? user.email : null)} />}
         </TabsContent>
 
         <TabsContent value="desempenho">

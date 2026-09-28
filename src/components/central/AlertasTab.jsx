@@ -28,7 +28,7 @@ const PRIORITY_STYLES = {
   informativo: "bg-muted text-muted-foreground border-border",
 };
 
-export default function AlertasTab({ base, vendedores, isVendedor, isMaster, user }) {
+export default function AlertasTab({ base, vendedores, isVendedor, isMaster, user, scopeEmail }) {
   const [alerts, setAlerts] = useState([]);
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +36,10 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  // Escopo efetivo: vendedor vê só os seus; master "Ver como" filtra pelo vendedor
+  // selecionado; master sem seleção vê toda a equipe.
+  const effectiveScope = scopeEmail || (isVendedor ? user?.email : null);
 
   const loadAlerts = async () => {
     try {
@@ -52,18 +56,19 @@ export default function AlertasTab({ base, vendedores, isVendedor, isMaster, use
 
   useEffect(() => { loadAlerts(); }, []);
 
-  // Vendedor: apenas alertas dirigidos a ele
+  // Filtra pelo escopo do vendedor (próprio ou "Ver como"). Sem escopo, master
+  // vê todos os alertas da equipe.
   const myAlerts = useMemo(() =>
-    isVendedor ? alerts.filter(a => a.vendedor_email === user?.email) : alerts,
-  [alerts, isVendedor, user]);
+    effectiveScope ? alerts.filter(a => a.vendedor_email === effectiveScope) : alerts,
+  [alerts, effectiveScope]);
 
-  // Vendedor vê apenas os alertas gerados do seu CRM/Tarefas (sem persistir).
-  // Master vê todos os alertas gerados da equipe.
+  // Gera alertas somente dos processos no CRM (oportunidades + tarefas vinculadas).
+  // Vendedor/escopo vê apenas os seus; master sem seleção vê a equipe inteira.
   const newAlerts = useMemo(() => {
     const generated = generateAlerts(base, vendedores, alerts, rules);
-    if (isVendedor) return generated.filter((a) => a.vendedor_email === user?.email);
+    if (effectiveScope) return generated.filter((a) => a.vendedor_email === effectiveScope);
     return generated;
-  }, [base, vendedores, alerts, rules, isVendedor, user]);
+  }, [base, vendedores, alerts, rules, effectiveScope]);
 
   const allOpen = useMemo(() => {
     const open = myAlerts.filter((a) => a.status === "aberto");
