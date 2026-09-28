@@ -1,24 +1,81 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { CalendarPlus, ClipboardList, Pencil, FileText } from 'lucide-react';
 import StoredDocumentLink from '@/components/shared/StoredDocumentLink';
 import CrmOpportunityHistory from '@/components/crm/CrmOpportunityHistory';
+import CreateTaskFromOpportunityDialog from '@/components/crm/CreateTaskFromOpportunityDialog';
+import { useToast } from '@/components/ui/use-toast';
+import { base44 } from '@/api/base44Client';
 import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, terminalStages, productLabels } from '@/lib/crmWorkspace';
 import { stageLabel } from '@/lib/crmStageMap';
-export default function CrmOpportunityDetail({opp,onBack,onEdit,onContact,onQuote}) {
-  return <div className="space-y-6" data-testid="crm-opportunity-detail">
-    <div className="flex flex-wrap justify-between items-start gap-4"><div><p className="text-xs text-muted-foreground mb-2">CRM / Pipeline · {opp.salesperson_name||'Responsável não informado'}</p><h1 className="text-2xl font-heading font-bold">{opp.client_name}</h1><p className="text-sm text-muted-foreground mt-1">{[opp.city,opp.state].filter(Boolean).join(' / ')} · {opp.client_cpf_cnpj||'Documento não informado'}</p></div><Button variant="outline" onClick={onBack}>Voltar aos registros</Button></div>
-    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)] gap-6 items-start">
-      <div className="space-y-5"><section className="rounded-xl border border-border bg-card p-5 space-y-4"><span className="text-[10px] uppercase tracking-wider rounded bg-muted px-2 py-1">{stageLabel(opp.stage)}</span><div><h2 className="font-heading font-semibold mt-3">Próxima ação</h2><p className="text-xs text-muted-foreground mt-1">{resultLabels[opp.contact_result]||'Contato a classificar'} · {returnLabels[opp.return_kind]||'Tipo de retorno não informado'}</p><p className="text-lg font-medium mt-3">{crmDate(opp.next_followup)} {opp.next_followup_time}</p><p className="text-sm mt-1">{opp.next_action||'Próxima ação a definir'}</p></div><div className="flex flex-wrap gap-2">{!terminalStages.includes(opp.stage)&&<Button onClick={()=>onContact(opp)}>Registrar contato</Button>}<Button variant="outline" onClick={()=>onEdit(opp)}>Editar cadastro</Button>{opp.quotation_id?<Button asChild variant="outline"><Link to={`/quote-process?id=${opp.quotation_id}`}>Abrir cotação / fechamento</Link></Button>:<Button variant="outline" onClick={()=>onQuote(opp)}>Preparar cotação</Button>}</div></section>
-        <CrmOpportunityHistory opp={opp}/>
+
+export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, onQuote }) {
+  const { toast } = useToast();
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+
+  const handleTaskCreated = () => {
+    toast({ title: 'Tarefa criada', description: 'A tarefa foi vinculada a esta oportunidade.' });
+  };
+
+  return (
+    <div className="space-y-6" data-testid="crm-opportunity-detail">
+      <div className="flex flex-wrap justify-between items-start gap-4">
+        <div>
+          <p className="text-xs text-muted-foreground mb-2">CRM / Pipeline · {opp.salesperson_name || 'Responsável não informado'}</p>
+          <h1 className="text-2xl font-heading font-bold">{opp.client_name}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{[opp.city, opp.state].filter(Boolean).join(' / ')} · {opp.client_cpf_cnpj || 'Documento não informado'}</p>
+        </div>
+        <Button variant="outline" onClick={onBack}>Voltar aos registros</Button>
       </div>
-      <aside className="rounded-xl border border-border bg-card p-5 space-y-5">
-        <div><h2 className="font-heading font-semibold">Dados da oportunidade</h2><p className="text-sm mt-3">{opp.ramo||productLabels[opp.product]||'Ramo a identificar'}</p><p className="text-xs text-muted-foreground mt-1">{opp.client_phone||'Telefone não informado'}<br/>{opp.client_email||'E-mail não informado'}</p></div>
-        <div className="border-t border-border pt-4 text-sm space-y-2"><p><span className="text-muted-foreground">Prêmio estimado: </span>{crmMoney(opp.estimated_premium)}</p><p><span className="text-muted-foreground">Seguradora atual: </span>{opp.current_insurer||'Não informada'}</p><p><span className="text-muted-foreground">Vencimento: </span>{crmDate(opp.current_policy_end_date)}</p><p><span className="text-muted-foreground">Canal: </span>{channelLabels[opp.contact_channel]||'Não informado'}</p></div>
-        <div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Demanda e bens</h3><p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{opp.risk_description||'Não informado'}</p>{(opp.insured_items||[]).map((item,i)=><p key={i} className="text-sm mt-1">{item}</p>)}</div>
-        {opp.notes&&<div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Observações</h3><p className="text-sm mt-2 whitespace-pre-wrap">{opp.notes}</p></div>}
-        {opp.loss_reason&&<p className="text-sm">Motivo da perda: {opp.loss_reason}</p>}
-        <div className="border-t border-border pt-4 space-y-2"><h3 className="text-sm font-medium">Documentos</h3>{(opp.documents||[]).map((d,i)=><div key={i} className="text-xs break-words"><StoredDocumentLink uri={d.url} label={d.name}/></div>)}{!opp.documents?.length&&<p className="text-xs text-muted-foreground">Nenhum documento anexado.</p>}</div>
-      </aside>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)] gap-6 items-start">
+        <div className="space-y-5">
+          <section className="rounded-xl border border-border bg-card p-5 space-y-4">
+            <span className="text-[10px] uppercase tracking-wider rounded bg-muted px-2 py-1">{stageLabel(opp.stage)}</span>
+            <div>
+              <h2 className="font-heading font-semibold mt-3">Próxima ação</h2>
+              <p className="text-xs text-muted-foreground mt-1">{resultLabels[opp.contact_result] || 'Contato a classificar'} · {returnLabels[opp.return_kind] || 'Tipo de retorno não informado'}</p>
+              <p className="text-lg font-medium mt-3">{crmDate(opp.next_followup)} {opp.next_followup_time}</p>
+              <p className="text-sm mt-1">{opp.next_action || 'Próxima ação a definir'}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!terminalStages.includes(opp.stage) && <Button onClick={() => onContact(opp)}><CalendarPlus className="h-4 w-4 mr-2" />Criar agenda</Button>}
+              <Button variant="outline" onClick={() => setTaskDialogOpen(true)}><ClipboardList className="h-4 w-4 mr-2" />Criar tarefa</Button>
+              <Button variant="outline" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-2" />Editar cadastro</Button>
+              {opp.quotation_id
+                ? <Button asChild variant="outline"><Link to={`/quote-process?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-2" />Abrir cotação / fechamento</Link></Button>
+                : <Button variant="outline" onClick={() => onQuote(opp)}>Preparar cotação</Button>}
+            </div>
+          </section>
+          <CrmOpportunityHistory opp={opp} />
+        </div>
+        <aside className="rounded-xl border border-border bg-card p-5 space-y-5">
+          <div>
+            <h2 className="font-heading font-semibold">Dados da oportunidade</h2>
+            <p className="text-sm mt-3">{opp.ramo || productLabels[opp.product] || 'Ramo a identificar'}</p>
+            <p className="text-xs text-muted-foreground mt-1">{opp.client_phone || 'Telefone não informado'}<br />{opp.client_email || 'E-mail não informado'}</p>
+          </div>
+          <div className="border-t border-border pt-4 text-sm space-y-2">
+            <p><span className="text-muted-foreground">Prêmio estimado: </span>{crmMoney(opp.estimated_premium)}</p>
+            <p><span className="text-muted-foreground">Seguradora atual: </span>{opp.current_insurer || 'Não informada'}</p>
+            <p><span className="text-muted-foreground">Vencimento: </span>{crmDate(opp.current_policy_end_date)}</p>
+            <p><span className="text-muted-foreground">Canal: </span>{channelLabels[opp.contact_channel] || 'Não informado'}</p>
+          </div>
+          <div className="border-t border-border pt-4">
+            <h3 className="text-sm font-medium">Demanda e bens</h3>
+            <p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{opp.risk_description || 'Não informado'}</p>
+            {(opp.insured_items || []).map((item, i) => <p key={i} className="text-sm mt-1">{item}</p>)}
+          </div>
+          {opp.notes && <div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Observações</h3><p className="text-sm mt-2 whitespace-pre-wrap">{opp.notes}</p></div>}
+          {opp.loss_reason && <p className="text-sm">Motivo da perda: {opp.loss_reason}</p>}
+          <div className="border-t border-border pt-4 space-y-2">
+            <h3 className="text-sm font-medium">Documentos</h3>
+            {(opp.documents || []).map((d, i) => <div key={i} className="text-xs break-words"><StoredDocumentLink uri={d.url} label={d.name} /></div>)}
+            {!opp.documents?.length && <p className="text-xs text-muted-foreground">Nenhum documento anexado.</p>}
+          </div>
+        </aside>
+      </div>
+      <CreateTaskFromOpportunityDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} opp={opp} onCreated={handleTaskCreated} />
     </div>
-  </div>;
+  );
 }

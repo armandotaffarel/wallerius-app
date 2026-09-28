@@ -241,7 +241,7 @@ export default function CRM() {
           vendedorOptions={vendedorOptions}
         />
 
-        <TabsContent value="registros"><CrmRecordsTable user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} /></TabsContent>
+        <TabsContent value="registros"><CrmRecordsTable user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} onQuote={setCreateQuoteOpp} /></TabsContent>
         <TabsContent value="agenda"><CrmAgendaTab user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} onContact={openContact} /></TabsContent>
         <TabsContent value="vencimentos"><CrmExpiryTab user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} /></TabsContent>
 

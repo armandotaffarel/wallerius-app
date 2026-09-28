@@ -1,3 +1,4 @@
+import { normalizeStage } from '@/lib/crmStageMap';
 export const terminalStages = ['won', 'emissao', 'lost', 'perdido'];
 export const activeCrmQuery = { stage: { $nin: terminalStages } };
 export const failedResults = ['sem_resposta', 'invalido', 'recusado'];
@@ -22,6 +23,44 @@ export function crmScope(user, seller, search = '') {
   }
   return query.length ? { $and: query } : {};
 }
+// Classificação da "situação" do registro para a aba Todos os registros.
+// Cores por importância: azul (andamento), âmbar (fechamento parcial — atenção),
+// verde (fechado — sucesso), cinza (encerrado — neutro).
+export const situationLabels = {
+  andamento: 'Em andamento',
+  fechamento_parcial: 'Fechamento parcial',
+  fechado: 'Fechado',
+  encerrado: 'Encerrado',
+};
+export const situationStyles = {
+  andamento: { badge: 'bg-primary/10 text-primary border-primary/30', dot: 'bg-primary' },
+  fechamento_parcial: { badge: 'bg-chart-3/10 text-chart-3 border-chart-3/30', dot: 'bg-chart-3' },
+  fechado: { badge: 'bg-secondary/10 text-secondary border-secondary/30', dot: 'bg-secondary' },
+  encerrado: { badge: 'bg-muted text-muted-foreground border-border', dot: 'bg-muted-foreground' },
+};
+export const situationOf = (opp) => {
+  const stage = normalizeStage(opp.stage);
+  if (['emissao', 'won'].includes(opp.stage) || stage === 'emissao') return 'fechado';
+  if (['perdido', 'lost'].includes(opp.stage) || stage === 'perdido') return 'encerrado';
+  const hasQuote = opp.quotation_id && String(opp.quotation_id).trim() !== '';
+  const inNegotiation = ['negociacao', 'proposta_apresentada', 'proposal', 'negotiation'].includes(stage) || ['negotiation', 'proposal'].includes(opp.stage);
+  if (hasQuote && inNegotiation) return 'fechamento_parcial';
+  return 'andamento';
+};
+// Queries MongoDB para cada situação (combinar com crmScope via $and).
+export const situationQueries = {
+  andamento: { $and: [
+    { stage: { $nin: ['won', 'emissao', 'lost', 'perdido'] } },
+    { $or: [
+      { quotation_id: { $in: [null, ''] } },
+      { stage: { $nin: ['negociacao', 'proposta_apresentada', 'proposal', 'negotiation'] } },
+    ] },
+  ] },
+  fechamento_parcial: { quotation_id: { $nin: [null, ''] }, stage: { $in: ['negociacao', 'proposta_apresentada', 'proposal', 'negotiation'] } },
+  fechado: { stage: { $in: ['emissao', 'won'] } },
+  encerrado: { stage: { $in: ['perdido', 'lost'] } },
+};
+export const originLabels = { indication: 'Indicação', pivot: 'Pivô', prospecting: 'Prospecção', whatsapp: 'WhatsApp', event: 'Evento', other: 'Outros' };
 export const queueQueries = {
   combinado: { contact_result: 'realizado', return_kind: 'combinado' },
   proprio: { contact_result: 'realizado', return_kind: 'proprio' },
