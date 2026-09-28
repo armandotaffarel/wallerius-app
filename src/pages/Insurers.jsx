@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function Insurers() {
   const { toast } = useToast();
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [insurers, setInsurers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
@@ -45,8 +47,10 @@ export default function Insurers() {
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Insurer.delete(id);
-    setInsurers((prev) => prev.filter((i) => i.id !== id));
+    requestDeleteConfirmation(async () => {
+      await base44.entities.Insurer.delete(id);
+      setInsurers((prev) => prev.filter((i) => i.id !== id));
+    });
   };
 
   return (

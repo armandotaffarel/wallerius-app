@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { StickyNote, Bell, Info, CheckSquare, Plus, Trash2, Check, Calendar, Edit3 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ const PRIORITIES = {
 };
 
 export default function VendedorNotasTab({ user, vendedores, isMaster }) {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("todos");
@@ -102,13 +104,14 @@ export default function VendedorNotasTab({ user, vendedores, isMaster }) {
   };
 
   const remove = async (note) => {
-    if (!window.confirm("Excluir esta anotação?")) return;
-    try {
-      await base44.entities.VendedorNote.delete(note.id);
-      setNotes(prev => prev.filter(n => n.id !== note.id));
-    } catch (e) {
-      toast({ title: "Erro ao excluir", variant: "destructive" });
-    }
+    requestDeleteConfirmation(async () => {
+      try {
+        await base44.entities.VendedorNote.delete(note.id);
+        setNotes(prev => prev.filter(n => n.id !== note.id));
+      } catch (e) {
+        toast({ title: "Erro ao excluir", variant: "destructive" });
+      }
+    }, "Excluir esta anotação?");
   };
 
   return (

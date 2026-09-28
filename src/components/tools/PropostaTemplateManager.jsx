@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Layers, Trash2, Loader2, FileText, Shield, LifeBuoy, ScrollText, Package, Info } from "lucide-react";
@@ -14,6 +15,7 @@ const COUNT_META = [
 ];
 
 export default function PropostaTemplateManager() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [items, setItems] = useState(null);
   const [ramoFilter, setRamoFilter] = useState("all");
   const [removing, setRemoving] = useState(null);
@@ -30,14 +32,15 @@ export default function PropostaTemplateManager() {
     : [];
 
   const remove = async (id) => {
-    if (!window.confirm("Excluir este modelo de proposta?")) return;
-    setRemoving(id);
-    try {
-      await base44.entities.PropostaTemplate.delete(id);
-      await load();
-    } finally {
-      setRemoving(null);
-    }
+    requestDeleteConfirmation(async () => {
+      setRemoving(id);
+      try {
+        await base44.entities.PropostaTemplate.delete(id);
+        await load();
+      } finally {
+        setRemoving(null);
+      }
+    }, "Excluir este modelo de proposta?");
   };
 
   return (

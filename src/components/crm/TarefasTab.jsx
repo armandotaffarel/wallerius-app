@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { Plus, Flag, Trash2, Link2, Edit, ArrowRight, CheckCircle2, RotateCcw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { getUserDisplayName } from "@/lib/userDisplay";
@@ -40,6 +41,7 @@ const isDueToday = (t) => {
 // Qualquer mudança de status exige observação obrigatória (TaskStatusChangeDialog),
 // registrada no histórico da tarefa.
 export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, viewAsVendedor, search, responsibleFilter }) {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const { toast } = useToast();
   const [taskStages, setTaskStages] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -134,7 +136,7 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     setEditing(null);
   };
 
-  const handleDelete = async (id) => { await base44.entities.Task.delete(id); setTasks((prev) => prev.filter((t) => t.id !== id)); };
+  const handleDelete = async (id) => { requestDeleteConfirmation(async () => { await base44.entities.Task.delete(id); setTasks((prev) => prev.filter((t) => t.id !== id)); }); };
 
   const handleToggleComplete = async (task) => {
     if (!task.completed) {

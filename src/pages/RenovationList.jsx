@@ -6,6 +6,7 @@ import {
   MoreHorizontal, RotateCw, LayoutGrid, Table2, StickyNote, Store
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
@@ -44,6 +45,7 @@ const TABS = [
 ];
 
 export default function RenovationList() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const { user } = useOutletContext() || {};
   const navigate = useNavigate();
   const TODAY = new Date().toISOString().slice(0, 10);
@@ -281,8 +283,10 @@ export default function RenovationList() {
     catch (e) { toast({ title: "Erro", description: e?.message, variant: "destructive" }); }
   };
   const deleteNote = async (n) => {
-    try { await base44.entities.RenovationNote.delete(n.id); await loadNotes(); }
-    catch (e) { toast({ title: "Erro", description: e?.message, variant: "destructive" }); }
+    requestDeleteConfirmation(async () => {
+      try { await base44.entities.RenovationNote.delete(n.id); await loadNotes(); }
+      catch (e) { toast({ title: "Erro", description: e?.message, variant: "destructive" }); }
+    });
   };
 
   const clearFilters = () => { setFaixaFilter(null); setKpiFilter(null); setSearch(""); };

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import MasterPasswordDialog from "@/components/shared/MasterPasswordDialog";
+import ConfirmDeleteDialog from "@/components/shared/ConfirmDeleteDialog";
 
 const DeleteGuardContext = createContext(null);
 
@@ -20,7 +20,7 @@ export function DeleteGuardProvider({ children }) {
   return (
     <DeleteGuardContext.Provider value={{ requestDeleteConfirmation }}>
       {children}
-      <MasterPasswordDialog
+      <ConfirmDeleteDialog
         open={open}
         onOpenChange={handleOpenChange}
         message={pending?.message}

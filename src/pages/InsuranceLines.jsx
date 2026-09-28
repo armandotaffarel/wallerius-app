@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 export default function InsuranceLines() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [lines, setLines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
@@ -36,8 +38,10 @@ export default function InsuranceLines() {
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.InsuranceLine.delete(id);
-    setLines((prev) => prev.filter((l) => l.id !== id));
+    requestDeleteConfirmation(async () => {
+      await base44.entities.InsuranceLine.delete(id);
+      setLines((prev) => prev.filter((l) => l.id !== id));
+    });
   };
 
   return (

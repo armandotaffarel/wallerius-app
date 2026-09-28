@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import {
   Plus, Building2, Edit, Trash2, Network, UserCircle, Users as UsersIcon,
   ShieldCheck, Settings2, Crown, UserPlus, UserCheck, Link2
@@ -27,6 +28,7 @@ const ROLE_LABEL = {
 };
 
 export default function Vinculacoes() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const { userRole, user: currentUser } = useOutletContext();
   const [loading, setLoading] = useState(true);
   const [grupos, setGrupos] = useState([]);
@@ -109,10 +111,11 @@ export default function Vinculacoes() {
   };
 
   const deleteGrupo = async (id) => {
-    if (!window.confirm("Excluir este grupo? Revendas vinculadas ficam sem grupo associado; nenhum registro de apólice é alterado.")) return;
-    try { await base44.entities.Grupo.delete(id); flash("Grupo excluído."); }
-    catch (e) { setError(e.message || String(e)); }
-    await load();
+    requestDeleteConfirmation(async () => {
+      try { await base44.entities.Grupo.delete(id); flash("Grupo excluído."); }
+      catch (e) { setError(e.message || String(e)); }
+      await load();
+    }, "Excluir este grupo? Revendas vinculadas ficam sem grupo associado; nenhum registro de apólice é alterado.");
   };
 
   const saveRevenda = async (form) => {
@@ -124,10 +127,11 @@ export default function Vinculacoes() {
   };
 
   const deleteRevenda = async (id) => {
-    if (!window.confirm("Excluir esta revenda? Histórico de apólices permanece inalterado.")) return;
-    try { await base44.entities.Reseller.delete(id); flash("Revenda excluída."); }
-    catch (e) { setError(e.message || String(e)); }
-    await load();
+    requestDeleteConfirmation(async () => {
+      try { await base44.entities.Reseller.delete(id); flash("Revenda excluída."); }
+      catch (e) { setError(e.message || String(e)); }
+      await load();
+    }, "Excluir esta revenda? Histórico de apólices permanece inalterado.");
   };
 
   const setResellerGrupo = async (resellerId, grupoId) => {
@@ -177,10 +181,11 @@ export default function Vinculacoes() {
   };
 
   const deletePreposto = async (id) => {
-    if (!window.confirm("Excluir este preposto? Registros de produção já vinculados não são alterados.")) return;
-    try { await base44.entities.Preposto.delete(id); flash("Preposto excluído."); }
-    catch (e) { setError(e.message || String(e)); }
-    await load();
+    requestDeleteConfirmation(async () => {
+      try { await base44.entities.Preposto.delete(id); flash("Preposto excluído."); }
+      catch (e) { setError(e.message || String(e)); }
+      await load();
+    }, "Excluir este preposto? Registros de produção já vinculados não são alterados.");
   };
 
   const saveNickname = async (user, payload) => {

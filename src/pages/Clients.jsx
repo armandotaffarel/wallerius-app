@@ -15,6 +15,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 export default function Clients() {
   const { user } = useOutletContext();
   const { toast } = useToast();
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [searchParams] = useSearchParams();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,13 +57,15 @@ export default function Clients() {
   };
 
   const handleDelete = async (id) => {
-    try {
-      await base44.entities.Client.delete(id);
-      load();
-    } catch (err) {
-      console.error("Erro ao excluir cliente:", err);
-      toast({ title: "Erro ao excluir", description: `Não foi possível excluir o cliente. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
-    }
+    requestDeleteConfirmation(async () => {
+      try {
+        await base44.entities.Client.delete(id);
+        load();
+      } catch (err) {
+        console.error("Erro ao excluir cliente:", err);
+        toast({ title: "Erro ao excluir", description: `Não foi possível excluir o cliente. ${err?.message || ""} Tente novamente.`, variant: "destructive" });
+      }
+    });
   };
 
   const filtered = clients.filter(c => !search || c.name?.toLowerCase().includes(search.toLowerCase()) || c.cpf_cnpj?.includes(search));

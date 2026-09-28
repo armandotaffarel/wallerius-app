@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import ResellerFormDialog from "../components/resellers/ResellerFormDialog";
 import StatusBadge from "../components/shared/StatusBadge";
 import { exportToCsv } from "@/lib/exportCsv";
 
 export default function Resellers() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [resellers, setResellers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -32,8 +34,7 @@ export default function Resellers() {
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Reseller.delete(id);
-    load();
+    requestDeleteConfirmation(async () => { await base44.entities.Reseller.delete(id); load(); });
   };
 
   const filtered = resellers.filter(r => !search || r.name?.toLowerCase().includes(search.toLowerCase()) || r.city?.toLowerCase().includes(search.toLowerCase()));

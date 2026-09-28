@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const typeLabels = { weekly: "Semanal", monthly: "Mensal", quarterly: "Trimestral", annual: "Anual" };
 const levelLabels = { reseller: "Revenda", salesperson: "Vendedor" };
@@ -16,6 +17,7 @@ const emptyGoal = { type: "monthly", level: "reseller", metric: "premium", targe
 
 export default function Goals() {
   const { userRole } = useOutletContext();
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -49,8 +51,7 @@ export default function Goals() {
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Goal.delete(id);
-    load();
+    requestDeleteConfirmation(async () => { await base44.entities.Goal.delete(id); load(); });
   };
 
   const getPct = (g) => {

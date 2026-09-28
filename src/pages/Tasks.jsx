@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 import { useToast } from "@/components/ui/use-toast";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import TaskCard from "../components/tasks/TaskCard";
@@ -33,6 +34,7 @@ const priorityLabels = { low: "Baixa", medium: "Média", high: "Alta" };
 const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
 export default function Tasks() {
+  const { requestDeleteConfirmation } = useDeleteGuard();
   const { user } = useOutletContext();
   const { toast } = useToast();
   const [tasks, setTasks] = useState([]);
@@ -113,8 +115,7 @@ export default function Tasks() {
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Task.delete(id);
-    load();
+    requestDeleteConfirmation(async () => { await base44.entities.Task.delete(id); load(); });
   };
 
   const handleToggleComplete = async (task) => {
@@ -163,8 +164,7 @@ export default function Tasks() {
       toast({ title: "Não é possível excluir", description: "Mova as tarefas desta coluna antes de excluí-la.", variant: "destructive" });
       return;
     }
-    await base44.entities.BoardStage.delete(stage.id);
-    load();
+    requestDeleteConfirmation(async () => { await base44.entities.BoardStage.delete(stage.id); load(); });
   };
 
   const totalPipeline = filtered
