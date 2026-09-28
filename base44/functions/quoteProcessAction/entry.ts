@@ -124,6 +124,27 @@ async function syncOpportunityFromQuote(svc, quote) {
     const newStage = QUOTE_STATUS_TO_CRM_STAGE[quote.status] || opp.stage;
     const changes = { quotation_status: quote.status || '', quotation_number: quote.process_number || opp.quotation_number || '', last_movement_at: now() };
     if (newStage && newStage !== opp.stage) changes.stage = newStage;
+    // Quando o fechamento é registrado na aba COTAÇÕES (negocio_efetivado),
+    // espelha os dados do fechamento na oportunidade de CRM — seguradora,
+    // prêmio, vigência, pagamento e vendedor responsável — encaminhando o
+    // FECHAMENTO para dentro do CRM, vinculado ao vendedor e ao processo do CRM.
+    if (quote.status === 'negocio_efetivado') {
+      const cl = quote.closing || {};
+      changes.estimated_premium = quote.net_premium || quote.total_premium || opp.estimated_premium || 0;
+      changes.current_insurer = quote.closed_insurer || quote.insurer || opp.current_insurer || '';
+      changes.closing = {
+        insurer: quote.closed_insurer || quote.insurer || '',
+        net_premium: quote.net_premium || 0,
+        total_premium: quote.total_premium || 0,
+        coverage_start: quote.closing_coverage_start || cl.coverage_start || '',
+        coverage_end: cl.coverage_end || '',
+        payment_method: quote.payment_method || cl.payment_method || '',
+        installments_count: quote.installments_count || cl.installments_count || 0,
+        salesperson_email: quote.salesperson_email || opp.salesperson_email || '',
+        salesperson_name: quote.salesperson_name || opp.salesperson_name || '',
+        effectuated_at: quote.effectuated_at || now(),
+      };
+    }
     // Só grava se algo mudou de fato.
     const changed = Object.keys(changes).some((k) => JSON.stringify(changes[k]) !== JSON.stringify(opp[k] ?? null));
     if (changed) await svc.entities.CRMOpportunity.update(oppId, changes);

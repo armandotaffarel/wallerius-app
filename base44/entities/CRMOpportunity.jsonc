@@ -160,6 +160,42 @@
       "type": "string",
       "description": "Status da cota\u00e7\u00e3o vinculada, sincronizado pelo backend (quoteProcessAction) a cada transi\u00e7\u00e3o"
     },
+    "closing": {
+      "type": "object",
+      "description": "Espelho dos dados de fechamento da cota\u00e7\u00e3o vinculada (sincronizado automaticamente quando o processo de cota\u00e7\u00e3o \u00e9 efetivado). Encaminha o FECHAMENTO para dentro do CRM, vinculado ao vendedor e ao processo do CRM.",
+      "properties": {
+        "insurer": {
+          "type": "string"
+        },
+        "net_premium": {
+          "type": "number"
+        },
+        "total_premium": {
+          "type": "number"
+        },
+        "coverage_start": {
+          "type": "string"
+        },
+        "coverage_end": {
+          "type": "string"
+        },
+        "payment_method": {
+          "type": "string"
+        },
+        "installments_count": {
+          "type": "number"
+        },
+        "salesperson_email": {
+          "type": "string"
+        },
+        "salesperson_name": {
+          "type": "string"
+        },
+        "effectuated_at": {
+          "type": "string"
+        }
+      }
+    },
     "ready_to_quote_at": {
       "type": "string",
       "description": "Data/hora em que a oportunidade atingiu a etapa 'Pronto para cotar'"

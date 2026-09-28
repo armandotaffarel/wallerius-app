@@ -8,7 +8,7 @@ import CreateTaskFromOpportunityDialog from '@/components/crm/CreateTaskFromOppo
 import { useToast } from '@/components/ui/use-toast';
 import { base44 } from '@/api/base44Client';
 import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, terminalStages, productLabels } from '@/lib/crmWorkspace';
-import { stageLabel } from '@/lib/crmStageMap';
+import { stageLabel, quoteStatusLabel, quoteStatusColor } from '@/lib/crmStageMap';
 
 export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, onQuote }) {
   const { toast } = useToast();
@@ -32,6 +32,13 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
         <div className="space-y-5">
           <section className="rounded-xl border border-border bg-card p-5 space-y-4">
             <span className="text-[10px] uppercase tracking-wider rounded bg-muted px-2 py-1">{stageLabel(opp.stage)}</span>
+            {opp.quotation_id && (
+              <div className="flex items-center gap-2 mt-3">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: quoteStatusColor(opp.quotation_status) }} />
+                <span className="text-xs font-medium" style={{ color: quoteStatusColor(opp.quotation_status) }}>{quoteStatusLabel(opp.quotation_status)}</span>
+                <span className="text-xs text-muted-foreground">· Cotação nº {opp.quotation_number}</span>
+              </div>
+            )}
             <div>
               <h2 className="font-heading font-semibold mt-3">Próxima ação</h2>
               <p className="text-xs text-muted-foreground mt-1">{resultLabels[opp.contact_result] || 'Contato a classificar'} · {returnLabels[opp.return_kind] || 'Tipo de retorno não informado'}</p>
@@ -43,8 +50,8 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
               <Button variant="outline" onClick={() => setTaskDialogOpen(true)}><ClipboardList className="h-4 w-4 mr-2" />Criar tarefa</Button>
               <Button variant="outline" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-2" />Editar cadastro</Button>
               {opp.quotation_id
-                ? <Button asChild variant="outline"><Link to={`/quote-process?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-2" />Abrir cotação / fechamento</Link></Button>
-                : <Button variant="outline" onClick={() => onQuote(opp)}>Preparar cotação</Button>}
+                ? <Button asChild variant="outline"><Link to={`/quote-process?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-2" />Acompanhar cotação</Link></Button>
+                : <Button variant="outline" onClick={() => onQuote(opp)}><FileText className="h-4 w-4 mr-2" />Abrir cotação</Button>}
             </div>
           </section>
           <CrmOpportunityHistory opp={opp} />
@@ -81,6 +88,17 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
               </div>
             )}
           </div>
+          {opp.closing && opp.closing.insurer && (
+            <div className="border-t border-border pt-4">
+              <h3 className="text-sm font-medium">Fechamento (cotação)</h3>
+              <div className="text-sm mt-2 space-y-1">
+                <p><span className="text-muted-foreground">Seguradora: </span>{opp.closing.insurer}</p>
+                <p><span className="text-muted-foreground">Prêmio líquido: </span>{crmMoney(opp.closing.net_premium)}</p>
+                {opp.closing.coverage_start && <p><span className="text-muted-foreground">Vigência: </span>{crmDate(opp.closing.coverage_start)} → {crmDate(opp.closing.coverage_end)}</p>}
+                {opp.closing.salesperson_name && <p><span className="text-muted-foreground">Vendedor: </span>{opp.closing.salesperson_name}</p>}
+              </div>
+            </div>
+          )}
           {opp.notes && <div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Observações</h3><p className="text-sm mt-2 whitespace-pre-wrap">{opp.notes}</p></div>}
           {opp.loss_reason && <p className="text-sm">Motivo da perda: {opp.loss_reason}</p>}
           <div className="border-t border-border pt-4 space-y-2">

@@ -73,6 +73,62 @@ export const QUOTE_STATUS_TO_CRM_STAGE = {
 export const crmStageFromQuoteStatus = (quoteStatus) =>
   QUOTE_STATUS_TO_CRM_STAGE[quoteStatus] || "em_cotacao";
 
+// Rótulos legíveis dos status da cotação (Quote) — exibidos no CRM como
+// espelho do status da aba COTAÇÕES, dentro do processo do CRM.
+export const QUOTE_STATUS_LABELS = {
+  cadastrando: "Cadastrando",
+  aguardando_atribuicao: "Aguardando atribuição",
+  atribuida_operador: "Atribuída ao operador",
+  em_cotacao: "Em cotação",
+  em_negociacao_seguradora: "Em negociação c/ seguradora",
+  pendencia_informacoes: "Pendência de informações",
+  pronta_enviar_vendedor: "Pronta para enviar",
+  enviada_vendedor: "Enviada ao vendedor",
+  proposta_apresentada: "Proposta apresentada",
+  em_negociacao: "Em negociação",
+  revisao_solicitada: "Revisão solicitada",
+  negociacao_fechada: "Negociação fechada",
+  dados_fechamento_pendente: "Dados de fechamento pendentes",
+  aguardando_transmissao: "Aguardando transmissão",
+  atribuida_transmissao: "Transmissão atribuída",
+  em_transmissao: "Em transmissão",
+  pendencia_transmissao: "Pendência de transmissão",
+  transmitida: "Transmitida",
+  apolice_emitida: "Apólice emitida",
+  negocio_efetivado: "Negócio efetivado",
+  negocio_perdido: "Negócio perdido",
+  cancelada: "Cancelada",
+};
+
+export const quoteStatusLabel = (status) => QUOTE_STATUS_LABELS[status] || status || "—";
+
+const QUOTE_STATUS_COLOR_MAP = {
+  cadastrando: "hsl(215 20% 55%)",
+  aguardando_atribuicao: "hsl(38 92% 50%)",
+  atribuida_operador: "hsl(263 70% 56%)",
+  em_cotacao: "hsl(217 96% 52%)",
+  em_negociacao_seguradora: "hsl(263 70% 56%)",
+  pendencia_informacoes: "hsl(25 95% 55%)",
+  pronta_enviar_vendedor: "hsl(152 71% 40%)",
+  enviada_vendedor: "hsl(152 71% 40%)",
+  proposta_apresentada: "hsl(152 71% 40%)",
+  em_negociacao: "hsl(280 65% 60%)",
+  revisao_solicitada: "hsl(280 65% 60%)",
+  negociacao_fechada: "hsl(280 65% 60%)",
+  dados_fechamento_pendente: "hsl(280 65% 60%)",
+  aguardando_transmissao: "hsl(116 47% 45%)",
+  atribuida_transmissao: "hsl(116 47% 45%)",
+  em_transmissao: "hsl(116 47% 45%)",
+  pendencia_transmissao: "hsl(25 95% 55%)",
+  transmitida: "hsl(116 47% 45%)",
+  apolice_emitida: "hsl(116 47% 45%)",
+  negocio_efetivado: "hsl(152 71% 38%)",
+  negocio_perdido: "hsl(0 72% 51%)",
+  cancelada: "hsl(0 72% 51%)",
+};
+
+export const quoteStatusColor = (status) => QUOTE_STATUS_COLOR_MAP[status] || "hsl(215 20% 55%)";
+
 // Checklist mínimo por ramo para avançar para "Pronto para cotar".
 // true = campo obrigatório. Retorna a lista de campos faltantes.
 export const REQUIRED_FIELDS_BY_RAMO = {

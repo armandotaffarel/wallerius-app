@@ -12,7 +12,7 @@ import CrmKpiCard from '@/components/crm/CrmKpiCard';
 import PeriodFilter from '@/components/shared/PeriodFilter';
 import EncerrarContatoDialog from '@/components/crm/EncerrarContatoDialog';
 import { crmScope, combineCrmQuery, situationQueries, situationOf, situationLabels, productLabels, originLabels, resultLabels, crmDate, crmMoney } from '@/lib/crmWorkspace';
-import { normalizeStage, stageLabel, stageColor } from '@/lib/crmStageMap';
+import { normalizeStage, stageLabel, stageColor, quoteStatusLabel, quoteStatusColor } from '@/lib/crmStageMap';
 import { pipelineTotal } from '@/lib/crmPipeline';
 import { getPeriodRange } from '@/lib/periodPresets';
 
@@ -146,6 +146,12 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: stageColor(o.stage) }} />
                         {stageLabel(o.stage)}
                       </span>
+                      {o.quotation_id && (
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: quoteStatusColor(o.quotation_status) }} />
+                          {quoteStatusLabel(o.quotation_status)}
+                        </div>
+                      )}
                     </td>
                     {/* SITUAÇÃO */}
                     <td className="px-5 py-4 align-top">
@@ -161,6 +167,9 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                     <td className="px-5 py-4 align-top">
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" onClick={() => onOpen(o)}>Abrir processo</Button>
+                        {!o.quotation_id
+                          ? <Button size="sm" variant="outline" onClick={() => onQuote(o)}>Abrir cotação</Button>
+                          : <Button size="sm" variant="outline" asChild><Link to={`/quote-process?id=${o.quotation_id}`}>Acompanhar cotação</Link></Button>}
                         <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setEncerrarOpp(o)}>Encerrar contato</Button>
                       </div>
                     </td>
