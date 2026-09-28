@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
+import { useOutletContext } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, RefreshCw, FileText, Link2, Split, ArrowLeftRight, Link as LinkIcon } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CrmKpiCard from "@/components/crm/CrmKpiCard";
 import { Button } from "@/components/ui/button";
 
-// Aba "Conciliação" (master only): diagnóstico de vínculo entre o CRM e as
-// cotações. Mostra divergências para o master revisar e corrigir.
-export default function ConciliacaoTab() {
+// Diagnóstico de vínculos; fechamentos fora do CRM são exclusivos da gestão.
+export default function ConciliacaoTab({ viewAsVendedor = null }) {
+  const { user } = useOutletContext() || {};
+  const canSeeExternalClosings = ["master", "admin"].includes(user?.role) && !viewAsVendedor;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(null);
@@ -23,7 +25,10 @@ export default function ConciliacaoTab() {
 
   useEffect(() => { load(); }, []);
 
-  const s = data?.summary;
+  const s = data?.summary && {
+    ...data.summary,
+    divergences: data.summary.divergences - (canSeeExternalClosings ? 0 : (data.closed_no_opp?.length || 0)),
+  };
   const sections = [
     { key: "orphan_quotes", icon: Split, label: "Cotações com vínculo órfão", desc: "Cotação aponta para oportunidade inexistente", items: data?.orphan_quotes, row: (x) => `Proc. ${x.process_number} · ${x.client_name || "—"} · opp ${x.opportunity_id?.slice(-6)}` },
     { key: "opps_no_quote", icon: FileText, label: "Oportunidades sem cotação", desc: "Prontas ou avançadas sem cotação vinculada", items: data?.opps_no_quote, row: (x) => `${x.client_name} · ${x.stage} · ${x.salesperson_name || "—"}` },
@@ -68,7 +73,7 @@ export default function ConciliacaoTab() {
 
           {/* Cards de seção — divergências detalhadas */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {sections.map((sec) => {
+            {sections.filter((sec) => sec.key !== "closed_no_opp" || canSeeExternalClosings).map((sec) => {
               const items = sec.items || [];
               const Icon = sec.icon;
               return (

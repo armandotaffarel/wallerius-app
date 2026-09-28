@@ -50,7 +50,7 @@ const normalizeStage = (stage: string) => {
   return legacy[stage] || stage || 'lead_identificado';
 };
 
-Deno.serve(async (req: Request) => {
+export default async function(req: Request) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -110,10 +110,11 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const closed_no_opp = quotes
+    // Não retorna fechamentos externos nem os inclui nas divergências do vendedor.
+    const closed_no_opp = isMasterOrAdmin ? quotes
       .filter((q: any) => q.status === 'negocio_efetivado' && !q.opportunity_id)
       .map((q: any) => ({ quote_id: q.id, process_number: q.process_number, client_name: q.client_name, salesperson_name: q.salesperson_name, link: `/quote-process?id=${q.id}` }))
-      .slice(0, 200);
+      .slice(0, 200) : [];
 
     const total = orphan_quotes.length + opps_no_quote.length + closed_no_opp.length + divergent_stage.length + duplicate_quotes.length;
 
@@ -134,4 +135,4 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}
