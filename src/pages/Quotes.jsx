@@ -24,7 +24,7 @@ import { createProductionFilter } from "@/lib/productionEligibility";
 export default function Quotes() {
   const { user, userRole } = useOutletContext();
   const navigate = useNavigate();
-  const { requestDeleteConfirmation } = useDeleteGuard();
+  const { requestMasterPasswordConfirmation } = useDeleteGuard();
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -144,10 +144,10 @@ export default function Quotes() {
   };
 
   const handleDelete = (quote) => {
-    requestDeleteConfirmation(async () => {
+    requestMasterPasswordConfirmation(async () => {
       await base44.entities.Quote.delete(quote.id);
       setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
-    }, `Excluir o processo ${quote.process_number || ""}? Esta ação não pode ser desfeita.`);
+    }, `Excluir o processo ${quote.process_number || ""}? Esta ação exige autorização do Master.`);
   };
 
   const activeQuickFilter = QUICK_FILTERS.find((f) => f.key === quickFilter);

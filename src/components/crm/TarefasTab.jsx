@@ -136,7 +136,23 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     setEditing(null);
   };
 
-  const handleDelete = async (id) => { requestDeleteConfirmation(async () => { await base44.entities.Task.delete(id); setTasks((prev) => prev.filter((t) => t.id !== id)); }); };
+  const handleDelete = async (id) => {
+    requestDeleteConfirmation(async () => {
+      const task = tasks.find((t) => t.id === id);
+      await base44.entities.Task.delete(id);
+      try {
+        await base44.functions.invoke("logEntityExclusion", {
+          entity_type: "task",
+          entity_id: id,
+          record_label: task ? `Tarefa — ${task.title || ""}` : "",
+          previous_values: task || {},
+        });
+      } catch (e) {
+        console.error("Falha ao registrar exclusão no log:", e);
+      }
+      setTasks((prev) => prev.filter((t) => t.id !== id));
+    });
+  };
 
   const handleToggleComplete = async (task) => {
     if (!task.completed) {
