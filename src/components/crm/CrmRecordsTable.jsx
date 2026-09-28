@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import useCrmRecords from '@/hooks/useCrmRecords';
 import useCrmPipelineSummary from '@/hooks/useCrmPipelineSummary';
@@ -9,6 +10,7 @@ import CrmListFooter from '@/components/crm/CrmListFooter';
 import CrmSituationBadge from '@/components/crm/CrmSituationBadge';
 import CrmKpiCard from '@/components/crm/CrmKpiCard';
 import PeriodFilter from '@/components/shared/PeriodFilter';
+import EncerrarContatoDialog from '@/components/crm/EncerrarContatoDialog';
 import { crmScope, combineCrmQuery, situationQueries, situationOf, situationLabels, productLabels, originLabels, resultLabels, crmDate, crmMoney } from '@/lib/crmWorkspace';
 import { normalizeStage, stageLabel, stageColor } from '@/lib/crmStageMap';
 import { pipelineTotal } from '@/lib/crmPipeline';
@@ -26,6 +28,8 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
   const [status, setStatus] = useState('all');
   const [period, setPeriod] = useState('all');
   const [custom, setCustom] = useState({ start: '', end: '' });
+  const [encerrarOpp, setEncerrarOpp] = useState(null);
+  const queryClient = useQueryClient();
   const scope = crmScope(user, seller, search);
   // Filtro de data aplica-se à criação do registro (created_date), igual ao Pipeline.
   const range = period === 'custom' && custom.start && custom.end
@@ -94,14 +98,14 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
             key={f.key}
             onClick={() => setStatus(f.key)}
             aria-pressed={status === f.key}
-            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-1.5 text-xs font-medium transition-colors ${
               status === f.key
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-card text-muted-foreground hover:bg-muted/40'
             }`}
           >
             {f.label}
-            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${status === f.key ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${status === f.key ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
               {counts.isPending ? '…' : countMap[f.key] ?? 0}
             </span>
           </button>
@@ -164,6 +168,7 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                         ) : (
                           <Button size="sm" variant="outline" onClick={() => onQuote(o)}>Fechamento</Button>
                         )}
+                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setEncerrarOpp(o)}>Encerrar contato</Button>
                       </div>
                     </td>
                   </tr>
@@ -177,6 +182,18 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
         </div>
         <CrmListFooter data={data} />
       </div>
+
+      <EncerrarContatoDialog
+        open={!!encerrarOpp}
+        onOpenChange={(o) => !o && setEncerrarOpp(null)}
+        opp={encerrarOpp}
+        user={user}
+        onReload={() => {
+          queryClient.invalidateQueries({ queryKey: ['crm-records'] });
+          queryClient.invalidateQueries({ queryKey: ['crm-situation-counts'] });
+          queryClient.invalidateQueries({ queryKey: ['crm-pipeline-summary'] });
+        }}
+      />
     </section>
   );
 }
