@@ -21,6 +21,8 @@ const computeNextRenewal = (endStr) => {
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
 const DAY_MS = 86400000;
 const CLOSED_STATUSES = ["transmitida", "apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
+// Renovações em fechamento permanecem na Carteira — não vão para Recuperação.
+const CLOSING_IN_PROGRESS = ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao"];
 
 function parseLocalDate(s) {
   if (!s) return null;
@@ -160,7 +162,39 @@ export default function LostRenewalsTab({ user, userRole }) {
       return { policy: p, quote: rq, stage, recoveredAt, recoveryDays, nextRenewal };
     });
 
-    return policyRows;
+    // Recuperações representadas apenas por Quote de carteira (apólice anterior
+    // já vencida, sem apólice cadastrada no sistema). Apenas processos abertos
+    // em estágio inicial/abandonado — os em fechamento permanecem na Carteira.
+    const coveredNums = new Set(lostPolicies.map((p) => p.policy_number));
+    const seenKeys = new Set();
+    const quoteRows = [];
+    recoveryQuotes.forEach((q) => {
+      if (CLOSED_STATUSES.includes(q.status)) return;
+      if (CLOSING_IN_PROGRESS.includes(q.status)) return;
+      const end = parseLocalDate(q.prior_coverage_end);
+      if (!end || end >= today) return;
+      if (q.prior_policy_number && coveredNums.has(q.prior_policy_number)) return;
+      const key = q.prior_policy_number || ("id:" + q.id);
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      const synth = {
+        id: "quote:" + q.id,
+        policy_number: q.prior_policy_number || "",
+        client_name: q.client_name || "",
+        client_id: q.client_id || "",
+        insurance_line: q.type || "",
+        insurer: q.prior_insurer || "",
+        end_date: q.prior_coverage_end || "",
+        start_date: q.prior_coverage_start || "",
+        premium: q.prior_premium || 0,
+        salesperson_email: q.salesperson_email || "",
+        salesperson_name: q.salesperson_name || "",
+        status: "expired",
+      };
+      quoteRows.push({ policy: synth, quote: q, stage: quoteToStage(q.status), recoveredAt: q.effectuated_at || q.policy_issued_at || null, recoveryDays: null, nextRenewal: computeNextRenewal(synth.end_date) });
+    });
+
+    return [...policyRows, ...quoteRows];
   }, [lostPolicies, recoveryByPolicy, recoveryQuotes, today]);
 
   const cpfByClient = (id) => clients.find((c) => c.id === id)?.cpf_cnpj || "";

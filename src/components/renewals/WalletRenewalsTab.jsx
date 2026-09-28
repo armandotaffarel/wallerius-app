@@ -15,6 +15,9 @@ import { getUserDisplayName } from "@/lib/userDisplay";
 const fmt = (v) => (v ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "R$ 0,00");
 const DAY_MS = 86400000;
 const CLOSED_STATUSES = ["transmitida", "apolice_emitida", "negocio_efetivado", "negocio_perdido", "cancelada"];
+// Renovações em fechamento (negociação fechada, dados de fechamento, transmissão)
+// permanecem na Carteira mesmo vencidas — estão sendo renovadas.
+const CLOSING_IN_PROGRESS = ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao"];
 const EFETIVADA_STATUSES = ["negocio_efetivado", "apolice_emitida"];
 const PERDIDA_STATUSES = ["negocio_perdido"];
 const TRANSMITIDA_STATUSES = ["transmitida"];
@@ -166,6 +169,10 @@ export default function WalletRenewalsTab({ user, userRole }) {
 
   const filtered = statusFiltered
     .filter((q) => {
+      {
+        const dPrior = daysUntil(q.prior_coverage_end);
+        if (!CLOSED_STATUSES.includes(q.status) && !CLOSING_IN_PROGRESS.includes(q.status) && dPrior !== null && dPrior < 0) return false;
+      }
       if (isSeller && !isMyCarteria(q)) return false;
       if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
       const d = daysUntil(q.prior_coverage_end);
