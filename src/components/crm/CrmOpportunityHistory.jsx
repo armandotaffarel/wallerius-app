@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { crmDate, channelLabels, resultLabels, returnLabels } from '@/lib/crmWorkspace';
-import { Phone, Mail, Users, MessageCircle, CheckCircle2, Clock, XCircle, Ban, CalendarCheck, ListChecks, CalendarOff } from 'lucide-react';
+import { crmDate, crmToday, channelLabels, resultLabels, returnLabels } from '@/lib/crmWorkspace';
+import { Phone, Mail, Users, MessageCircle, CheckCircle2, Clock, XCircle, Ban, CalendarCheck, ListChecks, CalendarOff, Flag, CalendarClock } from 'lucide-react';
 
 const channelIcon = { ligacao: Phone, email: Mail, presencial: Users, whatsapp: MessageCircle };
 const resultStyle = {
@@ -68,7 +68,7 @@ export default function CrmOpportunityHistory({ opp }) {
             </div>}
       </div>
 
-      {/* Atividades */}
+      {/* Atividades vinculadas — mensuração */}
       <div className="space-y-4 border-t border-border pt-5">
         <div className="flex items-center gap-2">
           <ListChecks className="h-4 w-4 text-muted-foreground" />
@@ -78,25 +78,82 @@ export default function CrmOpportunityHistory({ opp }) {
         {isPending && <p className="text-xs text-muted-foreground">Carregando atividades vinculadas…</p>}
         {error && <p role="alert" className="text-xs text-destructive">Não foi possível carregar as atividades.</p>}
         {!isPending && !error && tasks.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma atividade vinculada.</p>}
-        {tasks.map(t => (
-          <div key={t.id} className="flex gap-3">
-            <div className="flex flex-col items-center">
-              <span className={`grid place-items-center h-9 w-9 rounded-full border ${t.completed ? 'bg-secondary/10 text-secondary border-secondary/30' : 'bg-primary/10 text-primary border-primary/30'}`}>
-                <CheckCircle2 className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="flex-1 pb-4 min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${t.completed ? 'bg-secondary/10 text-secondary border-secondary/30' : 'bg-primary/10 text-primary border-primary/30'}`}>
-                  {t.completed ? 'Concluída' : 'Pendente'}
-                </span>
-                <span className="text-xs text-muted-foreground">{crmDate(t.completed_at || t.created_date)} · {t.assignee_name || 'Sem responsável'}</span>
+        {!isPending && !error && tasks.length > 0 && (() => {
+          const todayStr = crmToday();
+          const isOpen = (t) => !t.completed && !['closed_won', 'closed_lost'].includes(t.stage);
+          const isOverdue = (t) => isOpen(t) && t.due_date && t.due_date.slice(0, 10) < todayStr;
+          const openTasks = tasks.filter(isOpen);
+          const doneTasks = tasks.filter((t) => !isOpen(t));
+          const overdueTasks = openTasks.filter(isOverdue);
+          const highTasks = openTasks.filter((t) => t.priority === 'high');
+          const pct = tasks.length ? Math.round((doneTasks.length / tasks.length) * 100) : 0;
+          const sorted = [
+            ...openTasks.sort((a, b) => {
+              const ao = isOverdue(a) ? 1 : 0, bo = isOverdue(b) ? 1 : 0;
+              if (ao !== bo) return bo - ao;
+              const ah = a.priority === 'high' ? 1 : 0, bh = b.priority === 'high' ? 1 : 0;
+              if (ah !== bh) return bh - ah;
+              const ad = a.due_date ? new Date(a.due_date).getTime() : Infinity;
+              const bd = b.due_date ? new Date(b.due_date).getTime() : Infinity;
+              return ad - bd;
+            }),
+            ...doneTasks.sort((a, b) => new Date(b.completed_at || b.created_date).getTime() - new Date(a.completed_at || a.created_date).getTime()),
+          ];
+          const kpis = [
+            { label: 'Total', value: tasks.length, tone: 'text-foreground' },
+            { label: 'Pendentes', value: openTasks.length, tone: 'text-primary' },
+            { label: 'Atrasadas', value: overdueTasks.length, tone: 'text-destructive' },
+            { label: 'Concluídas', value: doneTasks.length, tone: 'text-secondary' },
+            { label: 'Conclusão', value: `${pct}%`, tone: 'text-foreground' },
+          ];
+          return (
+            <>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {kpis.map((k) => (
+                  <div key={k.label} className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-center">
+                    <p className={`text-lg font-heading font-semibold ${k.tone}`}>{k.value}</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{k.label}</p>
+                  </div>
+                ))}
               </div>
-              <h3 className="text-sm font-medium mt-1.5">{t.title}</h3>
-              {(t.description || t.notes) && <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-0.5">{t.description || t.notes}</p>}
-            </div>
-          </div>
-        ))}
+              {highTasks.length > 0 && (
+                <p className="text-xs text-destructive flex items-center gap-1.5"><Flag className="h-3.5 w-3.5" />{highTasks.length} atividade(s) de prioridade alta pendente(s)</p>
+              )}
+              {sorted.map((t) => {
+                const overdue = isOverdue(t);
+                const high = t.priority === 'high' && isOpen(t);
+                return (
+                  <div key={t.id} className={`flex gap-3 ${high ? 'border-l-4 border-l-destructive pl-3 -ml-3 rounded-r-md bg-destructive/5' : ''}`}>
+                    <div className="flex flex-col items-center">
+                      <span className={`grid place-items-center h-9 w-9 rounded-full border ${t.completed ? 'bg-secondary/10 text-secondary border-secondary/30' : overdue ? 'bg-destructive/10 text-destructive border-destructive/30' : 'bg-primary/10 text-primary border-primary/30'}`}>
+                        <CheckCircle2 className="h-4 w-4" />
+                      </span>
+                    </div>
+                    <div className="flex-1 pb-4 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${t.completed ? 'bg-secondary/10 text-secondary border-secondary/30' : overdue ? 'bg-destructive/10 text-destructive border-destructive/30' : 'bg-primary/10 text-primary border-primary/30'}`}>
+                          {t.completed ? 'Concluída' : overdue ? 'Atrasada' : 'Pendente'}
+                        </span>
+                        {high && <span className="inline-flex items-center gap-1 bg-destructive text-destructive-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold"><Flag className="h-3 w-3" /> Alta</span>}
+                        {t.due_date && <span className={`text-xs flex items-center gap-1 ${overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}`}><CalendarClock className="h-3 w-3" />{crmDate(t.due_date)}</span>}
+                        <span className="text-xs text-muted-foreground">{crmDate(t.completed_at || t.created_date)} · {t.assignee_name || 'Sem responsável'}</span>
+                      </div>
+                      <h3 className="text-sm font-medium mt-1.5">{t.title}</h3>
+                      {(t.description || t.notes) && <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-0.5">{t.description || t.notes}</p>}
+                      {t.completed && t.next_step && (
+                        <p className="text-xs text-secondary mt-1 flex items-center gap-1">
+                          <CalendarCheck className="h-3 w-3" />
+                          {t.next_step === 'nova_reuniao' ? 'Nova reunião' : t.next_step === 'aguardando_retorno_cliente' ? 'Aguardando retorno' : t.next_step}
+                          {t.next_step_date ? ` · ${crmDate(t.next_step_date)}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          );
+        })()}
         {data?.has_more && <p className="text-xs text-muted-foreground">Exibindo as 25 atividades mais recentes; as demais permanecem na aba Tarefas.</p>}
       </div>
 
