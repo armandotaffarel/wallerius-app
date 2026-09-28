@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
@@ -167,9 +166,7 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                     <td className="px-5 py-4 align-top">
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" onClick={() => onOpen(o)}>Abrir processo</Button>
-                        {!o.quotation_id
-                          ? <Button size="sm" variant="outline" onClick={() => onQuote(o)}>Abrir cotação</Button>
-                          : <Button size="sm" variant="outline" asChild><Link to={`/quote-process?id=${o.quotation_id}`}>Acompanhar cotação</Link></Button>}
+                        {!o.quotation_id && <Button size="sm" variant="outline" onClick={() => onQuote(o)}>Abrir cotação</Button>}
                         <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setEncerrarOpp(o)}>Encerrar contato</Button>
                       </div>
                     </td>
