@@ -13,6 +13,7 @@ const CRM_TABS = [
   { key: "vencimentos", label: "Vencimentos" },
   { key: "tarefas", label: "Tarefas" },
   { key: "avisos", label: "Avisos" },
+  { key: "exclusoes", label: "Exclusões", masterOnly: true },
 ];
 
 export default function CrmTabBar({

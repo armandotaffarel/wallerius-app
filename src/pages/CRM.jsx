@@ -17,6 +17,7 @@ import TarefasTab from "@/components/crm/TarefasTab";
 import DesempenhoTab from "@/components/crm/DesempenhoTab";
 import ConciliacaoTab from "@/components/crm/ConciliacaoTab";
 import AlertasTab from "@/components/central/AlertasTab";
+import ExclusionLogPanel from "@/components/tools/ExclusionLogPanel";
 import CrmTabBar from "@/components/crm/CrmTabBar";
 import CrmQuickFilters from "@/components/crm/CrmQuickFilters";
 import CreateQuoteFromOpportunityDialog from "@/components/crm/CreateQuoteFromOpportunityDialog";
@@ -189,6 +190,12 @@ export default function CRM() {
         <TabsContent value="conciliacao">
           <ConciliacaoTab viewAsVendedor={viewAsVendedor} />
         </TabsContent>
+
+        {isMaster && (
+          <TabsContent value="exclusoes">
+            <ExclusionLogPanel />
+          </TabsContent>
+        )}
       </Tabs>
 
       <CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={(o) => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} />
