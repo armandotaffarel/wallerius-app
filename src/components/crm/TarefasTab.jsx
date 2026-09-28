@@ -1,43 +1,53 @@
 import { useState, useMemo, useEffect } from "react";
-import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, LayoutGrid, List, Flag, CheckSquare, Trash2, Link2, Calendar, AlertCircle } from "lucide-react";
+import { Plus, Flag, Trash2, Link2, Edit, ArrowRight, CheckCircle2, RotateCcw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import CrmKpiCard from "./CrmKpiCard";
 import ClientNameLink from "./ClientNameLink";
-import TaskCard from "@/components/tasks/TaskCard";
 import TaskModal from "@/components/tasks/TaskModal";
 import TaskCompletionDialog from "@/components/tasks/TaskCompletionDialog";
+import TaskStatusChangeDialog from "@/components/tasks/TaskStatusChangeDialog";
 import BoardColumnDialog from "@/components/shared/BoardColumnDialog";
 import VincularTarefaDialog from "./VincularTarefaDialog";
+import { formatDateTimeBR } from "@/lib/dateFormat";
 
-const TASK_BASE_STAGES = [
-  { id: "prospecting", label: "Prospecção", color: "hsl(215 20% 55%)" },
-  { id: "contact", label: "Contato Realizado", color: "hsl(225 72% 37%)" },
-  { id: "negotiating", label: "Em Negociação", color: "hsl(38 92% 50%)" },
-  { id: "proposal", label: "Proposta Enviada", color: "hsl(280 65% 60%)" },
-];
-const TASK_TERMINAL_STAGES = [
-  { id: "closed_won", label: "✅ Fechado", color: "hsl(116 47% 52%)" },
-  { id: "closed_lost", label: "❌ Perdido", color: "hsl(0 72% 51%)" },
-];
-const TASK_CUSTOM_COLOR = "hsl(210 10% 45%)";
+const STAGE_LABELS = {
+  prospecting: "Prospecção", contact: "Contato Realizado", negotiating: "Em Negociação",
+  proposal: "Proposta Enviada", closed_won: "Fechado ✅", closed_lost: "Perdido ❌",
+};
+const STAGE_STYLE = {
+  prospecting: "bg-muted text-muted-foreground border-border",
+  contact: "bg-primary/10 text-primary border-primary/30",
+  negotiating: "bg-chart-3/10 text-chart-3 border-chart-3/30",
+  proposal: "bg-chart-4/10 text-chart-4 border-chart-4/30",
+  closed_won: "bg-secondary/10 text-secondary border-secondary/30",
+  closed_lost: "bg-destructive/10 text-destructive border-destructive/30",
+};
+const PRIORITY = { low: { label: "Baixa", cls: "text-muted-foreground" }, medium: { label: "Média", cls: "text-chart-3" }, high: { label: "Alta", cls: "text-destructive" } };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—");
+const isOverdue = (t) => t.due_date && !t.completed && !["closed_won", "closed_lost"].includes(t.stage) && new Date(t.due_date) < new Date(new Date().toDateString());
+const isDueToday = (t) => {
+  if (!t.due_date || t.completed) return false;
+  const d = new Date(t.due_date); const today = new Date();
+  return d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
+};
 
-// Aba "Tarefas" do CRM: a Gestão de Tarefas completa (Kanban + lista + filtros)
-// operando a mesma entidade Task — inclui a fila de vinculação para conciliar
-// registros órfãos (sem cliente/oportunidade/cotação vinculada).
+// Aba "Tarefas" do CRM — visão em tabela (sem Kanban) no mesmo padrão visual do
+// sistema, focada em fácil visualização do que está pendente pelo vendedor.
+// Qualquer mudança de status exige observação obrigatória (TaskStatusChangeDialog),
+// registrada no histórico da tarefa.
 export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, viewAsVendedor, search, responsibleFilter }) {
   const { toast } = useToast();
   const [taskStages, setTaskStages] = useState([]);
-  const [view, setView] = useState("kanban");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [completionTask, setCompletionTask] = useState(null);
+  const [statusTask, setStatusTask] = useState(null);
   const [vincularTask, setVincularTask] = useState(null);
+  const [columnDialogOpen, setColumnDialogOpen] = useState(false);
+  const [filter, setFilter] = useState("pendentes");
 
   useEffect(() => {
     base44.entities.BoardStage.filter({ board_type: "task", owner_email: user?.email })
@@ -45,11 +55,10 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
       .catch(() => {});
   }, [user?.email]);
 
-  const STAGES = useMemo(() => [
-    ...TASK_BASE_STAGES,
-    ...taskStages.map((cs) => ({ id: cs.id, label: cs.label, color: TASK_CUSTOM_COLOR, custom: true })),
-    ...TASK_TERMINAL_STAGES,
-  ], [taskStages]);
+  const stageLabel = (id) => {
+    const custom = taskStages.find((s) => s.id === id);
+    return STAGE_LABELS[id] || custom?.label || id || "—";
+  };
 
   const mine = isMaster && !viewAsVendedor
     ? tasks
@@ -61,15 +70,27 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     (!responsibleFilter || t.assignee_email === responsibleFilter)
   );
 
-  const byStage = (stageId) => filtered.filter((t) => t.stage === stageId);
+  // Filtros de situação
+  const open = filtered.filter((t) => !["closed_won", "closed_lost"].includes(t.stage) && !t.completed);
+  const overdue = open.filter(isOverdue);
+  const today = open.filter(isDueToday);
+  const completed = filtered.filter((t) => t.completed || t.stage === "closed_won");
+  const FILTERS = [
+    { key: "pendentes", label: "Pendentes", list: open },
+    { key: "atrasadas", label: "Atrasadas", list: overdue },
+    { key: "hoje", label: "Vencem hoje", list: today },
+    { key: "concluidas", label: "Concluídas", list: completed },
+    { key: "todas", label: "Todas", list: filtered },
+  ];
+  const activeList = FILTERS.find((f) => f.key === filter)?.list || [];
 
-  const onDragEnd = async (result) => {
-    if (!result.destination) return;
-    const { draggableId, destination } = result;
-    const newStage = destination.droppableId;
-    setTasks((prev) => prev.map((t) => (t.id === draggableId ? { ...t, stage: newStage } : t)));
-    await base44.entities.Task.update(draggableId, { stage: newStage });
-  };
+  // Fila administrativa: registros sem vínculo (conciliação de órfãos)
+  const semVinculo = isMaster && !viewAsVendedor
+    ? mine.filter((t) => !t.opportunity_id && !t.client_id && !t.quotation_id)
+    : [];
+
+  const totalPipeline = filtered.filter((t) => t.stage !== "closed_lost").reduce((s, t) => s + (t.estimated_premium || 0), 0);
+  const kpiConcluidas = mine.filter((t) => t.completed).length;
 
   const handleSave = async (form) => {
     if (editing) {
@@ -108,16 +129,16 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     setCompletionTask(null);
   };
 
+  const handleStatusChange = async (task, { stage }) => {
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, stage } : t)));
+    await base44.entities.Task.update(task.id, { stage });
+    toast({ title: "Estágio atualizado", description: `${stageLabel(stage)} — observação registrada no histórico.` });
+  };
+
   const handleCreateStage = async (label) => {
     await base44.entities.BoardStage.create({ board_type: "task", label, owner_email: user?.email, owner_name: getUserDisplayName(user), reseller_id: user?.reseller_id || "", order: taskStages.length });
     const s = await base44.entities.BoardStage.filter({ board_type: "task", owner_email: user?.email });
     setTaskStages(s.sort((a, b) => (a.order || 0) - (b.order || 0)));
-  };
-
-  const handleDeleteStage = async (stage) => {
-    if (byStage(stage.id).length > 0) { toast({ title: "Não é possível excluir", description: "Mova as tarefas desta coluna antes de excluí-la.", variant: "destructive" }); return; }
-    await base44.entities.BoardStage.delete(stage.id);
-    setTaskStages((prev) => prev.filter((s) => s.id !== stage.id));
   };
 
   const handleLink = async (patch) => {
@@ -127,23 +148,12 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     setVincularTask(null);
   };
 
-  // Fila administrativa: registros sem vínculo (conciliação de órfãos da Luciane etc.)
-  const semVinculo = isMaster && !viewAsVendedor
-    ? mine.filter((t) => !t.opportunity_id && !t.client_id && !t.quotation_id)
-    : [];
-  const oppMap = Object.fromEntries(opps.map((o) => [o.id, o]));
-
-  const openCount = filtered.filter((t) => !["closed_won", "closed_lost"].includes(t.stage)).length;
-  const totalPipeline = filtered.filter((t) => t.stage !== "closed_lost").reduce((s, t) => s + (t.estimated_premium || 0), 0);
-  const kpiConcluidas = mine.filter((t) => t.completed).length;
-  const kpiAtrasadas = mine.filter((t) => !t.completed && t.due_date && new Date(t.due_date) < new Date(new Date().toDateString()));
-
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <CrmKpiCard label="Tarefas abertas" value={String(openCount)} sub={`R$ ${Math.round(totalPipeline/1000)} mil no pipeline`} tone="blue" />
+        <CrmKpiCard label="Pendentes" value={String(open.length)} sub={`R$ ${Math.round(totalPipeline / 1000)} mil no pipeline`} tone="blue" />
+        <CrmKpiCard label="Atrasadas" value={String(overdue.length)} sub="vencidas sem concluir" tone="red" />
         <CrmKpiCard label="Concluídas" value={String(kpiConcluidas)} sub={`${mine.length > 0 ? Math.round((kpiConcluidas / mine.length) * 100) : 0}% do total`} tone="green" />
-        <CrmKpiCard label="Atrasadas" value={String(kpiAtrasadas.length)} sub="vencidas sem concluir" tone="red" />
         <CrmKpiCard label="Sem vínculo" value={String(semVinculo.length)} sub="pendentes de conciliação" tone="orange" />
       </div>
 
@@ -173,107 +183,123 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
         </div>
       )}
 
-      {/* Ações da aba (busca e filtro de responsável ficam na barra global do CRM) */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Button variant="outline" onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground shrink-0">
-          <Plus className="h-4 w-4 mr-2" /> Nova Tarefa
-        </Button>
-        <Button variant="outline" size="icon" onClick={() => setView((v) => (v === "kanban" ? "list" : "kanban"))} className="shrink-0" title={view === "kanban" ? "Ver como lista" : "Ver como Kanban"}>
-          {view === "kanban" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
-        </Button>
+      {/* Ação principal */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex gap-2 flex-wrap" aria-label="Situação das tarefas">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              aria-pressed={filter === f.key}
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                filter === f.key
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-muted/40"
+              }`}
+            >
+              {f.label}
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${filter === f.key ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                {f.list.length}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setColumnDialogOpen(true)} className="text-xs">
+            Nova coluna
+          </Button>
+          <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
+            <Plus className="h-4 w-4 mr-2" /> Nova Tarefa
+          </Button>
+        </div>
       </div>
 
-      {/* Kanban */}
-      {view === "kanban" ? (
-        <DragDropContext onDragEnd={onDragEnd}>
-          <div className="kanban-scrollbar" style={{ display: "flex", gap: "12px", overflowX: "auto", overflowY: "hidden", paddingBottom: "12px", width: "100%" }}>
-            {STAGES.map((stage) => {
-              const stageTasks = byStage(stage.id);
-              const stageTotal = stageTasks.reduce((s, t) => s + (t.estimated_premium || 0), 0);
-              return (
-                <div key={stage.id} style={{ minWidth: "260px", width: "260px", flexShrink: 0 }}>
-                  <div className="bg-card border border-border rounded-xl overflow-hidden" style={{ borderTop: `2px solid ${stage.color}` }}>
-                    <div className="px-3 py-2.5 border-b border-border/50">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground">{stage.label}</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{stageTasks.length}</span>
-                          {stage.custom && <button onClick={() => handleDeleteStage(stage)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" /></button>}
-                        </div>
+      {/* Tabela de tarefas */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[960px] text-sm">
+            <thead className="bg-muted/30">
+              <tr>
+                {["Tarefa / Cliente", "Estágio", "Prioridade", "Prazo / Retorno", "Responsável", "Ações"].map((h) => (
+                  <th key={h} className="px-5 py-3 text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {activeList.map((t) => {
+                const overdueT = isOverdue(t);
+                const dueToday = isDueToday(t);
+                const prio = PRIORITY[t.priority] || PRIORITY.medium;
+                return (
+                  <tr key={t.id} className="border-t border-border/60 hover:bg-muted/20">
+                    {/* TAREFA / CLIENTE */}
+                    <td className="px-5 py-4 align-top">
+                      <div className="flex items-center gap-1.5">
+                        {t.completed && <CheckCircle2 className="h-3.5 w-3.5 text-secondary shrink-0" />}
+                        {overdueT && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                        <p className={`font-medium ${t.completed ? "text-muted-foreground line-through" : "text-foreground"}`}>{t.title}</p>
                       </div>
-                      {stageTotal > 0 && <p className="text-[10px] text-muted-foreground mt-0.5">R$ {stageTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
-                    </div>
-                    <Droppable droppableId={stage.id}>
-                      {(provided, snapshot) => (
-                        <div ref={provided.innerRef} {...provided.droppableProps} style={{ padding: "8px", minHeight: "80px" }} className={snapshot.isDraggingOver ? "bg-primary/5" : ""}>
-                          {stageTasks.map((task, index) => (
-                            <Draggable key={task.id} draggableId={task.id} index={index}>
-                              {(prov) => (
-                                <div ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} style={{ ...prov.draggableProps.style, marginBottom: "8px" }}>
-                                  <TaskCard task={task} userRole={user?.role} onEdit={() => { setEditing(task); setModalOpen(true); }} onDelete={() => handleDelete(task.id)} onToggleComplete={() => handleToggleComplete(task)} onToggleChecklistItem={(i) => handleToggleChecklistItem(task, i)} />
-                                </div>
-                              )}
-                            </Draggable>
-                          ))}
-                          {provided.placeholder}
-                          {stageTasks.length === 0 && <p className="text-[11px] text-muted-foreground/50 text-center py-4">Sem tarefas</p>}
-                        </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        <ClientNameLink clientId={t.client_id} name={t.client_name} fallback="Sem cliente" className="text-muted-foreground hover:text-primary" />
+                      </p>
+                      {t.estimated_premium > 0 && <p className="text-xs text-secondary mt-0.5">R$ {t.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
+                    </td>
+                    {/* ESTÁGIO */}
+                    <td className="px-5 py-4 align-top">
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${STAGE_STYLE[t.stage] || "bg-muted text-muted-foreground border-border"}`}>
+                        {stageLabel(t.stage)}
+                      </span>
+                      {t.completed && t.next_step && (
+                        <p className="text-[11px] text-secondary mt-1.5">
+                          {t.next_step === "nova_reuniao" ? "Nova reunião" : t.next_step === "aguardando_retorno_cliente" ? "Aguardando retorno" : t.next_step}
+                          {t.next_step_date ? ` · ${fmtDate(t.next_step_date)}` : ""}
+                        </p>
                       )}
-                    </Droppable>
-                  </div>
-                </div>
-              );
-            })}
-            <div style={{ minWidth: "140px", flexShrink: 0 }}>
-              <button onClick={() => setColumnDialogOpen(true)} className="w-full h-full min-h-[80px] border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors">
-                <Plus className="h-4 w-4" /><span className="text-xs">Nova Coluna</span>
-              </button>
-            </div>
-          </div>
-        </DragDropContext>
-      ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  {["Título", "Cliente", "Produto", "Prêmio Est.", "Prioridade", "Coluna", "Data Limite", "Retorno", "Criado por", ""].map((h) => (
-                    <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((t) => {
-                  const stage = STAGES.find((s) => s.id === t.stage);
-                  const isOpen = !["closed_won", "closed_lost"].includes(t.stage);
-                  const isOverdue = t.due_date && new Date(t.due_date) < new Date() && isOpen && !t.completed;
-                  return (
-                    <tr key={t.id} className="border-b border-border/50 cursor-pointer hover:bg-muted/20" onClick={() => { setEditing(t); setModalOpen(true); }}>
-                      <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-1.5">
-                        {isOverdue && <Flag className="h-3.5 w-3.5 text-destructive shrink-0" />}{t.title}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground"><ClientNameLink clientId={t.client_id} name={t.client_name} fallback="-" /></td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground capitalize">{t.product || "-"}</td>
-                      <td className="px-4 py-3 text-xs text-foreground">{t.estimated_premium ? `R$ ${t.estimated_premium.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}</td>
-                      <td className="px-4 py-3 text-xs"><span className={`inline-flex items-center gap-1 ${t.priority === "high" ? "text-destructive" : t.priority === "medium" ? "text-chart-3" : "text-muted-foreground"}`}><Flag className="h-3 w-3" />{t.priority === "high" ? "Alta" : t.priority === "medium" ? "Média" : "Baixa"}</span></td>
-                      <td className="px-4 py-3 text-xs text-foreground">{stage?.label || t.stage || "-"}</td>
-                      <td className={`px-4 py-3 text-xs ${isOverdue ? "text-destructive font-semibold" : "text-muted-foreground"}`}>{t.due_date ? new Date(t.due_date).toLocaleDateString("pt-BR") : "-"}{isOverdue && " · Vencida"}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{t.return_date ? new Date(t.return_date).toLocaleDateString("pt-BR") : "-"}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground italic">{t.assignee_name || "-"}</td>
-                      <td className="px-4 py-3" />
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {filtered.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">Nenhuma tarefa encontrada</div>}
+                    </td>
+                    {/* PRIORIDADE */}
+                    <td className="px-5 py-4 align-top">
+                      <span className={`inline-flex items-center gap-1 text-xs ${prio.cls}`}><Flag className="h-3 w-3" />{prio.label}</span>
+                    </td>
+                    {/* PRAZO / RETORNO */}
+                    <td className="px-5 py-4 align-top">
+                      <p className={`text-xs ${overdueT ? "text-destructive font-semibold" : dueToday ? "text-chart-3 font-semibold" : "text-muted-foreground"}`}>
+                        {t.due_date ? fmtDate(t.due_date) : "—"}{overdueT ? " · Vencida" : dueToday ? " · Hoje" : ""}
+                      </p>
+                      {t.return_date && <p className="text-[11px] text-muted-foreground mt-0.5">Retorno: {fmtDate(t.return_date)}</p>}
+                    </td>
+                    {/* RESPONSÁVEL */}
+                    <td className="px-5 py-4 align-top">
+                      <p className="text-xs text-muted-foreground italic">{t.assignee_name || "—"}</p>
+                      {t.created_date && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{formatDateTimeBR(t.created_date)}</p>}
+                    </td>
+                    {/* AÇÕES */}
+                    <td className="px-5 py-4 align-top">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button size="sm" variant="outline" onClick={() => { setEditing(t); setModalOpen(true); }} className="text-xs"><Edit className="h-3.5 w-3.5 mr-1" />Editar</Button>
+                        <Button size="sm" variant="outline" onClick={() => setStatusTask(t)} className="text-xs"><ArrowRight className="h-3.5 w-3.5 mr-1" />Mover</Button>
+                        {t.completed ? (
+                          <Button size="sm" variant="ghost" onClick={() => handleToggleComplete(t)} className="text-xs"><RotateCcw className="h-3.5 w-3.5 mr-1" />Reabrir</Button>
+                        ) : (
+                          <Button size="sm" variant="outline" onClick={() => handleToggleComplete(t)} className="text-xs"><CheckCircle2 className="h-3.5 w-3.5 mr-1" />Concluir</Button>
+                        )}
+                        <Button size="sm" variant="ghost" onClick={() => handleDelete(t.id)} className="text-xs text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!activeList.length && (
+                <tr><td colSpan={6} className="p-10 text-center text-sm text-muted-foreground">Nenhuma tarefa neste filtro.</td></tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
 
       <TaskModal open={modalOpen} onOpenChange={setModalOpen} task={editing} onSave={handleSave} user={user} />
       <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
       <TaskCompletionDialog open={!!completionTask} onOpenChange={(v) => !v && setCompletionTask(null)} onConfirm={handleConfirmCompletion} />
+      <TaskStatusChangeDialog open={!!statusTask} onOpenChange={(v) => !v && setStatusTask(null)} task={statusTask} customStages={taskStages} onConfirm={(payload) => handleStatusChange(statusTask, payload)} user={user} />
       <VincularTarefaDialog open={!!vincularTask} onOpenChange={(v) => !v && setVincularTask(null)} task={vincularTask} opps={opps} onLink={handleLink} />
     </div>
   );
