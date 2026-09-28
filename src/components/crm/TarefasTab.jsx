@@ -97,6 +97,23 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
     { key: "todas", label: "Todas", list: filtered },
   ];
   const activeList = FILTERS.find((f) => f.key === filter)?.list || [];
+  // Não concluídas no topo (atrasadas primeiro, depois por prazo crescente);
+  // concluídas abaixo (mais recentes primeiro).
+  const sortedActive = [...activeList].sort((a, b) => {
+    const ao = !a.completed && a.stage !== "closed_won" && a.stage !== "closed_lost";
+    const bo = !b.completed && b.stage !== "closed_won" && b.stage !== "closed_lost";
+    if (ao !== bo) return ao ? -1 : 1;
+    if (ao) {
+      const aOver = isOverdue(a) ? 1 : 0, bOver = isOverdue(b) ? 1 : 0;
+      if (aOver !== bOver) return bOver - aOver;
+      const ad = a.due_date ? new Date(a.due_date).getTime() : Infinity;
+      const bd = b.due_date ? new Date(b.due_date).getTime() : Infinity;
+      return ad - bd;
+    }
+    const ac = a.completed_at ? new Date(a.completed_at).getTime() : 0;
+    const bc = b.completed_at ? new Date(b.completed_at).getTime() : 0;
+    return bc - ac;
+  });
 
   // Fila administrativa: registros sem vínculo (conciliação de órfãos)
   const semVinculo = isMaster && !viewAsVendedor
@@ -240,12 +257,12 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
               </tr>
             </thead>
             <tbody>
-              {activeList.map((t) => {
+              {sortedActive.map((t) => {
                 const overdueT = isOverdue(t);
                 const dueToday = isDueToday(t);
                 const prio = PRIORITY[t.priority] || PRIORITY.medium;
                 return (
-                  <tr key={t.id} className="border-t border-border/60 hover:bg-muted/20">
+                  <tr key={t.id} className={`border-t border-border/60 hover:bg-muted/20 ${t.priority === "high" && !t.completed ? "bg-destructive/5 shadow-[inset_4px_0_0_0_hsl(var(--destructive))]" : ""}`}>
                     {/* TAREFA / CLIENTE */}
                     <td className="px-5 py-4 align-top">
                       <div className="flex items-center gap-1.5">
@@ -286,7 +303,7 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
                     </td>
                     {/* PRIORIDADE */}
                     <td className="px-5 py-4 align-top">
-                      <span className={`inline-flex items-center gap-1 text-xs ${prio.cls}`}><Flag className="h-3 w-3" />{prio.label}</span>
+                      <span className={`inline-flex items-center gap-1 text-xs ${t.priority === "high" && !t.completed ? "bg-destructive text-destructive-foreground rounded px-2 py-0.5 font-semibold" : prio.cls}`}><Flag className="h-3 w-3" />{prio.label}</span>
                     </td>
                     {/* PRAZO / RETORNO */}
                     <td className="px-5 py-4 align-top">

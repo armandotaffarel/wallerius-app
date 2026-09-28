@@ -102,6 +102,23 @@ export default function AtividadesTab({ tasks, setTasks, viewAsVendedor, isMaste
     { id: "todas", label: "Todas" },
   ];
 
+  // Não concluídas no topo (atrasadas primeiro, depois por prazo crescente);
+  // concluídas abaixo (mais recentes primeiro).
+  const sortedFiltered = [...filtered].sort((a, b) => {
+    const ao = !a.completed, bo = !b.completed;
+    if (ao !== bo) return ao ? -1 : 1;
+    if (ao) {
+      const aOver = overdue(a) ? 1 : 0, bOver = overdue(b) ? 1 : 0;
+      if (aOver !== bOver) return bOver - aOver;
+      const ad = a.due_date ? new Date(a.due_date).getTime() : Infinity;
+      const bd = b.due_date ? new Date(b.due_date).getTime() : Infinity;
+      return ad - bd;
+    }
+    const ac = a.completed_at ? new Date(a.completed_at).getTime() : 0;
+    const bc = b.completed_at ? new Date(b.completed_at).getTime() : 0;
+    return bc - ac;
+  });
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -153,12 +170,12 @@ export default function AtividadesTab({ tasks, setTasks, viewAsVendedor, isMaste
 
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-soft">
         <div className="divide-y divide-border/60 max-h-[520px] overflow-y-auto kanban-scrollbar">
-          {filtered.map((t) => {
+          {sortedFiltered.map((t) => {
             const opp = t.opportunity_id ? oppMap[t.opportunity_id] : null;
             const isOverdue = overdue(t);
             const unlinked = !t.opportunity_id && !t.client_id && !t.quotation_id;
             return (
-              <div key={t.id} className="px-4 py-3 flex items-start gap-3 hover:bg-muted/30">
+              <div key={t.id} className={`px-4 py-3 flex items-start gap-3 hover:bg-muted/30 border-l-4 ${t.priority === "high" && !t.completed ? "border-l-destructive bg-destructive/5" : "border-l-transparent"}`}>
                 <button onClick={() => handleToggleComplete(t)} className={`mt-0.5 h-4 w-4 rounded border-2 shrink-0 flex items-center justify-center transition-colors ${t.completed ? "bg-secondary border-secondary text-white" : "border-border hover:border-secondary"}`} title={t.completed ? "Reabrir" : "Concluir"}>
                   {t.completed && <CheckSquare className="h-3 w-3" />}
                 </button>
@@ -173,7 +190,7 @@ export default function AtividadesTab({ tasks, setTasks, viewAsVendedor, isMaste
                       </span>
                     )}
                     {isOverdue && <span className="inline-flex items-center gap-1 text-destructive"><AlertCircle className="h-3 w-3" /> vencida</span>}
-                    {t.priority === "high" && <span className="inline-flex items-center gap-1 text-destructive"><Flag className="h-3 w-3" /> alta</span>}
+                    {t.priority === "high" && <span className="inline-flex items-center gap-1 bg-destructive text-destructive-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold"><Flag className="h-3 w-3" /> Alta</span>}
                     {unlinked && isMaster && <span className="text-amber-700">· sem vínculo</span>}
                   </p>
                   {opp && (
