@@ -4,9 +4,15 @@ import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import useCrmRecords from '@/hooks/useCrmRecords';
+import useCrmPipelineSummary from '@/hooks/useCrmPipelineSummary';
 import CrmListFooter from '@/components/crm/CrmListFooter';
 import CrmSituationBadge from '@/components/crm/CrmSituationBadge';
-import { crmScope, combineCrmQuery, situationQueries, situationOf, situationLabels, productLabels, originLabels, resultLabels, crmDate } from '@/lib/crmWorkspace';
+import CrmKpiCard from '@/components/crm/CrmKpiCard';
+import PeriodFilter from '@/components/shared/PeriodFilter';
+import { crmScope, combineCrmQuery, situationQueries, situationOf, situationLabels, productLabels, originLabels, resultLabels, crmDate, crmMoney } from '@/lib/crmWorkspace';
+import { normalizeStage } from '@/lib/crmStageMap';
+import { pipelineTotal } from '@/lib/crmPipeline';
+import { getPeriodRange } from '@/lib/periodPresets';
 
 const FILTERS = [
   { key: 'all', label: 'Todos', query: {} },
@@ -18,19 +24,36 @@ const FILTERS = [
 
 export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote }) {
   const [status, setStatus] = useState('all');
+  const [period, setPeriod] = useState('all');
+  const [custom, setCustom] = useState({ start: '', end: '' });
   const scope = crmScope(user, seller, search);
-  const data = useCrmRecords(combineCrmQuery(scope, FILTERS.find(f => f.key === status).query));
+  // Filtro de data aplica-se à criação do registro (created_date), igual ao Pipeline.
+  const range = period === 'custom' && custom.start && custom.end
+    ? { start: new Date(`${custom.start}T00:00:00`), end: new Date(`${custom.end}T23:59:59.999`) }
+    : getPeriodRange(period, custom);
+  const dateQuery = range ? { created_date: { $gte: range.start.toISOString(), $lte: range.end.toISOString() } } : {};
+  const scopedQuery = combineCrmQuery(scope, dateQuery);
+  const data = useCrmRecords(combineCrmQuery(scopedQuery, FILTERS.find(f => f.key === status).query));
+
+  // KPIs do Pipeline no mesmo escopo+período (indicadores comerciais na primeira tela).
+  const summary = useCrmPipelineSummary(scopedQuery);
+  const rows = summary.data?.rows || [];
+  const active = pipelineTotal(rows.filter(r => !['emissao', 'perdido'].includes(normalizeStage(r.stage))));
+  const ready = pipelineTotal(rows, ['pronto_para_cotar']);
+  const quoting = pipelineTotal(rows, ['em_cotacao']);
+  const presented = pipelineTotal(rows, ['proposta_apresentada', 'negociacao']);
+  const kpiVal = (v) => summary.isPending ? '…' : String(v);
 
   // Contagens para os badges dos filtros
   const counts = useQuery({
-    queryKey: ['crm-situation-counts', scope],
+    queryKey: ['crm-situation-counts', scopedQuery],
     queryFn: async () => {
       const [all, andamento, parcial, fechado, encerrado] = await Promise.all([
-        base44.entities.CRMOpportunity.count(combineCrmQuery(scope, {})),
-        base44.entities.CRMOpportunity.count(combineCrmQuery(scope, situationQueries.andamento)),
-        base44.entities.CRMOpportunity.count(combineCrmQuery(scope, situationQueries.fechamento_parcial)),
-        base44.entities.CRMOpportunity.count(combineCrmQuery(scope, situationQueries.fechado)),
-        base44.entities.CRMOpportunity.count(combineCrmQuery(scope, situationQueries.encerrado)),
+        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, {})),
+        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.andamento)),
+        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.fechamento_parcial)),
+        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.fechado)),
+        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.encerrado)),
       ]);
       return { all, andamento, parcial, fechado, encerrado };
     },
@@ -49,8 +72,23 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
 
   return (
     <section className="space-y-4">
-      {/* Filtros por situação com contagem */}
-      <div className="flex gap-2 flex-wrap" aria-label="Situação dos registros">
+      {/* Indicadores do Pipeline no mesmo escopo/periodo da tabela */}
+      {summary.error ? (
+        <p role="alert" className="text-destructive text-sm">Não foi possível carregar os indicadores. <button className="underline" onClick={() => summary.refetch()}>Tentar novamente</button></p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <CrmKpiCard label="Pipeline potencial" value={summary.isPending ? '…' : crmMoney(active.premium)} sub={`${kpiVal(active.count)} oportunidades`} tone="blue" />
+          <CrmKpiCard label="Sem movimento" value={kpiVal(summary.data?.stale)} sub="há mais de 7 dias" tone="orange" />
+          <CrmKpiCard label="Prontas para cotar" value={kpiVal(ready.count)} sub="dados completos" tone="purple" />
+          <CrmKpiCard label="Em cotação" value={kpiVal(quoting.count)} sub={`${crmMoney(quoting.premium)} potenciais`} tone="blue" />
+          <CrmKpiCard label="Propostas apresentadas" value={kpiVal(presented.count)} sub={`${crmMoney(presented.premium)} potenciais`} tone="green" />
+        </div>
+      )}
+
+      {/* Filtro de período + situação */}
+      <div className="flex flex-col gap-3">
+        <PeriodFilter value={period} onChange={setPeriod} customRange={custom} onCustomRangeChange={setCustom} />
+        <div className="flex gap-2 flex-wrap" aria-label="Situação dos registros">
         {FILTERS.map(f => (
           <button
             key={f.key}
@@ -68,6 +106,7 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
             </span>
           </button>
         ))}
+        </div>
       </div>
 
       {/* Tabela de registros */}
