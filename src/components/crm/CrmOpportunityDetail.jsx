@@ -64,7 +64,22 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
           <div className="border-t border-border pt-4">
             <h3 className="text-sm font-medium">Demanda e bens</h3>
             <p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{opp.risk_description || 'Não informado'}</p>
-            {(opp.insured_items || []).map((item, i) => <p key={i} className="text-sm mt-1">{item}</p>)}
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Área (ha)</p>
+                <p className="text-sm">{opp.area_ha ? `${opp.area_ha} ha` : 'Não informado'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Cultura (se for seguro lavoura)</p>
+                <p className="text-sm">{opp.culture || 'Não informado'}</p>
+              </div>
+            </div>
+            {(opp.insured_items || []).length > 0 && (
+              <div className="mt-3">
+                <p className="text-xs text-muted-foreground">Bens segurados</p>
+                {(opp.insured_items || []).map((item, i) => <p key={i} className="text-sm mt-1">{item}</p>)}
+              </div>
+            )}
           </div>
           {opp.notes && <div className="border-t border-border pt-4"><h3 className="text-sm font-medium">Observações</h3><p className="text-sm mt-2 whitespace-pre-wrap">{opp.notes}</p></div>}
           {opp.loss_reason && <p className="text-sm">Motivo da perda: {opp.loss_reason}</p>}
