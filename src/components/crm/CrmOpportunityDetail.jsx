@@ -1,44 +1,81 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { CalendarPlus, ClipboardList, Pencil, FileText } from 'lucide-react';
+import { ClipboardList, Pencil, FileText } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import StoredDocumentLink from '@/components/shared/StoredDocumentLink';
 import CrmOpportunityHistory from '@/components/crm/CrmOpportunityHistory';
+import CrmContatoInline from '@/components/crm/CrmContatoInline';
 import CreateTaskFromOpportunityDialog from '@/components/crm/CreateTaskFromOpportunityDialog';
 import { useToast } from '@/components/ui/use-toast';
-import { base44 } from '@/api/base44Client';
 import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, terminalStages, productLabels } from '@/lib/crmWorkspace';
 import { stageLabel, quoteStatusLabel, quoteStatusColor } from '@/lib/crmStageMap';
 
-export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, onQuote }) {
+function InfoField({ label, value, fallback = 'Não informado' }) {
+  return (
+    <div>
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-sm font-medium mt-0.5">{value || fallback}</p>
+    </div>
+  );
+}
+
+export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, onQuote, onRefresh }) {
   const { toast } = useToast();
+  const qc = useQueryClient();
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
 
+  // Renovação quando a etapa é "renewal" ou há apólice/seguradora anterior informada.
+  const isRenewal = opp.stage === 'renewal' || !!(opp.current_insurer || opp.current_policy_end_date);
+  const dealKind = isRenewal ? 'Renovação' : 'Seguro Novo';
+
+  // Cada tarefa criada vira um aviso dentro do processo (linha do tempo de atividades).
   const handleTaskCreated = () => {
-    toast({ title: 'Tarefa criada', description: 'A tarefa foi vinculada a esta oportunidade.' });
+    toast({ title: 'Tarefa criada', description: 'O aviso foi registrado no processo do cliente.' });
+    qc.invalidateQueries({ queryKey: ['crm-history-tasks', opp.id] });
+    if (onRefresh) onRefresh();
   };
 
   return (
     <div className="space-y-6" data-testid="crm-opportunity-detail">
-      <div className="flex flex-wrap justify-between items-start gap-4">
-        <div>
-          <p className="text-xs text-muted-foreground mb-2">CRM / Pipeline · {opp.salesperson_name || 'Responsável não informado'}</p>
-          <h1 className="text-2xl font-heading font-bold">{opp.client_name}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{[opp.city, opp.state].filter(Boolean).join(' / ')} · {opp.client_cpf_cnpj || 'Documento não informado'}</p>
-        </div>
+      <div className="flex flex-wrap justify-between items-center gap-4">
+        <p className="text-xs text-muted-foreground">CRM / Pipeline · {opp.salesperson_name || 'Responsável não informado'}</p>
         <Button variant="outline" onClick={onBack}>Voltar aos registros</Button>
       </div>
+
+      {/* INFORMAÇÕES BÁSICAS — bloco em destaque, fácil acesso */}
+      <section className="rounded-xl border border-primary/30 bg-primary/5 p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Nome do cliente</p>
+            <h1 className="text-xl font-heading font-bold">{opp.client_name}</h1>
+          </div>
+          <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold border ${isRenewal ? 'bg-chart-3/15 text-chart-3 border-chart-3/30' : 'bg-secondary/10 text-secondary border-secondary/20'}`}>
+            {dealKind}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <InfoField label="CPF / CNPJ" value={opp.client_cpf_cnpj} />
+          <InfoField label="Cidade / Estado" value={[opp.city, opp.state].filter(Boolean).join(' / ')} />
+          <InfoField label="Ramo do seguro" value={opp.ramo || productLabels[opp.product]} fallback="A identificar" />
+          <InfoField label="Telefone" value={opp.client_phone} />
+          <InfoField label="E-mail" value={opp.client_email} />
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)] gap-6 items-start">
         <div className="space-y-5">
           <section className="rounded-xl border border-border bg-card p-5 space-y-4">
-            <span className="text-[10px] uppercase tracking-wider rounded bg-muted px-2 py-1">{stageLabel(opp.stage)}</span>
-            {opp.quotation_id && (
-              <div className="flex items-center gap-2 mt-3">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: quoteStatusColor(opp.quotation_status) }} />
-                <span className="text-xs font-medium" style={{ color: quoteStatusColor(opp.quotation_status) }}>{quoteStatusLabel(opp.quotation_status)}</span>
-                <span className="text-xs text-muted-foreground">· Cotação nº {opp.quotation_number}</span>
-              </div>
-            )}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] uppercase tracking-wider rounded bg-muted px-2 py-1">{stageLabel(opp.stage)}</span>
+              {opp.quotation_id && (
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: quoteStatusColor(opp.quotation_status) }} />
+                  <span className="text-xs font-medium" style={{ color: quoteStatusColor(opp.quotation_status) }}>{quoteStatusLabel(opp.quotation_status)}</span>
+                  <span className="text-xs text-muted-foreground">· Cotação nº {opp.quotation_number}</span>
+                </div>
+              )}
+            </div>
             <div>
               <h2 className="font-heading font-semibold mt-3">Próxima ação</h2>
               <p className="text-xs text-muted-foreground mt-1">{resultLabels[opp.contact_result] || 'Contato a classificar'} · {returnLabels[opp.return_kind] || 'Tipo de retorno não informado'}</p>
@@ -46,7 +83,7 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
               <p className="text-sm mt-1">{opp.next_action || 'Próxima ação a definir'}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {!terminalStages.includes(opp.stage) && <Button onClick={() => onContact(opp)}><CalendarPlus className="h-4 w-4 mr-2" />Criar agenda</Button>}
+              {!terminalStages.includes(opp.stage) && <Button onClick={() => onContact(opp)}>Registrar contato (guiado)</Button>}
               <Button variant="outline" onClick={() => setTaskDialogOpen(true)}><ClipboardList className="h-4 w-4 mr-2" />Criar tarefa</Button>
               <Button variant="outline" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-2" />Editar cadastro</Button>
               {opp.quotation_id
@@ -54,6 +91,10 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
                 : <Button variant="outline" onClick={() => onQuote(opp)}><FileText className="h-4 w-4 mr-2" />Abrir cotação</Button>}
             </div>
           </section>
+
+          {/* Campo de registro de contato — aparece no histórico abaixo */}
+          <CrmContatoInline opp={opp} onSaved={onRefresh} />
+
           <CrmOpportunityHistory opp={opp} />
         </div>
         <aside className="rounded-xl border border-border bg-card p-5 space-y-5">

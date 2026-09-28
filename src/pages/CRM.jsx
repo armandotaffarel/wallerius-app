@@ -52,6 +52,8 @@ export default function CRM() {
   const openContact = (opp) => { setEditing(opp); setContactOnly(true); setModalOpen(true); };
   const openEditor = (opp) => { setEditing(opp); setContactOnly(false); setModalOpen(true); };
   const backToRecords = () => { setSelected(null); setActiveTab('registros'); setParams({}); };
+  // Recarrega a oportunidade aberta no processo (atualiza histórico/contatos após registro).
+  const reloadSelected = async (id) => { try { const fresh = await base44.entities.CRMOpportunity.get(id); setSelected(fresh); } catch (_e) {} };
 
   const isMaster = user?.role === "master";
 
@@ -129,7 +131,7 @@ export default function CRM() {
   const subtitle = subtitleMap[activeTab] || subtitleMap.visao;
 
   if (modalOpen) return <CrmGuidedForm key={`${editing?.id || 'new'}-${contactOnly}`} opp={editing} contactOnly={contactOnly} ownerLabel={editing?.salesperson_name || vendedorLabel || getUserDisplayName(user)} onSave={handleSave} onCancel={() => { setModalOpen(false); setContactOnly(false); }} />;
-  if (selected) return <><CrmOpportunityDetail opp={selected} onBack={backToRecords} onEdit={openEditor} onContact={openContact} onQuote={setCreateQuoteOpp} /><CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={o => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} /></>;
+  if (selected) return <><CrmOpportunityDetail opp={selected} onBack={backToRecords} onEdit={openEditor} onContact={openContact} onQuote={setCreateQuoteOpp} onRefresh={() => reloadSelected(selected.id)} /><CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={o => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} /></>;
   return (
     <div className="space-y-5 min-w-0">
       {detailError && <p role="alert" className="text-sm text-destructive">{detailError}</p>}
