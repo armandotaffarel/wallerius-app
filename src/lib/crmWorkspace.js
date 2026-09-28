@@ -1,6 +1,8 @@
 import { normalizeStage } from '@/lib/crmStageMap';
 export const terminalStages = ['won', 'emissao', 'lost', 'perdido'];
 export const activeCrmQuery = { stage: { $nin: terminalStages } };
+// Filas de agenda excluem oportunidades cujo retorno já foi concluído.
+export const agendaLaneQuery = { agenda_concluded: { $ne: true } };
 export const failedResults = ['sem_resposta', 'invalido', 'recusado'];
 export const productLabels = { rural: 'Rural', equipment: 'Equipamentos', patrimonial: 'Patrimonial', fleet: 'Frota', life: 'Vida', auto: 'Automóvel', liability: 'Responsabilidade civil', corporate: 'Empresarial', other: 'Outros' };
 export const channelLabels = { ligacao: 'Ligação', email: 'E-mail', presencial: 'Presencial', whatsapp: 'WhatsApp' };

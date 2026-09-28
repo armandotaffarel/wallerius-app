@@ -152,6 +152,11 @@
       "type": "string",
       "description": "Pr\u00f3xima a\u00e7\u00e3o definida para a oportunidade"
     },
+    "agenda_concluded": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica que a agenda (retorno) foi conclu\u00edda \u2014 remove a oportunidade das filas de agenda ativas"
+    },
     "quotation_id": {
       "type": "string",
       "description": "Cota\u00e7\u00e3o vinculada criada a partir desta oportunidade (v\u00ednculo oportunidade \u2192 cota\u00e7\u00e3o)"
@@ -300,6 +305,10 @@
           },
           "result": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Marcador do tipo de entrada: 'agenda_concluida' identifica a conclus\u00e3o de um retorno agendado"
           },
           "notes": {
             "type": "string"

@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import useCrmRecords from '@/hooks/useCrmRecords';
 import CrmListFooter from '@/components/crm/CrmListFooter';
 import ConcluirAgendaDialog from '@/components/crm/ConcluirAgendaDialog';
-import { crmScope, combineCrmQuery, activeCrmQuery, queueQueries, crmDate, crmToday, resultLabels } from '@/lib/crmWorkspace';
+import { crmScope, combineCrmQuery, agendaLaneQuery, queueQueries, crmDate, crmToday, resultLabels } from '@/lib/crmWorkspace';
 export default function CrmReturnLane({ kind, title, description, user, seller, search, onOpen, onContact }) {
   const [concluding,setConcluding]=useState(null);
-  const data=useCrmRecords(combineCrmQuery(crmScope(user,seller,search),activeCrmQuery,queueQueries[kind]),'next_followup');
+  const data=useCrmRecords(combineCrmQuery(crmScope(user,seller,search),agendaLaneQuery,queueQueries[kind]),'next_followup');
   return <section className="rounded-xl border border-border bg-card overflow-hidden min-w-0 flex flex-col">
     <div className="p-5 border-b border-border"><div className="flex items-center justify-between gap-3"><h3 className="font-heading font-semibold">{title}</h3><span className="rounded-md bg-muted text-xs px-2 py-1">{data.total ?? '…'}</span></div><p className="text-xs text-muted-foreground mt-2">{description}</p></div>
     <div className="px-5 flex-1">

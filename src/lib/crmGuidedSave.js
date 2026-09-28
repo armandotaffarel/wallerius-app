@@ -23,6 +23,8 @@ export default async function crmGuidedSave(form, original, user, owner, contact
     history.push({ contact_number: contactNumber, contact_code: contactCode, recorded_at: now, date: form.contact_date, channel: form.contact_channel, result: form.contact_result, notes: form.conversation_notes, return_kind: form.return_kind || '', next_followup: form.next_followup || '', next_followup_time: form.next_followup_time || '', next_action: form.next_action || '', user_name: getUserDisplayName(user) });
     patch.contact_history = history;
     patch.last_contact = `${form.contact_date}T12:00:00-03:00`;
+    // Novo contato com retorno agendado reativa a agenda (sai do estado "concluída").
+    if (form.next_followup) patch.agenda_concluded = false;
   }
   patch.last_movement_at = now;
   if (latest) return base44.entities.CRMOpportunity.update(latest.id, patch);

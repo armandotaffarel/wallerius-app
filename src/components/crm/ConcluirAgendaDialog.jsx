@@ -30,6 +30,7 @@ export default function ConcluirAgendaDialog({ open, opp, user, onOpenChange }) 
         date: today,
         channel: opp?.contact_channel || "",
         result: "realizado",
+        kind: "agenda_concluida",
         notes: obs.trim(),
         user_name: getUserDisplayName(user),
       });
@@ -39,6 +40,7 @@ export default function ConcluirAgendaDialog({ open, opp, user, onOpenChange }) 
         next_followup: "",
         next_followup_time: "",
         next_action: "",
+        agenda_concluded: true,
       });
       await Promise.all(["crm-records", "crm-count", "crm-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
       toast({ title: "Agenda concluída" });
