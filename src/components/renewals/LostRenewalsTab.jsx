@@ -160,38 +160,7 @@ export default function LostRenewalsTab({ user, userRole }) {
       return { policy: p, quote: rq, stage, recoveredAt, recoveryDays, nextRenewal };
     });
 
-    // Recuperações representadas apenas por Quote de carteira (apólice anterior
-    // já vencida, sem apólice cadastrada no sistema). Apenas processos abertos —
-    // os fechados continuam no arquivo da aba Carteira, sem duplicidade.
-    const coveredNums = new Set(lostPolicies.map((p) => p.policy_number));
-    const seenKeys = new Set();
-    const quoteRows = [];
-    recoveryQuotes.forEach((q) => {
-      if (CLOSED_STATUSES.includes(q.status)) return;
-      const end = parseLocalDate(q.prior_coverage_end);
-      if (!end || end >= today) return;
-      if (q.prior_policy_number && coveredNums.has(q.prior_policy_number)) return;
-      const key = q.prior_policy_number || ("id:" + q.id);
-      if (seenKeys.has(key)) return;
-      seenKeys.add(key);
-      const synth = {
-        id: "quote:" + q.id,
-        policy_number: q.prior_policy_number || "",
-        client_name: q.client_name || "",
-        client_id: q.client_id || "",
-        insurance_line: q.type || "",
-        insurer: q.prior_insurer || "",
-        end_date: q.prior_coverage_end || "",
-        start_date: q.prior_coverage_start || "",
-        premium: q.prior_premium || 0,
-        salesperson_email: q.salesperson_email || "",
-        salesperson_name: q.salesperson_name || "",
-        status: "expired",
-      };
-      quoteRows.push({ policy: synth, quote: q, stage: quoteToStage(q.status), recoveredAt: q.effectuated_at || q.policy_issued_at || null, recoveryDays: null, nextRenewal: computeNextRenewal(synth.end_date) });
-    });
-
-    return [...policyRows, ...quoteRows];
+    return policyRows;
   }, [lostPolicies, recoveryByPolicy, recoveryQuotes, today]);
 
   const cpfByClient = (id) => clients.find((c) => c.id === id)?.cpf_cnpj || "";

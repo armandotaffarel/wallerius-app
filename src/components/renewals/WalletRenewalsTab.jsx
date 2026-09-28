@@ -166,12 +166,6 @@ export default function WalletRenewalsTab({ user, userRole }) {
 
   const filtered = statusFiltered
     .filter((q) => {
-      // Recuperações (renovação de carteira aberta com apólice anterior já vencida)
-      // ficam exclusivamente na aba "Recuperação de Perdidas".
-      {
-        const dPrior = daysUntil(q.prior_coverage_end);
-        if (!CLOSED_STATUSES.includes(q.status) && dPrior !== null && dPrior < 0) return false;
-      }
       if (isSeller && !isMyCarteria(q)) return false;
       if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
       const d = daysUntil(q.prior_coverage_end);
