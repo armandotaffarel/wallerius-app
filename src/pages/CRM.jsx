@@ -1,5 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useQueryClient } from '@tanstack/react-query';
+import CrmRecordsTable from '@/components/crm/CrmRecordsTable';
+import CrmAgendaTab from '@/components/crm/CrmAgendaTab';
+import CrmExpiryTab from '@/components/crm/CrmExpiryTab';
+import CrmGuidedForm from '@/components/crm/CrmGuidedForm';
+import CrmOpportunityDetail from '@/components/crm/CrmOpportunityDetail';
+import crmGuidedSave from '@/lib/crmGuidedSave';
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Plus, LayoutGrid, List, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,7 +66,19 @@ export default function CRM() {
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [createQuoteOpp, setCreateQuoteOpp] = useState(null);
-  const [activeTab, setActiveTab] = useState("visao");
+  const [params, setParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState(['agenda','pipeline','tarefas','avisos','vencimentos'].includes(params.get('tab')) ? params.get('tab') : 'registros');
+  const [selected, setSelected] = useState(null);
+  const [contactOnly, setContactOnly] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  useEffect(() => {
+    const id = params.get('opportunity');
+    if (id) base44.entities.CRMOpportunity.get(id).then(setSelected).catch(() => setDetailError('Não foi possível abrir esta oportunidade.'));
+  }, [params]);
+  const openContact = (opp) => { setEditing(opp); setContactOnly(true); setModalOpen(true); };
+  const openEditor = (opp) => { setEditing(opp); setContactOnly(false); setModalOpen(true); };
+  const backToRecords = () => { setSelected(null); setActiveTab('registros'); setParams({}); };
 
   const isMaster = user?.role === "master";
 
@@ -116,7 +135,7 @@ export default function CRM() {
 
   const vendedorOptions = useMemo(() =>
     vendedores
-      .map(v => ({ email: v.email, label: v.nickname || v.display_name || v.full_name || v.email }))
+      .map(v => ({ email: v.email, label: v.nickname || v.display_name || v.full_name || v.email, reseller_id: v.reseller_id }))
       .sort((a, b) => a.label.localeCompare(b.label)),
     [vendedores]);
 
@@ -133,19 +152,13 @@ export default function CRM() {
     await base44.entities.CRMOpportunity.update(draggableId, { stage: newStage });
   };
 
-  const handleSave = async (form) => {
-    try {
-      if (editing) {
-        await base44.entities.CRMOpportunity.update(editing.id, form);
-      } else {
-        await base44.entities.CRMOpportunity.create({ ...form, salesperson_email: viewAsVendedor || user?.email, salesperson_name: getUserDisplayName(user), reseller_id: user?.reseller_id || "" });
-      }
-      load();
-      setEditing(null);
-    } catch (err) {
-      console.error("Erro ao salvar oportunidade:", err);
-      toast({ title: "Erro ao salvar", description: `Não foi possível salvar. ${err?.message || ""}`, variant: "destructive" });
-    }
+  const handleSave = async (form, isContactOnly) => {
+    const owner = vendedorOptions.find(v => v.email === viewAsVendedor);
+    const saved = await crmGuidedSave(form, editing, user, owner, isContactOnly);
+    await Promise.all(['crm-records','crm-count','crm-dashboard'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+    setModalOpen(false); setContactOnly(false); setEditing(null); setSelected(saved);
+    load();
+    toast({ title: isContactOnly ? 'Contato registrado' : 'Oportunidade salva' });
   };
 
   const handleDelete = async (id) => {
@@ -168,6 +181,9 @@ export default function CRM() {
 
   const isVendedorView = !!viewAsVendedor;
   const subtitleMap = {
+    registros: 'Contatos, oportunidades e históricos no mesmo lugar. A gestão da equipe fica no Dashboard.',
+    agenda: 'Organize retornos combinados, iniciativas próprias e novas tentativas.',
+    vencimentos: 'Acompanhe os vencimentos informados nas oportunidades do CRM.',
     visao: isVendedorView
       ? "Você está vendo exatamente o que o vendedor vê dentro do CRM."
       : "Uma única tela para acompanhar vendedor, cliente, documentos, cotação e próxima ação.",
@@ -187,8 +203,11 @@ export default function CRM() {
   const emCotPipe = pipeOpen.filter(o => normalizeStage(o.stage) === "em_cotacao");
   const propostasPipe = pipeOpen.filter(o => ["proposta_apresentada","negociacao"].includes(normalizeStage(o.stage)));
 
+  if (modalOpen) return <CrmGuidedForm key={`${editing?.id || 'new'}-${contactOnly}`} opp={editing} contactOnly={contactOnly} ownerLabel={editing?.salesperson_name || vendedorLabel || getUserDisplayName(user)} onSave={handleSave} onCancel={() => { setModalOpen(false); setContactOnly(false); }} />;
+  if (selected) return <><CrmOpportunityDetail opp={selected} onBack={backToRecords} onEdit={openEditor} onContact={openContact} onQuote={setCreateQuoteOpp} /><CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={o => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} /></>;
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0">
+      {detailError && <p role="alert" className="text-sm text-destructive">{detailError}</p>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
@@ -196,7 +215,7 @@ export default function CRM() {
           <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => { setEditing(null); setModalOpen(true); }} className="bg-primary text-primary-foreground">
+          <Button onClick={() => openEditor(null)} className="bg-primary text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" /> Nova oportunidade
           </Button>
         </div>
@@ -221,10 +240,9 @@ export default function CRM() {
           vendedorOptions={vendedorOptions}
         />
 
-        <TabsContent value="visao">
-          {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <CrmVisaoGeralTab opps={filtered} tasks={tasks} userMap={userMap} isMaster={isMaster} viewAsVendedor={viewAsVendedor} vendedorLabel={vendedorLabel} vendedorOptions={vendedorOptions} onClearVendedor={() => setViewAsVendedor(null)} onSetVendedor={setViewAsVendedor} search={search} setSearch={setSearch} onEditOpp={(o) => { setEditing(o); setModalOpen(true); }} user={user} onReload={load} />}
-        </TabsContent>
+        <TabsContent value="registros"><CrmRecordsTable user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} /></TabsContent>
+        <TabsContent value="agenda"><CrmAgendaTab user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} onContact={openContact} /></TabsContent>
+        <TabsContent value="vencimentos"><CrmExpiryTab user={user} seller={viewAsVendedor || responsibleFilter} search={search} onOpen={setSelected} /></TabsContent>
 
         <TabsContent value="pipeline" className="space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -339,7 +357,7 @@ export default function CRM() {
         </TabsContent>
       </Tabs>
 
-      <OpportunityModal open={modalOpen} onOpenChange={setModalOpen} opp={editing} onSave={handleSave} />
+
       <CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={(o) => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} />
       <BoardColumnDialog open={columnDialogOpen} onOpenChange={setColumnDialogOpen} onCreate={handleCreateStage} />
     </div>

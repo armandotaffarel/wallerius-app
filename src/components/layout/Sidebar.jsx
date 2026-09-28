@@ -111,7 +111,7 @@ export default function Sidebar({ user, userRole }) {
             <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
-                const active = location.pathname === item.path;
+                const active = location.pathname === item.path || (item.path === '/crm' && location.pathname.startsWith('/crm/'));
                 return (
                   <Link
                     key={item.path}

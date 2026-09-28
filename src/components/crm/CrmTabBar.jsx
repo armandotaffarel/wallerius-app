@@ -1,4 +1,5 @@
 import { Eye } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -7,12 +8,12 @@ import { cn } from "@/lib/utils";
 // sólida azul, inativo = texto cinza com divisores verticais) e, à direita,
 // separadas por um divisor, o seletor "Ver como vendedor".
 const CRM_TABS = [
-  { key: "visao", label: "Visão geral" },
+  { key: "registros", label: "Todos os registros" },
+  { key: "agenda", label: "Minha agenda" },
+  { key: "vencimentos", label: "Vencimentos" },
   { key: "pipeline", label: "Pipeline" },
   { key: "tarefas", label: "Tarefas" },
-  { key: "avisos", label: "Avisos e cobranças" },
-  { key: "desempenho", label: "Desempenho" },
-  { key: "conciliacao", label: "Conciliação" },
+  { key: "avisos", label: "Avisos" },
 ];
 
 export default function CrmTabBar({
@@ -26,9 +27,9 @@ export default function CrmTabBar({
   const tabs = CRM_TABS.filter((t) => !t.masterOnly || isMaster);
 
   return (
-    <div className="flex items-center rounded-lg border border-border bg-card overflow-hidden">
-      {/* Abas (esquerda) */}
-      <div className="flex items-center">
+    <div className="flex flex-wrap items-center gap-y-3 border-b border-border pb-3">
+      {/* Operação permanece dentro do CRM. */}
+      <div className="flex flex-wrap items-center gap-1">
         {tabs.map((t, i) => {
           const active = activeTab === t.key;
           const prevActive = i > 0 && activeTab === tabs[i - 1].key;
@@ -51,6 +52,7 @@ export default function CrmTabBar({
         })}
       </div>
 
+      {isMaster && <Link to="/crm/dashboard" className="ml-auto rounded-lg border border-primary/30 bg-primary/5 text-primary px-4 py-2 text-sm font-medium">Dashboard</Link>}
       {/* Divisor + seletor "Ver como" (direita) — só para master com vendedores */}
       {isMaster && vendedorOptions.length > 0 && (
         <>
