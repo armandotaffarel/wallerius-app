@@ -4,19 +4,24 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { getUserDisplayName } from "@/lib/userDisplay";
 
 // Campo inline de registro de contato dentro do processo do cliente.
-// Atualiza o histórico de contatos da oportunidade e cria uma Tarefa vinculada
-// (aparece em Atividades e na linha do tempo). Usa numeração sequencial única.
+// Captura as informações do contato (canal, resultado, tipo de retorno, anotações,
+// próximo retorno e próxima ação) e atualiza o histórico + cria tarefa vinculada.
 export default function CrmContatoInline({ opp, onSaved }) {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const [channel, setChannel] = useState("ligacao");
+  const [result, setResult] = useState("realizado");
+  const [returnKind, setReturnKind] = useState("");
   const [notes, setNotes] = useState("");
   const [nextFollowup, setNextFollowup] = useState("");
+  const [nextAction, setNextAction] = useState("");
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -34,12 +39,28 @@ export default function CrmContatoInline({ opp, onSaved }) {
       } catch (_e) { /* falha da numeração não bloqueia o registro */ }
       const latest = await base44.entities.CRMOpportunity.get(opp.id);
       const history = [...(latest?.contact_history || [])];
-      history.push({ contact_number: contactNumber, contact_code: contactCode, recorded_at: now, date: now.slice(0, 10), channel: "ligacao", result: "realizado", notes, user_name: displayName });
+      history.push({
+        contact_number: contactNumber,
+        contact_code: contactCode,
+        recorded_at: now,
+        date: now.slice(0, 10),
+        channel,
+        result,
+        return_kind: returnKind || undefined,
+        notes,
+        next_followup: nextFollowup || undefined,
+        next_action: nextAction || undefined,
+        user_name: displayName,
+      });
       await base44.entities.CRMOpportunity.update(opp.id, {
         last_contact: now,
         next_followup: nextFollowup || null,
+        next_action: nextAction || undefined,
         last_movement_at: now,
         conversation_notes: notes,
+        contact_channel: channel,
+        contact_result: result,
+        return_kind: returnKind || undefined,
         contact_history: history,
       });
       // Tarefa vinculada → aparece como atividade no processo do cliente
@@ -60,8 +81,12 @@ export default function CrmContatoInline({ opp, onSaved }) {
         completed_at: now,
       });
       qc.invalidateQueries({ queryKey: ["crm-history-tasks", opp.id] });
+      setChannel("ligacao");
+      setResult("realizado");
+      setReturnKind("");
       setNotes("");
       setNextFollowup("");
+      setNextAction("");
       toast({ title: "Contato registrado", description: "O histórico foi atualizado nesta tela." });
       if (onSaved) onSaved();
     } catch (err) {
@@ -77,6 +102,44 @@ export default function CrmContatoInline({ opp, onSaved }) {
         <Phone className="h-4 w-4 text-primary" />
         <h2 className="font-heading font-semibold">Registrar contato</h2>
       </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Canal do contato</Label>
+          <Select value={channel} onValueChange={setChannel}>
+            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ligacao">Ligação</SelectItem>
+              <SelectItem value="whatsapp">WhatsApp</SelectItem>
+              <SelectItem value="email">E-mail</SelectItem>
+              <SelectItem value="presencial">Presencial</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Resultado</Label>
+          <Select value={result} onValueChange={setResult}>
+            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="realizado">Realizado</SelectItem>
+              <SelectItem value="sem_resposta">Sem resposta</SelectItem>
+              <SelectItem value="invalido">Inválido</SelectItem>
+              <SelectItem value="recusado">Recusado</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Tipo de retorno (opcional)</Label>
+          <Select value={returnKind} onValueChange={setReturnKind}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Não informado" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="combinado">Combinado com segurado</SelectItem>
+              <SelectItem value="proprio">Agendado pelo vendedor</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       <div>
         <Label className="text-xs text-muted-foreground">Como foi o contato / anotações</Label>
         <Textarea
@@ -87,10 +150,15 @@ export default function CrmContatoInline({ opp, onSaved }) {
           rows={3}
         />
       </div>
+
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <Label className="text-xs text-muted-foreground">Próximo retorno (opcional)</Label>
           <Input type="date" value={nextFollowup} onChange={(e) => setNextFollowup(e.target.value)} className="w-44" />
+        </div>
+        <div className="flex-1 min-w-[200px]">
+          <Label className="text-xs text-muted-foreground">Próxima ação (opcional)</Label>
+          <Input value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="Ex.: Enviar proposta, retornar ligação..." />
         </div>
         <Button onClick={handleSave} disabled={saving || !notes.trim()}>
           {saving ? "Salvando…" : "Registrar contato"}
