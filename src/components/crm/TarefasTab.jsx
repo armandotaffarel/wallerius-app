@@ -14,8 +14,8 @@ import VincularTarefaDialog from "./VincularTarefaDialog";
 import { formatDateTimeBR } from "@/lib/dateFormat";
 
 const STAGE_LABELS = {
-  prospecting: "Prospecção", contact: "Contato Realizado", negotiating: "Em Negociação",
-  proposal: "Proposta Enviada", closed_won: "Fechado ✅", closed_lost: "Perdido ❌",
+  prospecting: "Em Prospecção", contact: "Contato Realizado", negotiating: "Em Negociação",
+  proposal: "Proposta Enviada", closed_won: "Negócio Fechado", closed_lost: "Negócio Perdido",
 };
 const STAGE_STYLE = {
   prospecting: "bg-muted text-muted-foreground border-border",
@@ -146,7 +146,7 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
   const handleStatusChange = async (task, { stage }) => {
     setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, stage } : t)));
     await base44.entities.Task.update(task.id, { stage });
-    toast({ title: "Estágio atualizado", description: `${stageLabel(stage)} — observação registrada no histórico.` });
+    toast({ title: "Status atualizado", description: `${stageLabel(stage)} — observação registrada no histórico.` });
   };
 
   const handleCreateStage = async (label) => {
@@ -234,7 +234,7 @@ export default function TarefasTab({ tasks, setTasks, opps, user, isMaster, view
           <table className="w-full min-w-[960px] text-sm">
             <thead className="bg-muted/30">
               <tr>
-                {["Tarefa / Cliente", "Estágio", "Prioridade", "Prazo / Retorno", "Responsável", "Ações"].map((h) => (
+                {["Tarefa / Cliente", "Status", "Prioridade", "Prazo / Retorno", "Responsável", "Ações"].map((h) => (
                   <th key={h} className="px-5 py-3 text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</th>
                 ))}
               </tr>

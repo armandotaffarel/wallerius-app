@@ -189,7 +189,7 @@ export default function CRM() {
       ? "Você está vendo exatamente o que o vendedor vê dentro do CRM."
       : "Uma única tela para acompanhar vendedor, cliente, documentos, cotação e próxima ação.",
     pipeline: "Visualize a evolução de cada oportunidade até a emissão.",
-    tarefas: "Gestão de Tarefas completa — Kanban, filtros e conciliação de registros vinculados ao CRM.",
+    tarefas: "Gestão de tarefas — acompanhe pendências, prazos e conciliação de registros vinculados ao CRM.",
     avisos: "Centralize perguntas, cobranças, confirmações e respostas vinculadas às oportunidades.",
     desempenho: "Compare execução, conversão, qualidade do acompanhamento e resultado comercial.",
     conciliacao: "Diagnóstico de vínculo entre o CRM e as cotações.",
