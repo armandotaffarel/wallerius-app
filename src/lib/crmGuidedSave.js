@@ -26,5 +26,11 @@ export default async function crmGuidedSave(form, original, user, owner, contact
   }
   patch.last_movement_at = now;
   if (latest) return base44.entities.CRMOpportunity.update(latest.id, patch);
-  return base44.entities.CRMOpportunity.create({ ...patch, stage: 'lead', salesperson_email: owner?.email || user.email, salesperson_name: owner?.label || getUserDisplayName(user), reseller_id: owner?.reseller_id || user.reseller_id || '' });
+  // Novo processo do CRM: obtém um número sequencial único (7 dígitos) antes de criar.
+  let processNumber = '';
+  try {
+    const res = await base44.functions.invoke('nextCrmProcessNumber', {});
+    processNumber = res?.data?.process_number || '';
+  } catch (_e) { /* falha da numeração não bloqueia a criação da oportunidade */ }
+  return base44.entities.CRMOpportunity.create({ ...patch, process_number: processNumber, stage: 'lead', salesperson_email: owner?.email || user.email, salesperson_name: owner?.label || getUserDisplayName(user), reseller_id: owner?.reseller_id || user.reseller_id || '' });
 }

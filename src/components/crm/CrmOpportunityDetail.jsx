@@ -49,6 +49,7 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
           <div>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Nome do cliente</p>
             <h1 className="text-xl font-heading font-bold">{opp.client_name}</h1>
+            {opp.process_number && <p className="text-xs text-primary mt-1 font-medium">Processo nº {opp.process_number}</p>}
           </div>
           <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold border ${isRenewal ? 'bg-chart-3/15 text-chart-3 border-chart-3/30' : 'bg-secondary/10 text-secondary border-secondary/20'}`}>
             {dealKind}

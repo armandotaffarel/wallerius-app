@@ -132,6 +132,7 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
                     {/* CLIENTE / OPORTUNIDADE */}
                     <td className="px-5 py-4 align-top">
                       <p className="font-medium">{o.client_name}</p>
+                      {o.process_number && <p className="text-[11px] text-primary mt-0.5 font-medium">Nº {o.process_number}</p>}
                       <p className="text-xs text-muted-foreground mt-0.5">{[o.city, o.state].filter(Boolean).join(' / ') || 'Local não informado'}</p>
                     </td>
                     {/* RAMOS / ORIGEM */}

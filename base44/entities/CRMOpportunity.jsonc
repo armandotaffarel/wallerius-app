@@ -2,6 +2,10 @@
   "name": "CRMOpportunity",
   "type": "object",
   "properties": {
+    "process_number": {
+      "type": "string",
+      "description": "N\u00famero sequencial \u00fanico do processo do CRM (7 d\u00edgitos, ex: 0000001)"
+    },
     "client_name": {
       "type": "string"
     },
