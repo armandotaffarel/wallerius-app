@@ -153,6 +153,34 @@ async function syncOpportunityFromQuote(svc, quote) {
   }
 }
 
+// Recalcula o prêmio apresentado a partir das propostas cadastradas na cotação
+// e espelha esse valor na oportunidade de CRM vinculada (estimated_premium),
+// mensurando a proposta apresentada no CRM. Prioriza a proposta recomendada;
+// caso contrário, a de maior prêmio total. Silencioso — falhas pontuais não
+// interrompem o fluxo. O critério de permissões da oportunidade (vendedor vê
+// somente suas próprias demandas) é preservado pelo RLS existente.
+async function syncPresentedPremiumToOpp(svc, quote) {
+  const oppId = quote?.opportunity_id;
+  if (!oppId) return;
+  try {
+    const proposals = await svc.entities.Proposal.filter({ quote_id: quote.id });
+    if (!proposals || proposals.length === 0) return;
+    const num = (p) => Number(p?.total_premium || p?.net_premium || 0);
+    const recommended = proposals.find((p) => p.recommended);
+    const pick = recommended || proposals.reduce((best, p) => (num(p) > num(best) ? p : best), proposals[0]);
+    const value = num(pick);
+    if (!value) return;
+    const opps = await svc.entities.CRMOpportunity.filter({ id: oppId });
+    const opp = opps?.[0];
+    if (!opp) return;
+    const changes = { estimated_premium: value, last_movement_at: now() };
+    const changed = Object.keys(changes).some((k) => JSON.stringify(changes[k]) !== JSON.stringify(opp[k] ?? null));
+    if (changed) await svc.entities.CRMOpportunity.update(oppId, changes);
+  } catch {
+    // best-effort: a mensuração nunca pode quebrar o registro da proposta.
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -499,6 +527,7 @@ Deno.serve(async (req) => {
           salesperson_email: quote.salesperson_email || '', preposto_email: quote.preposto_email || '',
         });
         await addTimeline(svc, quote, user, 'proposta_cadastrada', `Proposta adicionada: ${p.insurer || '-'}`, quote.status, quote.status);
+        await syncPresentedPremiumToOpp(svc, quote);
         return Response.json({ success: true, proposal });
       }
 
@@ -516,6 +545,7 @@ Deno.serve(async (req) => {
           preposto_email: existing.preposto_email,
         });
         await addTimeline(svc, quote, user, 'proposta_editada', `Proposta editada: ${proposal?.insurer || existing.insurer || '-'}`, quote.status, quote.status);
+        await syncPresentedPremiumToOpp(svc, quote);
         return Response.json({ success: true });
       }
 
