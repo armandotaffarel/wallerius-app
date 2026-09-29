@@ -16,7 +16,7 @@ import { pipelineTotal } from '@/lib/crmPipeline';
 import { getPeriodRange } from '@/lib/periodPresets';
 
 const FILTERS = [
-  { key: 'all', label: 'Todos', query: { stage: { $nin: ['perdido', 'lost'] } } },
+  { key: 'all', label: 'Todos', query: { stage: { $nin: ['perdido', 'lost', 'won', 'emissao'] } } },
   { key: 'andamento', label: situationLabels.andamento, query: situationQueries.andamento },
   { key: 'fechamento_parcial', label: situationLabels.fechamento_parcial, query: situationQueries.fechamento_parcial },
   { key: 'fechado', label: situationLabels.fechado, query: situationQueries.fechado },
@@ -52,7 +52,7 @@ export default function CrmRecordsTable({ user, seller, search, onOpen, onQuote 
     queryKey: ['crm-situation-counts', scopedQuery],
     queryFn: async () => {
       const [all, andamento, parcial, fechado, encerrado] = await Promise.all([
-        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, { stage: { $nin: ['perdido', 'lost'] } })),
+        base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, { stage: { $nin: ['perdido', 'lost', 'won', 'emissao'] } })),
         base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.andamento)),
         base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.fechamento_parcial)),
         base44.entities.CRMOpportunity.count(combineCrmQuery(scopedQuery, situationQueries.fechado)),
