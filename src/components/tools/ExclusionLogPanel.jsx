@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { Trash2, FileText, ClipboardList, DollarSign, User } from "lucide-react";
+import { Trash2, FileText, ClipboardList, DollarSign, User, ListTodo } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { formatDateTimeBR } from "@/lib/dateFormat";
 
-const entityLabels = { policy: "Apólice", quote: "Cotação/Fechamento", commission: "Comissão", client: "Cliente" };
+const entityLabels = { policy: "Apólice", quote: "Cotação/Fechamento", commission: "Comissão", client: "Cliente", task: "Tarefa", crm_opportunity: "Oportunidade" };
 
 export default function ExclusionLogPanel() {
   const [logs, setLogs] = useState([]);
@@ -27,7 +27,7 @@ export default function ExclusionLogPanel() {
         <Trash2 className="h-4 w-4 text-destructive" />
         <h3 className="text-sm font-semibold text-foreground">Registros de Exclusão</h3>
       </div>
-      <p className="text-xs text-muted-foreground mb-4">Registro restrito ao MASTER. Exclusões de apólices, cotações/fechamentos, comissões e clientes.</p>
+      <p className="text-xs text-muted-foreground mb-4">Registro restrito ao MASTER. Exclusões de apólices, cotações/fechamentos, comissões, clientes e tarefas/oportunidades do CRM.</p>
 
       {logs.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-10">Nenhuma exclusão registrada</p>
@@ -43,7 +43,9 @@ export default function ExclusionLogPanel() {
                       ? <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
                       : log.entity_type === "commission"
                         ? <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
-                        : <User className="h-3.5 w-3.5 text-muted-foreground" />}
+                        : log.entity_type === "task"
+                          ? <ListTodo className="h-3.5 w-3.5 text-muted-foreground" />
+                          : <User className="h-3.5 w-3.5 text-muted-foreground" />}
                   <span className="text-xs font-medium text-foreground">{entityLabels[log.entity_type] || log.entity_type}</span>
                   {log.record_label && <span className="text-xs text-muted-foreground">— {log.record_label}</span>}
                 </div>
