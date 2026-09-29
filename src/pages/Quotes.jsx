@@ -299,7 +299,7 @@ export default function Quotes() {
       )}
 
       {quickFilter === "solicitadas" && !(isOperator && viewMode === "kanban") ? (
-        <QuoteRequestsQueue user={user} userRole={userRole} />
+        <QuoteRequestsQueue user={user} userRole={userRole} userMap={userMap} />
       ) : viewMode === "kanban" ? (
         <QuoteKanbanBoard
           onOpenQuote={(q) => navigate(`/quote-process?id=${q.id}`)}

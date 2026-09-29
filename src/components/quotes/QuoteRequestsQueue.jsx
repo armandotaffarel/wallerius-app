@@ -120,7 +120,7 @@ const timeSince = (date) => {
   return `há ${Math.floor(hours / 24)} dias`;
 };
 
-export default function QuoteRequestsQueue({ user, userRole }) {
+export default function QuoteRequestsQueue({ user, userRole, userMap = {} }) {
   const navigate = useNavigate();
   const isOperator = ["master", "backoffice"].includes(userRole);
   const { requestDeleteConfirmation } = useDeleteGuard();
@@ -189,7 +189,7 @@ export default function QuoteRequestsQueue({ user, userRole }) {
         </span>
       </td>
       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{vencimentoCell(q)}</td>
-      <td className="px-4 py-3 text-xs text-muted-foreground">{isOperator ? (q.salesperson_email || "-") : (q.operator_email || "-")}</td>
+      <td className="px-4 py-3 text-xs text-muted-foreground">{isOperator ? (userMap[q.salesperson_email] || q.salesperson_name || q.salesperson_email || "-") : (userMap[q.operator_email] || q.operator_name || q.operator_email || "-")}</td>
       <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
       <td className="px-4 py-3 text-xs text-muted-foreground"><div className="flex items-center gap-1"><Clock className="h-3 w-3" />{timeSince(q.sent_to_operator_at || q.created_date)}</div></td>
       <td className="px-4 py-3">
