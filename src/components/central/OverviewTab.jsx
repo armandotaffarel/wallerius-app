@@ -25,7 +25,18 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
   }, [base, vendedores, isVendedor, user]);
   const funnel = useMemo(() => {
     if (isVendedor && user?.email) {
-      const filteredBase = { ...base, opportunities: base.opportunities.filter((o) => o.salesperson_email === user.email) };
+      const filteredBase = {
+        ...base,
+        opportunities: base.opportunities.filter((o) => o.salesperson_email === user.email),
+        // Apólices/cotações efetivadas do próprio vendedor — alinha o "Fechados"
+        // do funil com a produção (Cotação), sem misturar com o CRM.
+        policies: (base.policies || []).filter((p) =>
+          p.salesperson_email === user.email ||
+          p.preposto_email === user.email ||
+          p.preposto1_vendedor_email === user.email ||
+          p.preposto2_vendedor_email === user.email
+        ),
+      };
       return computeTeamFunnel(filteredBase);
     }
     return computeTeamFunnel(base);

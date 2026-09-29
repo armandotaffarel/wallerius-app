@@ -353,7 +353,10 @@ export function computeTeamFunnel(base) {
   const contacted = opps.filter((o) => o.stage === "contact").length;
   const cotacoes = opps.filter((o) => o.stage === "proposal").length;
   const negociacao = opps.filter((o) => o.stage === "negotiation").length;
-  const fechados = opps.filter((o) => o.stage === "won").length;
+  // "Fechados" vem da produção (cotações efetivadas + apólices), nunca do CRM
+  // (stage "won"), para não somar duas vezes o mesmo negócio que já existe no
+  // módulo de Cotação. O CRM mantém seu próprio histórico na aba "Fechado".
+  const fechados = (base.policies || []).length;
   return { leads, contacted, cotacoes, negociacao, fechados };
 }
 
