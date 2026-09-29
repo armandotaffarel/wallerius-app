@@ -59,7 +59,10 @@ export const situationQueries = {
     ] },
   ] },
   fechamento_parcial: { quotation_id: { $nin: [null, ''] }, stage: { $in: ['negociacao', 'proposta_apresentada', 'proposal', 'negotiation'] } },
-  fechado: { stage: { $in: ['emissao', 'won'] } },
+  // "Fechado" = fechamento registrado NO CRM (passou pelo fluxo de contatos,
+  // deixando histórico). Oportunidades marcadas como "won" sem contact_history
+  // são fechamentos registrados fora do CRM e ficam de fora desta aba.
+  fechado: { stage: { $in: ['emissao', 'won'] }, contact_history: { $exists: true, $ne: [] } },
   encerrado: { stage: { $in: ['perdido', 'lost'] } },
 };
 export const originLabels = { indication: 'Indicação', pivot: 'Pivô', prospecting: 'Prospecção', whatsapp: 'WhatsApp', event: 'Evento', other: 'Outros' };
