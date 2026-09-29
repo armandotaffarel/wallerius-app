@@ -33,7 +33,13 @@ export default function ExclusionLogPanel() {
         <p className="text-sm text-muted-foreground text-center py-10">Nenhuma exclusão registrada</p>
       ) : (
         <div className="space-y-2 max-h-[600px] overflow-y-auto">
-          {logs.map((log) => (
+          {logs.map((log) => {
+            const label = entityLabels[log.entity_type] || log.entity_type;
+            const recordLabel = (log.record_label || "").trim();
+            const labelPattern = new RegExp(`^${label}\\s*[—-]\\s*`, "i");
+            const cleanLabel = recordLabel.replace(labelPattern, "");
+            const showRecord = cleanLabel.length > 0;
+            return (
             <div key={log.id} className="border border-border/60 rounded-lg p-3">
               <div className="flex items-center justify-between gap-3 mb-1.5">
                 <div className="flex items-center gap-2">
@@ -46,8 +52,8 @@ export default function ExclusionLogPanel() {
                         : log.entity_type === "task"
                           ? <ListTodo className="h-3.5 w-3.5 text-muted-foreground" />
                           : <User className="h-3.5 w-3.5 text-muted-foreground" />}
-                  <span className="text-xs font-medium text-foreground">{entityLabels[log.entity_type] || log.entity_type}</span>
-                  {log.record_label && <span className="text-xs text-muted-foreground">— {log.record_label}</span>}
+                  <span className="text-xs font-medium text-foreground">{label}</span>
+                  {showRecord && <span className="text-xs text-muted-foreground"> — {cleanLabel}</span>}
                 </div>
                 <span className="text-[11px] text-muted-foreground shrink-0">{formatDateTimeBR(log.created_date)}</span>
               </div>
@@ -66,7 +72,8 @@ export default function ExclusionLogPanel() {
                 </pre>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
