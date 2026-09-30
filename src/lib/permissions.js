@@ -52,7 +52,8 @@ const ROLE_DEFAULTS = {
     gestao_apolices: ["read","create","update","delete"], clients: ["read","create","update","delete"], tools: ["read"],
     insurance_lines: ["read","create","update"], insurers: ["read","create","update"],
     sales_coach: ["read"], propostas: ["read","create","update","delete"],
-    cancellations: ["read","create","update"]
+    cancellations: ["read","create","update"],
+    crm: ["read"]
   },
   admin_revenda: {
     crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],

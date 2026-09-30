@@ -17,7 +17,7 @@ export const combineCrmQuery = (...queries) => {
 };
 export function crmScope(user, seller, search = '') {
   const query = [];
-  const email = user?.role === 'master' ? seller : user?.email;
+  const email = (user?.role === 'master' || user?.role === 'backoffice') ? seller : user?.email;
   if (email) query.push({ salesperson_email: email });
   if (search.trim()) {
     const term = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -20,6 +20,7 @@ export default function CrmTabBar({
   activeTab,
   setActiveTab,
   isMaster,
+  canViewAll,
   viewAsVendedor,
   setViewAsVendedor,
   vendedorOptions,
@@ -53,8 +54,8 @@ export default function CrmTabBar({
       </div>
 
       {isMaster && <Link to="/crm/dashboard" className="ml-auto rounded-lg border border-primary/30 bg-primary/5 text-primary px-4 py-2 text-sm font-medium">Dashboard</Link>}
-      {/* Divisor + seletor "Ver como" (direita) — só para master com vendedores */}
-      {isMaster && vendedorOptions.length > 0 && (
+      {/* Divisor + seletor "Ver como" (direita) — master ou operador com vendedores */}
+      {canViewAll && vendedorOptions.length > 0 && (
         <>
           <div className="h-6 w-px bg-border mx-2" />
           <div className="flex items-center ml-auto py-1.5 pr-2">

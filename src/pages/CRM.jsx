@@ -57,6 +57,10 @@ export default function CRM() {
   const reloadSelected = async (id) => { try { const fresh = await base44.entities.CRMOpportunity.get(id); setSelected(fresh); } catch (_e) {} };
 
   const isMaster = user?.role === "master";
+  // Operador (backoffice) enxerga o CRM de TODOS os vendedores — mesmo escopo
+  // visual do master (seletor "Ver como vendedor" + filtros), mas sem as ações
+  // administrativas exclusivas do master (Exclusões, Dashboard link, etc.).
+  const canViewAll = isMaster || user?.role === "backoffice";
 
   const load = async () => {
     setLoading(true);
@@ -65,7 +69,7 @@ export default function CRM() {
         base44.entities.CRMOpportunity.list("-updated_date", 200),
         base44.entities.Task.list("-updated_date", 300),
       ];
-      if (isMaster) promises.push(base44.functions.invoke("listAllUsersBasic", {}));
+      if (canViewAll) promises.push(base44.functions.invoke("listAllUsersBasic", {}));
       const [data, tasksData, usersRes] = await Promise.all(promises);
       setOpps(data);
       setTasks(tasksData);
@@ -153,9 +157,9 @@ export default function CRM() {
         search={search}
         setSearch={setSearch}
         responsibleFilter={responsibleFilter}
-        setResponsibleFilter={(value) => { setResponsibleFilter(value); if (isMaster) setViewAsVendedor(null); }}
+        setResponsibleFilter={(value) => { setResponsibleFilter(value); if (canViewAll) setViewAsVendedor(null); }}
         vendedorOptions={vendedorOptions}
-        isMaster={isMaster}
+        isMaster={canViewAll}
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -163,6 +167,7 @@ export default function CRM() {
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           isMaster={isMaster}
+          canViewAll={canViewAll}
           viewAsVendedor={viewAsVendedor}
           setViewAsVendedor={(value) => { setViewAsVendedor(value); setResponsibleFilter(null); }}
           vendedorOptions={vendedorOptions}
@@ -174,17 +179,17 @@ export default function CRM() {
 
         <TabsContent value="tarefas">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <TarefasTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} opps={opps} user={user} search={search} responsibleFilter={responsibleFilter} />}
+            : <TarefasTab tasks={tasks} setTasks={setTasks} viewAsVendedor={viewAsVendedor} isMaster={canViewAll} opps={opps} user={user} search={search} responsibleFilter={responsibleFilter} />}
         </TabsContent>
 
         <TabsContent value="avisos">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <AlertasTab base={{ opportunities: filtered, tasks: tasks.filter(t => t.opportunity_id), quotes: [], clients: [] }} vendedores={isMaster && !viewAsVendedor ? vendedores : []} isVendedor={!isMaster} isMaster={isMaster} user={user} scopeEmail={viewAsVendedor || (user?.role === 'vendedor' ? user.email : null)} />}
+            : <AlertasTab base={{ opportunities: filtered, tasks: tasks.filter(t => t.opportunity_id), quotes: [], clients: [] }} vendedores={canViewAll && !viewAsVendedor ? vendedores : []} isVendedor={!canViewAll} isMaster={isMaster} user={user} scopeEmail={viewAsVendedor || (canViewAll ? null : user?.email)} />}
         </TabsContent>
 
         <TabsContent value="desempenho">
           {loading ? <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            : <DesempenhoTab opps={opps} tasks={tasks} viewAsVendedor={viewAsVendedor} isMaster={isMaster} vendedorLabel={vendedorLabel} />}
+            : <DesempenhoTab opps={opps} tasks={tasks} viewAsVendedor={viewAsVendedor} isMaster={canViewAll} vendedorLabel={vendedorLabel} />}
         </TabsContent>
 
         <TabsContent value="conciliacao">

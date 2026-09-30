@@ -364,6 +364,11 @@
           }
         },
         {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        },
+        {
           "data.salesperson_email": "{{user.email}}"
         },
         {
