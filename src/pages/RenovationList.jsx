@@ -266,10 +266,10 @@ export default function RenovationList() {
   );
 
   // --- Notas (bloco de tarefas) ---
-  const createNote = async ({ title, date }) => {
+  const createNote = async ({ title, date, category }) => {
     try {
       await base44.entities.RenovationNote.create({
-        title, date: date || null,
+        title, date: date || null, category: category || null,
         created_by_email: user?.email || "",
         created_by_name: user?.full_name || user?.nickname || "",
       });
@@ -396,10 +396,10 @@ export default function RenovationList() {
       {tab === "overview" && (
         <div className="space-y-5">
           <DailyDemandsSection
-            renovations={enriched}
-            onOpen={(id) => navigate(`/renovacoes-empresariais/${id}`)}
-            onCreate={() => openSimple("negociacao")}
-            onAll={() => setTab("tasks")}
+            notes={notes}
+            onCreate={createNote}
+            onToggle={toggleNote}
+            onDelete={deleteNote}
           />
           <KpiSummaryRow renovations={enriched} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
