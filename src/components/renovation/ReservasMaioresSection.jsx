@@ -5,13 +5,14 @@ import {
 } from "@/components/renovation/renovationShared";
 import CalendarReminderButton from "@/components/renovation/CalendarReminderButton";
 
-// Coluna direita do painel principal — "Reservas Maiores: controle 30 / 60 / 90 dias".
+// Coluna direita do painel principal — "Reservas Maiores: controle 30 / 60 / 90 / 120 dias".
 // Cada bloco é independente: um card com KPI à esquerda e mini-tabela à direita.
-// Ordem da menor para a maior: 30 → 60 → 90 dias.
+// Ordem da maior para a menor: 120 → 90 → 60 → 30 dias (começa a informar a partir de 120).
 const BLOCOS = [
-  { key: "30", label: "30 dias", min: 0, max: 30 },
-  { key: "60", label: "60 dias", min: 31, max: 60 },
+  { key: "120", label: "120 dias", min: 91, max: 120 },
   { key: "90", label: "90 dias", min: 61, max: 90 },
+  { key: "60", label: "60 dias", min: 31, max: 60 },
+  { key: "30", label: "30 dias", min: 0, max: 30 },
 ];
 
 export default function ReservasMaioresSection({ renovations, onOpen, onCreate }) {
@@ -46,7 +47,7 @@ export default function ReservasMaioresSection({ renovations, onOpen, onCreate }
           </div>
           <div>
             <h3 className="text-sm font-semibold">Reservas Maiores</h3>
-            <p className="text-xs text-muted-foreground">Controle 30 / 60 / 90 dias</p>
+            <p className="text-xs text-muted-foreground">Controle 30 / 60 / 90 / 120 dias</p>
           </div>
         </div>
         {onCreate && (
