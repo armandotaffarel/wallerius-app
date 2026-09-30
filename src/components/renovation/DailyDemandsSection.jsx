@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Zap, Plus, Check, Trash2, CalendarCheck } from "lucide-react";
+import { brasiliaToday } from "@/lib/renovationConstants";
 
 // Categorias das demandas diárias — usadas para mensurar o que está sendo criado.
 const CATEGORIES = [
@@ -20,7 +21,7 @@ export default function DailyDemandsSection({ notes = [], onCreate, onToggle, on
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("ligacao");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brasiliaToday();
   const todayNotes = notes.filter((n) => (n.date || "").slice(0, 10) === today);
   const pending = todayNotes.filter((n) => !n.done);
   const done = todayNotes.filter((n) => n.done);

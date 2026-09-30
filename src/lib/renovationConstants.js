@@ -106,6 +106,12 @@ export function daysRemaining(dueDate, ref = new Date()) {
   return Math.ceil((d.getTime() - today.getTime()) / 86400000);
 }
 
+// Hoje no horário de Brasília (America/Sao_Paulo, UTC-3, sem horário de verão).
+// Referência de "dia" para demandas diárias e prazos — evita deslocamento do dia
+// quando o servidor/browser está em outro fuso. Retorna "YYYY-MM-DD".
+export const brasiliaToday = () =>
+  new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+
 export function faixaOf(days) {
   if (days === null || days === undefined) return null;
   return FAIXAS.find((f) => f.test(days)) || null;

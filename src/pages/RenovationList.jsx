@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   ETAPAS, ETAPA_LABEL, BLOQUEIO_LABEL, FAIXAS, STATUS_GERAL,
-  daysRemaining, faixaOf, fmtDate, fmtDateTime
+  daysRemaining, faixaOf, fmtDate, fmtDateTime, brasiliaToday
 } from "@/lib/renovationConstants";
 
 const priorityColor = {
@@ -48,9 +48,9 @@ export default function RenovationList() {
   const { requestDeleteConfirmation } = useDeleteGuard();
   const { user } = useOutletContext() || {};
   const navigate = useNavigate();
-  const TODAY = new Date().toISOString().slice(0, 10);
-  const _wk = new Date(); _wk.setDate(_wk.getDate() + 7);
-  const WEEK_END = _wk.toISOString().slice(0, 10);
+  const TODAY = brasiliaToday();
+  const _wk = new Date(`${TODAY}T12:00:00`); _wk.setDate(_wk.getDate() + 7);
+  const WEEK_END = _wk.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   const [loading, setLoading] = useState(true);
   const [renovations, setRenovations] = useState([]);
   const [clients, setClients] = useState([]);
@@ -180,8 +180,21 @@ export default function RenovationList() {
   const loadNotes = async () => {
     setNotesLoading(true);
     try {
+      const today = brasiliaToday();
       const ns = await base44.entities.RenovationNote.list("-created_date", 500).catch(() => []);
-      setNotes(ns || []);
+      // Rollover diário (horário de Brasília): demandas não concluídas de dias
+      // anteriores viram para hoje. As concluídas mantêm a data original — assim
+      // o contador de "concluídas" zera a cada novo dia, e só sobram as pendentes.
+      const overdue = (ns || []).filter((n) => !n.done && n.date && n.date.slice(0, 10) < today);
+      if (overdue.length) {
+        await base44.entities.RenovationNote.bulkUpdate(
+          overdue.map((n) => ({ id: n.id, date: today }))
+        );
+        const ns2 = await base44.entities.RenovationNote.list("-created_date", 500).catch(() => []);
+        setNotes(ns2 || []);
+      } else {
+        setNotes(ns || []);
+      }
     } finally { setNotesLoading(false); }
   };
 
