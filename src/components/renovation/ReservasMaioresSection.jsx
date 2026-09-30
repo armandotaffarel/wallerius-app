@@ -90,7 +90,7 @@ export default function ReservasMaioresSection({ renovations, onOpen, onCreate }
                         <tr className="text-left text-muted-foreground border-b border-border">
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Cliente</th>
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Venc.</th>
-                          <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Comp.</th>
+                          <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Dias</th>
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Status</th>
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide">Urg.</th>
                           <th className="px-1.5 py-1 font-semibold uppercase tracking-wide text-center">Lembrete</th>
@@ -105,7 +105,9 @@ export default function ReservasMaioresSection({ renovations, onOpen, onCreate }
                           >
                             <td className="px-1.5 py-1.5 max-w-[120px] truncate font-medium">{r.client_name || "—"}</td>
                             <td className="px-1.5 py-1.5 whitespace-nowrap">{fmtDate(r.due_date)}</td>
-                            <td className="px-1.5 py-1.5 text-center text-muted-foreground">{(r.mercado_segurador || []).length}</td>
+                            <td className={`px-1.5 py-1.5 text-center font-semibold ${r.days == null ? "text-muted-foreground" : r.days < 0 ? "text-destructive" : r.days <= 30 ? "text-chart-3" : "text-foreground"}`}>
+                              {r.days == null ? "—" : r.days}
+                            </td>
                             <td className="px-1.5 py-1.5">
                               <span className={`inline-flex text-[9px] font-medium px-1.5 py-0.5 rounded border ${etapaTone(r.etapa)}`}>
                                 {ETAPA_SHORT[r.etapa] || r.etapa}
