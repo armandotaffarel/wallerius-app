@@ -116,17 +116,19 @@ export default function MetasProducao() {
       (q) => q.salesperson_email === email && periodMonths.includes(MONTH_KEY(q))
     );
     const quoted = qs.filter((q) => q.status !== "cancelada").length;
-    // Produção da meta: seguros novos pela DATA DO FECHAMENTO (não pela vigência).
-    const fech = vendedorFechamentos(base, selectedVendedor, periodMonths, claimedPrepostoIds);
-    const producedDeals = fech.policies;
-    const premium = fech.premium;
+    // Produção geral: mesmo cálculo do restante do sistema.
+    const producedDeals = vendedorMetrics.closedDeals;
+    const premium = vendedorMetrics.premium;
     const conversion = quoted > 0 ? Math.round((producedDeals / quoted) * 100) : 0;
-    return { premium, producedDeals, quoted, conversion };
+    // Atingido da META (isolado): seguros novos pela data do fechamento.
+    const fech = vendedorFechamentos(base, selectedVendedor, periodMonths, claimedPrepostoIds);
+    const goalVals = { premium: fech.premium, producedDeals: fech.policies, quoted, conversion };
+    return { premium, producedDeals, quoted, conversion, goalVals };
   }, [base, selectedVendedor, vendedorMetrics, periodMonths, claimedPrepostoIds]);
 
   const vendedorAchievement = useMemo(() => {
     if (!vendedorGoal) return { ach: null, pct: 0 };
-    const ach = formatAchieved(vendedorGoal.metric, vendedorVals);
+    const ach = formatAchieved(vendedorGoal.metric, vendedorVals.goalVals || vendedorVals);
     const pct = vendedorGoal.value > 0 ? Math.round((ach.value / vendedorGoal.value) * 100) : 0;
     return { ach, pct };
   }, [vendedorGoal, vendedorVals]);
@@ -157,8 +159,9 @@ export default function MetasProducao() {
     const months = [currentMonth()];
     return vendedores
       .map((v) => {
+        const m = computeVendedorMetrics(base, v, months, claimedPrepostoIds);
+        // % da meta isolado: seguros novos pela data do fechamento.
         const f = vendedorFechamentos(base, v, months, claimedPrepostoIds);
-        const m = { premium: f.premium, closedDeals: f.policies };
         const goal =
           base.goals.find(
             (g) =>
@@ -167,7 +170,7 @@ export default function MetasProducao() {
               g.status === "active" &&
               g.metric === "premium"
           ) || null;
-        const pct = goal && goal.value > 0 ? Math.round((m.premium / goal.value) * 100) : 0;
+        const pct = goal && goal.value > 0 ? Math.round((f.premium / goal.value) * 100) : 0;
         return { vendedor: v, metrics: m, goal, pct };
       })
       .sort((a, b) => b.metrics.premium - a.metrics.premium);
