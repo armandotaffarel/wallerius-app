@@ -10,10 +10,10 @@ import { loadGoalBase, computeGoalAchieved } from "@/lib/goalMetrics";
 
 const typeLabels = { weekly: "Semanal", monthly: "Mensal", quarterly: "Trimestral", annual: "Anual" };
 const levelLabels = { reseller: "Revenda", salesperson: "Vendedor", operator: "Operador" };
-const metricLabels = { premium: "Prêmio (R$)", policies: "Nº Apólices", quotes: "Nº Cotações", conversion: "Taxa Conversão (%)" };
+const metricLabels = { premium: "Prêmio (R$)", policies: "Nº Apólices", quotes: "Nº Cotações", conversion: "Taxa Conversão (%)", avg_commission: "Média de Comissão (R$)" };
 
 const fmt = (metric, v) => {
-  if (metric === "premium") return `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (metric === "premium" || metric === "avg_commission") return `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   if (metric === "conversion") return `${v}%`;
   return String(v || 0);
 };

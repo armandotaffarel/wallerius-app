@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import { fetchVendedores } from "@/lib/salesCentralData";
 import { fetchOperators } from "@/lib/operatorMetrics";
 import { withRetry } from "@/lib/retry";
+import GoalValueInput from "@/components/goals/GoalValueInput";
 
 const typeLabels = { weekly: "Semanal", monthly: "Mensal", quarterly: "Trimestral", annual: "Anual" };
 const levelLabels = { reseller: "Revenda", salesperson: "Vendedor", operator: "Operador" };
@@ -16,7 +17,13 @@ const metricLabels = {
   policies: "Nº Apólices",
   quotes: "Nº Cotações",
   conversion: "Conversão (%)",
+  avg_commission: "Média de Comissão (R$)",
 };
+
+// Métricas cujo valor é monetário (formatadas como R$ no campo de valor).
+const CURRENCY_METRICS = ["premium", "avg_commission"];
+// Métricas cujo valor é percentual.
+const PERCENT_METRICS = ["conversion"];
 
 const empty = {
   type: "quarterly",
@@ -248,15 +255,25 @@ export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
           </div>
 
           <div className="w-full text-center">
-            <Label className="text-xs text-center">Valor da Meta</Label>
-            <Input
-              type="number"
-              required
-              value={form.value}
-              onChange={(e) => set("value", e.target.value)}
-              className="bg-muted/50"
-              placeholder="Ex: 100000"
-            />
+            <Label className="text-xs text-center">
+              Valor da Meta{PERCENT_METRICS.includes(form.metric) ? " (%)" : CURRENCY_METRICS.includes(form.metric) ? "" : " (qtde)"}
+            </Label>
+            {CURRENCY_METRICS.includes(form.metric) ? (
+              <GoalValueInput
+                value={Number(form.value) || 0}
+                onChange={(v) => set("value", v)}
+                className="bg-muted/50"
+              />
+            ) : (
+              <Input
+                type="number"
+                required
+                value={form.value}
+                onChange={(e) => set("value", e.target.value)}
+                className="bg-muted/50"
+                placeholder={PERCENT_METRICS.includes(form.metric) ? "Ex: 80" : "Ex: 10"}
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 w-full">

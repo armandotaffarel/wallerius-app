@@ -18,13 +18,14 @@ function resellerProduction(base, resellerId, periodMonths) {
     : base.policies;
   const mine = inPeriod.filter((p) => p.reseller_id === resellerId);
   const premium = mine.reduce((s, p) => s + safeNum(p.premium), 0);
-  return { premium, policies: mine.length };
+  const commission = mine.reduce((s, p) => s + safeNum(p.commission_value), 0);
+  return { premium, policies: mine.length, commission };
 }
 
 // Produção de um vendedor no período (reaproveita computeVendedorMetrics).
 function vendedorProduction(base, vendedor, periodMonths, claimedPrepostoIds) {
   const m = computeVendedorMetrics(base, vendedor, periodMonths, claimedPrepostoIds);
-  return { premium: m.premium, policies: m.closedDeals };
+  return { premium: m.premium, policies: m.closedDeals, commission: m.commission };
 }
 
 // Calcula o "achieved" de uma meta conforme a métrica, somando a produção do alvo/grupo.
@@ -32,6 +33,7 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
   const months = monthsFor(goal);
   let premium = 0;
   let policies = 0;
+  let commission = 0;
 
   if (goal.level === "salesperson") {
     const v = vendedores.find((x) => x.email === goal.target_id);
@@ -39,11 +41,13 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
       const p = vendedorProduction(base, v, months, claimedPrepostoIds);
       premium = p.premium;
       policies = p.policies;
+      commission = p.commission;
     }
   } else if (goal.level === "reseller") {
     const p = resellerProduction(base, goal.target_id, months);
     premium = p.premium;
     policies = p.policies;
+    commission = p.commission;
   } else if (goal.level === "operator") {
     const members = Array.isArray(goal.group_members) ? goal.group_members : [];
     for (const m of members) {
@@ -53,11 +57,13 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
           const p = vendedorProduction(base, v, months, claimedPrepostoIds);
           premium += p.premium;
           policies += p.policies;
+          commission += p.commission;
         }
       } else if (m.type === "revenda") {
         const p = resellerProduction(base, m.id, months);
         premium += p.premium;
         policies += p.policies;
+        commission += p.commission;
       }
     }
   }
@@ -67,8 +73,10 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
       return premium;
     case "policies":
       return policies;
+    case "avg_commission":
+      // Média de comissão por apólice fechada no período (R$).
+      return policies > 0 ? commission / policies : 0;
     case "quotes":
-      // Para quotes usa-se a base de quotes do período do alvo (apenas salesperson/operador por e-mail).
       return 0; // métrica de cotações não aplicada neste cálculo (manter 0)
     case "conversion":
       return policies > 0 ? Math.round((policies / Math.max(policies, 1)) * 100) : 0;
