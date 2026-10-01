@@ -3,7 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { Target, TrendingUp, Users, Plus, Pencil, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Avatar } from "@/components/central/Avatar";
+import Avatar from "@/components/central/Avatar";
 import {
   fmtBRL,
   fetchVendedores,
