@@ -1,0 +1,90 @@
+{
+  "name": "OperatorGroup",
+  "type": "object",
+  "properties": {
+    "operator_email": {
+      "type": "string",
+      "description": "E-mail do operador (backoffice) dono do grupo"
+    },
+    "operator_name": {
+      "type": "string",
+      "description": "Nome do operador (denormalizado)"
+    },
+    "members": {
+      "type": "array",
+      "description": "Vendedores selecionados cuja produ\u00e7\u00e3o \u00e9 mensurada para este operador",
+      "items": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "operator_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "backoffice"
+          }
+        }
+      ]
+    }
+  }
+}

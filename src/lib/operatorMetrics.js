@@ -106,6 +106,28 @@ export function computeOperators(base, backofficeUsers, vendedorEmail, periodMon
     .sort((a, b) => b.producedPremium - a.producedPremium);
 }
 
+// Produção mensurada de um operador a partir do GRUPO de vendedores
+// selecionados (OperatorGroup.members). Espelha computeOperators, mas a
+// pertença é por salesperson_email ∈ members (em vez de operator_email).
+export function computeOperatorGroupProduction(base, memberEmails, periodMonths) {
+  const memberSet = new Set((memberEmails || []).filter(Boolean));
+  if (memberSet.size === 0) return { quoted: 0, producedDeals: 0, producedPremium: 0, conversion: 0 };
+  const qs = base.quotes.filter((q) => q.salesperson_email && memberSet.has(q.salesperson_email));
+  const inPeriod =
+    periodMonths && periodMonths.length
+      ? qs.filter((q) => periodMonths.includes(MONTH_KEY(q)))
+      : qs;
+  const quoted = inPeriod.filter((q) => q.status !== "cancelada").length;
+  const produced = inPeriod.filter((q) => q.status === "negocio_efetivado");
+  const producedPremium = produced.reduce(
+    (s, q) => s + safeNum(quoteToPolicyLike(q).premium),
+    0
+  );
+  const producedDeals = produced.length;
+  const conversion = quoted > 0 ? Math.round((producedDeals / quoted) * 100) : 0;
+  return { quoted, producedDeals, producedPremium, conversion };
+}
+
 // Formata o valor realizado conforme a métrica da meta.
 export function formatAchieved(metric, vals) {
   switch (metric) {

@@ -13,15 +13,17 @@ import {
 } from "@/lib/salesCentralData";
 import {
   fetchOperators,
-  computeOperators,
+  computeOperatorGroupProduction,
   monthsBetween,
   findOperatorGoal,
   formatAchieved,
   formatGoalValue,
 } from "@/lib/operatorMetrics";
 import MetaProducaoDialog from "@/components/metas/MetaProducaoDialog";
+import OperatorGroupDialog from "@/components/goals/OperatorGroupDialog";
 import { canUser } from "@/lib/permissions";
 import { vendedorFechamentos } from "@/lib/goalMetrics";
+import { base44 } from "@/api/base44Client";
 
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("pt-BR") : "");
 
@@ -41,8 +43,10 @@ export default function ProducaoTab() {
   const [vendedores, setVendedores] = useState([]);
   const [base, setBase] = useState(null);
   const [operators, setOperators] = useState([]);
+  const [groups, setGroups] = useState({});
   const [selected, setSelected] = useState("__all__");
   const [dialog, setDialog] = useState(null);
+  const [groupDialog, setGroupDialog] = useState(null);
 
   const canManage = canUser(user, "goals", "create");
 
@@ -50,14 +54,19 @@ export default function ProducaoTab() {
 
   const load = async () => {
     setLoading(true);
-    const [vends, b, ops] = await Promise.all([
+    const [vends, b, ops, grpRes] = await Promise.all([
       fetchVendedores(),
       loadSalesCentralBase(),
       fetchOperators(),
+      base44.entities.OperatorGroup.filter({}, { limit: 200 }),
     ]);
+    const grpList = Array.isArray(grpRes) ? grpRes : grpRes?.items || [];
+    const grpMap = {};
+    for (const g of grpList) grpMap[g.operator_email] = g;
     setVendedores(vends);
     setBase(b);
     setOperators(ops);
+    setGroups(grpMap);
     setLoading(false);
   };
 
@@ -128,21 +137,30 @@ export default function ProducaoTab() {
   const operatorRows = useMemo(() => {
     if (!base) return [];
     const vEmail = selectedVendedor ? selectedVendedor.email : null;
-    const rows = computeOperators(base, operators, vEmail, periodMonths);
-    return rows.map((op) => {
+    const rows = operators.map((op) => {
+      const grp = groups[op.email];
+      const memberEmails = (grp?.members || []).map((m) => m.email);
+      // Quando um vendedor está selecionado, só mostra operadores cujo grupo
+      // o inclui (ou todos, se nenhum vendedor selecionado).
+      if (vEmail && !memberEmails.includes(vEmail)) return null;
+      const vals = computeOperatorGroupProduction(base, memberEmails, periodMonths);
       const metric = vendedorGoal?.metric || "premium";
       const goal = findOperatorGoal(base.goals, op.email, metric);
-      const vals = {
-        premium: op.producedPremium,
-        producedDeals: op.producedDeals,
-        quoted: op.quoted,
-        conversion: op.conversion,
-      };
       const ach = formatAchieved(metric, vals);
       const pct = goal && goal.value > 0 ? Math.round((ach.value / goal.value) * 100) : 0;
-      return { ...op, goal, metric, ach, pct };
-    });
-  }, [base, operators, selectedVendedor, periodMonths, vendedorGoal]);
+      return {
+        ...op,
+        ...vals,
+        producedPremium: vals.producedPremium,
+        memberCount: memberEmails.length,
+        goal,
+        metric,
+        ach,
+        pct,
+      };
+    }).filter(Boolean);
+    return rows.sort((a, b) => b.producedPremium - a.producedPremium);
+  }, [base, operators, groups, selectedVendedor, periodMonths, vendedorGoal]);
 
   const vendedoresResumo = useMemo(() => {
     if (!base || selectedVendedor) return [];
@@ -221,7 +239,18 @@ export default function ProducaoTab() {
             goal: op.goal,
           })
         }
+        onEditGroup={(op) => setGroupDialog(op)}
       />
+
+      {groupDialog && (
+        <OperatorGroupDialog
+          open={!!groupDialog}
+          onOpenChange={(o) => !o && setGroupDialog(null)}
+          operator={groupDialog}
+          vendedores={vendedores}
+          onSaved={load}
+        />
+      )}
 
       {dialog && (
         <MetaProducaoDialog
@@ -366,13 +395,13 @@ function VendedoresResumoTable({ resumo, canManage, onEditGoal }) {
   );
 }
 
-function OperatorsTable({ rows, scoped, canManage, onEditGoal }) {
+function OperatorsTable({ rows, scoped, canManage, onEditGoal, onEditGroup }) {
   return (
     <div className="bg-card border border-border rounded-xl shadow-soft overflow-hidden">
       <div className="px-4 py-3 border-b border-border flex items-center justify-between">
         <h3 className="text-sm font-heading font-semibold flex items-center gap-2">
           <Gauge className="h-4 w-4 text-primary" />
-          {scoped ? "Operadores vinculados a este vendedor" : "Operadores — total produzido (todos os vendedores)"}
+          {scoped ? "Operadores vinculados a este vendedor" : "Operadores — produção do grupo de vendedores"}
         </h3>
         <span className="text-xs text-muted-foreground">{rows.length} operadores</span>
       </div>
@@ -381,6 +410,7 @@ function OperatorsTable({ rows, scoped, canManage, onEditGoal }) {
           <thead>
             <tr className="bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
               <th className="text-left font-medium px-4 py-2">Operador</th>
+              <th className="text-center font-medium px-3 py-2">Grupo</th>
               <th className="text-right font-medium px-3 py-2">Cotações</th>
               <th className="text-right font-medium px-3 py-2 hidden md:table-cell">Negócios</th>
               <th className="text-right font-medium px-3 py-2">Prêmio Produzido</th>
@@ -402,6 +432,13 @@ function OperatorsTable({ rows, scoped, canManage, onEditGoal }) {
                     </div>
                   </div>
                 </td>
+                <td className="px-3 py-2.5 text-center">
+                  {op.memberCount > 0 ? (
+                    <span className="text-xs font-medium text-primary">{op.memberCount} vendedor{op.memberCount === 1 ? "" : "es"}</span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </td>
                 <td className="px-3 py-2.5 text-right text-muted-foreground">{op.quoted}</td>
                 <td className="px-3 py-2.5 text-right hidden md:table-cell text-muted-foreground">{op.producedDeals}</td>
                 <td className="px-3 py-2.5 text-right font-medium">{fmtBRL(op.producedPremium)}</td>
@@ -415,18 +452,32 @@ function OperatorsTable({ rows, scoped, canManage, onEditGoal }) {
                   </span>
                 </td>
                 <td className="px-3 py-2.5 text-right">
-                  {canManage && (
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEditGoal(op)}>
-                      {op.goal ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                    </Button>
-                  )}
+                  <div className="flex items-center justify-end gap-1">
+                    {canManage && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => onEditGroup(op)}
+                          title="Selecionar vendedores do grupo"
+                        >
+                          <Users className="h-3.5 w-3.5 mr-1" />
+                          {op.memberCount > 0 ? "Grupo" : "Selecionar"}
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEditGoal(op)} title="Editar meta do operador">
+                          {op.goal ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-center text-muted-foreground py-8">
-                  {scoped ? "Nenhum operador vinculado a este vendedor no período." : "Nenhum operador com produção no período."}
+                <td colSpan={9} className="text-center text-muted-foreground py-8">
+                  {scoped ? "Nenhum operador com este vendedor no grupo." : "Nenhum operador cadastrado."}
                 </td>
               </tr>
             )}
