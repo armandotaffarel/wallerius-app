@@ -17,13 +17,13 @@ const metricLabels = {
   policies: "Nº Apólices",
   quotes: "Nº Cotações",
   conversion: "Conversão (%)",
-  avg_commission: "Média de Comissão (R$)",
+  avg_commission: "Média de Comissão (%)",
 };
 
 // Métricas cujo valor é monetário (formatadas como R$ no campo de valor).
-const CURRENCY_METRICS = ["premium", "avg_commission"];
+const CURRENCY_METRICS = ["premium"];
 // Métricas cujo valor é percentual.
-const PERCENT_METRICS = ["conversion"];
+const PERCENT_METRICS = ["conversion", "avg_commission"];
 
 const empty = {
   type: "quarterly",

@@ -19,13 +19,14 @@ function resellerProduction(base, resellerId, periodMonths) {
   const mine = inPeriod.filter((p) => p.reseller_id === resellerId);
   const premium = mine.reduce((s, p) => s + safeNum(p.premium), 0);
   const commission = mine.reduce((s, p) => s + safeNum(p.commission_value), 0);
-  return { premium, policies: mine.length, commission };
+  const commissionRateSum = mine.reduce((s, p) => s + safeNum(p.commission_rate), 0);
+  return { premium, policies: mine.length, commission, commissionRateSum };
 }
 
 // Produção de um vendedor no período (reaproveita computeVendedorMetrics).
 function vendedorProduction(base, vendedor, periodMonths, claimedPrepostoIds) {
   const m = computeVendedorMetrics(base, vendedor, periodMonths, claimedPrepostoIds);
-  return { premium: m.premium, policies: m.closedDeals, commission: m.commission };
+  return { premium: m.premium, policies: m.closedDeals, commission: m.commission, commissionRateSum: m.commissionRateSum };
 }
 
 // Calcula o "achieved" de uma meta conforme a métrica, somando a produção do alvo/grupo.
@@ -34,6 +35,7 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
   let premium = 0;
   let policies = 0;
   let commission = 0;
+  let commissionRateSum = 0;
 
   if (goal.level === "salesperson") {
     const v = vendedores.find((x) => x.email === goal.target_id);
@@ -42,12 +44,14 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
       premium = p.premium;
       policies = p.policies;
       commission = p.commission;
+      commissionRateSum = p.commissionRateSum;
     }
   } else if (goal.level === "reseller") {
     const p = resellerProduction(base, goal.target_id, months);
     premium = p.premium;
     policies = p.policies;
     commission = p.commission;
+    commissionRateSum = p.commissionRateSum;
   } else if (goal.level === "operator") {
     const members = Array.isArray(goal.group_members) ? goal.group_members : [];
     for (const m of members) {
@@ -58,23 +62,27 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
           premium += p.premium;
           policies += p.policies;
           commission += p.commission;
+          commissionRateSum += p.commissionRateSum;
         }
       } else if (m.type === "revenda") {
         const p = resellerProduction(base, m.id, months);
         premium += p.premium;
         policies += p.policies;
         commission += p.commission;
+        commissionRateSum += p.commissionRateSum;
       }
     }
   }
 
   // Devolve TODAS as métricas calculadas — cada métrica selecionada na meta
   // (multi-seleção) pega o seu realizado correspondente.
+  // avg_commission = média do PERCENTUAL de comissão por processo (ex.: 8×20% + 2×10%
+  // → 180/10 = 18%). Não é o valor em R$ gerado pela comissão.
   return {
     premium,
     policies,
     commission,
-    avg_commission: policies > 0 ? commission / policies : 0,
+    avg_commission: policies > 0 ? commissionRateSum / policies : 0,
     quotes: 0, // métrica de cotações não aplicada neste cálculo
     conversion: 0, // conversão requer base de cotações abertas (manter 0)
   };

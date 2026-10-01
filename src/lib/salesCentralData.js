@@ -198,6 +198,8 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
   const commission = inPeriod.reduce((s, p) => s + safeNum(p.commission_value), 0);
   const netPremium = inPeriod.reduce((s, p) => s + safeNum(p.net_premium || p.premium), 0);
   const closedDeals = inPeriod.length;
+  // Soma das taxas de comissão (%) por processo — base da métrica "Média de Comissão".
+  const commissionRateSum = inPeriod.reduce((s, p) => s + safeNum(p.commission_rate), 0);
 
   // Cotações em aberto (todas, não por período) — indicador operacional.
   const openQuotes = base.quotes.filter(
@@ -284,6 +286,7 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
     commission,
     netPremium,
     closedDeals,
+    commissionRateSum,
     openQuotes,
     conversion,
     pipelineValue,
