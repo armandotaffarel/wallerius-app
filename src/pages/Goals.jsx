@@ -1,19 +1,22 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Plus, Target, TrendingUp, Edit, Trash2 } from "lucide-react";
+import { Plus, Target, Edit, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
+import GoalFormDialog from "@/components/goals/GoalFormDialog";
+import { loadGoalBase, computeGoalAchieved } from "@/lib/goalMetrics";
 
 const typeLabels = { weekly: "Semanal", monthly: "Mensal", quarterly: "Trimestral", annual: "Anual" };
 const levelLabels = { reseller: "Revenda", salesperson: "Vendedor", operator: "Operador" };
 const metricLabels = { premium: "Prêmio (R$)", policies: "Nº Apólices", quotes: "Nº Cotações", conversion: "Taxa Conversão (%)" };
 
-const emptyGoal = { type: "monthly", level: "reseller", metric: "premium", target_name: "", value: "", period_start: "", period_end: "" };
+const fmt = (metric, v) => {
+  if (metric === "premium") return `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (metric === "conversion") return `${v}%`;
+  return String(v || 0);
+};
 
 export default function Goals() {
   const { userRole } = useOutletContext();
@@ -22,55 +25,73 @@ export default function Goals() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(emptyGoal);
-  const [saving, setSaving] = useState(false);
+  const [measuring, setMeasuring] = useState(false);
+  const [achievedMap, setAchievedMap] = useState({});
+  const [search, setSearch] = useState("");
+
+  const canManage = userRole === "master" || userRole === "admin_revenda";
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.Goal.list("-created_date", 100);
+    const data = await base44.entities.Goal.list("-created_date", 200);
     setGoals(data);
     setLoading(false);
+    // Mede a produção realizada de cada meta (assíncrono, sem travar a tela).
+    setMeasuring(true);
+    try {
+      const { base, vendedores, claimedPrepostoIds } = await loadGoalBase();
+      const map = {};
+      for (const g of data) {
+        map[g.id] = computeGoalAchieved(base, g, vendedores, claimedPrepostoIds);
+      }
+      setAchievedMap(map);
+    } catch (e) {
+      // silencioso — mantém achieved 0
+    } finally {
+      setMeasuring(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
 
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-
-  const openNew = () => { setEditing(null); setForm(emptyGoal); setOpen(true); };
-  const openEdit = (g) => { setEditing(g); setForm({ ...g, value: g.value?.toString() || "" }); setOpen(true); };
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    const data = { ...form, value: parseFloat(form.value) || 0 };
-    if (editing) await base44.entities.Goal.update(editing.id, data);
-    else await base44.entities.Goal.create(data);
-    await load();
-    setSaving(false);
-    setOpen(false);
-  };
+  const openNew = () => { setEditing(null); setOpen(true); };
+  const openEdit = (g) => { setEditing(g); setOpen(true); };
 
   const handleDelete = async (id) => {
     requestDeleteConfirmation(async () => { await base44.entities.Goal.delete(id); load(); });
   };
 
-  const getPct = (g) => {
-    if (!g.value || !g.achieved) return 0;
-    return Math.min(100, Math.round((g.achieved / g.value) * 100));
+  const getPct = (g, achieved) => {
+    if (!g.value) return 0;
+    return Math.min(100, Math.round((achieved / g.value) * 100));
   };
+
+  const filtered = goals.filter((g) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (g.target_name || "").toLowerCase().includes(s) || (levelLabels[g.level] || "").toLowerCase().includes(s);
+  });
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-heading font-bold text-foreground">Metas</h1>
           <p className="text-sm text-muted-foreground mt-1">{goals.length} metas cadastradas</p>
         </div>
-        {(userRole === "master" || userRole === "admin_revenda") && (
-          <Button onClick={openNew} className="bg-primary text-primary-foreground">
-            <Plus className="h-4 w-4 mr-2" /> Nova Meta
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          <Input
+            placeholder="Buscar meta..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-56 bg-muted/50"
+          />
+          {canManage && (
+            <Button onClick={openNew} className="bg-primary text-primary-foreground">
+              <Plus className="h-4 w-4 mr-2" /> Nova Meta
+            </Button>
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -79,15 +100,18 @@ export default function Goals() {
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <Target className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground">Nenhuma meta cadastrada ainda</p>
-          {(userRole === "master" || userRole === "admin_revenda") && (
+          {canManage && (
             <Button onClick={openNew} className="mt-4 bg-primary text-primary-foreground">Criar primeira meta</Button>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {goals.map(g => {
-            const pct = getPct(g);
+          {filtered.map((g) => {
+            const achieved = achievedMap[g.id] ?? 0;
+            const pct = getPct(g, achieved);
             const ok = pct >= 100;
+            const isOperator = g.level === "operator";
+            const groupCount = Array.isArray(g.group_members) ? g.group_members.length : 0;
             return (
               <div key={g.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all">
                 <div className="flex items-start justify-between mb-3">
@@ -98,8 +122,13 @@ export default function Goals() {
                     </div>
                     <p className="text-sm font-semibold text-foreground">{g.target_name || "Sem nome"}</p>
                     <p className="text-xs text-muted-foreground">{metricLabels[g.metric]}</p>
+                    {isOperator && groupCount > 0 && (
+                      <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+                        <Users className="h-3 w-3" /> Grupo: {groupCount} integrante(s)
+                      </p>
+                    )}
                   </div>
-                  {(userRole === "master" || userRole === "admin_revenda") && (
+                  {canManage && (
                     <div className="flex gap-1">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(g)}><Edit className="h-3.5 w-3.5" /></Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(g.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -109,16 +138,12 @@ export default function Goals() {
 
                 <div className="flex items-end justify-between mb-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Realizado</p>
-                    <p className="text-base font-heading font-bold text-foreground">
-                      {g.metric === "premium" ? `R$ ${(g.achieved || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : (g.achieved || 0)}
-                    </p>
+                    <p className="text-[11px] text-muted-foreground">Realizado {measuring && "• calculando..."}</p>
+                    <p className="text-base font-heading font-bold text-foreground">{fmt(g.metric, achieved)}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-[11px] text-muted-foreground">Meta</p>
-                    <p className="text-base font-heading font-bold text-muted-foreground">
-                      {g.metric === "premium" ? `R$ ${(g.value || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : (g.value || 0)}
-                    </p>
+                    <p className="text-base font-heading font-bold text-muted-foreground">{fmt(g.metric, g.value)}</p>
                   </div>
                   <div className={`text-2xl font-heading font-bold ${ok ? "text-secondary" : pct >= 80 ? "text-chart-3" : "text-foreground"}`}>
                     {pct}%
@@ -143,64 +168,7 @@ export default function Goals() {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-card border-border max-w-md">
-          <DialogHeader className="text-center items-center">
-            <DialogTitle className="font-heading text-center">{editing ? "Editar Meta" : "Nova Meta"}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSave} className="space-y-4 flex flex-col items-center text-center">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="w-full text-center">
-                <Label className="text-xs text-center">Periodicidade</Label>
-                <Select value={form.type} onValueChange={v => set("type", v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(typeLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="w-full text-center">
-                <Label className="text-xs text-center">Nível</Label>
-                <Select value={form.level} onValueChange={v => set("level", v)}>
-                  <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(levelLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="w-full text-center">
-              <Label className="text-xs text-center">Nome (Revenda ou Vendedor)</Label>
-              <Input value={form.target_name} onChange={e => set("target_name", e.target.value)} className="bg-muted/50" placeholder="Ex: IRRICAMPO ou João Silva" />
-            </div>
-            <div className="w-full text-center">
-              <Label className="text-xs text-center">Tipo de Métrica</Label>
-              <Select value={form.metric} onValueChange={v => set("metric", v)}>
-                <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-                <SelectContent>{Object.entries(metricLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="w-full text-center">
-              <Label className="text-xs text-center">Valor da Meta</Label>
-              <Input type="number" required value={form.value} onChange={e => set("value", e.target.value)} className="bg-muted/50" placeholder="Ex: 100000" />
-            </div>
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <div className="w-full text-center">
-                <Label className="text-xs text-center">Início do Período</Label>
-                <Input type="date" required value={form.period_start} onChange={e => set("period_start", e.target.value)} className="bg-muted/50" />
-              </div>
-              <div className="w-full text-center">
-                <Label className="text-xs text-center">Fim do Período</Label>
-                <Input type="date" required value={form.period_end} onChange={e => set("period_end", e.target.value)} className="bg-muted/50" />
-              </div>
-            </div>
-            <div className="flex justify-center gap-2 pt-1">
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar"}</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <GoalFormDialog open={open} onOpenChange={setOpen} goal={editing} onSaved={load} />
     </div>
   );
 }

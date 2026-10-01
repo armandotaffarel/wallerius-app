@@ -38,6 +38,29 @@
     "target_name": {
       "type": "string"
     },
+    "group_members": {
+      "type": "array",
+      "description": "Grupo de produ\u00e7\u00f5es do operador: vendedores e revendas que ele atende. A produ\u00e7\u00e3o do grupo \u00e9 somada para mensurar a meta do operador. Vazio para metas de vendedor/revenda.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "vendedor",
+              "revenda"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "E-mail do vendedor ou ID da revenda"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "value": {
       "type": "number",
       "description": "Valor da meta"
