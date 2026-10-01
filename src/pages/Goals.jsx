@@ -39,6 +39,8 @@ export default function Goals() {
   const [search, setSearch] = useState("");
 
   const canManage = userRole === "master" || userRole === "admin_revenda";
+  // Vendedores só veem a própria meta — aba de Produção & Operadores é restrita a gestores.
+  const showProducao = canManage || userRole === "backoffice" || userRole === "gestor_grupo";
 
   const load = async () => {
     setLoading(true);
@@ -106,7 +108,7 @@ export default function Goals() {
       <Tabs defaultValue="metas">
         <TabsList>
           <TabsTrigger value="metas">Metas</TabsTrigger>
-          <TabsTrigger value="producao">Produção & Operadores</TabsTrigger>
+          {showProducao && <TabsTrigger value="producao">Produção & Operadores</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="metas" className="mt-4">
