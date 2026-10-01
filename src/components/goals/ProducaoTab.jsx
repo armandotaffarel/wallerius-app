@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Target, TrendingUp, Users, Plus, Pencil, Gauge } from "lucide-react";
+import { Pencil, Plus, Users, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Avatar from "@/components/central/Avatar";
@@ -23,7 +23,6 @@ import MetaProducaoDialog from "@/components/metas/MetaProducaoDialog";
 import { canUser } from "@/lib/permissions";
 import { vendedorFechamentos } from "@/lib/goalMetrics";
 
-// Datas "YYYY-MM-DD" exibidas como data local (evita 01/10 virar 30/09).
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("pt-BR") : "");
 
 const metricLabels = {
@@ -36,7 +35,7 @@ const metricLabels = {
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const vendedorDisplay = (v) => v.nickname || v.display_name || v.full_name || v.email;
 
-export default function MetasProducao() {
+export default function ProducaoTab() {
   const { user } = useOutletContext();
   const [loading, setLoading] = useState(true);
   const [vendedores, setVendedores] = useState([]);
@@ -47,9 +46,7 @@ export default function MetasProducao() {
 
   const canManage = canUser(user, "goals", "create");
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => { load(); }, []);
 
   const load = async () => {
     setLoading(true);
@@ -75,7 +72,6 @@ export default function MetasProducao() {
     [vendedores, selected]
   );
 
-  // Meta ativa do vendedor selecionado (qualquer métrica; preferimos premium).
   const vendedorGoal = useMemo(() => {
     if (!base || !selectedVendedor) return null;
     const email = selectedVendedor.email;
@@ -94,7 +90,6 @@ export default function MetasProducao() {
     );
   }, [base, selectedVendedor]);
 
-  // Período de mensuração: o da meta do vendedor ou o mês corrente.
   const periodMonths = useMemo(() => {
     if (vendedorGoal && vendedorGoal.period_start && vendedorGoal.period_end) {
       return monthsBetween(vendedorGoal.period_start, vendedorGoal.period_end);
@@ -102,7 +97,6 @@ export default function MetasProducao() {
     return [currentMonth()];
   }, [vendedorGoal]);
 
-  // Métricas do vendedor selecionado.
   const vendedorMetrics = useMemo(() => {
     if (!base || !selectedVendedor) return null;
     return computeVendedorMetrics(base, selectedVendedor, periodMonths, claimedPrepostoIds);
@@ -116,11 +110,9 @@ export default function MetasProducao() {
       (q) => q.salesperson_email === email && periodMonths.includes(MONTH_KEY(q))
     );
     const quoted = qs.filter((q) => q.status !== "cancelada").length;
-    // Produção geral: mesmo cálculo do restante do sistema.
     const producedDeals = vendedorMetrics.closedDeals;
     const premium = vendedorMetrics.premium;
     const conversion = quoted > 0 ? Math.round((producedDeals / quoted) * 100) : 0;
-    // Atingido da META (isolado): seguros novos pela data do fechamento.
     const fech = vendedorFechamentos(base, selectedVendedor, periodMonths, claimedPrepostoIds);
     const goalVals = { premium: fech.premium, producedDeals: fech.policies, quoted, conversion };
     return { premium, producedDeals, quoted, conversion, goalVals };
@@ -133,7 +125,6 @@ export default function MetasProducao() {
     return { ach, pct };
   }, [vendedorGoal, vendedorVals]);
 
-  // Operadores vinculados (escopados ao vendedor selecionado, ou todos).
   const operatorRows = useMemo(() => {
     if (!base) return [];
     const vEmail = selectedVendedor ? selectedVendedor.email : null;
@@ -153,14 +144,12 @@ export default function MetasProducao() {
     });
   }, [base, operators, selectedVendedor, periodMonths, vendedorGoal]);
 
-  // Resumo de todos os vendedores (visão "Todos").
   const vendedoresResumo = useMemo(() => {
     if (!base || selectedVendedor) return [];
     const months = [currentMonth()];
     return vendedores
       .map((v) => {
         const m = computeVendedorMetrics(base, v, months, claimedPrepostoIds);
-        // % da meta isolado: seguros novos pela data do fechamento.
         const f = vendedorFechamentos(base, v, months, claimedPrepostoIds);
         const goal =
           base.goals.find(
@@ -186,13 +175,7 @@ export default function MetasProducao() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-heading font-bold text-foreground">Metas & Produção</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Vincule metas a vendedores e aos produtores (operadores) de cada operação e mensure o atingido.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
         <div className="w-full sm:w-72">
           <Select value={selected} onValueChange={setSelected}>
             <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
