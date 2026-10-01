@@ -68,21 +68,16 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
     }
   }
 
-  switch (goal.metric) {
-    case "premium":
-      return premium;
-    case "policies":
-      return policies;
-    case "avg_commission":
-      // Média de comissão por apólice fechada no período (R$).
-      return policies > 0 ? commission / policies : 0;
-    case "quotes":
-      return 0; // métrica de cotações não aplicada neste cálculo (manter 0)
-    case "conversion":
-      return policies > 0 ? Math.round((policies / Math.max(policies, 1)) * 100) : 0;
-    default:
-      return 0;
-  }
+  // Devolve TODAS as métricas calculadas — cada métrica selecionada na meta
+  // (multi-seleção) pega o seu realizado correspondente.
+  return {
+    premium,
+    policies,
+    commission,
+    avg_commission: policies > 0 ? commission / policies : 0,
+    quotes: 0, // métrica de cotações não aplicada neste cálculo
+    conversion: 0, // conversão requer base de cotações abertas (manter 0)
+  };
 }
 
 // Carrega a base e devolve { base, vendedores, claimedPrepostoIds } para cálculo.

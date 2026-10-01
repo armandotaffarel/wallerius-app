@@ -30,7 +30,39 @@
         "conversion",
         "avg_commission"
       ],
-      "description": "Tipo de m\u00e9trica. avg_commission = m\u00e9dia de comiss\u00e3o por ap\u00f3lice fechada (R$)."
+      "description": "M\u00e9trica principal (primeira do array metrics). Mantida para compatibilidade com metas legadas de m\u00e9trica \u00fanica."
+    },
+    "metrics": {
+      "type": "array",
+      "description": "M\u00e9tricas selecionadas para a meta (multi-sele\u00e7\u00e3o). Cada entrada gera um alvo e um realizado independentes no mesmo card. Vazio em metas legadas criadas antes da multi-sele\u00e7\u00e3o (neste caso usa-se metric/value).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "premium",
+              "policies",
+              "quotes",
+              "conversion",
+              "avg_commission"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "Valor-alvo da m\u00e9trica"
+          },
+          "achieved": {
+            "type": "number",
+            "description": "Valor realizado (sincronizado pelo c\u00e1lculo de produ\u00e7\u00e3o)",
+            "default": 0
+          }
+        },
+        "required": [
+          "metric",
+          "value"
+        ]
+      }
     },
     "target_id": {
       "type": "string",
@@ -64,11 +96,11 @@
     },
     "value": {
       "type": "number",
-      "description": "Valor da meta"
+      "description": "Valor da meta principal (primeira m\u00e9trica). Mantido para compatibilidade com metas legadas."
     },
     "achieved": {
       "type": "number",
-      "description": "Valor realizado",
+      "description": "Valor realizado da m\u00e9trica principal (compatibilidade).",
       "default": 0
     },
     "period_start": {
@@ -93,7 +125,6 @@
   "required": [
     "type",
     "level",
-    "metric",
     "value",
     "period_start",
     "period_end"

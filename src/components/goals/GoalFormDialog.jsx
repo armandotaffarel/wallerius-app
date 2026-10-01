@@ -28,10 +28,9 @@ const PERCENT_METRICS = ["conversion"];
 const empty = {
   type: "quarterly",
   level: "salesperson",
-  metric: "premium",
+  metrics: [],
   target_id: "",
   target_name: "",
-  value: "",
   period_start: "",
   period_end: "",
   group_members: [],
@@ -59,13 +58,16 @@ export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
   useEffect(() => {
     if (open) {
       if (goal) {
+        // Compatibilidade: metas legadas têm metric/value únicos; novas têm metrics[].
+        const metrics = Array.isArray(goal.metrics) && goal.metrics.length
+          ? goal.metrics.map((m) => ({ metric: m.metric, value: String(m.value ?? "") }))
+          : goal.metric ? [{ metric: goal.metric, value: String(goal.value ?? "") }] : [];
         setForm({
           type: goal.type || "quarterly",
           level: goal.level || "salesperson",
-          metric: goal.metric || "premium",
+          metrics,
           target_id: goal.target_id || "",
           target_name: goal.target_name || "",
-          value: String(goal.value ?? ""),
           period_start: goal.period_start || "",
           period_end: goal.period_end || "",
           group_members: Array.isArray(goal.group_members) ? goal.group_members : [],
@@ -103,17 +105,44 @@ export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
 
   const isMember = (type, id) => form.group_members.some((m) => m.type === type && m.id === id);
 
+  // Multi-seleção de métricas: cada métrica marcada gera um alvo independente.
+  const toggleMetric = (metric) => {
+    setForm((f) => {
+      const exists = f.metrics.find((m) => m.metric === metric);
+      const metrics = exists
+        ? f.metrics.filter((m) => m.metric !== metric)
+        : [...f.metrics, { metric, value: "" }];
+      return { ...f, metrics };
+    });
+  };
+
+  const setMetricValue = (metric, v) => {
+    setForm((f) => ({
+      ...f,
+      metrics: f.metrics.map((m) => (m.metric === metric ? { ...m, value: v } : m)),
+    }));
+  };
+
+  const isMetricOn = (metric) => form.metrics.some((m) => m.metric === metric);
+  const metricValue = (metric) => form.metrics.find((m) => m.metric === metric)?.value ?? "";
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!form.target_id) return;
+    if (form.metrics.length === 0) return;
     setSaving(true);
+    const metrics = form.metrics
+      .map((m) => ({ metric: m.metric, value: parseFloat(m.value) || 0 }))
+      .filter((m) => m.value > 0 || m.metric === "conversion");
     const data = {
       type: form.type,
       level: form.level,
-      metric: form.metric,
+      metrics,
+      // Compatibilidade: metric/value principais = primeira métrica.
+      metric: metrics[0]?.metric || "premium",
+      value: metrics[0]?.value || 0,
       target_id: form.target_id,
       target_name: form.target_name,
-      value: parseFloat(form.value) || 0,
       period_start: form.period_start,
       period_end: form.period_end,
       group_members: form.level === "operator" ? form.group_members : [],
@@ -242,38 +271,52 @@ export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
             </div>
           )}
 
-          <div className="w-full text-center">
-            <Label className="text-xs text-center">Tipo de Métrica</Label>
-            <Select value={form.metric} onValueChange={(v) => set("metric", v)}>
-              <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(metricLabels).map(([v, l]) => (
-                  <SelectItem key={v} value={v}>{l}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="w-full text-center">
-            <Label className="text-xs text-center">
-              Valor da Meta{PERCENT_METRICS.includes(form.metric) ? " (%)" : CURRENCY_METRICS.includes(form.metric) ? "" : " (qtde)"}
-            </Label>
-            {CURRENCY_METRICS.includes(form.metric) ? (
-              <GoalValueInput
-                value={Number(form.value) || 0}
-                onChange={(v) => set("value", v)}
-                className="bg-muted/50"
-              />
-            ) : (
-              <Input
-                type="number"
-                required
-                value={form.value}
-                onChange={(e) => set("value", e.target.value)}
-                className="bg-muted/50"
-                placeholder={PERCENT_METRICS.includes(form.metric) ? "Ex: 80" : "Ex: 10"}
-              />
-            )}
+          <div className="w-full text-left border border-border rounded-md p-3 bg-muted/30">
+            <p className="text-xs font-semibold mb-2 text-center">Métricas (multi-seleção)</p>
+            <p className="text-[11px] text-muted-foreground mb-2 text-center">
+              Marque quantas métricas quiser. Cada uma gera um alvo e um realizado independentes no mesmo card.
+            </p>
+            <div className="space-y-2">
+              {Object.entries(metricLabels).map(([v, l]) => {
+                const on = isMetricOn(v);
+                return (
+                  <div key={v} className="rounded-md border border-border bg-card p-2">
+                    <label className="flex items-center gap-2 text-xs cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => toggleMetric(v)}
+                        className="h-3.5 w-3.5"
+                      />
+                      <span className="font-medium">{l}</span>
+                    </label>
+                    {on && (
+                      <div className="mt-2 pl-6">
+                        <Label className="text-[10px] text-muted-foreground">
+                          Alvo{PERCENT_METRICS.includes(v) ? " (%)" : CURRENCY_METRICS.includes(v) ? "" : " (qtde)"}
+                        </Label>
+                        {CURRENCY_METRICS.includes(v) ? (
+                          <GoalValueInput
+                            value={Number(metricValue(v)) || 0}
+                            onChange={(val) => setMetricValue(v, val)}
+                            className="bg-muted/50 h-8 text-xs"
+                          />
+                        ) : (
+                          <Input
+                            type="number"
+                            required
+                            value={metricValue(v)}
+                            onChange={(e) => setMetricValue(v, e.target.value)}
+                            className="bg-muted/50 h-8 text-xs"
+                            placeholder={PERCENT_METRICS.includes(v) ? "Ex: 80" : "Ex: 10"}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 w-full">

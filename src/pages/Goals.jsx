@@ -18,6 +18,13 @@ const fmt = (metric, v) => {
   return String(v || 0);
 };
 
+// Normaliza as métricas de uma meta: usa metrics[] (multi-seleção) ou cai para
+// metric/value únicos (compatibilidade com metas legadas).
+const getGoalMetrics = (g) => {
+  if (Array.isArray(g.metrics) && g.metrics.length) return g.metrics;
+  return g.metric ? [{ metric: g.metric, value: g.value }] : [];
+};
+
 export default function Goals() {
   const { userRole } = useOutletContext();
   const { requestDeleteConfirmation } = useDeleteGuard();
@@ -61,9 +68,9 @@ export default function Goals() {
     requestDeleteConfirmation(async () => { await base44.entities.Goal.delete(id); load(); });
   };
 
-  const getPct = (g, achieved) => {
-    if (!g.value) return 0;
-    return Math.min(100, Math.round((achieved / g.value) * 100));
+  const getPct = (value, achieved) => {
+    if (!value) return 0;
+    return Math.min(100, Math.round((achieved / value) * 100));
   };
 
   const filtered = goals.filter((g) => {
@@ -107,9 +114,8 @@ export default function Goals() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((g) => {
-            const achieved = achievedMap[g.id] ?? 0;
-            const pct = getPct(g, achieved);
-            const ok = pct >= 100;
+            const achievedAll = achievedMap[g.id] ?? {};
+            const metrics = getGoalMetrics(g);
             const isOperator = g.level === "operator";
             const groupCount = Array.isArray(g.group_members) ? g.group_members.length : 0;
             return (
@@ -121,7 +127,6 @@ export default function Goals() {
                       <span className="text-[10px] text-muted-foreground">{levelLabels[g.level]}</span>
                     </div>
                     <p className="text-sm font-semibold text-foreground">{g.target_name || "Sem nome"}</p>
-                    <p className="text-xs text-muted-foreground">{metricLabels[g.metric]}</p>
                     {isOperator && groupCount > 0 && (
                       <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
                         <Users className="h-3 w-3" /> Grupo: {groupCount} integrante(s)
@@ -136,32 +141,42 @@ export default function Goals() {
                   )}
                 </div>
 
-                <div className="flex items-end justify-between mb-2">
-                  <div>
-                    <p className="text-[11px] text-muted-foreground">Realizado {measuring && "• calculando..."}</p>
-                    <p className="text-base font-heading font-bold text-foreground">{fmt(g.metric, achieved)}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[11px] text-muted-foreground">Meta</p>
-                    <p className="text-base font-heading font-bold text-muted-foreground">{fmt(g.metric, g.value)}</p>
-                  </div>
-                  <div className={`text-2xl font-heading font-bold ${ok ? "text-secondary" : pct >= 80 ? "text-chart-3" : "text-foreground"}`}>
-                    {pct}%
-                  </div>
-                </div>
-
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full transition-all ${ok ? "bg-secondary" : pct >= 80 ? "bg-chart-3" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+                <div className="space-y-3">
+                  {metrics.map((mt) => {
+                    const achieved = achievedAll[mt.metric] ?? 0;
+                    const pct = getPct(mt.value, achieved);
+                    const ok = pct >= 100;
+                    return (
+                      <div key={mt.metric} className="border-t border-border/60 pt-2 first:border-0 first:pt-0">
+                        <div className="flex items-center justify-between mb-1">
+                          <p className="text-xs font-medium text-foreground">{metricLabels[mt.metric]}</p>
+                          <div className={`text-sm font-heading font-bold ${ok ? "text-secondary" : pct >= 80 ? "text-chart-3" : "text-foreground"}`}>
+                            {pct}%
+                          </div>
+                        </div>
+                        <div className="flex items-end justify-between mb-1.5">
+                          <div>
+                            <p className="text-[10px] text-muted-foreground">Realizado {measuring && "• calculando..."}</p>
+                            <p className="text-sm font-heading font-bold text-foreground">{fmt(mt.metric, achieved)}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[10px] text-muted-foreground">Meta</p>
+                            <p className="text-sm font-heading font-bold text-muted-foreground">{fmt(mt.metric, mt.value)}</p>
+                          </div>
+                        </div>
+                        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full transition-all ${ok ? "bg-secondary" : pct >= 80 ? "bg-chart-3" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {g.period_start && g.period_end && (
-                  <p className="text-[10px] text-muted-foreground mt-2">
+                  <p className="text-[10px] text-muted-foreground mt-3">
                     {new Date(g.period_start).toLocaleDateString("pt-BR")} → {new Date(g.period_end).toLocaleDateString("pt-BR")}
                   </p>
                 )}
-
-                {ok && <p className="text-xs font-semibold text-secondary mt-2">🎉 Meta atingida!</p>}
-                {!ok && pct >= 80 && <p className="text-xs text-chart-3 mt-2">⚠️ Quase lá! Faltam {100 - pct}%</p>}
               </div>
             );
           })}
