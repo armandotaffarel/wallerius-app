@@ -10,16 +10,33 @@
 // a meta mede fechamento de seguros novos, o dashboard mede vigência geral.
 
 import { loadSalesCentralBase, safeNum } from "@/lib/salesCentralData";
-import { monthsBetween } from "@/lib/operatorMetrics";
-
-const monthsFor = (g) => monthsBetween(g.period_start, g.period_end);
+// Meses (YYYY-MM) do período da meta, lidos direto do texto da data para não
+// sofrer deslocamento de fuso (01/10 virando 30/09). Exclusivo das metas.
+const monthsFor = (g) => {
+  const out = [];
+  if (!g.period_start || !g.period_end) return out;
+  let [y, m] = String(g.period_start).slice(0, 7).split("-").map(Number);
+  const [ey, em] = String(g.period_end).slice(0, 7).split("-").map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out;
+};
 
 // Mês (YYYY-MM) da DATA DO FECHAMENTO.
 // Fallback closing_coverage_start -> updated_date para registros legados sem
 // effectuated_at (mantém alinhado com a tela de Fechamentos).
 const FECHAMENTO_MONTH = (q) => {
   const d = q.effectuated_at || q.closing_coverage_start || q.updated_date;
-  return d ? String(d).slice(0, 7) : null;
+  if (!d) return null;
+  // Data/hora (ISO em UTC) → mês no horário local; data simples → lida como texto.
+  if (String(d).includes("T")) {
+    const dt = new Date(d);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+  }
+  return String(d).slice(0, 7);
 };
 
 // É seguro novo? origem padrão (novo_negocio) ou ausente, e não é endosso.
