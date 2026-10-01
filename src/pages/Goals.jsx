@@ -174,7 +174,7 @@ export default function Goals() {
 
                 {g.period_start && g.period_end && (
                   <p className="text-[10px] text-muted-foreground mt-3">
-                    {new Date(g.period_start).toLocaleDateString("pt-BR")} → {new Date(g.period_end).toLocaleDateString("pt-BR")}
+                    {new Date(g.period_start + "T00:00:00").toLocaleDateString("pt-BR")} → {new Date(g.period_end + "T00:00:00").toLocaleDateString("pt-BR")}
                   </p>
                 )}
               </div>
