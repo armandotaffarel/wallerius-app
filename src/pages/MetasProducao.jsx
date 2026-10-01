@@ -21,6 +21,10 @@ import {
 } from "@/lib/operatorMetrics";
 import MetaProducaoDialog from "@/components/metas/MetaProducaoDialog";
 import { canUser } from "@/lib/permissions";
+import { vendedorFechamentos } from "@/lib/goalMetrics";
+
+// Datas "YYYY-MM-DD" exibidas como data local (evita 01/10 virar 30/09).
+const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("pt-BR") : "");
 
 const metricLabels = {
   premium: "Prêmio (R$)",
@@ -112,11 +116,13 @@ export default function MetasProducao() {
       (q) => q.salesperson_email === email && periodMonths.includes(MONTH_KEY(q))
     );
     const quoted = qs.filter((q) => q.status !== "cancelada").length;
-    const producedDeals = vendedorMetrics.closedDeals;
-    const premium = vendedorMetrics.premium;
+    // Produção da meta: seguros novos pela DATA DO FECHAMENTO (não pela vigência).
+    const fech = vendedorFechamentos(base, selectedVendedor, periodMonths, claimedPrepostoIds);
+    const producedDeals = fech.policies;
+    const premium = fech.premium;
     const conversion = quoted > 0 ? Math.round((producedDeals / quoted) * 100) : 0;
     return { premium, producedDeals, quoted, conversion };
-  }, [base, selectedVendedor, vendedorMetrics, periodMonths]);
+  }, [base, selectedVendedor, vendedorMetrics, periodMonths, claimedPrepostoIds]);
 
   const vendedorAchievement = useMemo(() => {
     if (!vendedorGoal) return { ach: null, pct: 0 };
@@ -151,7 +157,8 @@ export default function MetasProducao() {
     const months = [currentMonth()];
     return vendedores
       .map((v) => {
-        const m = computeVendedorMetrics(base, v, months, claimedPrepostoIds);
+        const f = vendedorFechamentos(base, v, months, claimedPrepostoIds);
+        const m = { premium: f.premium, closedDeals: f.policies };
         const goal =
           base.goals.find(
             (g) =>
@@ -273,7 +280,7 @@ function VendedorProducaoCard({ vendedor, goal, vals, achievement, canManage, on
       <div className="mt-4 p-3 bg-muted/30 rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-muted-foreground">
-            Meta {metricLabels[metric] || ""} {goal ? `· ${new Date(goal.period_start).toLocaleDateString("pt-BR")} → ${new Date(goal.period_end).toLocaleDateString("pt-BR")}` : "não definida"}
+            Meta {metricLabels[metric] || ""} {goal ? `· ${fmtDate(goal.period_start)} → ${fmtDate(goal.period_end)}` : "não definida"}
           </span>
           <span className="text-xs font-medium text-muted-foreground">
             {goal ? `${achievement.ach?.display || "—"} / ${formatGoalValue(metric, goal.value)}` : "—"}

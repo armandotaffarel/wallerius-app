@@ -26,7 +26,7 @@ const FECHAMENTO_MONTH = (q) => {
 const isNovoNegocio = (q) => !q.is_endosso && (!q.origem || q.origem === "novo_negocio");
 
 // Quotes efetivados (seguros novos) atribuídos ao vendedor, no período da meta.
-function vendedorFechamentos(base, vendedor, periodMonths, claimedPrepostoIds) {
+export function vendedorFechamentos(base, vendedor, periodMonths, claimedPrepostoIds) {
   const email = vendedor.email;
   const prepostoId = vendedor.preposto_id;
   const claimedIds = claimedPrepostoIds || new Set();
