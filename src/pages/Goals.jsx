@@ -10,7 +10,7 @@ import { base44 } from "@/api/base44Client";
 import { useDeleteGuard } from "@/lib/DeleteGuardContext";
 
 const typeLabels = { weekly: "Semanal", monthly: "Mensal", quarterly: "Trimestral", annual: "Anual" };
-const levelLabels = { reseller: "Revenda", salesperson: "Vendedor" };
+const levelLabels = { reseller: "Revenda", salesperson: "Vendedor", operator: "Operador" };
 const metricLabels = { premium: "Prêmio (R$)", policies: "Nº Apólices", quotes: "Nº Cotações", conversion: "Taxa Conversão (%)" };
 
 const emptyGoal = { type: "monthly", level: "reseller", metric: "premium", target_name: "", value: "", period_start: "", period_end: "" };

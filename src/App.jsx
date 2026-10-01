@@ -25,6 +25,7 @@ import CRM from './pages/CRM';
 import CrmDashboard from '@/pages/CrmDashboard';
 import ClientProcesses from './pages/ClientProcesses';
 import Goals from './pages/Goals';
+import MetasProducao from './pages/MetasProducao';
 import Trainings from './pages/Trainings';
 import Tools from './pages/Tools';
 import Reports from './pages/Reports';
@@ -100,6 +101,7 @@ const AuthenticatedApp = () => {
         <Route path="/clientes" element={<ClientProcesses />} />
         <Route path="/clientes/:id" element={<ClientProcesses />} />
         <Route path="/goals" element={<Goals />} />
+        <Route path="/metas-producao" element={<MetasProducao />} />
         <Route path="/trainings" element={<Trainings />} />
         <Route path="/tools" element={<Tools />} />
         <Route path="/reports" element={<Reports />} />
