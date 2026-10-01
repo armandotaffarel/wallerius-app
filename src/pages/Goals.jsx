@@ -145,13 +145,13 @@ export default function Goals() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="bg-card border-border max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading">{editing ? "Editar Meta" : "Nova Meta"}</DialogTitle>
+          <DialogHeader className="text-center items-center">
+            <DialogTitle className="font-heading text-center">{editing ? "Editar Meta" : "Nova Meta"}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4 flex flex-col items-center text-center">
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Periodicidade</Label>
+              <div className="w-full text-center">
+                <Label className="text-xs text-center">Periodicidade</Label>
                 <Select value={form.type} onValueChange={v => set("type", v)}>
                   <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -159,8 +159,8 @@ export default function Goals() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label className="text-xs">Nível</Label>
+              <div className="w-full text-center">
+                <Label className="text-xs text-center">Nível</Label>
                 <Select value={form.level} onValueChange={v => set("level", v)}>
                   <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -169,32 +169,32 @@ export default function Goals() {
                 </Select>
               </div>
             </div>
-            <div>
-              <Label className="text-xs">Nome (Revenda ou Vendedor)</Label>
+            <div className="w-full text-center">
+              <Label className="text-xs text-center">Nome (Revenda ou Vendedor)</Label>
               <Input value={form.target_name} onChange={e => set("target_name", e.target.value)} className="bg-muted/50" placeholder="Ex: IRRICAMPO ou João Silva" />
             </div>
-            <div>
-              <Label className="text-xs">Tipo de Métrica</Label>
+            <div className="w-full text-center">
+              <Label className="text-xs text-center">Tipo de Métrica</Label>
               <Select value={form.metric} onValueChange={v => set("metric", v)}>
                 <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                 <SelectContent>{Object.entries(metricLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div>
-              <Label className="text-xs">Valor da Meta</Label>
+            <div className="w-full text-center">
+              <Label className="text-xs text-center">Valor da Meta</Label>
               <Input type="number" required value={form.value} onChange={e => set("value", e.target.value)} className="bg-muted/50" placeholder="Ex: 100000" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Início do Período</Label>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <div className="w-full text-center">
+                <Label className="text-xs text-center">Início do Período</Label>
                 <Input type="date" required value={form.period_start} onChange={e => set("period_start", e.target.value)} className="bg-muted/50" />
               </div>
-              <div>
-                <Label className="text-xs">Fim do Período</Label>
+              <div className="w-full text-center">
+                <Label className="text-xs text-center">Fim do Período</Label>
                 <Input type="date" required value={form.period_end} onChange={e => set("period_end", e.target.value)} className="bg-muted/50" />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex justify-center gap-2 pt-1">
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
               <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground">{saving ? "Salvando..." : "Salvar"}</Button>
             </div>
