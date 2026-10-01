@@ -1,35 +1,77 @@
-// Mede a produção REALIZADA de cada meta (Goal) usando a mesma base do Dashboard
-// (loadSalesCentralBase + computeVendedorMetrics). Não cria segunda fonte de cálculo.
+// Mede a produção REALIZADA de cada meta (Goal) considerando:
+//   • DATA DO FECHAMENTO (effectuated_at) como base do período — não a vigência.
+//   • Somente SEGUROS NOVOS (origem = novo_negocio). Renovações de carteira
+//     (renovacao_carteira) e endossos (is_endosso) são excluídos da meta.
 //
-// - salesperson: produção individual do vendedor no período da meta.
-// - reseller: produção da revenda (policies com reseller_id) no período.
-// - operator: SOMA da produção do grupo de vendedores + revendas definido na meta.
+// A base é a mesma do Dashboard (loadSalesCentralBase), mas o cálculo aqui é
+// independente: opera sobre base.quotes (negocio_efetivado) para ter acesso ao
+// effectuated_at e à origem — campos que não existem nas apólices importadas.
+// Isso diverge do Dashboard (que usa vigência via quoteToPolicyLike) por design:
+// a meta mede fechamento de seguros novos, o dashboard mede vigência geral.
 
-import { loadSalesCentralBase, computeVendedorMetrics, MONTH_KEY, safeNum } from "@/lib/salesCentralData";
-import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
+import { loadSalesCentralBase, safeNum } from "@/lib/salesCentralData";
 import { monthsBetween } from "@/lib/operatorMetrics";
 
 const monthsFor = (g) => monthsBetween(g.period_start, g.period_end);
 
-// Produção de uma revenda no período (policies + quotes efetivados com reseller_id).
-function resellerProduction(base, resellerId, periodMonths) {
+// Mês (YYYY-MM) da DATA DO FECHAMENTO.
+// Fallback closing_coverage_start -> updated_date para registros legados sem
+// effectuated_at (mantém alinhado com a tela de Fechamentos).
+const FECHAMENTO_MONTH = (q) => {
+  const d = q.effectuated_at || q.closing_coverage_start || q.updated_date;
+  return d ? String(d).slice(0, 7) : null;
+};
+
+// É seguro novo? origem padrão (novo_negocio) ou ausente, e não é endosso.
+const isNovoNegocio = (q) => !q.is_endosso && (!q.origem || q.origem === "novo_negocio");
+
+// Quotes efetivados (seguros novos) atribuídos ao vendedor, no período da meta.
+function vendedorFechamentos(base, vendedor, periodMonths, claimedPrepostoIds) {
+  const email = vendedor.email;
+  const prepostoId = vendedor.preposto_id;
+  const claimedIds = claimedPrepostoIds || new Set();
+  const belongsToActivePreposto = (q) =>
+    q.preposto_id && claimedIds.has(q.preposto_id) && q.preposto_id !== prepostoId;
+
+  const mine = base.quotes.filter((q) => {
+    if (q.status !== "negocio_efetivado") return false;
+    if (!isNovoNegocio(q)) return false;
+    if (prepostoId && q.preposto_id === prepostoId) return true;
+    if (belongsToActivePreposto(q)) return false;
+    return (
+      q.salesperson_email === email ||
+      q.preposto_email === email ||
+      q.preposto1_vendedor_email === email ||
+      q.preposto2_vendedor_email === email
+    );
+  });
+
   const inPeriod = periodMonths && periodMonths.length
-    ? base.policies.filter((p) => periodMonths.includes(MONTH_KEY(p)))
-    : base.policies;
-  const mine = inPeriod.filter((p) => p.reseller_id === resellerId);
-  const premium = mine.reduce((s, p) => s + safeNum(p.premium), 0);
-  const commission = mine.reduce((s, p) => s + safeNum(p.commission_value), 0);
-  const commissionRateSum = mine.reduce((s, p) => s + safeNum(p.commission_rate), 0);
-  return { premium, policies: mine.length, commission, commissionRateSum };
+    ? mine.filter((q) => periodMonths.includes(FECHAMENTO_MONTH(q)))
+    : mine;
+
+  const premium = inPeriod.reduce((s, q) => s + safeNum(q.total_premium || q.net_premium || 0), 0);
+  const commission = inPeriod.reduce((s, q) => s + safeNum(q.worked_commission), 0);
+  const commissionRateSum = inPeriod.reduce((s, q) => s + safeNum(q.commission_rate_worked), 0);
+  return { premium, policies: inPeriod.length, commission, commissionRateSum };
 }
 
-// Produção de um vendedor no período (reaproveita computeVendedorMetrics).
-function vendedorProduction(base, vendedor, periodMonths, claimedPrepostoIds) {
-  const m = computeVendedorMetrics(base, vendedor, periodMonths, claimedPrepostoIds);
-  return { premium: m.premium, policies: m.closedDeals, commission: m.commission, commissionRateSum: m.commissionRateSum };
+// Quotes efetivados (seguros novos) de uma revenda, no período da meta.
+function revendaFechamentos(base, resellerId, periodMonths) {
+  const mine = base.quotes.filter(
+    (q) => q.status === "negocio_efetivado" && isNovoNegocio(q) && q.reseller_id === resellerId
+  );
+  const inPeriod = periodMonths && periodMonths.length
+    ? mine.filter((q) => periodMonths.includes(FECHAMENTO_MONTH(q)))
+    : mine;
+  const premium = inPeriod.reduce((s, q) => s + safeNum(q.total_premium || q.net_premium || 0), 0);
+  const commission = inPeriod.reduce((s, q) => s + safeNum(q.worked_commission), 0);
+  const commissionRateSum = inPeriod.reduce((s, q) => s + safeNum(q.commission_rate_worked), 0);
+  return { premium, policies: inPeriod.length, commission, commissionRateSum };
 }
 
-// Calcula o "achieved" de uma meta conforme a métrica, somando a produção do alvo/grupo.
+// Calcula o "achieved" de uma meta conforme a métrica, somando os fechamentos
+// de seguros novos do alvo/grupo no período (base: data do fechamento).
 export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) {
   const months = monthsFor(goal);
   let premium = 0;
@@ -40,14 +82,14 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
   if (goal.level === "salesperson") {
     const v = vendedores.find((x) => x.email === goal.target_id);
     if (v) {
-      const p = vendedorProduction(base, v, months, claimedPrepostoIds);
+      const p = vendedorFechamentos(base, v, months, claimedPrepostoIds);
       premium = p.premium;
       policies = p.policies;
       commission = p.commission;
       commissionRateSum = p.commissionRateSum;
     }
   } else if (goal.level === "reseller") {
-    const p = resellerProduction(base, goal.target_id, months);
+    const p = revendaFechamentos(base, goal.target_id, months);
     premium = p.premium;
     policies = p.policies;
     commission = p.commission;
@@ -58,14 +100,14 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
       if (m.type === "vendedor") {
         const v = vendedores.find((x) => x.email === m.id);
         if (v) {
-          const p = vendedorProduction(base, v, months, claimedPrepostoIds);
+          const p = vendedorFechamentos(base, v, months, claimedPrepostoIds);
           premium += p.premium;
           policies += p.policies;
           commission += p.commission;
           commissionRateSum += p.commissionRateSum;
         }
       } else if (m.type === "revenda") {
-        const p = resellerProduction(base, m.id, months);
+        const p = revendaFechamentos(base, m.id, months);
         premium += p.premium;
         policies += p.policies;
         commission += p.commission;
@@ -74,8 +116,6 @@ export function computeGoalAchieved(base, goal, vendedores, claimedPrepostoIds) 
     }
   }
 
-  // Devolve TODAS as métricas calculadas — cada métrica selecionada na meta
-  // (multi-seleção) pega o seu realizado correspondente.
   // avg_commission = média do PERCENTUAL de comissão por processo (ex.: 8×20% + 2×10%
   // → 180/10 = 18%). Não é o valor em R$ gerado pela comissão.
   return {

@@ -42,6 +42,9 @@ export default function Quotes() {
   // vendedores vem do backend `listUsersByRole` para ligar nome → e-mail.
   const [vendedorEmail, setVendedorEmail] = useState("");
   const [vendedores, setVendedores] = useState([]);
+  // Filtro de Tipo: Todos | Seguros Novos (novo_negocio) | Renovações (renovacao_carteira).
+  // Por padrão mantém o comportamento atual (renovações ocultas das abas comuns).
+  const [origemFilter, setOrigemFilter] = useState("todos");
 
   const isOperator = userRole === "backoffice" || userRole === "master";
 
@@ -156,10 +159,16 @@ export default function Quotes() {
   const term = search.trim().toLowerCase();
   const numericTerm = term.replace("#", "");
   const filtered = quotes.filter((q) => {
-    // Renovações de carteira foram movidas para a página Renovações e ficam
-    // ocultas das demais abas de Cotações. Exceção: renovações de carteira já
-    // efetivadas (negocio_efetivado) aparecem na aba "Cotações Fechadas".
-    if (q.origem === "renovacao_carteira" && !(quickFilter === "fechadas" && q.status === "negocio_efetivado")) return false;
+    // Controle de Tipo (Seguros Novos × Renovações):
+    // - "novos": só novos negócios (origem novo_negocio ou ausente).
+    // - "renovacoes": só renovações de carteira (origem renovacao_carteira).
+    // - "todos": comportamento padrão — renovações ficam ocultas das abas comuns
+    //   (movidas para a página Renovações), exceto renovações já efetivadas na
+    //   aba "Cotações Fechadas".
+    const isRenovacao = q.origem === "renovacao_carteira";
+    if (origemFilter === "novos" && isRenovacao) return false;
+    if (origemFilter === "renovacoes" && !isRenovacao) return false;
+    if (origemFilter === "todos" && isRenovacao && !(quickFilter === "fechadas" && q.status === "negocio_efetivado")) return false;
     if (activeQuickFilter?.statuses && !activeQuickFilter.statuses.includes(q.status)) return false;
     if (!activeQuickFilter && quickFilter === null && HIDDEN_FROM_ALL_STATUSES.includes(q.status)) return false;
     if (vendedorEmail && q.salesperson_email !== vendedorEmail) return false;
@@ -292,6 +301,8 @@ export default function Quotes() {
           setPeriodKey={setPeriodKey}
           customRange={customRange}
           setCustomRange={setCustomRange}
+          origemFilter={origemFilter}
+          setOrigemFilter={setOrigemFilter}
           showScope={quickFilter !== "solicitadas"}
           isOperator={isOperator}
           solicitadasCount={quotes.filter((q) => q.status === "aguardando_atribuicao").length}

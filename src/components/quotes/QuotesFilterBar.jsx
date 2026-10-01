@@ -28,6 +28,8 @@ export default function QuotesFilterBar({
   setPeriodKey,
   customRange,
   setCustomRange,
+  origemFilter = "todos",
+  setOrigemFilter,
   showScope = true,
   isOperator = false,
   solicitadasCount = 0,
@@ -80,6 +82,16 @@ export default function QuotesFilterBar({
                 {vendedores.map((v) => (
                   <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+            <Select value={origemFilter} onValueChange={(v) => setOrigemFilter?.(v)}>
+              <SelectTrigger className="h-8 w-36 text-xs bg-muted/40 border-0 shadow-none">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os tipos</SelectItem>
+                <SelectItem value="novos">Seguros Novos</SelectItem>
+                <SelectItem value="renovacoes">Renovações</SelectItem>
               </SelectContent>
             </Select>
             <Select value={periodKey} onValueChange={(v) => setPeriodKey(v)}>
