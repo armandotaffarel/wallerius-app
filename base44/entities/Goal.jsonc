@@ -16,9 +16,10 @@
       "type": "string",
       "enum": [
         "reseller",
-        "salesperson"
+        "salesperson",
+        "operator"
       ],
-      "description": "N\u00edvel da meta"
+      "description": "N\u00edvel da meta: reseller (revenda), salesperson (vendedor) ou operator (produtor/operador de cada opera\u00e7\u00e3o)"
     },
     "metric": {
       "type": "string",
@@ -32,7 +33,7 @@
     },
     "target_id": {
       "type": "string",
-      "description": "ID da revenda ou vendedor"
+      "description": "ID da revenda, e-mail do vendedor ou e-mail do operador (conforme o n\u00edvel)"
     },
     "target_name": {
       "type": "string"
@@ -107,6 +108,16 @@
             },
             {
               "data.level": "salesperson"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.target_id": "{{user.email}}"
+            },
+            {
+              "data.level": "operator"
             }
           ]
         },
