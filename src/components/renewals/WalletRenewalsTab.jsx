@@ -136,7 +136,15 @@ export default function WalletRenewalsTab({ user, userRole }) {
       }
       return { ok: false, error: res.data?.error || "Falha ao criar processo" };
     } catch (e) {
-      return { ok: false, error: e?.message || "Falha ao criar processo" };
+      // O SDK usa axios, que lança erro em respostas não-2xx (ex.: 409). O
+      // corpo da resposta vem em e.response.data — sem extrair isso, a
+      // confirmação de "renovação em aberto" (409 com pending_auto_renewals)
+      // nunca aparece, e o usuário só vê "Request failed with status code 409".
+      const data = e?.response?.data || e?.data;
+      if (data?.error === "pending_auto_renewals" && data?.candidates) {
+        return { ok: false, pendingCandidates: data.candidates };
+      }
+      return { ok: false, error: data?.error || e?.message || "Falha ao criar processo" };
     } finally {
       setCreating(false);
     }
