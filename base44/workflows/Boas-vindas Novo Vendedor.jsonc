@@ -1,0 +1,40 @@
+{
+  "name": "Boas-vindas Novo Vendedor",
+  "description": "Envia o e-mail de boas-vindas quando um novo vendedor tem o acesso aprovado no app.",
+  "trigger": {
+    "config": {
+      "trigger_type": "app_user_auth",
+      "events": [
+        "signup"
+      ]
+    },
+    "condition": "${ .trigger.role == \"vendedor\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "boas_vindas_novo_vendedor",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "enviar_boas_vindas": {
+          "call": "send_email",
+          "with": {
+            "template_name": "BoasVindasVendedor",
+            "to": "${ .trigger.email }",
+            "variables": {
+              "full_name": "${ .trigger.full_name }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enviar boas-vindas",
+            "description": "Template BoasVindasVendedor ao novo vendedor"
+          }
+        }
+      }
+    ]
+  }
+}
