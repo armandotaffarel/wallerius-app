@@ -97,18 +97,26 @@ Deno.serve(async (req) => {
       periodLabel, registered, closed, open, nowMs, resellerMap,
     });
 
-    // Envia a todos os Masters (canal automático).
+    // Destinatários: override explícito (array de e-mails) ou todos os Masters (canal automático).
+    const override = Array.isArray(payload?.args?.recipients)
+      ? payload.args.recipients.filter((e) => typeof e === 'string' && e.trim()).map((e) => e.trim())
+      : [];
+    let recipients = [];
+    if (override.length) {
+      recipients = override;
+    } else {
+      try {
+        const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
+        recipients = (masters || []).map((m) => m.email).filter(Boolean);
+      } catch (_) { /* ignore */ }
+    }
     let emailed = 0;
-    try {
-      const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
-      for (const m of masters) {
-        if (!m.email) continue;
-        try {
-          await base44.asServiceRole.integrations.Core.SendEmail({ to: m.email, subject, html, text: plain.body });
-          emailed++;
-        } catch (_) { /* falha por usuário ignorada */ }
-      }
-    } catch (_) { /* ignore */ }
+    for (const to of recipients) {
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({ to, subject, html, text: plain.body });
+        emailed++;
+      } catch (_) { /* falha por destinatário ignorada */ }
+    }
 
     return Response.json({
       success: true,
@@ -118,7 +126,8 @@ Deno.serve(async (req) => {
       closed_count: closed.length,
       closed_premium: closedPremium,
       closed_commission: closedCommission,
-      emailed_masters: emailed,
+      recipients_count: recipients.length,
+      emailed_count: emailed,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
