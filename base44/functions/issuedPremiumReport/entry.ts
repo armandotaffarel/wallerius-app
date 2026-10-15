@@ -23,8 +23,16 @@ export default async function (req) {
     const dateFrom = args.date_from || '2026-01-01';
     const dateTo = args.date_to || '2026-10-15';
 
-    const query = { reseller_id: resellerId, start_date: { $gte: dateFrom, $lte: dateTo } };
-    if (salespersonName) query.salesperson_name = { $regex: salespersonName, $options: 'i' };
+    const scopeMode = args.scope_mode || 'and';
+    const dateFilter = { start_date: { $gte: dateFrom, $lte: dateTo } };
+    let query;
+    if (salespersonName && scopeMode === 'or') {
+      query = { ...dateFilter, $or: [ { reseller_id: resellerId }, { salesperson_name: { $regex: salespersonName, $options: 'i' } } ] };
+    } else if (salespersonName) {
+      query = { ...dateFilter, reseller_id: resellerId, salesperson_name: { $regex: salespersonName, $options: 'i' } };
+    } else {
+      query = { ...dateFilter, reseller_id: resellerId };
+    }
 
     const policies = [];
     let cursor;
@@ -101,7 +109,8 @@ export default async function (req) {
     ].map(csvCell).join(';'));
     const csv = '\uFEFF' + lines.join('\r\n');
 
-    const file = new File([csv], 'relatorio_premio_emitido_IRRIGA_MISSOES_Luciane.csv', { type: 'text/csv;charset=utf-8' });
+    const scopeLabel = scopeMode === 'or' ? 'vinculados' : 'filtro';
+    const file = new File([csv], `relatorio_premio_emitido_IRRIGA_MISSOES_Luciane_${scopeLabel}.csv`, { type: 'text/csv;charset=utf-8' });
     const up = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file });
     const fileUri = up.file_uri || up.file_url;
     const signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri, expires_in: 3600 });
