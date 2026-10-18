@@ -1,0 +1,74 @@
+{
+  "name": "DatabaseBackup",
+  "type": "object",
+  "properties": {
+    "backup_at": {
+      "type": "string",
+      "description": "Data/hora ISO da gera\u00e7\u00e3o do backup"
+    },
+    "triggered_by": {
+      "type": "string",
+      "enum": [
+        "schedule",
+        "manual"
+      ],
+      "default": "schedule",
+      "description": "Origem: schedule (workflow hor\u00e1rio) ou manual (bot\u00e3o no painel)"
+    },
+    "entity_counts": {
+      "type": "object",
+      "description": "Contagem de registros exportados por entidade"
+    },
+    "total_records": {
+      "type": "number",
+      "default": 0,
+      "description": "Total de registros em todos os CSVs"
+    },
+    "files": {
+      "type": "array",
+      "description": "CSVs gerados (um por entidade), armazenados no storage privado da Base44",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "backup_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "master"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "master"
+      }
+    }
+  }
+}

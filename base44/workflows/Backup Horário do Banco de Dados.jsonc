@@ -1,0 +1,45 @@
+{
+  "name": "Backup Hor\u00e1rio do Banco de Dados",
+  "description": "Exporta as entidades principais do banco para CSVs no storage privado da Base44 a cada 1 hora. Nada sai da plataforma. Mant\u00e9m 7 dias de hist\u00f3rico.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "interval",
+      "cron_expression": null,
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": 1,
+      "interval_unit": "hours",
+      "interval_anchor": "2026-10-18T21:00:00Z",
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "backup_horario_banco_dados",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_backup": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "databaseBackupExport",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Gerar backup do banco",
+            "description": "Exporta entidades para CSV no storage privado"
+          }
+        }
+      }
+    ]
+  }
+}
