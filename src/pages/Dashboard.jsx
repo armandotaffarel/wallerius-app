@@ -12,6 +12,7 @@ import GestorGrupoDashboard from "../components/dashboard/GestorGrupoDashboard";
 import RenewalsPanel from "../components/dashboard/RenewalsPanel";
 import TaskReturnDateAlert from "../components/dashboard/TaskReturnDateAlert";
 import RenewalTaskAssistantChat from "../components/dashboard/RenewalTaskAssistantChat";
+import GitHubStatsPanel from "../components/dashboard/GitHubStatsPanel";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
 import { createProductionFilter } from "@/lib/productionEligibility";
@@ -181,6 +182,8 @@ export default function Dashboard() {
 
       <RenewalsPanel renewals={data.renewals} />
       <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} />
+
+      {userRole === "master" && <GitHubStatsPanel />}
 
       {userRole === "master" && <MasterDashboard data={data} allResellersData={allResellersData} user={user} onRefresh={loadAll} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
