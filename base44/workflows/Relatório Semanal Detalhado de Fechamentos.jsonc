@@ -1,0 +1,47 @@
+{
+  "name": "Relat\u00f3rio Semanal Detalhado de Fechamentos",
+  "description": "Toda segunda-feira \u00e0s 9h (Bras\u00edlia) dispara o relat\u00f3rio visual semanal de fechamentos por e-mail para mateusalvessalles@gmail.com: tabela com segurado, seguradora, pr\u00eamio total, % de comiss\u00e3o trabalhada e comiss\u00e3o gerada (por neg\u00f3cio e total), al\u00e9m de cota\u00e7\u00f5es geradas na semana, taxa de convers\u00e3o e divis\u00e3o entre seguro novo e renova\u00e7\u00e3o.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * 1",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "relatorio_semanal_detalhado_fechamentos",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_report": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "weeklyClosingDetailedReport",
+            "args": {
+              "secret": "qa_weekly_detailed_7b3c9d2e5f8a1c4e6b0d2a8f"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enviar relat\u00f3rio semanal por e-mail",
+            "description": "Relat\u00f3rio visual de fechamentos da semana para mateusalvessalles@gmail.com"
+          }
+        }
+      }
+    ]
+  }
+}
