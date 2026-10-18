@@ -1,0 +1,45 @@
+{
+  "name": "Alerta Semanal de Metas (Metade do M\u00eas)",
+  "description": "Toda segunda-feira \u00e0s 9h avalia as metas mensais dos vendedores. Na segunda metade do m\u00eas (dia 15+), cria um alerta personalizado (SalesAlert) para quem est\u00e1 abaixo de 50% da meta, incentivando a revis\u00e3o com o Training Advisor. Dedup evita repetir o alerta no mesmo m\u00eas.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * 1",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "meta_abaixo_ritmo_semanal",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "goalMidMonthAlert",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Avaliar metas e disparar alertas",
+            "description": "Metas mensais abaixo de 50% na metade do m\u00eas"
+          }
+        }
+      }
+    ]
+  }
+}
