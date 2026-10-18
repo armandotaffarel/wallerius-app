@@ -25,6 +25,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   const [installmentsCount, setInstallmentsCount] = useState(quote?.closing?.installments_count || quote?.installments_count || "");
   const [coverageStart, setCoverageStart] = useState(quote?.closing?.coverage_start || quote?.closing_coverage_start || "");
   const [type, setType] = useState(quote?.type || "");
+  const [origem, setOrigem] = useState(quote?.origem || "");
   const [insurer, setInsurer] = useState(quote?.closed_insurer || quote?.insurer || "");
   const [netPremium, setNetPremium] = useState(quote?.net_premium || 0);
   const [totalPremium, setTotalPremium] = useState(quote?.total_premium || 0);
@@ -61,6 +62,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
     setInstallmentsCount(quote?.closing?.installments_count || quote?.installments_count || "");
     setCoverageStart(quote?.closing?.coverage_start || quote?.closing_coverage_start || "");
     setType(quote?.type || "");
+    setOrigem(quote?.origem || "");
     setInsurer(quote?.closed_insurer || quote?.insurer || "");
     setNetPremium(quote?.net_premium || 0);
     setTotalPremium(quote?.total_premium || 0);
@@ -144,6 +146,18 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       toast({ title: "Campos obrigatórios", description: msg, variant: "destructive" });
       return;
     }
+    if (!insurer) {
+      const msg = "Informe a seguradora do fechamento.";
+      setValidationError(msg);
+      toast({ title: "Seguradora obrigatória", description: msg, variant: "destructive" });
+      return;
+    }
+    if (!origem) {
+      const msg = "Informe se este seguro é Novo ou Renovação.";
+      setValidationError(msg);
+      toast({ title: "Tipo de seguro obrigatório", description: msg, variant: "destructive" });
+      return;
+    }
     if (!hideCommission && !rate) {
       const msg = "Informe a taxa de comissão (%).";
       setValidationError(msg);
@@ -184,6 +198,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
       closing_coverage_start: coverageStart,
       closed_documents: docs,
       type,
+      origem,
       insurer,
       net_premium: netPremium,
       total_premium: totalPremium,
@@ -279,6 +294,16 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
             <p className="text-xs font-semibold text-foreground mb-2">Dados do Seguro</p>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
+                <Label className="text-xs">Tipo (Novo / Renovação) *</Label>
+                <Select value={origem} onValueChange={setOrigem}>
+                  <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar tipo" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="novo_negocio">Seguro Novo</SelectItem>
+                    <SelectItem value="renovacao_carteira">Renovação</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label className="text-xs">Ramo do Seguro</Label>
                 <Select value={type} onValueChange={setType}>
                   <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar ramo" /></SelectTrigger>
@@ -286,7 +311,7 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
                 </Select>
               </div>
               <div>
-                <Label className="text-xs">Seguradora</Label>
+                <Label className="text-xs">Seguradora *</Label>
                 <Select value={insurer} onValueChange={setInsurer}>
                   <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar seguradora" /></SelectTrigger>
                   <SelectContent>{insurers.map((i) => <SelectItem key={i.id} value={i.name}>{i.name}</SelectItem>)}</SelectContent>

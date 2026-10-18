@@ -817,7 +817,7 @@ Deno.serve(async (req) => {
         if (!isOwner && !isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         if (['cancelada', 'negocio_perdido'].includes(quote.status)) return Response.json({ error: 'Processo encerrado não pode ser efetivado.' }, { status: 400 });
         const {
-          client_name, insured_email, insured_phone, payment_method, installments_count, closing_coverage_start, closed_documents, type, insurer, net_premium, total_premium, commission_rate, policy_number,
+          client_name, insured_email, insured_phone, payment_method, installments_count, closing_coverage_start, closed_documents, type, insurer, origem, net_premium, total_premium, commission_rate, policy_number,
           preposto1_vendedor_email, preposto1_vendedor_name, preposto1_revenda_id, preposto1_revenda_name,
           preposto2_vendedor_email, preposto2_vendedor_name, preposto2_revenda_id, preposto2_revenda_name,
           salesperson_email: body_sp_email, salesperson_name: body_sp_name, reseller_id: body_reseller_id,
@@ -826,6 +826,13 @@ Deno.serve(async (req) => {
         const rate = (commission_rate !== undefined && commission_rate !== null && commission_rate !== '') ? commission_rate : quote.commission_rate_worked;
         if (!client_name || !net_premium || !total_premium || !rate) {
           return Response.json({ error: 'Preencha nome do segurado, prêmio líquido, prêmio total e comissão (%). A comissão deve ser definida por um operador.' }, { status: 400 });
+        }
+        // Seguradora e tipo (novo/renovação) são obrigatórios no fechamento.
+        if (!insurer || !String(insurer).trim()) {
+          return Response.json({ error: 'Informe a seguradora antes de registrar o fechamento.' }, { status: 400 });
+        }
+        if (!origem || !['novo_negocio', 'renovacao_carteira'].includes(origem)) {
+          return Response.json({ error: 'Informe se o seguro é Novo ou Renovação antes de registrar o fechamento.' }, { status: 400 });
         }
         // Barreira de fechamento: vendedor de fato + revenda são obrigatórios. Sem isso, registros
         // podiam ficar atribuídos ao operador, deturpando comissões/relatórios (caso 112/113/117).
@@ -854,7 +861,7 @@ Deno.serve(async (req) => {
           // distinta da vigência (closing_coverage_start), usada para filtros de período em Fechamentos/Relatórios.
           effectuated_at: quote.effectuated_at || now(),
           closed_documents: closed_documents || quote.closed_documents || [],
-          type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer,
+          type: type || quote.type, closed_insurer: insurer || quote.closed_insurer || quote.insurer, origem,
           net_premium, total_premium, commission_rate_worked: rate, worked_commission,
           // Carimba o vendedor/revenda/grupo efetivos no ato do fechamento (barreira).
           salesperson_email: eff_sp_email, salesperson_name: eff_sp_name || eff_sp_email,
