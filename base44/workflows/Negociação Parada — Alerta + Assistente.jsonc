@@ -1,0 +1,45 @@
+{
+  "name": "Negocia\u00e7\u00e3o Parada \u2014 Alerta + Assistente",
+  "description": "Diariamente \u00e0s 8h detecta negocia\u00e7\u00f5es (CRMOpportunity) em est\u00e1gio ativo sem movimenta\u00e7\u00e3o de BoardStage h\u00e1 mais de 7 dias. Cria um alerta priorit\u00e1rio (SalesAlert) ao vendedor respons\u00e1vel com uma sugest\u00e3o de follow-up gerada pelo renewal_task_assistant (via IA) para os 15 casos mais parados. Dedup evita repetir o alerta no mesmo m\u00eas.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * *",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "negociacao_parada_alerta_assistente",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "staleNegotiationAlert",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Detectar negocia\u00e7\u00f5es paradas e alertar",
+            "description": "Sem BoardStage h\u00e1 7+ dias \u2192 alerta + an\u00e1lise do assistente"
+          }
+        }
+      }
+    ]
+  }
+}
