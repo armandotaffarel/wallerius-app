@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/use-toast";
 // desenvolver a operação presencial. Apoio técnico no RS em estado local.
 const WEEKS = [
   { n: "SEMANA 1", title: "Preparar e fazer as primeiras visitas", items: [
-    { t: "Testar o CRM e os canais com o RS", d: "Cadastrar um prospect de teste real autorizado, localizar a ficha, agendar uma atividade e confirmar quem atende às dúvidas técnicas." },
+    { t: "Testar o CRM e os canais com o operacional", d: "Cadastrar um prospect de teste real autorizado, localizar a ficha, agendar uma atividade e confirmar quem atende às dúvidas técnicas." },
     { t: "Treinar equipamentos e veículos com dois casos", d: "Simular um trator sem seguro e uma caminhonete com renovação próxima. Preencher os dados e explicar o que precisa de validação técnica." },
     { t: "Selecionar as primeiras 20 contas", d: "Organizar relacionamentos, indicações e propriedades com acesso ao decisor. Agrupar por localização e registrar o motivo da visita." },
     { t: "Preparar a primeira rota", d: "Confirmar quem recebe, horário, localização e objetivo. Reservar tempo de deslocamento. A meta inicial é de duas visitas por dia de campo." },
@@ -164,7 +164,7 @@ export default function GuiaPlanoTab({ onBackToOverview }) {
               </ul>
             </div>
             <div className="rounded-xl border border-border bg-card p-5 shadow-soft space-y-3">
-              <h4 className="font-heading font-semibold text-foreground">Apoio técnico no RS</h4>
+              <h4 className="font-heading font-semibold text-foreground">Apoio técnico da equipe</h4>
               <p className="text-xs text-muted-foreground">Defina quem atende as dúvidas e cotações antes de iniciar a rota.</p>
               <div>
                 <label className="text-xs text-muted-foreground">Responsável técnico</label>
