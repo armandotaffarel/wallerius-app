@@ -18,7 +18,7 @@ const navGroups = [
   {
     label: "Comercial",
     items: [
-      { path: "/crm", icon: ClipboardList, label: "CRM / Pipeline", permKey: "crm" },
+      { path: "/crm", icon: ClipboardList, label: "CRM", permKey: "crm" },
       { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
       { path: "/renovacoes-empresariais", icon: Building2, label: "Renovações Empresariais", permKey: "renovations_empresariais", roles: ["master"] },
       { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
