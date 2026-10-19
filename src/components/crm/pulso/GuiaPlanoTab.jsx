@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ClipboardCheck, MapPin, ShieldCheck, MessageSquare, FileText, ListChecks } from "lucide-react";
+import { Check, ClipboardCheck, MapPin, ShieldCheck, MessageSquare, FileText, ListChecks, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -29,6 +29,18 @@ const WEEKS = [
 ];
 
 const GUIDE_CARDS = [
+  { n: 1, icon: MapPin, title: "Escolher o público e montar a rota", intro: "Priorize a chance de conversar com a pessoa certa e identificar uma necessidade concreta.",
+    bullets: [
+      "Começar por relacionamentos profissionais que possam ser usados legitimamente e por indicações de parceiros.",
+      "Priorizar equipamento sem seguro, aquisição recente ou apólice com vencimento nos próximos 60 dias.",
+      "Agrupar propriedades próximas, confirmar o acesso e evitar deslocamentos sem responsável ou objetivo definido.",
+    ], saida: "Rota com contas, contato, endereço, horário e objetivo de cada visita." },
+  { n: 2, icon: Users, title: "Preparar a conversa", intro: "Antes de sair, saiba o que quer descobrir. A primeira visita não exige uma cotação pronta.",
+    bullets: [
+      "Quem é a pessoa que vai receber? Ela decide ou pode apresentar ao decisor?",
+      "O que já sabemos sobre a produção, equipamentos e relacionamento com a corretora?",
+      "Qual oportunidade motivou a visita e qual pergunta precisamos esclarecer?",
+    ], saida: "Objetivo escrito no agendamento e uma apresentação curta da Wallerius Agro." },
   { n: 3, icon: ShieldCheck, title: "Diagnosticar a operação e os seguros", intro: "Faça perguntas e escute. A coleta deve acompanhar o interesse e a disponibilidade do cliente.",
     bullets: [
       "Quais máquinas e veículos são mais importantes para a operação? Há algum equipamento recém-adquirido?",
@@ -188,18 +200,23 @@ export default function GuiaPlanoTab({ onBackToOverview }) {
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {GUIDE_CARDS.map((c) => (
-              <div key={c.n} className="rounded-xl border border-border bg-card p-5 shadow-soft">
-                <div className="flex items-center gap-2 mb-2">
-                  <c.icon className="h-5 w-5 text-primary" />
-                  <h4 className="font-heading font-semibold text-foreground">{c.n}. {c.title}</h4>
+              <div key={c.n} className="rounded-xl border border-border bg-card p-6 shadow-soft">
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <c.icon className="h-5 w-5 text-primary" />
+                  </span>
+                  <h4 className="font-heading font-semibold text-foreground text-lg">{c.n}. {c.title}</h4>
                 </div>
-                <p className="text-sm text-muted-foreground mb-3">{c.intro}</p>
-                <ul className="space-y-2 text-sm text-muted-foreground list-disc pl-5">
+                <p className="text-sm text-muted-foreground mb-4">{c.intro}</p>
+                <ul className="space-y-2.5 text-sm text-muted-foreground list-disc pl-5 mb-4">
                   {c.bullets.map((b, i) => <li key={i}>{b}</li>)}
                 </ul>
-                <div className="mt-3 rounded-lg bg-muted/40 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Saída esperada</p>
-                  <p className="text-xs text-foreground mt-0.5">{c.saida}</p>
+                <div className="rounded-lg bg-slate-100 p-3 flex items-start gap-2">
+                  <Check className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Saída esperada</p>
+                    <p className="text-sm text-foreground mt-0.5">{c.saida}</p>
+                  </div>
                 </div>
               </div>
             ))}
