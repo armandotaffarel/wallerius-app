@@ -6,6 +6,13 @@
 // ao campo start_date das apólices — todas as métricas (relatórios, dashboards, agrupamentos
 // mensais) sempre usam o início da vigência, nunca a data de fechamento.
 export function quoteToPolicyLike(q) {
+  // Ajustes manuais feitos na aba Apólices (transmission_data.policy_adjustments)
+  // sobrescrevem os dados do fechamento — exceto campos vazios, que não podem
+  // apagar a seguradora/ramo originais (closed_insurer/type) do registro virtual.
+  const _pa = q.transmission_data?.policy_adjustments || {};
+  const pa = { ..._pa };
+  if (!pa.insurer) delete pa.insurer;
+  if (!pa.insurance_line) delete pa.insurance_line;
   return {
     policy_number: q.process_number,
     insurer: q.closed_insurer || q.insurer,
@@ -29,7 +36,7 @@ export function quoteToPolicyLike(q) {
     commission_value: q.worked_commission || 0,
     documents: [],
     created_date: q.effectuated_at || q.created_date,
-    ...q.transmission_data?.policy_adjustments,
+    ...pa,
     id: `quote-${q.id}`,
     quote_id: q.id,
     process_number: q.process_number,

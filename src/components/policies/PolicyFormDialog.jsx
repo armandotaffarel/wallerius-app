@@ -8,8 +8,7 @@ import CurrencyInput from "@/components/shared/CurrencyInput";
 import { base44 } from "@/api/base44Client";
 import { Upload, FileText, X, Loader2 } from "lucide-react";
 
-const insurers = ["Brasilseg", "Mapfre", "Swiss Re", "Fairfax", "Essor", "Sancor", "Sompo", "Allianz", "Tokio Marine", "Porto Seguro"];
-const lines = ["Rural / Agrícola", "Patrimonial", "Auto / Frota", "Vida em Grupo", "Equipamentos", "RC Geral", "Riscos Corporativos", "Pivô de Irrigação", "Máquinas Agrícolas"];
+
 
 const emptyPolicy = {
   policy_number: "", insurer: "", insurance_line: "", premium: "", net_premium: "",
@@ -22,7 +21,19 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [insurersList, setInsurersList] = useState([]);
+  const [linesList, setLinesList] = useState([]);
   const canSeeValues = userRole === "master";
+
+  useEffect(() => {
+    base44.entities.Insurer.filter({ active: true }, "name").then(setInsurersList).catch(() => {});
+    base44.entities.InsuranceLine.filter({ active: true }, "name").then(setLinesList).catch(() => {});
+  }, []);
+
+  // Lista dinâmica de seguradoras/ramos cadastrados; inclui o valor atual mesmo
+  // se ele não estiver mais ativo, para não sumir do seletor durante a edição.
+  const insurerOptions = [...new Set([...insurersList.map((i) => i.name), ...(form.insurer ? [form.insurer] : [])])].sort();
+  const lineOptions = [...new Set([...linesList.map((l) => l.name), ...(form.insurance_line ? [form.insurance_line] : [])])].sort();
 
   useEffect(() => {
     setForm(policy
@@ -103,7 +114,7 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
               <Select value={form.insurer} onValueChange={(v) => set("insurer", v)}>
                 <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                 <SelectContent>
-                  {insurers.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
+                  {insurerOptions.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -112,7 +123,7 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
               <Select value={form.insurance_line} onValueChange={(v) => set("insurance_line", v)}>
                 <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                 <SelectContent>
-                  {lines.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                  {lineOptions.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
