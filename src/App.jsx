@@ -21,7 +21,7 @@ import RuralInsurance from './pages/RuralInsurance';
 import VendedoresPerformanceJunior from './pages/VendedoresPerformanceJunior';
 import SalesCentral from './pages/SalesCentral';
 import SalespersonProfile from './pages/SalespersonProfile';
-import CRM from './pages/CRM';
+import CrmOperacao from './pages/CrmOperacao';
 import CrmDashboard from '@/pages/CrmDashboard';
 import ClientProcesses from './pages/ClientProcesses';
 import Goals from './pages/Goals';
@@ -96,7 +96,7 @@ const AuthenticatedApp = () => {
         <Route path="/performance-junior" element={<VendedoresPerformanceJunior />} />
         <Route path="/central-vendedores" element={<SalesCentral />} />
         <Route path="/central-vendedores/vendedor/:email" element={<SalespersonProfile />} />
-        <Route path="/crm" element={<CRM />} />
+        <Route path="/crm" element={<CrmOperacao />} />
         <Route path="/crm/dashboard" element={<CrmDashboard />} />
         <Route path="/clientes" element={<ClientProcesses />} />
         <Route path="/clientes/:id" element={<ClientProcesses />} />
