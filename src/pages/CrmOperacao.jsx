@@ -162,7 +162,7 @@ export default function CrmOperacao() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-heading font-bold text-foreground">CRM — Operação Comercial</h1>
+            <h1 className="text-2xl font-heading font-bold text-foreground">CRM Wallerius</h1>
             <p className="text-sm text-muted-foreground mt-1">Visitas, contatos, oportunidades e próximos passos em um fluxo guiado.</p>
           </div>
           <div className="flex items-center gap-2">
