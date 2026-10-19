@@ -169,7 +169,7 @@ export default function CrmOperacao() {
       ) : (
         <>
           {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} />}
-          {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} />}
+          {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "rota" && <MinhaRotaTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}
