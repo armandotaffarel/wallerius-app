@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Search, ChevronDown, Download, CalendarPlus, FileText } from "lucide-react";
 import useCrmRecords from "@/hooks/useCrmRecords";
-import CrmSituationBadge from "@/components/crm/CrmSituationBadge";
 import { crmScope, combineCrmQuery, situationOf, situationLabels, productLabels, resultLabels, crmDate, terminalStages } from "@/lib/crmWorkspace";
 import { normalizeStage, stageLabel, stageColor, CRM_STAGES_NEW, STAGE_LEGACY_MAP } from "@/lib/crmStageMap";
 import { exportToCsv } from "@/lib/exportCsv";
@@ -135,10 +134,11 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
                   </td>
                   {/* ETAPA / SITUAÇÃO */}
                   <td className="px-4 py-3 align-top">
-                    <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 border border-primary/20">{stageLabel(o.stage)}</span>
-                    <div className="mt-1.5">
-                      <CrmSituationBadge situation={sit} />
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: stageColor(o.stage) }} />
+                      <span className="text-sm font-medium text-foreground">{stageLabel(o.stage)}</span>
                     </div>
+                    <p className="text-[11px] text-muted-foreground mt-1 pl-[18px]">{situationLabels[sit] || "Em andamento"}</p>
                   </td>
                   {/* ÚLTIMO REGISTRO */}
                   <td className="px-4 py-3 align-top">
