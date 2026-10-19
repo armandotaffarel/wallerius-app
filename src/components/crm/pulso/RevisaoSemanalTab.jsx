@@ -102,7 +102,7 @@ export default function RevisaoSemanalTab({ opps, tasks, onBackToOverview }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg bg-muted/30 p-3"><p className="text-2xl font-heading font-bold">{ativas.length}</p><p className="text-xs text-muted-foreground">oportunidades em andamento</p></div>
             <div className="rounded-lg bg-muted/30 p-3"><p className="text-2xl font-heading font-bold">{retornosVencidos.length}</p><p className="text-xs text-muted-foreground">retornos vencidos</p></div>
-            <div className="rounded-lg bg-muted/30 p-3"><p className="text-2xl font-heading font-bold">{rsVencidos.length}</p><p className="text-xs text-muted-foreground">prazos vencidos no RS</p></div>
+            <div className="rounded-lg bg-muted/30 p-3"><p className="text-2xl font-heading font-bold">{rsVencidos.length}</p><p className="text-xs text-muted-foreground">prazos vencidos no operacional</p></div>
             <div className="rounded-lg bg-muted/30 p-3"><p className="text-2xl font-heading font-bold">{renovacoesProximas.length}</p><p className="text-xs text-muted-foreground">renovações em até 60 dias</p></div>
           </div>
           <div className="border-t border-border mt-4 pt-3">
@@ -121,7 +121,7 @@ export default function RevisaoSemanalTab({ opps, tasks, onBackToOverview }) {
               <p className="text-xs text-muted-foreground">{retornosVencidos.length ? `${retornosVencidos.length} retorno(s) vencido(s).` : "Nenhum retorno vencido."}</p>
             </li>
             <li>
-              <p className="text-sm font-medium text-primary">Cotações com prazo vencido no RS</p>
+              <p className="text-sm font-medium text-primary">Cotações com prazo vencido no operacional</p>
               <p className="text-xs text-muted-foreground">{rsVencidos.length ? `${rsVencidos.length} pendência(s).` : "Nenhuma pendência vencida informada."}</p>
             </li>
             <li>
@@ -164,7 +164,7 @@ export default function RevisaoSemanalTab({ opps, tasks, onBackToOverview }) {
           {[
             { k: "avancou", l: "O que avançou nesta semana?" },
             { k: "dificuldades", l: "Quais dificuldades apareceram?" },
-            { k: "bloqueios", l: "Quais bloqueios dependem do RS?" },
+            { k: "bloqueios", l: "Quais bloqueios dependem do operacional?" },
             { k: "foco", l: "Qual é o foco da próxima semana?" },
           ].map((f) => (
             <div key={f.k}>

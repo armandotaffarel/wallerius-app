@@ -186,7 +186,7 @@ export default function VisaoGeralTab({ opps, tasks, onOpen, onNewProspect, onAg
         </div>
         <div>
           <p className="text-xl font-heading font-bold text-foreground">{solicitacoesRS}</p>
-          <p className="text-xs text-muted-foreground">solicitações em andamento no RS</p>
+          <p className="text-xs text-muted-foreground">solicitações em andamento no operacional</p>
         </div>
       </div>
     </div>

@@ -115,11 +115,11 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
 
           <hr className="border-border" />
 
-          {/* Negociação e apoio do RS */}
+          {/* Negociação e apoio do operacional */}
           <section>
             <div className="flex items-center gap-2 mb-3">
               <DollarSign className="h-4 w-4 text-muted-foreground" />
-              <h3 className="font-heading font-semibold text-foreground">Negociação e apoio do RS</h3>
+              <h3 className="font-heading font-semibold text-foreground">Negociação e apoio do operacional</h3>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-muted/30 p-4">
               <Field label="Prêmio estimado" value={opp.estimated_premium ? crmMoney(opp.estimated_premium) : ""} />
@@ -130,10 +130,10 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 mt-3">
               <Field label="Seguradora proposta" value={opp.closing?.insurer} />
               <Field label="Previsão de decisão" />
-              <Field label="Situação no RS" value={opp.quotation_id ? quoteStatusLabel(opp.quotation_status) : "Não encaminhado"} />
+              <Field label="Situação no operacional" value={opp.quotation_id ? quoteStatusLabel(opp.quotation_status) : "Não encaminhado"} />
               <Field label="Responsável técnico" />
-              <Field label="Enviado ao RS" />
-              <Field label="Prazo do RS" />
+              <Field label="Enviado ao operacional" />
+              <Field label="Prazo do operacional" />
             </div>
             <p className="text-[11px] text-muted-foreground mt-3">Valores e comissão dependem de preenchimento. Comissão estimada não representa recebimento ou resultado líquido.</p>
             {opp.quotation_id && (

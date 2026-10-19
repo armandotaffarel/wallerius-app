@@ -11,7 +11,7 @@ const COLUMNS = [
   { id: "contato_efetivo", label: "Contato iniciado", color: "#3b82f6" },
   { id: "diagnostico_risco", label: "Qualificação", color: "#3b82f6" },
   { id: "aguardando_dados", label: "Dados em coleta", color: "#8b5cf6" },
-  { id: "em_cotacao", label: "Cotação no RS", color: "#3b82f6" },
+  { id: "em_cotacao", label: "Cotação no operacional", color: "#3b82f6" },
   { id: "proposta_apresentada", label: "Proposta apresentada", color: "#3b82f6" },
   { id: "negociacao", label: "Decisão", color: "#f59e0b" },
   { id: "emissao", label: "Ganho", color: "#10b981" },

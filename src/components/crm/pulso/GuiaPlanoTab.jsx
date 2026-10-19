@@ -4,18 +4,18 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 
 // 06 — Guia de campo e plano de início. Roteiros e critérios estáticos para
-// desenvolver a operação presencial. Apoio técnico no RS em estado local.
+// desenvolver a operação presencial. Apoio técnico do operacional em estado local.
 const WEEKS = [
   { n: "SEMANA 1", title: "Preparar e fazer as primeiras visitas", items: [
     { t: "Testar o CRM e os canais com o operacional", d: "Cadastrar um prospect de teste real autorizado, localizar a ficha, agendar uma atividade e confirmar quem atende às dúvidas técnicas." },
     { t: "Treinar equipamentos e veículos com dois casos", d: "Simular um trator sem seguro e uma caminhonete com renovação próxima. Preencher os dados e explicar o que precisa de validação técnica." },
     { t: "Selecionar as primeiras 20 contas", d: "Organizar relacionamentos, indicações e propriedades com acesso ao decisor. Agrupar por localização e registrar o motivo da visita." },
     { t: "Preparar a primeira rota", d: "Confirmar quem recebe, horário, localização e objetivo. Reservar tempo de deslocamento. A meta inicial é de duas visitas por dia de campo." },
-    { t: "Revisar as primeiras visitas com o tutor", d: "Usar apoio presencial quando disponível ou revisar cada caso com o RS. Registrar uma dúvida e um aprendizado por visita inicial." },
+    { t: "Revisar as primeiras visitas com o tutor", d: "Usar apoio presencial quando disponível ou revisar cada caso com o operacional. Registrar uma dúvida e um aprendizado por visita inicial." },
   ]},
   { n: "SEMANA 2", title: "Executar, coletar e calibrar", items: [
     { t: "Executar a rotina de campo", d: "Referência provisória: quatro dias de campo, com duas a três visitas por dia. Ajustar à distância e à duração das conversas." },
-    { t: "Conduzir a primeira coleta completa", d: "Reunir os dados de um equipamento ou a apólice de renovação, encaminhar ao RS e obter confirmação das pendências e do prazo." },
+    { t: "Conduzir a primeira coleta completa", d: "Reunir os dados de um equipamento ou a apólice de renovação, encaminhar ao operacional e obter confirmação das pendências e do prazo." },
     { t: "Realizar a revisão do dia 15", d: "Comparar visitas planejadas, realizadas e conversas com decisores. Identificar o gargalo e revisar a meta com a gestão." },
   ]},
   { n: "SEMANA 3", title: "Desenvolver e apresentar", items: [
@@ -24,7 +24,7 @@ const WEEKS = [
   ]},
   { n: "SEMANA 4", title: "Consolidar e decidir os ajustes", items: [
     { t: "Revisar o funil e os vencimentos", d: "Atualizar a próxima ação das oportunidades, registrar perdas com motivo e programar a retomada de renovações futuras." },
-    { t: "Fazer a revisão do primeiro mês", d: "Avaliar execução, aprendizado, oportunidades e vendas. Definir o foco do mês seguinte e os ajustes na atuação do RS." },
+    { t: "Fazer a revisão do primeiro mês", d: "Avaliar execução, aprendizado, oportunidades e vendas. Definir o foco do mês seguinte e os ajustes na atuação do operacional." },
   ]},
 ];
 
@@ -56,7 +56,7 @@ const GUIDE_CARDS = [
       "Quem vai enviar e até quando? Em qual data posso retornar?",
       "Se o momento for futuro, quando será adequado retomar a conversa?",
     ], saida: "Ação, responsável e data registrados na ficha. 'Vou pensar' precisa de uma pergunta de continuidade." },
-  { n: 5, icon: FileText, title: "Fazer a passagem para o RS", intro: "O vendedor mantém a relação com o cliente; o operacional valida a parte técnica.",
+  { n: 5, icon: FileText, title: "Fazer a passagem para o operacional", intro: "O vendedor mantém a relação com o cliente; o operacional valida a parte técnica.",
     bullets: [
       "Enviar a ficha ou apólice com os dados conhecidos e os pontos de atenção.",
       "Identificar o responsável técnico e confirmar recebimento.",
@@ -84,7 +84,7 @@ const CRITERIOS = [
   { n: 2, l: "Contato iniciado", d: "Tentativa ou primeiro contato registrado. Identificar quem decide e como acessar essa pessoa." },
   { n: 3, l: "Qualificação", d: "Necessidade e perfil confirmados. Decisor identificado e acesso em construção." },
   { n: 4, l: "Dados em coleta", d: "Bens, apólices e dados solicitados ao cliente. Pendências rastreáveis." },
-  { n: 5, l: "Cotação no RS", d: "Processo encaminhado ao operacional, com responsável técnico e prazo de devolutiva." },
+  { n: 5, l: "Cotação no operacional", d: "Processo encaminhado ao operacional, com responsável técnico e prazo de devolutiva." },
   { n: 6, l: "Proposta apresentada", d: "Condições validadas apresentadas ao cliente, com retorno combinado." },
   { n: 7, l: "Decisão", d: "Cliente avaliando a proposta. Objeção registrada e retorno de decisão agendado." },
   { n: 8, l: "Ganho", d: "Negócio efetivado e apólice emitida, ou fechamento registrado." },
