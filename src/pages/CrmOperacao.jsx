@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useOutletContext, useSearchParams, Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import CrmPillTabs from "@/components/crm/pulso/CrmPillTabs";
 import VisaoGeralTab from "@/components/crm/pulso/VisaoGeralTab";
 import FunilComercialTab from "@/components/crm/pulso/FunilComercialTab";
@@ -16,7 +16,7 @@ import TaskModal from "@/components/tasks/TaskModal";
 import CreateQuoteFromOpportunityDialog from "@/components/crm/CreateQuoteFromOpportunityDialog";
 import crmGuidedSave from "@/lib/crmGuidedSave";
 import useCrmPipelineSummary from "@/hooks/useCrmPipelineSummary";
-import { crmScope } from "@/lib/crmWorkspace";
+import { crmScope, combineCrmQuery, terminalStages } from "@/lib/crmWorkspace";
 import { Plus, CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -107,6 +107,18 @@ export default function CrmOperacao() {
   const scopeQuery = useMemo(() => crmScope(user, seller, search), [user, seller, search]);
   useCrmPipelineSummary(scopeQuery);
 
+  // Contagem de prospects ATIVOS no escopo do vendedor, direto do servidor.
+  // Evita divergência com o rodapé da tabela, que também usa count() no servidor,
+  // enquanto o array `opps` em memória é truncado em 200 registros globais.
+  const activeBaseQuery = useMemo(
+    () => combineCrmQuery(crmScope(user, seller, ""), { stage: { $nin: terminalStages } }),
+    [user, seller]
+  );
+  const prospectsCount = useQuery({
+    queryKey: ["crm-prospects-count", activeBaseQuery],
+    queryFn: () => base44.entities.CRMOpportunity.count(activeBaseQuery),
+  });
+
   const handleSave = async (form, isContactOnlyArg) => {
     const owner = vendedorOptions.find((v) => v.email === viewAsVendedor);
     const saved = await crmGuidedSave(form, editing, user, owner, isContactOnlyArg);
@@ -168,7 +180,7 @@ export default function CrmOperacao() {
         <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : (
         <>
-          {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} />}
+          {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} prospectsCount={prospectsCount.data ?? undefined} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} />}
           {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}

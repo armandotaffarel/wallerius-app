@@ -42,7 +42,7 @@ function Kpi({ label, value, sub, tone, icon: Icon, accent }) {
   );
 }
 
-export default function VisaoGeralTab({ opps, tasks, onOpen, onNewProspect, onAgendar, onTab }) {
+export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onNewProspect, onAgendar, onTab }) {
   const hoje = crmToday();
   const mon = startOfWeek(new Date());
   const sun = endOfWeek(new Date());
@@ -95,7 +95,7 @@ export default function VisaoGeralTab({ opps, tasks, onOpen, onNewProspect, onAg
 
       {/* 4 KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi label="Prospects na base" value={opps?.length || 0} sub="Relacionamentos e contas em acompanhamento" tone="blue" icon={Users} />
+        <Kpi label="Prospects na base" value={prospectsCount ?? opps?.length ?? 0} sub="Relacionamentos e contas em acompanhamento" tone="blue" icon={Users} />
         <Kpi label="Visitas agendadas na semana" value={visitasSemana.length} sub={`Semana de ${fmtShort(mon)} a ${fmtShort(sun)}.`} tone="blue" icon={CalendarCheck} />
         <Kpi label="Oportunidades em andamento" value={ativas.length} sub="O prospects aguardando abordagem" tone="green" icon={Layers} />
         <Kpi label="Retornos para hoje ou vencidos" value={proximasAcoes.length} sub="O com prazo vencido" tone="yellow" icon={AlertTriangle} />
