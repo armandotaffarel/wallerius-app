@@ -1,0 +1,40 @@
+{
+  "name": "Sincronizar Seguradora \u00b7 Fechamento \u2192 Ap\u00f3lice",
+  "description": "Ao registrar ou alterar a seguradora do fechamento, sincroniza a seguradora (e o ramo) na ap\u00f3lice correspondente \u2014 ap\u00f3lice real (Policy vinculada) e ap\u00f3lice virtual (policy_adjustments) \u2014 garantindo consist\u00eancia total entre FECHAMENTO e AP\u00d3LICE.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Quote",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.changed_fields // []) as $cf | (($cf | index(\"closed_insurer\") != null) or ($cf | index(\"status\") != null)) and (.trigger.data.closed_insurer // \"\") != \"\" and .trigger.data.status == \"negocio_efetivado\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_closing_insurer_to_policy",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncClosingToPolicy",
+            "args": {
+              "quote_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sincronizar seguradora na ap\u00f3lice",
+            "description": "Fechamento \u2192 Ap\u00f3lice"
+          }
+        }
+      }
+    ]
+  }
+}
