@@ -117,6 +117,17 @@ export default function CrmOperacao() {
   };
 
   const openAgenda = () => { setTaskEditing(null); setTaskModalOpen(true); };
+  const openAgendarFor = (opp) => {
+    setTaskEditing({
+      title: `Visita/contato - ${opp.client_name}`,
+      client_name: opp.client_name,
+      client_id: opp.client_id,
+      opportunity_id: opp.id,
+      stage: "agenda",
+      due_date: (opp.next_followup || "").slice(0, 10) || "",
+    });
+    setTaskModalOpen(true);
+  };
   const saveTask = async (form) => {
     const assignee_email = viewAsVendedor || user.email;
     const v = vendedorOptions.find((x) => x.email === assignee_email);
@@ -159,7 +170,7 @@ export default function CrmOperacao() {
         <>
           {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} />}
           {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} />}
-          {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onBackToOverview={() => setTab("visao-geral")} />}
+          {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "rota" && <MinhaRotaTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "revisao" && <RevisaoSemanalTab opps={scopedOpps} tasks={scopedTasks} onBackToOverview={() => setTab("visao-geral")} />}

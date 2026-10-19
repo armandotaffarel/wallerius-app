@@ -1,0 +1,190 @@
+import { useState } from "react";
+import { Search, ChevronDown, Download, CalendarPlus, FileText } from "lucide-react";
+import useCrmRecords from "@/hooks/useCrmRecords";
+import CrmSituationBadge from "@/components/crm/CrmSituationBadge";
+import { crmScope, combineCrmQuery, situationOf, situationLabels, productLabels, resultLabels, crmDate, terminalStages } from "@/lib/crmWorkspace";
+import { normalizeStage, stageLabel, stageColor, CRM_STAGES_NEW, STAGE_LEGACY_MAP } from "@/lib/crmStageMap";
+import { exportToCsv } from "@/lib/exportCsv";
+
+// Prospects — lista única de clientes e oportunidades no padrão visual da
+// referência. Toolbar enxuta (busca, etapa, arquivados, exportar) + tabela
+// com próx. passo e prioridade. Mesma fonte de dados (useCrmRecords).
+const ARCHIVED_STAGES = ["perdido", "lost", "won", "emissao"];
+const fmtLong = (v) => {
+  const d = (v || "").slice(0, 10);
+  if (!d) return "";
+  const dt = new Date(d + "T00:00:00");
+  return dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+};
+
+function priorityOf(o, hoje) {
+  const d = (o.next_followup || "").slice(0, 10);
+  if (d && d < hoje) return { label: "Alta", color: "#eab308" };
+  if (d === hoje) return { label: "Média", color: "#3b82f6" };
+  if (d) return { label: "Média", color: "#3b82f6" };
+  return { label: "Baixa", color: "#a0aec0" };
+}
+
+export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuote }) {
+  const [search, setSearch] = useState("");
+  const [stage, setStage] = useState("all");
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const hoje = (new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
+
+  const scope = crmScope(user, seller, search);
+  const clauses = [scope];
+  // A etapa selecionada precisa cobrir registros legados que normalizam para ela.
+  if (stage !== "all") {
+    const legacyKeys = Object.entries(STAGE_LEGACY_MAP).filter(([, v]) => v === stage).map(([k]) => k);
+    clauses.push({ stage: { $in: [stage, ...legacyKeys] } });
+  }
+  if (!includeArchived) clauses.push({ stage: { $nin: ARCHIVED_STAGES } });
+  const query = combineCrmQuery(...clauses);
+  const data = useCrmRecords(query);
+
+  const lastRecord = (o) => {
+    const history = o.contact_history || [];
+    if (history.length) {
+      const last = history[history.length - 1];
+      return { desc: resultLabels[last.result] || "Contato registrado", date: last.date, user: last.user_name };
+    }
+    return { desc: o.last_contact ? "Contato registrado" : "Sem contato registrado", date: o.last_contact || o.updated_date, user: o.salesperson_name };
+  };
+
+  const handleExport = () => {
+    exportToCsv("prospects.csv", data.rows.map((o) => ({
+      Prospect: o.client_name || "",
+      Contato: o.client_phone || "",
+      Municipio: [o.city, o.state].filter(Boolean).join(" / "),
+      Ramo: o.ramo || productLabels[o.product] || "",
+      Etapa: stageLabel(o.stage),
+      Situacao: situationLabels[situationOf(o)] || "",
+      UltimoRegistro: lastRecord(o).desc,
+      ProximoPasso: o.next_action || "Agendar primeira visita",
+      Retorno: (o.next_followup || "").slice(0, 10),
+    })));
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden">
+      {/* Toolbar */}
+      <div className="flex flex-col md:flex-row md:items-center gap-3 p-4 border-b border-border">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar nome, contato ou município..."
+            className="w-full rounded-md border border-border bg-transparent pl-9 pr-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </div>
+        <div className="relative">
+          <select
+            value={stage}
+            onChange={(e) => setStage(e.target.value)}
+            className="appearance-none rounded-md border border-border bg-transparent pl-3 pr-8 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <option value="all">Todas as etapas</option>
+            {CRM_STAGES_NEW.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        </div>
+        <label className="inline-flex items-center gap-2 text-sm text-muted-foreground select-none">
+          <input type="checkbox" checked={includeArchived} onChange={(e) => setIncludeArchived(e.target.checked)} className="h-4 w-4 rounded border-border" />
+          Incluir arquivados
+        </label>
+        <button onClick={handleExport} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground hover:bg-muted/40">
+          <Download className="h-4 w-4" /> Exportar
+        </button>
+      </div>
+
+      {/* Tabela */}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[960px] text-sm">
+          <thead className="bg-muted/30">
+            <tr>
+              {["Prospect / Contato", "Município / Ramo", "Etapa / Situação", "Último registro", "Próximo passo", "Prioridade", ""].map((h) => (
+                <th key={h} className="px-4 py-3 text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((o) => {
+              const sit = situationOf(o);
+              const last = lastRecord(o);
+              const prio = priorityOf(o, hoje);
+              const initial = (o.client_name || "?").trim().charAt(0).toUpperCase();
+              return (
+                <tr key={o.id} className="border-t border-border/60 hover:bg-muted/20">
+                  {/* PROSPECT / CONTATO */}
+                  <td className="px-4 py-3 align-top">
+                    <div className="flex items-start gap-3">
+                      <span className="h-9 w-9 rounded-md bg-muted text-foreground font-semibold flex items-center justify-center shrink-0">{initial}</span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground truncate">{o.client_name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{o.salesperson_name || "Sem responsável"}{o.client_phone ? ` · ${o.client_phone}` : ""}</p>
+                      </div>
+                    </div>
+                  </td>
+                  {/* MUNICÍPIO / RAMO */}
+                  <td className="px-4 py-3 align-top">
+                    <p className="text-foreground">{[o.city, o.state].filter(Boolean).join(" / ") || "—"}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{o.ramo || productLabels[o.product] || "A identificar"}</p>
+                  </td>
+                  {/* ETAPA / SITUAÇÃO */}
+                  <td className="px-4 py-3 align-top">
+                    <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 border border-primary/20">{stageLabel(o.stage)}</span>
+                    <div className="mt-1.5">
+                      <CrmSituationBadge situation={sit} />
+                    </div>
+                  </td>
+                  {/* ÚLTIMO REGISTRO */}
+                  <td className="px-4 py-3 align-top">
+                    <p className="text-foreground">{last.desc}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{crmDate(last.date)}{last.user ? ` — ${last.user}` : ""}</p>
+                  </td>
+                  {/* PRÓXIMO PASSO */}
+                  <td className="px-4 py-3 align-top">
+                    <p className="text-foreground">{o.next_action || "Agendar primeira visita"}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 capitalize">{fmtLong(o.next_followup) || "Sem data"}</p>
+                  </td>
+                  {/* PRIORIDADE */}
+                  <td className="px-4 py-3 align-top">
+                    <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: prio.color }} />
+                      {prio.label}
+                    </span>
+                  </td>
+                  {/* AÇÕES */}
+                  <td className="px-4 py-3 align-top">
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => onOpen(o)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                        <FileText className="h-3.5 w-3.5" /> Abrir ficha
+                      </button>
+                      <button onClick={() => onAgendar(o)} className="inline-flex items-center justify-center rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-muted/40" title="Agendar">
+                        <CalendarPlus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {!data.loading && !data.error && !data.rows.length && (
+              <tr><td colSpan={7} className="p-10 text-center text-muted-foreground">Nenhum prospect neste filtro.</td></tr>
+            )}
+            {data.loading && (
+              <tr><td colSpan={7} className="p-10 text-center text-muted-foreground">Carregando...</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Footer */}
+      <div className="px-4 py-3 border-t border-border text-xs text-muted-foreground">
+        {data.total ?? data.rows.length} registros · Histórico preservado ao arquivar
+      </div>
+    </div>
+  );
+}
