@@ -1,7 +1,7 @@
 // Ambiente Demonstrativo (provatório) — usuário mateus@walleriusseguros.com.br.
-// Em modo demo: o sistema fica somente leitura (criar/editar/excluir bloqueados)
-// e um selo "Ambiente Demonstrativo" é exibido no topo. Não altera dados reais;
-// apenas restringe operações de escrita no front-end.
+// Em modo demo: um selo "Ambiente Demonstrativo" é exibido no topo.
+// As operações de criação/edição/exclusão permanecem liberadas para permitir
+// testes reais (incluindo no banco de teste).
 
 import { base44 } from "@/api/base44Client";
 
@@ -41,14 +41,15 @@ function demoError() {
 }
 
 function wrapEntityMethods(ent) {
+  // Modo demo agora é apenas informativo (selo). As escritas seguem liberadas
+  // para permitir testes reais no ambiente de demonstração/teste.
   WRITE_METHODS.forEach((m) => {
     if (ent[`__demoWrap_${m}`]) return;
     const orig = ent[m];
     if (typeof orig !== "function") return;
     try {
       ent[`__demoWrap_${m}`] = true;
-      ent[m] = function demoGuarded(...args) {
-        if (isDemoActive()) return Promise.reject(demoError());
+      ent[m] = function demoPassThrough(...args) {
         return orig.apply(this, args);
       };
     } catch (e) {
