@@ -73,8 +73,17 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
   const lacunasProtecao = ativas.filter((o) => !o.current_insurer).length;
   const solicitacoesRS = (opps || []).filter((o) => o.quotation_id && ["em_cotacao", "pronto_para_cotar"].includes(normalizeStage(o.stage))).length;
 
+  // Ordena por urgência: retornos vencidos primeiro (mais atrasado = mais importante),
+  // depois os de hoje. Sem data vão para o fim. Limita aos 5 mais importantes.
   const proximosEncontros = visitasSemana.slice().sort((a, b) => (a.due_date || "").localeCompare(b.due_date || ""));
-  const proximasAcoes = retornosVencidosHoje;
+  const proximasAcoes = retornosVencidosHoje.slice().sort((a, b) => {
+    const aD = (a.next_followup || "").slice(0, 10);
+    const bD = (b.next_followup || "").slice(0, 10);
+    if (!aD && !bD) return 0;
+    if (!aD) return 1;
+    if (!bD) return -1;
+    return aD.localeCompare(bD); // mais atrasado (data menor) primeiro
+  });
 
   return (
     <div className="space-y-5">
@@ -103,7 +112,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
 
       {/* NA ESTRADA + NÃO DEIXE ESFRIAR */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-soft flex flex-col h-full">
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Na estrada</p>
@@ -112,7 +121,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             <button onClick={() => onTab("agenda")} className="text-xs text-primary hover:underline">Ver agenda →</button>
           </div>
           {proximosEncontros.length === 0 ? (
-            <div className="flex flex-col items-center text-center py-6">
+            <div className="flex flex-col items-center justify-center text-center py-8 h-full min-h-[220px]">
               <RouteIcon className="h-9 w-9 text-indigo-300 mb-2" />
               <p className="font-medium text-foreground">Seu próximo encontro começa aqui.</p>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm">Cadastre um prospect e agende a primeira visita. O próximo passo fica sempre à vista.</p>
@@ -133,7 +142,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-soft flex flex-col h-full">
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Não deixe esfriar</p>
@@ -141,7 +150,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             </div>
           </div>
           {proximasAcoes.length === 0 ? (
-            <div className="flex flex-col items-center text-center py-6">
+            <div className="flex flex-col items-center justify-center text-center py-8 h-full min-h-[220px]">
               <div className="h-9 w-9 rounded-full bg-emerald-100 flex items-center justify-center mb-2">
                 <ListChecks className="h-5 w-5 text-emerald-600" />
               </div>
@@ -150,17 +159,24 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             </div>
           ) : (
             <ul className="space-y-2">
-              {proximasAcoes.slice(0, 6).map((o) => (
-                <li key={o.id}>
-                  <button onClick={() => onOpen(o)} className="w-full text-left flex items-center gap-3 rounded-lg border border-border/60 p-3 hover:bg-muted/30">
-                    <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-medium truncate">{o.client_name}</span>
-                      <span className="block text-xs text-muted-foreground">Retorno {(o.next_followup || "").slice(0, 10).split("-").reverse().join("/")}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
+              {proximasAcoes.slice(0, 5).map((o) => {
+                const d = (o.next_followup || "").slice(0, 10);
+                const diasAtraso = d ? Math.max(0, Math.floor((new Date(hoje) - new Date(d)) / 86400000)) : 0;
+                const critico = diasAtraso >= 7;
+                const hojeFlag = d === hoje;
+                return (
+                  <li key={o.id}>
+                    <button onClick={() => onOpen(o)} className={`w-full text-left flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/30 ${critico ? "border-red-300 bg-red-50/50" : hojeFlag ? "border-amber-200 bg-amber-50/40" : "border-border/60"}`}>
+                      <AlertTriangle className={`h-4 w-4 shrink-0 ${critico ? "text-red-500" : "text-amber-500"}`} />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-medium truncate">{o.client_name}</span>
+                        <span className="block text-xs text-muted-foreground">{diasAtraso > 0 ? `Retorno há ${diasAtraso}d (${d.split("-").reverse().join("/")})` : `Retorno hoje (${d.split("-").reverse().join("/")})`}</span>
+                      </span>
+                      {critico && <span className="text-[10px] font-semibold uppercase rounded-full bg-red-100 text-red-700 px-2 py-0.5 shrink-0">Crítico</span>}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <div className="mt-4 rounded-lg bg-primary/5 border border-primary/20 p-3 flex items-start gap-2">
