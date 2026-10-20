@@ -10,6 +10,7 @@ import CreateTaskFromOpportunityDialog from "@/components/crm/CreateTaskFromOppo
 import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
 import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, productLabels } from "@/lib/crmWorkspace";
 import { stageLabel, quoteStatusLabel, quoteStatusColor } from "@/lib/crmStageMap";
+import CrmStageSelector from "@/components/crm/CrmStageSelector";
 
 function Field({ label, value, fallback = "A identificar" }) {
   return (
@@ -62,7 +63,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
             <button onClick={() => onOpenChange(false)} className="text-muted-foreground hover:text-foreground text-xl leading-none">×</button>
           </div>
           <div className="mt-2">
-            <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">{stageLabel(opp.stage)}</span>
+            <CrmStageSelector opp={opp} onSaved={() => onRefresh?.(opp.id)} />
             <h2 className="text-xl font-heading font-bold text-foreground mt-2">{opp.client_name}</h2>
             <p className="text-xs uppercase tracking-wider text-muted-foreground mt-0.5">{opp.salesperson_name || "Responsável não informado"}</p>
           </div>
