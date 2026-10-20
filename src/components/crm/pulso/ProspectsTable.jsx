@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Search, ChevronDown, Download, CalendarPlus, FileText } from "lucide-react";
+import { Search, ChevronDown, Download, CalendarPlus, FileText, Eye, CalendarClock, FileSearch } from "lucide-react";
 import useCrmRecords from "@/hooks/useCrmRecords";
 import { crmScope, combineCrmQuery, situationOf, situationLabels, productLabels, resultLabels, crmDate, terminalStages } from "@/lib/crmWorkspace";
 import { normalizeStage, stageLabel, stageColor, CRM_STAGES_NEW, STAGE_LEGACY_MAP } from "@/lib/crmStageMap";
 import { exportToCsv } from "@/lib/exportCsv";
+import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
 
 // Prospects — lista única de clientes e oportunidades no padrão visual da
 // referência. Toolbar enxuta (busca, etapa, arquivados, exportar) + tabela
@@ -28,6 +29,7 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState("all");
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [remarcar, setRemarcar] = useState(null);
   const hoje = (new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
 
   const scope = crmScope(user, seller, search);
@@ -116,13 +118,13 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
               const prio = priorityOf(o, hoje);
               const initial = (o.client_name || "?").trim().charAt(0).toUpperCase();
               return (
-                <tr key={o.id} className="border-t border-border/60 hover:bg-muted/20">
+                <tr key={o.id} className="border-t border-border/60 hover:bg-primary/5 cursor-pointer group" onClick={() => onOpen(o)}>
                   {/* PROSPECT / CONTATO */}
                   <td className="px-4 py-3 align-top">
                     <div className="flex items-start gap-3">
-                      <span className="h-9 w-9 rounded-md bg-muted text-foreground font-semibold flex items-center justify-center shrink-0">{initial}</span>
+                      <span className="h-9 w-9 rounded-md bg-muted text-foreground font-semibold flex items-center justify-center shrink-0 group-hover:bg-primary/10">{initial}</span>
                       <div className="min-w-0">
-                        <p className="font-medium text-foreground truncate">{o.client_name}</p>
+                        <p className="font-medium text-foreground truncate group-hover:text-primary group-hover:underline underline-offset-2">{o.client_name}</p>
                         <p className="text-xs text-muted-foreground truncate">{o.salesperson_name || "Sem responsável"}{o.client_phone ? ` · ${o.client_phone}` : ""}</p>
                       </div>
                     </div>
@@ -158,14 +160,26 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
                     </span>
                   </td>
                   {/* AÇÕES */}
-                  <td className="px-4 py-3 align-top">
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => onOpen(o)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-                        <FileText className="h-3.5 w-3.5" /> Abrir ficha
+                  <td className="px-4 py-3 align-top" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => onOpen(o)} className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/20 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20" title="Abrir ficha do prospect">
+                        <Eye className="h-3.5 w-3.5" /> Ficha
                       </button>
-                      <button onClick={() => onAgendar(o)} className="inline-flex items-center justify-center rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-muted/40" title="Agendar">
-                        <CalendarPlus className="h-4 w-4" />
+                      <button onClick={() => onAgendar(o)} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-foreground hover:bg-muted/40" title="Agendar visita/contato">
+                        <CalendarPlus className="h-3.5 w-3.5" />
                       </button>
+                      <button onClick={() => setRemarcar({ type: "opportunity", id: o.id, client_name: o.client_name, current_date: o.next_followup })} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-foreground hover:bg-muted/40" title="Remarcar próximo retorno">
+                        <CalendarClock className="h-3.5 w-3.5" />
+                      </button>
+                      {o.quotation_id ? (
+                        <button onClick={() => onQuote(o)} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-foreground hover:bg-muted/40" title="Acompanhar cotação">
+                          <FileSearch className="h-3.5 w-3.5" />
+                        </button>
+                      ) : (
+                        <button onClick={() => onQuote(o)} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-foreground hover:bg-muted/40" title="Abrir cotação">
+                          <FileText className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -185,6 +199,8 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
       <div className="px-4 py-3 border-t border-border text-xs text-muted-foreground">
         {data.total ?? data.rows.length} registros · Histórico preservado ao arquivar
       </div>
+
+      <CrmRemarcarDialog open={!!remarcar} onOpenChange={(o) => !o && setRemarcar(null)} target={remarcar} onSaved={() => data.refresh?.()} />
     </div>
   );
 }

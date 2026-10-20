@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Pencil, CalendarPlus, Phone, MessageCircle, Archive, Truck, DollarSign, ShieldCheck, Building2, FileText } from "lucide-react";
+import { Pencil, CalendarPlus, Phone, MessageCircle, Archive, Truck, DollarSign, ShieldCheck, Building2, FileText, CalendarClock } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { base44 } from "@/api/base44Client";
 import CrmOpportunityHistory from "@/components/crm/CrmOpportunityHistory";
 import CrmContatoInline from "@/components/crm/CrmContatoInline";
 import CreateTaskFromOpportunityDialog from "@/components/crm/CreateTaskFromOpportunityDialog";
+import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
 import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, productLabels } from "@/lib/crmWorkspace";
 import { stageLabel, quoteStatusLabel, quoteStatusColor } from "@/lib/crmStageMap";
 
@@ -23,6 +25,8 @@ function Field({ label, value, fallback = "A identificar" }) {
 export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote, onRefresh, onArchive }) {
   const { toast } = useToast();
   const [taskOpen, setTaskOpen] = useState(false);
+  const [remarcarOpen, setRemarcarOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   if (!open || !opp) return null;
 
   const isRenewal = opp.stage === "renewal" || !!(opp.current_insurer || opp.current_policy_end_date);
@@ -30,6 +34,21 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
   const tel = opp.client_phone ? `tel:${opp.client_phone.replace(/\D/g, "")}` : null;
 
   const handleTask = () => { toast({ title: "Tarefa criada", description: "O aviso foi registrado no processo do cliente." }); if (onRefresh) onRefresh(opp.id); };
+
+  const handleArchive = async () => {
+    if (!confirm(`Arquivar o prospect "${opp.client_name}"? Ele sairá da lista ativa e poderá ser reaberto depois editando a etapa.`)) return;
+    setArchiving(true);
+    try {
+      await base44.entities.CRMOpportunity.update(opp.id, { stage: "perdido", loss_reason: "Arquivado pelo vendedor", agenda_concluded: true });
+      toast({ title: "Prospect arquivado", description: "O registro foi preservado e pode ser reaberto editando a etapa." });
+      onOpenChange(false);
+      if (onRefresh) onRefresh(opp.id);
+    } catch (e) {
+      toast({ title: "Erro ao arquivar", description: e?.message || "", variant: "destructive" });
+    } finally {
+      setArchiving(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
@@ -49,6 +68,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
           <div className="flex gap-2 mt-3">
             <Button variant="outline" size="sm" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-1.5" /> Editar cadastro</Button>
             <Button size="sm" onClick={() => setTaskOpen(true)}><CalendarPlus className="h-4 w-4 mr-1.5" /> + Agendar</Button>
+            <Button variant="outline" size="sm" onClick={() => setRemarcarOpen(true)} disabled={!opp.next_followup}><CalendarClock className="h-4 w-4 mr-1.5" /> Remarcar</Button>
           </div>
         </div>
 
@@ -160,7 +180,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
 
         {/* Footer */}
         <div className="sticky bottom-0 bg-background border-t border-border px-5 py-3 flex items-center justify-between gap-2">
-          <button onClick={() => onArchive?.(opp)} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"><Archive className="h-3.5 w-3.5" /> Arquivar prospect</button>
+          <button onClick={handleArchive} disabled={archiving} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 disabled:opacity-50"><Archive className="h-3.5 w-3.5" /> {archiving ? "Arquivando..." : "Arquivar prospect"}</button>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={!tel} asChild={!!tel}><a href={tel || "#"}><Phone className="h-4 w-4 mr-1.5" /> Ligar</a></Button>
             <Button variant="outline" size="sm" disabled={!whatsapp} asChild={!!whatsapp}><a href={whatsapp || "#"} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp</a></Button>
@@ -168,6 +188,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
         </div>
 
         <CreateTaskFromOpportunityDialog open={taskOpen} onOpenChange={setTaskOpen} opp={opp} onCreated={handleTask} />
+        <CrmRemarcarDialog open={remarcarOpen} onOpenChange={setRemarcarOpen} target={{ type: "opportunity", id: opp.id, client_name: opp.client_name, current_date: opp.next_followup }} onSaved={() => onRefresh?.(opp.id)} />
       </div>
     </div>
   );

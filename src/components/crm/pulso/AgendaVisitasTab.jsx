@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
-import { CalendarPlus, Calendar as CalIcon } from "lucide-react";
+import { CalendarPlus, Calendar as CalIcon, CalendarClock, CheckCircle2 } from "lucide-react";
 import { crmToday } from "@/lib/crmWorkspace";
+import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 
 // 03 — Agenda de visitas. Tira semanal SEG-DOM + detalhe do dia selecionado.
 // Derivado da lista de tarefas (compromissos) já carregada no escopo.
@@ -9,9 +12,11 @@ const startOfWeek = (d) => { const x = new Date(d); const day = (x.getDay() + 6)
 const sameDay = (a, b) => a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
 const fmtLong = (d) => d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
 
-export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview }) {
+export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, onReload }) {
+  const { toast } = useToast();
   const [ref, setRef] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(() => new Date());
+  const [remarcar, setRemarcar] = useState(null);
   const today = new Date();
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const x = new Date(ref); x.setDate(ref.getDate() + i); return x; }), [ref]);
@@ -72,19 +77,34 @@ export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview })
           ) : (
             <ul className="space-y-2">
               {itens.map((t) => (
-                <li key={t.id} className="flex items-center gap-3 rounded-lg border border-border/60 p-3">
+                <li key={t.id} className="flex items-center gap-3 rounded-lg border border-border/60 p-3 hover:bg-muted/30">
                   <span className="text-xs text-muted-foreground w-16">{t.due_date?.slice(11, 16) || "horário livre"}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-medium truncate">{t.title || "Compromisso"}</span>
                     <span className="block text-xs text-muted-foreground truncate">{t.client_name || ""}{t.assignee_name ? ` · ${t.assignee_name}` : ""}</span>
                   </span>
-                  {t.completed && <span className="text-xs text-emerald-600">concluído</span>}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {t.completed ? (
+                      <span className="text-xs text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> concluído</span>
+                    ) : (
+                      <>
+                        <button onClick={() => setRemarcar({ type: "task", id: t.id, client_name: t.client_name, current_date: t.due_date })} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1 text-foreground hover:bg-muted/40" title="Remarcar">
+                          <CalendarClock className="h-3.5 w-3.5" />
+                        </button>
+                        <button onClick={async () => { try { await base44.entities.Task.update(t.id, { completed: true, completed_at: new Date().toISOString() }); toast({ title: "Compromisso concluído" }); onReload?.(); } catch (e) { toast({ title: "Erro", description: e?.message || "", variant: "destructive" }); } }} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1 text-foreground hover:bg-muted/40" title="Marcar como concluído">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </div>
       </div>
+
+      <CrmRemarcarDialog open={!!remarcar} onOpenChange={(o) => !o && setRemarcar(null)} target={remarcar} onSaved={() => onReload?.()} />
     </div>
   );
 }
