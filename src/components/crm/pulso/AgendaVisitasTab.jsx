@@ -51,15 +51,22 @@ export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, o
             <p className="text-xs text-muted-foreground italic">Nenhum compromisso agendado para hoje.</p>
           ) : (
             <ol className="space-y-1.5">
-              {itens.map((t, idx) => (
-                <li key={t.id} className="flex items-center gap-2 text-xs">
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary/10 text-primary font-semibold shrink-0">{idx + 1}</span>
-                  <span className="text-muted-foreground w-12 shrink-0">{t.due_date?.slice(11, 16) || "—"}</span>
-                  <MapPin className="h-3 w-3 text-muted-foreground/60 shrink-0" />
-                  <span className="truncate text-foreground">{t.client_name || t.title || "Compromisso"}</span>
-                  {t.completed && <span className="text-emerald-600 shrink-0">✓</span>}
-                </li>
-              ))}
+              {itens.map((t, idx) => {
+                const nome = t.title || "Compromisso";
+                const doc = t.client_name && t.client_name !== t.title ? t.client_name : "";
+                return (
+                  <li key={t.id} className="flex items-center gap-2 text-xs">
+                    <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary/10 text-primary font-semibold shrink-0">{idx + 1}</span>
+                    <span className="text-muted-foreground w-12 shrink-0">{t.due_date?.slice(11, 16) || "—"}</span>
+                    <MapPin className="h-3 w-3 text-muted-foreground/60 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-foreground">{nome}</span>
+                      {doc && <span className="block truncate text-muted-foreground">{doc}</span>}
+                    </span>
+                    {t.completed && <span className="text-emerald-600 shrink-0">✓</span>}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </div>
