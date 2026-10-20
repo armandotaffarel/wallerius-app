@@ -189,7 +189,7 @@ export default function CrmOperacao() {
         </>
       )}
 
-      <FichaProspect opp={selected} open={fichaOpen} onOpenChange={(o) => { setFichaOpen(o); if (!o) { setSelected(null); setParams({}); } }} onEdit={openEditor} onQuote={setCreateQuoteOpp} onRefresh={reloadSelected} onArchive={(o) => toast({ title: "Arquivar prospect", description: "O arquivamento lógico será disponibilizado separadamente." })} />
+      <FichaProspect opp={selected} open={fichaOpen} onOpenChange={(o) => { setFichaOpen(o); if (!o) { setSelected(null); setParams({}); } }} onEdit={openEditor} onQuote={setCreateQuoteOpp} onRefresh={reloadSelected} onReload={load} />
       <TaskModal open={taskModalOpen} onOpenChange={setTaskModalOpen} task={taskEditing} onSave={saveTask} user={user} />
       <CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={(o) => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} />
     </div>

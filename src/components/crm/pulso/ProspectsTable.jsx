@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Search, ChevronDown, Download, CalendarPlus, FileText, Eye, CalendarClock, FileSearch } from "lucide-react";
+import { Search, ChevronDown, Download, CalendarPlus, FileText, Eye, CalendarClock, FileSearch, Archive } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import useCrmRecords from "@/hooks/useCrmRecords";
 import { crmScope, combineCrmQuery, situationOf, situationLabels, productLabels, resultLabels, crmDate, terminalStages } from "@/lib/crmWorkspace";
 import { normalizeStage, stageLabel, stageColor, CRM_STAGES_NEW, STAGE_LEGACY_MAP } from "@/lib/crmStageMap";
@@ -26,11 +28,27 @@ function priorityOf(o, hoje) {
 }
 
 export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuote }) {
+  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState("all");
   const [includeArchived, setIncludeArchived] = useState(false);
   const [remarcar, setRemarcar] = useState(null);
+  const [archivingId, setArchivingId] = useState(null);
   const hoje = (new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
+
+  const handleQuickArchive = async (o) => {
+    if (!confirm(`Arquivar o prospect "${o.client_name}"? Ele sairá da lista ativa.`)) return;
+    setArchivingId(o.id);
+    try {
+      await base44.entities.CRMOpportunity.update(o.id, { stage: "perdido", loss_reason: "Arquivado pelo vendedor", agenda_concluded: true });
+      toast({ title: "Prospect arquivado", description: "O registro foi preservado e pode ser reaberto editando a etapa." });
+      data.refresh?.();
+    } catch (e) {
+      toast({ title: "Erro ao arquivar", description: e?.message || "", variant: "destructive" });
+    } finally {
+      setArchivingId(null);
+    }
+  };
 
   const scope = crmScope(user, seller, search);
   const clauses = [scope];
@@ -180,6 +198,9 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
                           <FileText className="h-3.5 w-3.5" />
                         </button>
                       )}
+                      <button onClick={() => handleQuickArchive(o)} disabled={archivingId === o.id} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-muted-foreground hover:bg-destructive/5 hover:text-destructive hover:border-destructive/30 disabled:opacity-50" title="Arquivar prospect">
+                        <Archive className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </td>
                 </tr>

@@ -22,7 +22,7 @@ function Field({ label, value, fallback = "A identificar" }) {
 
 // Ficha do Prospect — slide-over à direita. Substitui a página de detalhe
 // cheia, preservando ações (editar, agendar, contato, cotação, histórico).
-export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote, onRefresh, onArchive }) {
+export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote, onRefresh, onArchive, onReload }) {
   const { toast } = useToast();
   const [taskOpen, setTaskOpen] = useState(false);
   const [remarcarOpen, setRemarcarOpen] = useState(false);
@@ -43,6 +43,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
       toast({ title: "Prospect arquivado", description: "O registro foi preservado e pode ser reaberto editando a etapa." });
       onOpenChange(false);
       if (onRefresh) onRefresh(opp.id);
+      if (onReload) onReload();
     } catch (e) {
       toast({ title: "Erro ao arquivar", description: e?.message || "", variant: "destructive" });
     } finally {
@@ -180,7 +181,9 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
 
         {/* Footer */}
         <div className="sticky bottom-0 bg-background border-t border-border px-5 py-3 flex items-center justify-between gap-2">
-          <button onClick={handleArchive} disabled={archiving} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 disabled:opacity-50"><Archive className="h-3.5 w-3.5" /> {archiving ? "Arquivando..." : "Arquivar prospect"}</button>
+          <Button variant="outline" size="sm" onClick={handleArchive} disabled={archiving} className="text-destructive border-destructive/30 hover:bg-destructive/5 hover:text-destructive">
+            <Archive className="h-4 w-4 mr-1.5" /> {archiving ? "Arquivando..." : "Arquivar prospect"}
+          </Button>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={!tel} asChild={!!tel}><a href={tel || "#"}><Phone className="h-4 w-4 mr-1.5" /> Ligar</a></Button>
             <Button variant="outline" size="sm" disabled={!whatsapp} asChild={!!whatsapp}><a href={whatsapp || "#"} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp</a></Button>
