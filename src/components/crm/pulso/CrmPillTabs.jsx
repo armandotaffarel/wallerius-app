@@ -5,7 +5,6 @@ const TABS = [
   { id: "funil", label: "Funil comercial" },
   { id: "prospects", label: "Prospects" },
   { id: "agenda", label: "Agenda de visitas" },
-  { id: "rota", label: "Minha rota" },
   { id: "revisao", label: "Revisão semanal" },
   { id: "guia", label: "Guia e plano de início" },
 ];

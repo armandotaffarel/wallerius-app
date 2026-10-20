@@ -6,7 +6,6 @@ import VisaoGeralTab from "@/components/crm/pulso/VisaoGeralTab";
 import FunilComercialTab from "@/components/crm/pulso/FunilComercialTab";
 import ProspectsTab from "@/components/crm/pulso/ProspectsTab";
 import AgendaVisitasTab from "@/components/crm/pulso/AgendaVisitasTab";
-import MinhaRotaTab from "@/components/crm/pulso/MinhaRotaTab";
 import RevisaoSemanalTab from "@/components/crm/pulso/RevisaoSemanalTab";
 import GuiaPlanoTab from "@/components/crm/pulso/GuiaPlanoTab";
 import FichaProspect from "@/components/crm/pulso/FichaProspect";
@@ -185,7 +184,6 @@ export default function CrmOperacao() {
           {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} onReload={load} onEditTask={openEditTask} />}
-          {tab === "rota" && <MinhaRotaTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "revisao" && <RevisaoSemanalTab opps={scopedOpps} tasks={scopedTasks} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "guia" && <GuiaPlanoTab onBackToOverview={() => setTab("visao-geral")} />}
         </>

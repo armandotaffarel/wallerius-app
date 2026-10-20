@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarPlus, Calendar as CalIcon, CalendarClock, CheckCircle2, StickyNote, Pencil } from "lucide-react";
+import { CalendarPlus, Calendar as CalIcon, CalendarClock, CheckCircle2, StickyNote, Pencil, MapPin, Route as RouteIcon } from "lucide-react";
 import { crmToday } from "@/lib/crmWorkspace";
 import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
 import CrmTaskAnotarDialog from "@/components/crm/CrmTaskAnotarDialog";
@@ -39,6 +39,31 @@ export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, o
       </div>
 
       <div className="rounded-xl border border-border bg-card p-4 shadow-soft space-y-4">
+        {/* Rota do dia — compromissos ordenados por horário (antes da grade semanal) */}
+        <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <RouteIcon className="h-4 w-4 text-primary" />
+            <p className="text-sm font-semibold text-foreground">Rota do dia</p>
+            <span className="text-xs text-muted-foreground">{itens.filter(t => !t.completed).length} agendados</span>
+          </div>
+          <p className="text-xs text-muted-foreground mb-2">Visitas agendadas em ordem de horário. Confirme o endereço antes de sair.</p>
+          {itens.length === 0 ? (
+            <p className="text-xs text-muted-foreground italic">Nenhum compromisso agendado para hoje.</p>
+          ) : (
+            <ol className="space-y-1.5">
+              {itens.map((t, idx) => (
+                <li key={t.id} className="flex items-center gap-2 text-xs">
+                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary/10 text-primary font-semibold shrink-0">{idx + 1}</span>
+                  <span className="text-muted-foreground w-12 shrink-0">{t.due_date?.slice(11, 16) || "—"}</span>
+                  <MapPin className="h-3 w-3 text-muted-foreground/60 shrink-0" />
+                  <span className="truncate text-foreground">{t.client_name || t.title || "Compromisso"}</span>
+                  {t.completed && <span className="text-emerald-600 shrink-0">✓</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <button onClick={() => move(-1)} className="h-8 w-8 rounded-md border border-border hover:bg-muted/40">‹</button>
