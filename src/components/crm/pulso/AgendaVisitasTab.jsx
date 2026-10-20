@@ -111,7 +111,7 @@ export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, o
           ) : (
             <ul className="space-y-2">
               {itens.map((t) => (
-                <li key={t.id} className={`rounded-lg border p-3 transition-colors group cursor-pointer ${t.completed ? "border-primary/50 bg-primary/10" : "border-border/60 hover:border-primary/50 hover:bg-primary/10"}`}>
+                <li key={t.id} className={`rounded-lg border p-3 transition-colors group cursor-pointer ${t.completed ? "border-primary/40 border-t-4 border-t-primary bg-primary/10" : "border-border/60 hover:border-primary/40 hover:bg-primary/10"}`}>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-muted-foreground w-16 shrink-0">{t.due_date?.slice(11, 16) || "horário livre"}</span>
                     <button onClick={() => onEditTask?.(t)} className="flex-1 min-w-0 text-left">
