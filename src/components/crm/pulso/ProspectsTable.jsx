@@ -178,27 +178,27 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
                     </span>
                   </td>
                   {/* AÇÕES */}
-                  <td className="px-4 py-3 align-top" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-4 py-3 align-top cursor-default" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => onOpen(o)} className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/20 px-3 h-9 text-xs font-medium text-primary hover:bg-primary/20 transition-colors" title="Abrir ficha do prospect">
+                      <button onClick={() => onOpen(o)} className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/20 px-3 h-9 text-xs font-medium text-primary hover:bg-primary/20 transition-colors cursor-pointer" title="Abrir ficha do prospect">
                         <Eye className="h-4 w-4" /> Ficha
                       </button>
-                      <button onClick={() => onAgendar(o)} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors" title="Agendar visita/contato">
+                      <button onClick={() => onAgendar(o)} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors cursor-pointer" title="Agendar visita/contato">
                         <CalendarPlus className="h-4 w-4" />
                       </button>
-                      <button onClick={() => setRemarcar({ type: "opportunity", id: o.id, client_name: o.client_name, current_date: o.next_followup })} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors" title="Remarcar próximo retorno">
+                      <button onClick={() => setRemarcar({ type: "opportunity", id: o.id, client_name: o.client_name, current_date: o.next_followup })} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors cursor-pointer" title="Remarcar próximo retorno">
                         <CalendarClock className="h-4 w-4" />
                       </button>
                       {o.quotation_id ? (
-                        <button onClick={() => onQuote(o)} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors" title="Acompanhar cotação">
+                        <button onClick={() => onQuote(o)} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors cursor-pointer" title="Acompanhar cotação">
                           <FileSearch className="h-4 w-4" />
                         </button>
                       ) : (
-                        <button onClick={() => onQuote(o)} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors" title="Abrir cotação">
+                        <button onClick={() => onQuote(o)} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-foreground hover:bg-muted hover:border-muted-foreground/30 transition-colors cursor-pointer" title="Abrir cotação">
                           <FileText className="h-4 w-4" />
                         </button>
                       )}
-                      <button onClick={() => handleQuickArchive(o)} disabled={archivingId === o.id} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 disabled:opacity-50 transition-colors" title="Arquivar prospect">
+                      <button onClick={() => handleQuickArchive(o)} disabled={archivingId === o.id} className="inline-flex items-center justify-center rounded-md border border-border h-9 w-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 disabled:opacity-50 transition-colors cursor-pointer" title="Arquivar prospect">
                         <Archive className="h-4 w-4" />
                       </button>
                     </div>
