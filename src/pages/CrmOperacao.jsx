@@ -129,6 +129,7 @@ export default function CrmOperacao() {
   };
 
   const openAgenda = () => { setTaskEditing(null); setTaskModalOpen(true); };
+  const openEditTask = (task) => { setTaskEditing(task); setTaskModalOpen(true); };
   const openAgendarFor = (opp) => {
     setTaskEditing({
       title: `Visita/contato - ${opp.client_name}`,
@@ -180,10 +181,10 @@ export default function CrmOperacao() {
         <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : (
         <>
-          {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} prospectsCount={prospectsCount.data ?? undefined} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} />}
+          {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} prospectsCount={prospectsCount.data ?? undefined} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} onEditTask={openEditTask} onReload={load} />}
           {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onBackToOverview={() => setTab("visao-geral")} />}
-          {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} onReload={load} />}
+          {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} onReload={load} onEditTask={openEditTask} />}
           {tab === "rota" && <MinhaRotaTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "revisao" && <RevisaoSemanalTab opps={scopedOpps} tasks={scopedTasks} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "guia" && <GuiaPlanoTab onBackToOverview={() => setTab("visao-geral")} />}

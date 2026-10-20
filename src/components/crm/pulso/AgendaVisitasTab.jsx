@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { CalendarPlus, Calendar as CalIcon, CalendarClock, CheckCircle2 } from "lucide-react";
+import { CalendarPlus, Calendar as CalIcon, CalendarClock, CheckCircle2, StickyNote, Pencil } from "lucide-react";
 import { crmToday } from "@/lib/crmWorkspace";
 import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
+import CrmTaskAnotarDialog from "@/components/crm/CrmTaskAnotarDialog";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -12,11 +13,12 @@ const startOfWeek = (d) => { const x = new Date(d); const day = (x.getDay() + 6)
 const sameDay = (a, b) => a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
 const fmtLong = (d) => d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
 
-export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, onReload }) {
+export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, onReload, onEditTask }) {
   const { toast } = useToast();
   const [ref, setRef] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(() => new Date());
   const [remarcar, setRemarcar] = useState(null);
+  const [anotar, setAnotar] = useState(null);
   const today = new Date();
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const x = new Date(ref); x.setDate(ref.getDate() + i); return x; }), [ref]);
@@ -77,25 +79,34 @@ export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, o
           ) : (
             <ul className="space-y-2">
               {itens.map((t) => (
-                <li key={t.id} className="flex items-center gap-3 rounded-lg border border-border/60 p-3 hover:bg-muted/30">
-                  <span className="text-xs text-muted-foreground w-16">{t.due_date?.slice(11, 16) || "horário livre"}</span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-medium truncate">{t.title || "Compromisso"}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{t.client_name || ""}{t.assignee_name ? ` · ${t.assignee_name}` : ""}</span>
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {t.completed ? (
-                      <span className="text-xs text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> concluído</span>
-                    ) : (
-                      <>
-                        <button onClick={() => setRemarcar({ type: "task", id: t.id, client_name: t.client_name, current_date: t.due_date })} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1 text-foreground hover:bg-muted/40" title="Remarcar">
-                          <CalendarClock className="h-3.5 w-3.5" />
-                        </button>
-                        <button onClick={async () => { try { await base44.entities.Task.update(t.id, { completed: true, completed_at: new Date().toISOString() }); toast({ title: "Compromisso concluído" }); onReload?.(); } catch (e) { toast({ title: "Erro", description: e?.message || "", variant: "destructive" }); } }} className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1 text-foreground hover:bg-muted/40" title="Marcar como concluído">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
+                <li key={t.id} className="rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-primary/5 transition-colors group">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-muted-foreground w-16 shrink-0">{t.due_date?.slice(11, 16) || "horário livre"}</span>
+                    <button onClick={() => onEditTask?.(t)} className="flex-1 min-w-0 text-left">
+                      <span className="block text-sm font-medium truncate group-hover:text-primary">{t.title || "Compromisso"}</span>
+                      <span className="block text-xs text-muted-foreground truncate">{t.client_name || ""}{t.assignee_name ? ` · ${t.assignee_name}` : ""}</span>
+                      {t.notes && <span className="block text-[11px] text-muted-foreground/80 truncate mt-0.5">📝 {t.notes}</span>}
+                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {t.completed ? (
+                        <span className="text-xs text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> concluído</span>
+                      ) : (
+                        <>
+                          <button onClick={() => setRemarcar({ type: "task", id: t.id, client_name: t.client_name, current_date: t.due_date })} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-muted/40" title="Remarcar">
+                            <CalendarClock className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={() => setAnotar(t)} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-muted/40" title="Anotar">
+                            <StickyNote className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={() => onEditTask?.(t)} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-muted/40" title="Editar">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={async () => { try { await base44.entities.Task.update(t.id, { completed: true, completed_at: new Date().toISOString() }); toast({ title: "Compromisso concluído" }); onReload?.(); } catch (e) { toast({ title: "Erro", description: e?.message || "", variant: "destructive" }); } }} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200" title="Concluir">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}
@@ -105,6 +116,7 @@ export default function AgendaVisitasTab({ tasks, onAgendar, onBackToOverview, o
       </div>
 
       <CrmRemarcarDialog open={!!remarcar} onOpenChange={(o) => !o && setRemarcar(null)} target={remarcar} onSaved={() => onReload?.()} />
+      <CrmTaskAnotarDialog open={!!anotar} onOpenChange={(o) => !o && setAnotar(null)} task={anotar} onSaved={() => onReload?.()} />
     </div>
   );
 }

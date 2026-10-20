@@ -1,5 +1,10 @@
-import { Users, CalendarCheck, Layers, AlertTriangle, Settings, Route as RouteIcon, ListChecks, Leaf } from "lucide-react";
+import { useState } from "react";
+import { Users, CalendarCheck, Layers, AlertTriangle, Settings, Route as RouteIcon, ListChecks, Leaf, CalendarClock, CheckCircle2, StickyNote } from "lucide-react";
 import { Link } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
+import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
+import CrmTaskAnotarDialog from "@/components/crm/CrmTaskAnotarDialog";
 import { crmToday, terminalStages } from "@/lib/crmWorkspace";
 import { normalizeStage } from "@/lib/crmStageMap";
 
@@ -42,8 +47,12 @@ function Kpi({ label, value, sub, tone, icon: Icon, accent }) {
   );
 }
 
-export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onNewProspect, onAgendar, onTab }) {
+export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onNewProspect, onAgendar, onTab, onEditTask, onReload }) {
+  const { toast } = useToast();
   const hoje = crmToday();
+  const [filtroEncontros, setFiltroEncontros] = useState("semana"); // hoje | semana
+  const [remarcar, setRemarcar] = useState(null);
+  const [anotar, setAnotar] = useState(null);
   const mon = startOfWeek(new Date());
   const sun = endOfWeek(new Date());
   const monStr = mon.toISOString().slice(0, 10);
@@ -54,6 +63,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
     const d = (t.due_date || "").slice(0, 10);
     return d >= monStr && d <= sunStr && !t.completed;
   });
+  const visitasHoje = visitasSemana.filter((t) => (t.due_date || "").slice(0, 10) === hoje);
   const visitasRealizadas = (tasks || []).filter((t) => {
     const d = (t.completed ? t.completed_at || t.due_date : t.due_date || "").slice(0, 10);
     return t.completed && d >= monStr && d <= sunStr;
@@ -75,7 +85,8 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
 
   // Ordena por urgência: retornos vencidos primeiro (mais atrasado = mais importante),
   // depois os de hoje. Sem data vão para o fim. Limita aos 5 mais importantes.
-  const proximosEncontros = visitasSemana.slice().sort((a, b) => (a.due_date || "").localeCompare(b.due_date || ""));
+  const encontrosFiltrados = (filtroEncontros === "hoje" ? visitasHoje : visitasSemana).slice().sort((a, b) => (a.due_date || "").localeCompare(b.due_date || ""));
+  const proximosEncontros = encontrosFiltrados;
   const proximasAcoes = retornosVencidosHoje.slice().sort((a, b) => {
     const aD = (a.next_followup || "").slice(0, 10);
     const bD = (b.next_followup || "").slice(0, 10);
@@ -120,22 +131,35 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             </div>
             <button onClick={() => onTab("agenda")} className="text-xs text-primary hover:underline">Ver agenda →</button>
           </div>
+          {/* Filtro rápido */}
+          <div className="flex items-center gap-1 mb-3">
+            <button onClick={() => setFiltroEncontros("hoje")} className={`text-xs rounded-full px-2.5 py-1 border transition-colors ${filtroEncontros === "hoje" ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted/40"}`}>Hoje</button>
+            <button onClick={() => setFiltroEncontros("semana")} className={`text-xs rounded-full px-2.5 py-1 border transition-colors ${filtroEncontros === "semana" ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted/40"}`}>Semana</button>
+          </div>
           {proximosEncontros.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center py-8 h-full min-h-[220px]">
               <RouteIcon className="h-9 w-9 text-indigo-300 mb-2" />
-              <p className="font-medium text-foreground">Seu próximo encontro começa aqui.</p>
+              <p className="font-medium text-foreground">{filtroEncontros === "hoje" ? "Nenhum encontro hoje." : "Seu próximo encontro começa aqui."}</p>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm">Cadastre um prospect e agende a primeira visita. O próximo passo fica sempre à vista.</p>
               <button onClick={onNewProspect} className="mt-4 inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted/40">+ Cadastrar primeiro prospect</button>
             </div>
           ) : (
             <ul className="space-y-2">
-              {proximosEncontros.slice(0, 5).map((t) => (
-                <li key={t.id} className="flex items-center gap-3 rounded-lg border border-border/60 p-3">
-                  <span className="text-xs text-muted-foreground w-20">{(t.due_date || "").slice(0, 10).split("-").reverse().join("/")} {t.due_date?.slice(11, 16) || ""}</span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-medium truncate">{t.title || "Compromisso"}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{t.client_name || ""}{t.assignee_name ? ` · ${t.assignee_name}` : ""}</span>
-                  </span>
+              {proximosEncontros.slice(0, 8).map((t) => (
+                <li key={t.id} className="rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-primary/5 transition-colors group">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-muted-foreground w-20 shrink-0">{(t.due_date || "").slice(0, 10).split("-").reverse().join("/")} {t.due_date?.slice(11, 16) || ""}</span>
+                    <button onClick={() => onEditTask?.(t)} className="flex-1 min-w-0 text-left">
+                      <span className="block text-sm font-medium truncate group-hover:text-primary">{t.title || "Compromisso"}</span>
+                      <span className="block text-xs text-muted-foreground truncate">{t.client_name || ""}{t.assignee_name ? ` · ${t.assignee_name}` : ""}</span>
+                      {t.notes && <span className="block text-[11px] text-muted-foreground/80 truncate mt-0.5">📝 {t.notes}</span>}
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={() => setRemarcar({ type: "task", id: t.id, client_name: t.client_name, current_date: t.due_date })} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-muted/40" title="Remarcar"><CalendarClock className="h-3.5 w-3.5" /></button>
+                      <button onClick={() => setAnotar(t)} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-muted/40" title="Anotar"><StickyNote className="h-3.5 w-3.5" /></button>
+                      <button onClick={async () => { try { await base44.entities.Task.update(t.id, { completed: true, completed_at: new Date().toISOString() }); toast({ title: "Encontro concluído" }); onReload?.(); } catch (e) { toast({ title: "Erro", description: e?.message || "", variant: "destructive" }); } }} className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-foreground hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200" title="Concluir"><CheckCircle2 className="h-3.5 w-3.5" /></button>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -205,6 +229,9 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
           <p className="text-xs text-muted-foreground">solicitações em andamento no operacional</p>
         </div>
       </div>
+
+      <CrmRemarcarDialog open={!!remarcar} onOpenChange={(o) => !o && setRemarcar(null)} target={remarcar} onSaved={() => onReload?.()} />
+      <CrmTaskAnotarDialog open={!!anotar} onOpenChange={(o) => !o && setAnotar(null)} task={anotar} onSaved={() => onReload?.()} />
     </div>
   );
 }
