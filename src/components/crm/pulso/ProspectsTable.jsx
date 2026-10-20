@@ -124,8 +124,8 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
         <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-muted/30">
             <tr>
-              {["Prospect / Contato", "Município / Ramo", "Etapa / Situação", "Último registro", "Próximo passo", "Prioridade", ""].map((h) => (
-                <th key={h} className="px-4 py-3 text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</th>
+              {["Prospect / Contato", "Município / Ramo", "Etapa / Situação", "Último registro", "Próximo passo", "Prioridade", "Ações"].map((h, i) => (
+                <th key={h} className={`px-4 py-3 text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium ${i === 6 ? "sticky right-0 bg-muted/30 z-10" : ""}`}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -178,7 +178,7 @@ export default function ProspectsTable({ user, seller, onOpen, onAgendar, onQuot
                     </span>
                   </td>
                   {/* AÇÕES */}
-                  <td className="px-4 py-3 align-top cursor-default" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-4 py-3 align-top cursor-default sticky right-0 bg-card z-10 group-hover:bg-primary/5" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-2">
                       <button onClick={() => onOpen(o)} className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/20 px-3 h-9 text-xs font-medium text-primary hover:bg-primary/20 transition-colors cursor-pointer" title="Abrir ficha do prospect">
                         <Eye className="h-4 w-4" /> Ficha
