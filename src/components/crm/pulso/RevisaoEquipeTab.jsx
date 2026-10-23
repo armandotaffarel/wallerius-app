@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Info, Target, MapPin, Phone, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ export default function RevisaoEquipeTab({ opps, tasks, weekRef, setWeekRef, sel
   const inPeriod = (d) => { const s = (d || "").slice(0, 10); return s >= monStr && s <= sunStr; };
   const [drill, setDrill] = useState(null); // { metric, email, label, records, kind }
   const [form, setForm] = useState({ avancou: "", dificuldades: "", foco: "", acoes: "" });
+  // Ao trocar o vendedor ou a semana, o detalhe aberto de outro vendedor/período
+  // deixa de fazer sentido — limpa para só aparecer o do vendedor selecionado.
+  useEffect(() => { setDrill(null); }, [seller, weekRef]);
 
   const rows = useMemo(() => {
     if (seller) { const v = vendedorOptions.find((x) => x.email === seller); return [{ email: seller, label: v?.label || seller }]; }
