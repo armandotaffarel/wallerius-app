@@ -118,9 +118,9 @@ export default function CrmOperacao() {
     queryFn: () => base44.entities.CRMOpportunity.count(activeBaseQuery),
   });
 
-  const handleSave = async (form, isContactOnlyArg) => {
+  const handleSave = async (form, isContactOnlyArg, isDraft = false) => {
     const owner = vendedorOptions.find((v) => v.email === viewAsVendedor);
-    const saved = await crmGuidedSave(form, editing, user, owner, isContactOnlyArg);
+    const saved = await crmGuidedSave(form, editing, user, owner, isContactOnlyArg, isDraft);
     await Promise.all(['crm-records', 'crm-count', 'crm-dashboard', 'crm-pipeline-summary'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
     setModalOpen(false); setContactOnly(false); setEditing(null); setSelected(saved); setFichaOpen(true);
     load();
@@ -182,7 +182,7 @@ export default function CrmOperacao() {
         <>
           {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} prospectsCount={prospectsCount.data ?? undefined} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} onEditTask={openEditTask} onReload={load} />}
           {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} onBackToOverview={() => setTab("visao-geral")} />}
-          {tab === "prospects" && <ProspectsTab user={user} seller={seller} search={search} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onBackToOverview={() => setTab("visao-geral")} />}
+          {tab === "prospects" && <ProspectsTab user={user} opps={opps} seller={seller} vendedorOptions={vendedorOptions} onViewAsVendedor={setViewAsVendedor} isMaster={canViewAll} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onContact={openContact} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} onReload={load} onEditTask={openEditTask} />}
           {tab === "revisao" && <RevisaoSemanalTab opps={scopedOpps} tasks={scopedTasks} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "guia" && <GuiaPlanoTab onBackToOverview={() => setTab("visao-geral")} />}

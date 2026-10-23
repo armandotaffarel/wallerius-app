@@ -6,27 +6,64 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { CRM_STAGES_NEW, normalizeStage, stageLabel } from "@/lib/crmStageMap";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import {
+  STAGE_PHASES,
+  normalizeStage,
+  stageLabel,
+  stageColor,
+  stageExplanation,
+  missingFieldsForReadyToQuote,
+  fieldLabel,
+} from "@/lib/crmStageMap";
 
-// Seletor de etapa do prospect — botão com a cor da etapa atual que abre um
-// menu para trocar a etapa em um clique. Usado no topo da Ficha do Prospect.
+// Seletor de etapa da oportunidade — agrupado pelas cinco fases, com a
+// explicação de cada etapa e confirmações necessárias ao mudar. Usado no
+// topo da Ficha do Prospect e nos cartões.
 export default function CrmStageSelector({ opp, onSaved }) {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const current = normalizeStage(opp.stage);
-  const currentDef = CRM_STAGES_NEW.find((s) => s.id === current) || CRM_STAGES_NEW[0];
+  const currentDef = STAGE_PHASES.flatMap((p) => p.stages).includes(current)
+    ? { color: stageColor(opp.stage) }
+    : { color: "hsl(215 20% 55%)" };
 
   const handleChange = async (stageId) => {
     if (stageId === current || saving) return;
+    let patch = { stage: stageId };
+    if (stageId === "perdido") {
+      const reason = window.prompt("Informe o motivo de encerramento (não fechado):");
+      if (!reason || !reason.trim()) {
+        toast({ title: "Motivo obrigatório", description: "Informe o motivo de perda para encerrar o negócio.", variant: "destructive" });
+        return;
+      }
+      patch = { stage: "perdido", loss_reason: reason.trim(), agenda_concluded: true };
+    } else if (stageId === "pronto_para_cotar") {
+      const missing = missingFieldsForReadyToQuote(opp);
+      if (missing.length) {
+        toast({ title: "Dados mínimos pendentes", description: "Faltam: " + missing.map(fieldLabel).join(", "), variant: "destructive" });
+        return;
+      }
+      patch = { stage: "pronto_para_cotar", ready_to_quote_at: new Date().toISOString() };
+    } else if (stageId === "em_cotacao") {
+      if (!opp.quotation_id) {
+        toast({ title: "Vincule a cotação", description: "Gere a cotação a partir da ficha para avançar para “Cotação em andamento”.", variant: "destructive" });
+        return;
+      }
+      patch = { stage: "em_cotacao" };
+    } else if (stageId === "proposta_apresentada") {
+      if (!opp.quotation_id) {
+        toast({ title: "Identifique a proposta", description: "Vincule a cotação/proposta apresentada antes de avançar.", variant: "destructive" });
+        return;
+      }
+      patch = { stage: "proposta_apresentada" };
+    } else if (stageId === "emissao") {
+      if (!window.confirm("Confirmar aceite do cliente e solicitação de emissão? A apólice será confirmada após a emissão pela seguradora.")) return;
+      patch = { stage: "emissao" };
+    }
     setSaving(true);
     try {
-      const patch = { stage: stageId };
-      if (stageId === "perdido") {
-        patch.loss_reason = opp.loss_reason || "Etapa alterada manualmente";
-        patch.agenda_concluded = true;
-      }
       await base44.entities.CRMOpportunity.update(opp.id, patch);
       toast({ title: "Etapa atualizada", description: stageLabel(stageId) });
       onSaved?.(opp.id, stageId);
@@ -51,19 +88,36 @@ export default function CrmStageSelector({ opp, onSaved }) {
           <ChevronDown className="h-3.5 w-3.5 opacity-60" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <p className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Mudar etapa</p>
-        {CRM_STAGES_NEW.map((s) => (
-          <DropdownMenuItem
-            key={s.id}
-            onSelect={() => handleChange(s.id)}
-            className="flex items-center gap-2 cursor-pointer"
-          >
-            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-            <span className="flex-1 text-sm">{s.label}</span>
-            {s.id === current && <Check className="h-4 w-4 text-primary" />}
-          </DropdownMenuItem>
+      <DropdownMenuContent align="start" className="w-72 max-h-[60vh] overflow-y-auto">
+        {STAGE_PHASES.map((phase) => (
+          <div key={phase.id} className="py-1">
+            <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{phase.label}</p>
+            {phase.stages.map((sId) => {
+              const expl = stageExplanation(sId);
+              return (
+                <DropdownMenuItem key={sId} onSelect={() => handleChange(sId)} className="flex flex-col items-start gap-0.5 py-2 cursor-pointer">
+                  <div className="flex items-center gap-2 w-full">
+                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: stageColor(sId) }} />
+                    <span className="flex-1 text-sm">{stageLabel(sId)}</span>
+                    {sId === current && <Check className="h-4 w-4 text-primary" />}
+                  </div>
+                  {expl && <p className="text-[11px] text-muted-foreground leading-snug pl-[18px]">{expl}</p>}
+                </DropdownMenuItem>
+              );
+            })}
+          </div>
         ))}
+        <div className="py-1 border-t border-border">
+          <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-destructive/80 font-semibold">Encerramento</p>
+          <DropdownMenuItem onSelect={() => handleChange("perdido")} className="flex flex-col items-start gap-0.5 py-2 cursor-pointer">
+            <div className="flex items-center gap-2 w-full">
+              <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: stageColor("perdido") }} />
+              <span className="flex-1 text-sm">Não fechado</span>
+              {current === "perdido" && <Check className="h-4 w-4 text-primary" />}
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-snug pl-[18px]">{stageExplanation("perdido")}</p>
+          </DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

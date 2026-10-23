@@ -8,17 +8,42 @@
 // canônica usada na aba Pipeline.
 
 export const CRM_STAGES_NEW = [
-  { id: "lead_identificado", label: "Lead identificado", color: "hsl(215 20% 55%)" },
-  { id: "contato_efetivo", label: "Contato efetivo", color: "hsl(205 70% 45%)" },
-  { id: "diagnostico_risco", label: "Diagnóstico do risco", color: "hsl(38 92% 50%)" },
-  { id: "aguardando_dados", label: "Aguardando dados", color: "hsl(25 95% 55%)" },
+  { id: "lead_identificado", label: "A prospectar", color: "hsl(215 20% 55%)" },
+  { id: "contato_efetivo", label: "Em contato", color: "hsl(205 70% 45%)" },
+  { id: "diagnostico_risco", label: "Entender a necessidade", color: "hsl(38 92% 50%)" },
+  { id: "aguardando_dados", label: "Coletar dados", color: "hsl(25 95% 55%)" },
   { id: "pronto_para_cotar", label: "Pronto para cotar", color: "hsl(263 70% 56%)" },
-  { id: "em_cotacao", label: "Em cotação", color: "hsl(217 96% 52%)" },
+  { id: "em_cotacao", label: "Cotação em andamento", color: "hsl(217 96% 52%)" },
   { id: "proposta_apresentada", label: "Proposta apresentada", color: "hsl(152 71% 40%)" },
-  { id: "negociacao", label: "Negociação", color: "hsl(280 65% 60%)" },
-  { id: "emissao", label: "Emissão", color: "hsl(116 47% 45%)" },
-  { id: "perdido", label: "Perdido", color: "hsl(0 72% 51%)" },
+  { id: "negociacao", label: "Em negociação", color: "hsl(280 65% 60%)" },
+  { id: "emissao", label: "Em emissão", color: "hsl(116 47% 45%)" },
+  { id: "perdido", label: "Não fechado", color: "hsl(0 72% 51%)" },
 ];
+
+// Cinco fases do funil (mantendo os identificadores e vínculos existentes).
+export const STAGE_PHASES = [
+  { id: "prospeccao", label: "Prospecção", stages: ["lead_identificado", "contato_efetivo"] },
+  { id: "qualificacao", label: "Qualificação", stages: ["diagnostico_risco", "aguardando_dados", "pronto_para_cotar"] },
+  { id: "cotacao", label: "Cotação", stages: ["em_cotacao"] },
+  { id: "proposta", label: "Proposta e negociação", stages: ["proposta_apresentada", "negociacao"] },
+  { id: "emissao", label: "Emissão", stages: ["emissao"] },
+];
+
+// Explicação curta de quando usar cada etapa (exibida no seletor, na ficha e nos cartões).
+export const STAGE_EXPLANATIONS = {
+  lead_identificado: "Contato ainda não efetivado. Identificar o responsável e iniciar a abordagem.",
+  contato_efetivo: "Primeiro contato realizado. Confirmar interesse e agendar a descoberta.",
+  diagnostico_risco: "Descobrir a necessidade, o risco e o seguro atual. Ainda sem dados técnicos completos.",
+  aguardando_dados: "Falta uma informação ou documento para solicitar a cotação.",
+  pronto_para_cotar: "Dados mínimos do ramo reunidos. Liberado para solicitar a cotação ao operacional.",
+  em_cotacao: "Pedido enviado à operação. Acompanhar prazos e pendências da seguradora.",
+  proposta_apresentada: "Proposta já apresentada ao cliente. Acompanhar reação e follow-up.",
+  negociacao: "Cliente em análise ou contraproposta. Registrar objeções e condições.",
+  emissao: "Aceite confirmado e solicitação de emissão registrada. Aguardar emissão da apólice.",
+  perdido: "Negócio encerrado. Exige motivo de perda.",
+};
+export const stageExplanation = (stage) => STAGE_EXPLANATIONS[normalizeStage(stage)] || "";
+export const phaseOf = (stage) => STAGE_PHASES.find((p) => p.stages.includes(normalizeStage(stage)));
 
 // Mapeia estágios antigos → novos para exibição.
 export const STAGE_LEGACY_MAP = {

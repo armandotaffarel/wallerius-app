@@ -6,7 +6,7 @@ export const agendaLaneQuery = { agenda_concluded: { $ne: true } };
 export const failedResults = ['sem_resposta', 'invalido', 'recusado'];
 export const productLabels = { rural: 'Rural', equipment: 'Equipamentos', patrimonial: 'Patrimonial', fleet: 'Frota', life: 'Vida', auto: 'Automóvel', liability: 'Responsabilidade civil', corporate: 'Empresarial', other: 'Outros' };
 export const channelLabels = { ligacao: 'Ligação', email: 'E-mail', presencial: 'Presencial', whatsapp: 'WhatsApp' };
-export const resultLabels = { realizado: 'Contato realizado', sem_resposta: 'Sem resposta', invalido: 'Contato inválido', recusado: 'Contato recusado' };
+export const resultLabels = { realizado: 'Conversei com o responsável', outro_contato: 'Falei com outro contato', sem_resposta: 'Sem resposta', invalido: 'Contato inválido', recusado: 'Contato recusado' };
 export const returnLabels = { combinado: 'Combinado com o segurado', proprio: 'Agendado por mim' };
 export const crmToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const crmDate = value => value ? value.slice(0, 10).split('-').reverse().join('/') : 'Não informado';
@@ -73,15 +73,23 @@ export const queueQueries = {
   pendentes: { $or: [{ contact_result: { $exists: false } }, { contact_result: null }, { contact_result: '' }, { contact_result: 'realizado', return_kind: { $nin: ['combinado', 'proprio'] } }] },
 };
 export function validateCrmStep(form, step, original) {
-  if (step === 0 && (!form.client_name?.trim() || !form.client_cpf_cnpj?.trim() || !form.city?.trim() || !form.state)) return 'Preencha nome, CPF/CNPJ, cidade e estado.';
+  if (step === 0) {
+    if (!form.client_name?.trim() || !form.client_cpf_cnpj?.trim() || !form.city?.trim() || !form.state) return 'Preencha nome, CPF/CNPJ, município e estado.';
+    if (!form.client_phone?.trim() && !form.client_email?.trim()) return 'Informe ao menos um telefone ou e-mail para concluir.';
+    return '';
+  }
   if (step === 1) {
+    if (form.had_contact === false) {
+      if (!form.next_followup || !form.next_action?.trim()) return 'Programe a data e o objetivo da primeira abordagem.';
+      return '';
+    }
     if (!form.contact_channel || !form.contact_result || !form.contact_date || !form.conversation_notes?.trim()) return 'Informe o canal, a data, o resultado e o registro do contato.';
     if (form.contact_date > crmToday()) return 'A data do contato não pode estar no futuro.';
     if (form.contact_channel === 'whatsapp' && !form.call_before_whatsapp) return 'Informe se tentou ligação antes do WhatsApp.';
     if (!terminalStages.includes(form.stage)) {
       if (!form.next_followup || !form.next_action?.trim()) return 'Informe a data e o objetivo do próximo contato.';
       if (form.next_followup < crmToday() && form.next_followup !== original?.next_followup?.slice(0, 10)) return 'O novo retorno deve ser hoje ou em uma data futura.';
-      if (form.contact_result === 'realizado' && !form.return_kind) return 'Informe se o retorno foi combinado com o segurado.';
+      if ((form.contact_result === 'realizado' || form.contact_result === 'outro_contato') && !form.return_kind) return 'Informe se o retorno foi combinado com o segurado.';
     }
   }
   return '';

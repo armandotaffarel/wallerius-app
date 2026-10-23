@@ -28,7 +28,7 @@
     },
     "city": {
       "type": "string",
-      "description": "Cidade do cliente/oportunidade"
+      "description": "Munic\u00edpio do cliente/oportunidade (distinto do endere\u00e7o completo, solicitado apenas na cota\u00e7\u00e3o)"
     },
     "product": {
       "type": "string",
@@ -71,6 +71,11 @@
       ],
       "default": "lead",
       "description": "Etapa do funil. Valores novos (lead_identificado...perdido) convivem com os antigos (lead, contact, proposal, negotiation, won, lost, renewal) \u2014 o frontend mapeia os antigos para os novos na exibi\u00e7\u00e3o, sem regravar registros existentes."
+    },
+    "is_draft": {
+      "type": "boolean",
+      "default": false,
+      "description": "Rascunho do cadastro guiado: oportunidade incompleta, fora da fila de retornos comerciais pendentes. Conclu\u00edda ao finalizar o cadastro (is_draft=false)."
     },
     "estimated_premium": {
       "type": "number"
@@ -257,6 +262,7 @@
       "type": "string",
       "enum": [
         "realizado",
+        "outro_contato",
         "sem_resposta",
         "invalido",
         "recusado"

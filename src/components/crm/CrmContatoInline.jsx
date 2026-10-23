@@ -9,10 +9,15 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import { STAGE_PHASES, stageLabel } from "@/lib/crmStageMap";
+import { channelLabels, resultLabels } from "@/lib/crmWorkspace";
 
-// Campo inline de registro de contato dentro do processo do cliente.
-// Captura as informações do contato (canal, resultado, tipo de retorno, anotações,
-// próximo retorno e próxima ação) e atualiza o histórico + cria tarefa vinculada.
+const CLOSED = ["perdido", "lost", "won"];
+const stageOptions = STAGE_PHASES.flatMap((p) => p.stages.map((s) => ({ value: s, label: stageLabel(s), phase: p.label })));
+
+// Atualização rápida do acompanhamento dentro da ficha. Registra o que
+// aconteceu, a etapa em que a oportunidade ficou, a próxima ação e quem
+// definiu o retorno. "Sem resposta" não avança a etapa nem encerra.
 export default function CrmContatoInline({ opp, onSaved }) {
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -20,9 +25,15 @@ export default function CrmContatoInline({ opp, onSaved }) {
   const [result, setResult] = useState("realizado");
   const [returnKind, setReturnKind] = useState("");
   const [notes, setNotes] = useState("");
+  const [stage, setStage] = useState(opp?.stage || "lead");
   const [nextFollowup, setNextFollowup] = useState("");
   const [nextAction, setNextAction] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const isClosed = CLOSED.includes(opp?.stage);
+  const active = !isClosed;
+  const successResult = ["realizado", "outro_contato"].includes(result);
+  const canSave = notes.trim() && (isClosed || (nextFollowup && nextAction.trim())) && (!active || !successResult || returnKind);
 
   const handleSave = async () => {
     setSaving(true);
@@ -30,13 +41,12 @@ export default function CrmContatoInline({ opp, onSaved }) {
       const now = new Date().toISOString();
       const me = await base44.auth.me().catch(() => null);
       const displayName = me ? getUserDisplayName(me) : "";
-      // Número sequencial único deste contato (distinto do nº do processo)
       let contactNumber = null, contactCode = "";
       try {
         const res = await base44.functions.invoke("nextContactNumber", {});
         contactNumber = res?.data?.contact_number || null;
         contactCode = res?.data?.contact_code || "";
-      } catch (_e) { /* falha da numeração não bloqueia o registro */ }
+      } catch (_e) {}
       const latest = await base44.entities.CRMOpportunity.get(opp.id);
       const history = [...(latest?.contact_history || [])];
       history.push({
@@ -52,7 +62,7 @@ export default function CrmContatoInline({ opp, onSaved }) {
         next_action: nextAction || undefined,
         user_name: displayName,
       });
-      await base44.entities.CRMOpportunity.update(opp.id, {
+      const patch = {
         last_contact: now,
         next_followup: nextFollowup || null,
         next_action: nextAction || undefined,
@@ -62,8 +72,10 @@ export default function CrmContatoInline({ opp, onSaved }) {
         contact_result: result,
         return_kind: returnKind || undefined,
         contact_history: history,
-      });
-      // Tarefa vinculada → aparece como atividade no processo do cliente
+        stage, // etapa em que a oportunidade ficou (escolhida pelo vendedor)
+      };
+      if (nextFollowup) patch.agenda_concluded = false;
+      await base44.entities.CRMOpportunity.update(opp.id, patch);
       await base44.entities.Task.create({
         title: `Contato com ${opp.client_name}`,
         description: notes,
@@ -81,12 +93,7 @@ export default function CrmContatoInline({ opp, onSaved }) {
         completed_at: now,
       });
       qc.invalidateQueries({ queryKey: ["crm-history-tasks", opp.id] });
-      setChannel("ligacao");
-      setResult("realizado");
-      setReturnKind("");
-      setNotes("");
-      setNextFollowup("");
-      setNextAction("");
+      setNotes(""); setNextFollowup(""); setNextAction(""); setReturnKind("");
       toast({ title: "Contato registrado", description: "O histórico foi atualizado nesta tela." });
       if (onSaved) onSaved();
     } catch (err) {
@@ -100,70 +107,67 @@ export default function CrmContatoInline({ opp, onSaved }) {
     <section className="rounded-xl border border-border bg-card p-5 space-y-3">
       <div className="flex items-center gap-2">
         <Phone className="h-4 w-4 text-primary" />
-        <h2 className="font-heading font-semibold">Registrar contato</h2>
+        <h2 className="font-heading font-semibold">Registrar contato / atualização</h2>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Canal do contato</Label>
+          <Label className="text-xs text-muted-foreground">Canal</Label>
           <Select value={channel} onValueChange={setChannel}>
             <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ligacao">Ligação</SelectItem>
-              <SelectItem value="whatsapp">WhatsApp</SelectItem>
-              <SelectItem value="email">E-mail</SelectItem>
-              <SelectItem value="presencial">Presencial</SelectItem>
-            </SelectContent>
+            <SelectContent>{Object.entries(channelLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Resultado</Label>
           <Select value={result} onValueChange={setResult}>
             <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="realizado">Realizado</SelectItem>
-              <SelectItem value="sem_resposta">Sem resposta</SelectItem>
-              <SelectItem value="invalido">Inválido</SelectItem>
-              <SelectItem value="recusado">Recusado</SelectItem>
-            </SelectContent>
+            <SelectContent>{Object.entries(resultLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Tipo de retorno <span className="text-destructive">*</span></Label>
-          <Select value={returnKind} onValueChange={setReturnKind}>
-            <SelectTrigger className="w-full"><SelectValue placeholder="Selecione o tipo de retorno" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="combinado">Combinado com segurado</SelectItem>
-              <SelectItem value="proprio">Agendado pelo vendedor</SelectItem>
-            </SelectContent>
+          <Label className="text-xs text-muted-foreground">Em que etapa ficou? <span className="text-destructive">*</span></Label>
+          <Select value={stage} onValueChange={setStage}>
+            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>{stageOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
+        {active && successResult && (
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Quem definiu o retorno? <span className="text-destructive">*</span></Label>
+            <Select value={returnKind} onValueChange={setReturnKind}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="Selecione" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="combinado">Combinado com o segurado</SelectItem>
+                <SelectItem value="proprio">Agendado pelo vendedor</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <div>
-        <Label className="text-xs text-muted-foreground">Como foi o contato / anotações</Label>
-        <Textarea
-          autoFocus
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Detalhe como foi o contato/conversa com o cliente"
-          rows={3}
-        />
+        <Label className="text-xs text-muted-foreground">O que aconteceu / resumo</Label>
+        <Textarea autoFocus value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Detalhe como foi o contato/conversa com o cliente" rows={3} />
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <Label className="text-xs text-muted-foreground">Próximo retorno (opcional)</Label>
-          <Input type="date" value={nextFollowup} onChange={(e) => setNextFollowup(e.target.value)} className="w-44" />
+      {active && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <Label className="text-xs text-muted-foreground">Próximo retorno <span className="text-destructive">*</span></Label>
+            <Input type="date" value={nextFollowup} onChange={(e) => setNextFollowup(e.target.value)} className="w-44" />
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <Label className="text-xs text-muted-foreground">Próxima ação <span className="text-destructive">*</span></Label>
+            <Input value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="Ex.: Enviar proposta, retornar ligação..." />
+          </div>
         </div>
-        <div className="flex-1 min-w-[200px]">
-          <Label className="text-xs text-muted-foreground">Próxima ação (opcional)</Label>
-          <Input value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="Ex.: Enviar proposta, retornar ligação..." />
-        </div>
-        <Button onClick={handleSave} disabled={saving || !notes.trim() || !returnKind}>
-          {saving ? "Salvando…" : "Registrar contato"}
-        </Button>
+      )}
+
+      <div className="flex justify-end">
+        <Button onClick={handleSave} disabled={saving || !canSave}>{saving ? "Salvando…" : "Registrar contato"}</Button>
       </div>
+      {result === "sem_resposta" && <p className="text-[11px] text-muted-foreground">“Sem resposta” não avança a etapa nem encerra o negócio automaticamente.</p>}
     </section>
   );
 }
