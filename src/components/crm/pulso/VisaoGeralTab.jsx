@@ -82,6 +82,10 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
   }).length;
   const lacunasProtecao = ativas.filter((o) => !o.current_insurer).length;
   const solicitacoesRS = (opps || []).filter((o) => o.quotation_id && ["em_cotacao", "pronto_para_cotar"].includes(normalizeStage(o.stage))).length;
+  // Cotações para acompanhar — diferencia solicitações novas da semana da fila acumulada do operacional.
+  const cotacoesNovasSemana = (opps || []).filter((o) => { const d = (o.ready_to_quote_at || "").slice(0, 10); return o.quotation_id && d && d >= monStr && d <= sunStr; });
+  const filaOperacional = (opps || []).filter((o) => o.quotation_id && ["em_cotacao", "pronto_para_cotar", "aguardando_dados", "diagnostico_risco"].includes(normalizeStage(o.stage)));
+  const cotacoesAcompanhar = (opps || []).filter((o) => o.quotation_id && ["proposta_apresentada", "negociacao", "em_cotacao"].includes(normalizeStage(o.stage)));
 
   // Ordena por urgência: retornos vencidos primeiro (mais atrasado = mais importante),
   // depois os de hoje. Sem data vão para o fim. Limita aos 5 mais importantes.
@@ -208,6 +212,32 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             <p className="text-xs text-muted-foreground">Uma boa visita tem continuidade. Termine cada conversa com uma próxima ação e uma data combinada.</p>
           </div>
         </div>
+      </div>
+
+      {/* Solicitações e cotações para acompanhar — semana vs fila acumulada */}
+      <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Cotações para acompanhar</p>
+            <h3 className="font-heading font-semibold text-foreground">Solicitações e processos do operacional</h3>
+          </div>
+          <Link to="/quote-process" className="text-xs text-primary hover:underline">Cotações ↗</Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button onClick={() => cotacoesNovasSemana[0] && onOpen(cotacoesNovasSemana[0])} className="text-left rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-primary/5">
+            <p className="text-2xl font-heading font-bold text-foreground">{cotacoesNovasSemana.length}</p>
+            <p className="text-xs text-muted-foreground">Solicitações novas na semana (pedido ao operacional)</p>
+          </button>
+          <button onClick={() => filaOperacional[0] && onOpen(filaOperacional[0])} className="text-left rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-primary/5">
+            <p className="text-2xl font-heading font-bold text-foreground">{filaOperacional.length}</p>
+            <p className="text-xs text-muted-foreground">Fila acumulada do operacional (cotações em andamento, não são novas da semana)</p>
+          </button>
+          <button onClick={() => cotacoesAcompanhar[0] && onOpen(cotacoesAcompanhar[0])} className="text-left rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-primary/5">
+            <p className="text-2xl font-heading font-bold text-foreground">{cotacoesAcompanhar.length}</p>
+            <p className="text-xs text-muted-foreground">Propostas/negociações aguardando retorno do cliente</p>
+          </button>
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-2">Uma cotação antiga aguardando tratamento não aparece como solicitação nova da semana. Clique no número para abrir o registro.</p>
       </div>
 
       {/* Barra de rodapé — indicadores de posição */}

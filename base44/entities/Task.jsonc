@@ -10,6 +10,62 @@
       "type": "string",
       "description": "Descri\u00e7\u00e3o"
     },
+    "attendance_type": {
+      "type": "string",
+      "enum": [
+        "visita",
+        "contato",
+        "tarefa"
+      ],
+      "description": "Tipo do atendimento (visita, contato ou tarefa) \u2014 usado pela Agenda da equipe"
+    },
+    "attendance_channel": {
+      "type": "string",
+      "description": "Canal do contato (ligacao, email, presencial, whatsapp)"
+    },
+    "attendance_location": {
+      "type": "string",
+      "description": "Local da visita (endere\u00e7o/munic\u00edpio)"
+    },
+    "attendance_duration": {
+      "type": "number",
+      "description": "Dura\u00e7\u00e3o prevista do atendimento (minutos)"
+    },
+    "attendance_outcome": {
+      "type": "string",
+      "enum": [
+        "conversa_realizada",
+        "tentativa_sem_resposta",
+        "visita_realizada",
+        "cliente_ausente",
+        "cancelamento"
+      ],
+      "description": "Resultado do atendimento registrado ao concluir a atividade"
+    },
+    "reschedule_history": {
+      "type": "array",
+      "description": "Hist\u00f3rico de remarca\u00e7\u00f5es (preserva data anterior e motivo)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_date": {
+            "type": "string"
+          },
+          "to_date": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "stage": {
       "type": "string",
       "description": "Coluna do Kanban (padr\u00e3o ou personalizada)"

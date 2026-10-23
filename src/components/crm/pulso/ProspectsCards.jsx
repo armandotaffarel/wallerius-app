@@ -6,6 +6,7 @@ import { crmToday, productLabels, channelLabels, resultLabels } from "@/lib/crmW
 import { CRM_STAGES_NEW, STAGE_LEGACY_MAP, normalizeStage, stageLabel, stageColor } from "@/lib/crmStageMap";
 import { crmPriority, PRIORITY_STYLES, QUICK_FILTERS, applyQuickFilter } from "@/lib/crmPhases";
 import { exportToCsv } from "@/lib/exportCsv";
+import CrmStageSelector from "@/components/crm/CrmStageSelector";
 
 const CLOSED = ["perdido", "lost", "won"];
 const isActive = (o) => !o.is_draft && !CLOSED.includes(o.stage);
@@ -27,7 +28,7 @@ const lastContact = (o) => {
 // Prospects em cartões — faixa horizontal de vendedores acima dos cartões,
 // filtros rápidos (Todos, Atrasados, Hoje, Sem agendamento, Rascunhos),
 // busca e filtro por etapa. Reaproveita os mesmos dados e permissões.
-export default function ProspectsCards({ opps, seller, vendedorOptions, onViewAsVendedor, isMaster, onOpen, onQuote, onAgendar, onContact }) {
+export default function ProspectsCards({ opps, seller, vendedorOptions, onViewAsVendedor, isMaster, onOpen, onQuote, onAgendar, onContact, onStageSaved }) {
   const { toast } = useToast();
   const today = crmToday();
   const [search, setSearch] = useState("");
@@ -178,10 +179,9 @@ export default function ProspectsCards({ opps, seller, vendedorOptions, onViewAs
                     <p className="font-medium text-foreground truncate">{o.client_name}</p>
                     <p className="text-xs text-muted-foreground truncate">{[o.city, o.state].filter(Boolean).join(" / ") || "—"}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium shrink-0" style={{ borderColor: stageColor(o.stage), color: stageColor(o.stage), backgroundColor: `${stageColor(o.stage)}14` }}>
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: stageColor(o.stage) }} />
-                    {stageLabel(o.stage)}
-                  </span>
+                  <div onClick={(e) => e.stopPropagation()} className="shrink-0" title="Mudar etapa com um clique">
+                    <CrmStageSelector opp={o} onSaved={() => onStageSaved?.(o.id)} />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">

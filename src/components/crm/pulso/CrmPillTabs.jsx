@@ -2,10 +2,10 @@
 // rolagem única por um fluxo guiado, sem alterar dados ou permissões.
 const TABS = [
   { id: "visao-geral", label: "Visão geral" },
+  { id: "agenda", label: "Agenda da equipe" },
+  { id: "revisao", label: "Revisão semanal" },
   { id: "funil", label: "Funil comercial" },
   { id: "prospects", label: "Prospects" },
-  { id: "agenda", label: "Agenda de visitas" },
-  { id: "revisao", label: "Revisão semanal" },
   { id: "guia", label: "Guia e plano de início" },
 ];
 

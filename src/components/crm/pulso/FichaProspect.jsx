@@ -6,7 +6,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
 import CrmOpportunityHistory from "@/components/crm/CrmOpportunityHistory";
 import CrmContatoInline from "@/components/crm/CrmContatoInline";
-import CreateTaskFromOpportunityDialog from "@/components/crm/CreateTaskFromOpportunityDialog";
 import CrmRemarcarDialog from "@/components/crm/CrmRemarcarDialog";
 import { crmDate, crmMoney, channelLabels, returnLabels, resultLabels, productLabels } from "@/lib/crmWorkspace";
 import { stageLabel, quoteStatusLabel, quoteStatusColor } from "@/lib/crmStageMap";
@@ -23,9 +22,8 @@ function Field({ label, value, fallback = "A identificar" }) {
 
 // Ficha do Prospect — slide-over à direita. Substitui a página de detalhe
 // cheia, preservando ações (editar, agendar, contato, cotação, histórico).
-export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote, onRefresh, onArchive, onReload }) {
+export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote, onAgendar, onRefresh, onArchive, onReload }) {
   const { toast } = useToast();
-  const [taskOpen, setTaskOpen] = useState(false);
   const [remarcarOpen, setRemarcarOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
   if (!open || !opp) return null;
@@ -69,7 +67,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
           </div>
           <div className="flex gap-2 mt-3">
             <Button variant="outline" size="sm" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-1.5" /> Editar cadastro</Button>
-            <Button size="sm" onClick={() => setTaskOpen(true)}><CalendarPlus className="h-4 w-4 mr-1.5" /> + Agendar</Button>
+            <Button size="sm" onClick={() => onAgendar?.(opp)}><CalendarPlus className="h-4 w-4 mr-1.5" /> + Agendar</Button>
             <Button variant="outline" size="sm" onClick={() => setRemarcarOpen(true)} disabled={!opp.next_followup}><CalendarClock className="h-4 w-4 mr-1.5" /> Remarcar</Button>
           </div>
         </div>
@@ -191,7 +189,6 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
           </div>
         </div>
 
-        <CreateTaskFromOpportunityDialog open={taskOpen} onOpenChange={setTaskOpen} opp={opp} onCreated={handleTask} />
         <CrmRemarcarDialog open={remarcarOpen} onOpenChange={setRemarcarOpen} target={{ type: "opportunity", id: opp.id, client_name: opp.client_name, current_date: opp.next_followup }} onSaved={() => onRefresh?.(opp.id)} />
       </div>
     </div>

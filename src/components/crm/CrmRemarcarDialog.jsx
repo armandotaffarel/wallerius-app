@@ -14,6 +14,7 @@ export default function CrmRemarcarDialog({ open, onOpenChange, target, onSaved 
   const { toast } = useToast();
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const [motivo, setMotivo] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function CrmRemarcarDialog({ open, onOpenChange, target, onSaved 
     const base = (target.current_date || "").slice(0, 10);
     setDate(base);
     setTime((target.current_date || "").slice(11, 16) || "");
+    setMotivo("");
   }, [open, target]);
 
   if (!target) return null;
@@ -33,7 +35,11 @@ export default function CrmRemarcarDialog({ open, onOpenChange, target, onSaved 
       if (target.type === "opportunity") {
         await base44.entities.CRMOpportunity.update(target.id, { next_followup: value, next_followup_time: time || null });
       } else {
-        await base44.entities.Task.update(target.id, { due_date: value });
+        // Preserva a data anterior e o motivo no histórico de remarcação.
+        const me = await base44.auth.me().catch(() => null);
+        const latest = await base44.entities.Task.get(target.id);
+        const hist = [...(latest?.reschedule_history || []), { from_date: (latest?.due_date || "").slice(0, 10), to_date: date, reason: motivo.trim(), at: new Date().toISOString(), user_name: me?.full_name || me?.email || "" }];
+        await base44.entities.Task.update(target.id, { due_date: value, reschedule_history: hist });
       }
       toast({ title: "Data remarcada", description: target.type === "opportunity" ? "Próximo retorno atualizado." : "Compromisso remarcado." });
       onSaved?.(target.id, value);
@@ -66,6 +72,10 @@ export default function CrmRemarcarDialog({ open, onOpenChange, target, onSaved 
               <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           )}
+          <div className="space-y-1.5">
+            <Label>Motivo da remarcação {target.type === "task" ? "" : "(opcional)"}</Label>
+            <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: Cliente remarcou, conflito de agenda..." />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>

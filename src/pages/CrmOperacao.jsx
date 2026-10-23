@@ -5,13 +5,14 @@ import CrmPillTabs from "@/components/crm/pulso/CrmPillTabs";
 import VisaoGeralTab from "@/components/crm/pulso/VisaoGeralTab";
 import FunilComercialTab from "@/components/crm/pulso/FunilComercialTab";
 import ProspectsTab from "@/components/crm/pulso/ProspectsTab";
-import AgendaVisitasTab from "@/components/crm/pulso/AgendaVisitasTab";
-import RevisaoSemanalTab from "@/components/crm/pulso/RevisaoSemanalTab";
+import AgendaEquipeTab, { startOfWeek } from "@/components/crm/pulso/AgendaEquipeTab";
+import RevisaoEquipeTab from "@/components/crm/pulso/RevisaoEquipeTab";
 import GuiaPlanoTab from "@/components/crm/pulso/GuiaPlanoTab";
 import FichaProspect from "@/components/crm/pulso/FichaProspect";
 import CrmGuidedForm from "@/components/crm/CrmGuidedForm";
 import CrmQuickFilters from "@/components/crm/CrmQuickFilters";
-import TaskModal from "@/components/tasks/TaskModal";
+import AtendimentoDialog from "@/components/crm/AtendimentoDialog";
+import ResultadoAtendimentoDialog from "@/components/crm/ResultadoAtendimentoDialog";
 import CreateQuoteFromOpportunityDialog from "@/components/crm/CreateQuoteFromOpportunityDialog";
 import crmGuidedSave from "@/lib/crmGuidedSave";
 import useCrmPipelineSummary from "@/hooks/useCrmPipelineSummary";
@@ -42,6 +43,11 @@ export default function CrmOperacao() {
   const [createQuoteOpp, setCreateQuoteOpp] = useState(null);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [taskEditing, setTaskEditing] = useState(null);
+  const [weekRef, setWeekRef] = useState(() => startOfWeek(new Date()));
+  const [atendimentoOpp, setAtendimentoOpp] = useState(null);
+  const [atendimentoOpen, setAtendimentoOpen] = useState(false);
+  const [resultadoTask, setResultadoTask] = useState(null);
+  const [resultadoOpen, setResultadoOpen] = useState(false);
   const [tab, setTab] = useState("visao-geral");
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -127,32 +133,9 @@ export default function CrmOperacao() {
     toast({ title: isContactOnlyArg ? 'Contato registrado' : 'Oportunidade salva' });
   };
 
-  const openAgenda = () => { setTaskEditing(null); setTaskModalOpen(true); };
-  const openEditTask = (task) => { setTaskEditing(task); setTaskModalOpen(true); };
-  const openAgendarFor = (opp) => {
-    setTaskEditing({
-      title: `Visita/contato - ${opp.client_name}`,
-      client_name: opp.client_name,
-      client_id: opp.client_id,
-      opportunity_id: opp.id,
-      stage: "agenda",
-      due_date: (opp.next_followup || "").slice(0, 10) || "",
-    });
-    setTaskModalOpen(true);
-  };
-  const saveTask = async (form) => {
-    const assignee_email = viewAsVendedor || user.email;
-    const v = vendedorOptions.find((x) => x.email === assignee_email);
-    const payload = { ...form, assignee_email, assignee_name: v?.label || getUserDisplayName(user), reseller_id: v?.reseller_id || '' };
-    try {
-      if (taskEditing) await base44.entities.Task.update(taskEditing.id, payload);
-      else await base44.entities.Task.create(payload);
-      load();
-      toast({ title: 'Compromisso salvo' });
-    } catch (e) {
-      toast({ title: 'Erro ao salvar compromisso', description: e?.message || '', variant: 'destructive' });
-    }
-  };
+  const openAgenda = () => { setAtendimentoOpp(null); setAtendimentoOpen(true); };
+  const openAgendarFor = (opp) => { setAtendimentoOpp(opp); setAtendimentoOpen(true); };
+  const openResultado = (task) => { setResultadoTask(task); setResultadoOpen(true); };
 
   if (modalOpen) return <CrmGuidedForm key={`${editing?.id || 'new'}-${contactOnly}`} opp={editing} contactOnly={contactOnly} ownerLabel={editing?.salesperson_name || vendedorLabel || getUserDisplayName(user)} onSave={handleSave} onCancel={() => { setModalOpen(false); setContactOnly(false); }} />;
 
@@ -171,7 +154,7 @@ export default function CrmOperacao() {
           </div>
         </div>
         <CrmPillTabs active={tab} onChange={setTab} />
-        {tab === "visao-geral" && (
+        {(tab === "visao-geral" || tab === "agenda" || tab === "revisao") && (
           <CrmQuickFilters search={search} setSearch={setSearch} responsibleFilter={viewAsVendedor} setResponsibleFilter={(v) => setViewAsVendedor(v)} vendedorOptions={vendedorOptions} isMaster={canViewAll} />
         )}
       </div>
@@ -180,17 +163,18 @@ export default function CrmOperacao() {
         <div className="flex items-center justify-center h-40"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
       ) : (
         <>
-          {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} prospectsCount={prospectsCount.data ?? undefined} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} onEditTask={openEditTask} onReload={load} />}
+          {tab === "visao-geral" && <VisaoGeralTab opps={scopedOpps} tasks={scopedTasks} prospectsCount={prospectsCount.data ?? undefined} onOpen={openFicha} onNewProspect={() => openEditor(null)} onAgendar={openAgenda} onTab={setTab} onEditTask={openResultado} onReload={load} />}
           {tab === "funil" && <FunilComercialTab opps={scopedOpps} onOpen={openFicha} onBackToOverview={() => setTab("visao-geral")} />}
-          {tab === "prospects" && <ProspectsTab user={user} opps={opps} seller={seller} vendedorOptions={vendedorOptions} onViewAsVendedor={setViewAsVendedor} isMaster={canViewAll} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onContact={openContact} onBackToOverview={() => setTab("visao-geral")} />}
-          {tab === "agenda" && <AgendaVisitasTab tasks={scopedTasks} onAgendar={openAgenda} onBackToOverview={() => setTab("visao-geral")} onReload={load} onEditTask={openEditTask} />}
-          {tab === "revisao" && <RevisaoSemanalTab opps={scopedOpps} tasks={scopedTasks} onBackToOverview={() => setTab("visao-geral")} />}
+          {tab === "prospects" && <ProspectsTab user={user} opps={opps} seller={seller} vendedorOptions={vendedorOptions} onViewAsVendedor={setViewAsVendedor} isMaster={canViewAll} onOpen={openFicha} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onContact={openContact} onStageSaved={load} onBackToOverview={() => setTab("visao-geral")} />}
+          {tab === "agenda" && <AgendaEquipeTab tasks={tasks} opps={opps} weekRef={weekRef} setWeekRef={setWeekRef} seller={seller} vendedorOptions={vendedorOptions} onOpenTask={openResultado} onOpenOpp={openFicha} onAgendar={openAgenda} />}
+          {tab === "revisao" && <RevisaoEquipeTab opps={opps} tasks={tasks} weekRef={weekRef} setWeekRef={setWeekRef} seller={seller} vendedorOptions={vendedorOptions} onBackToOverview={() => setTab("visao-geral")} />}
           {tab === "guia" && <GuiaPlanoTab onBackToOverview={() => setTab("visao-geral")} />}
         </>
       )}
 
-      <FichaProspect opp={selected} open={fichaOpen} onOpenChange={(o) => { setFichaOpen(o); if (!o) { setSelected(null); setParams({}); } }} onEdit={openEditor} onQuote={setCreateQuoteOpp} onRefresh={reloadSelected} onReload={load} />
-      <TaskModal open={taskModalOpen} onOpenChange={setTaskModalOpen} task={taskEditing} onSave={saveTask} user={user} />
+      <FichaProspect opp={selected} open={fichaOpen} onOpenChange={(o) => { setFichaOpen(o); if (!o) { setSelected(null); setParams({}); } }} onEdit={openEditor} onQuote={setCreateQuoteOpp} onAgendar={openAgendarFor} onRefresh={reloadSelected} onReload={load} />
+      <AtendimentoDialog open={atendimentoOpen} onOpenChange={setAtendimentoOpen} opp={atendimentoOpp} user={user} vendedorOptions={vendedorOptions} defaultAssigneeEmail={viewAsVendedor || user?.email} onSaved={load} />
+      <ResultadoAtendimentoDialog open={resultadoOpen} onOpenChange={setResultadoOpen} task={resultadoTask} onSaved={load} />
       <CreateQuoteFromOpportunityDialog open={!!createQuoteOpp} onOpenChange={(o) => !o && setCreateQuoteOpp(null)} opp={createQuoteOpp} user={user} />
     </div>
   );

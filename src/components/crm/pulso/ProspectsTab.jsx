@@ -2,7 +2,7 @@ import ProspectsCards from "@/components/crm/pulso/ProspectsCards";
 
 // 02 — Prospects (Clientes e oportunidades) em cartões, com faixa horizontal
 // de vendedores, filtros rápidos e prioridade calculada pelo próximo passo.
-export default function ProspectsTab({ user, opps, seller, vendedorOptions, onViewAsVendedor, isMaster, onOpen, onQuote, onAgendar, onContact, onBackToOverview }) {
+export default function ProspectsTab({ user, opps, seller, vendedorOptions, onViewAsVendedor, isMaster, onOpen, onQuote, onAgendar, onContact, onStageSaved, onBackToOverview }) {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
@@ -13,7 +13,7 @@ export default function ProspectsTab({ user, opps, seller, vendedorOptions, onVi
         </div>
         <button onClick={onBackToOverview} className="text-sm text-foreground hover:underline shrink-0">Visão geral ↗</button>
       </div>
-      <ProspectsCards opps={opps || []} seller={seller} vendedorOptions={vendedorOptions || []} onViewAsVendedor={onViewAsVendedor} isMaster={isMaster} onOpen={onOpen} onQuote={onQuote} onAgendar={onAgendar} onContact={onContact} />
+      <ProspectsCards opps={opps || []} seller={seller} vendedorOptions={vendedorOptions || []} onViewAsVendedor={onViewAsVendedor} isMaster={isMaster} onOpen={onOpen} onQuote={onQuote} onAgendar={onAgendar} onContact={onContact} onStageSaved={onStageSaved} />
     </div>
   );
 }
