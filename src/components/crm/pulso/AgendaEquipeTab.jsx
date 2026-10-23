@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarPlus, MapPin, Phone, MessageCircle, ListTodo, Clock, CheckCircle2, CalendarClock, AlertTriangle, RotateCcw } from "lucide-react";
+import { CalendarPlus, MapPin, Phone, MessageCircle, ListTodo, Clock, CheckCircle2, CalendarClock, AlertTriangle, RotateCcw, ExternalLink } from "lucide-react";
 import { crmToday } from "@/lib/crmWorkspace";
 import { normalizeStage } from "@/lib/crmStageMap";
 
@@ -132,12 +132,15 @@ export default function AgendaEquipeTab({ tasks, opps, weekRef, setWeekRef, sell
                         const label = isTask ? (it.t.client_name || it.t.title || "Compromisso") : it.o.client_name;
                         const horario = isTask ? (it.t.due_date?.slice(11, 16) || "A combinar") : "A combinar";
                         const obj = isTask ? (it.t.title || "") : (it.o.next_action || "Retorno previsto");
+                        // Prospect vinculado à atividade: tarefas trazem opportunity_id;
+                        // retornos previstos já são a própria oportunidade (clique principal abre a ficha).
+                        const linkedOpp = isTask ? (opps || []).find((o) => o.id === it.t.opportunity_id) : null;
                         return (
-                          <button
+                          <div
                             key={idx}
                             onClick={() => isTask ? onOpenTask(it.t) : onOpenOpp(it.o)}
                             title={`${TIPO_META[it.tipo].label} · ${sit.label}${obj ? " · " + obj : ""}`}
-                            className={`w-full text-left rounded-md border px-1.5 py-1 text-[11px] leading-tight transition-colors ${it.sit === "concluida" ? "border-emerald-200 bg-emerald-50/60 line-through opacity-80" : it.sit === "vencida" ? "border-red-200 bg-red-50/50 hover:border-red-300" : it.sit === "reagendada" ? "border-amber-200 bg-amber-50/50" : it.sit === "retorno" ? "border-violet-200 bg-violet-50/40 hover:border-violet-300" : "border-border hover:border-primary/40 hover:bg-primary/5"}`}
+                            className={`w-full text-left rounded-md border px-1.5 py-1 text-[11px] leading-tight transition-colors cursor-pointer ${it.sit === "concluida" ? "border-emerald-200 bg-emerald-50/60 line-through opacity-80" : it.sit === "vencida" ? "border-red-200 bg-red-50/50 hover:border-red-300" : it.sit === "reagendada" ? "border-amber-200 bg-amber-50/50" : it.sit === "retorno" ? "border-violet-200 bg-violet-50/40 hover:border-violet-300" : "border-border hover:border-primary/40 hover:bg-primary/5"}`}
                           >
                             <div className="flex items-center gap-1">
                               <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -147,7 +150,15 @@ export default function AgendaEquipeTab({ tasks, opps, weekRef, setWeekRef, sell
                               <span className={`h-1.5 w-1.5 rounded-full ${sit.dot}`} />
                               <span className="text-muted-foreground truncate">{horario}{obj ? ` · ${obj}` : ""}</span>
                             </div>
-                          </button>
+                            {linkedOpp && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); onOpenOpp(linkedOpp); }}
+                                className="mt-1 inline-flex items-center gap-1 text-primary hover:underline"
+                              >
+                                <ExternalLink className="h-3 w-3" /> Abrir prospect
+                              </button>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
