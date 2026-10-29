@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import { coalesce } from "@/lib/coalesce";
 
 // CRM — Operação Comercial. Fluxo guiado em abas (Visão geral, Funil, Prospects,
 // Agenda, Rota, Revisão, Guia), com Ficha do Prospect em slide-over. Reaproveita
@@ -87,8 +88,14 @@ export default function CrmOperacao() {
 
   useEffect(() => { load(); }, []);
   useEffect(() => {
-    const unsub = base44.entities.CRMOpportunity.subscribe((ev) => { if (ev && ev.type) load(); });
-    return () => unsub && typeof unsub === "function" && unsub();
+    // Agrupa eventos realtime: cada contato salvo atualiza a oportunidade e
+    // antes disparava um refetch de 200 oportunidades + 300 tarefas por evento.
+    const reload = coalesce(load, 1500);
+    const unsub = base44.entities.CRMOpportunity.subscribe((ev) => { if (ev && ev.type) reload(); });
+    return () => {
+      if (unsub && typeof unsub === "function") unsub();
+      reload.cancel();
+    };
   }, []);
 
   const vendedorOptions = useMemo(

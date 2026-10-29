@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { coalesce } from "@/lib/coalesce";
 
 // Atualiza o favicon da aba do navegador e o título com um selo (badge)
 // quando o usuário tem notificações não lidas.
@@ -114,11 +115,15 @@ export default function FaviconBadgeNotifier({ user }) {
 
     refreshCount();
     const interval = setInterval(refreshCount, 60 * 1000);
-    const unsubscribe = base44.entities.Notification.subscribe(() => refreshCount());
+    // Notificações chegam em rajada (uma cotação gera vários registros); agrupa
+    // para não refazer a contagem a cada evento.
+    const coalescedRefresh = coalesce(refreshCount, 1200);
+    const unsubscribe = base44.entities.Notification.subscribe(() => coalescedRefresh());
 
     return () => {
       mounted = false;
       clearInterval(interval);
+      coalescedRefresh.cancel();
       unsubscribe?.();
     };
   }, [user?.email]);

@@ -16,6 +16,7 @@ import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
 import { createProductionFilter } from "@/lib/productionEligibility";
 import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
+import { coalesce } from "@/lib/coalesce";
 
 export default function Dashboard() {
   const { user, userRole } = useOutletContext();
@@ -84,17 +85,26 @@ export default function Dashboard() {
       const tasksRaw = await base44.entities.Task.list("-created_date", 300);
       setRawData((prev) => ({ ...prev, tasks: tasksRaw }));
     };
-    const onQuote = (ev) => { if (ev && ev.type) reloadQuotes(); };
-    const onPolicy = (ev) => { if (ev && ev.type) reloadPolicies(); };
-    const onMovement = (ev) => { if (ev && ev.type) reloadMovements(); };
-    const onTask = (ev) => { if (ev && ev.type) reloadTasks(); };
+    // Rajadas de gravação são agrupadas: no máximo 1 refetch por coleção a cada 2s,
+    // em vez de um refetch completo por evento.
+    const qQuotes = coalesce(reloadQuotes, 2000);
+    const qPolicies = coalesce(reloadPolicies, 2000);
+    const qMovements = coalesce(reloadMovements, 2000);
+    const qTasks = coalesce(reloadTasks, 2000);
+    const onQuote = (ev) => { if (ev && ev.type) qQuotes(); };
+    const onPolicy = (ev) => { if (ev && ev.type) qPolicies(); };
+    const onMovement = (ev) => { if (ev && ev.type) qMovements(); };
+    const onTask = (ev) => { if (ev && ev.type) qTasks(); };
     const unsubs = [
       base44.entities.Quote.subscribe(onQuote),
       base44.entities.Policy.subscribe(onPolicy),
       base44.entities.PolicyMovement.subscribe(onMovement),
       base44.entities.Task.subscribe(onTask),
     ];
-    return () => unsubs.forEach((u) => u && typeof u === "function" && u());
+    return () => {
+      unsubs.forEach((u) => u && typeof u === "function" && u());
+      qQuotes.cancel(); qPolicies.cancel(); qMovements.cancel(); qTasks.cancel();
+    };
   }, []);
 
   const showResellerFilter = ["master", "backoffice"].includes(userRole);
