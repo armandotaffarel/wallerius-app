@@ -130,10 +130,21 @@ export default function Quotes() {
         ...(self_operator ? { self_operator: true } : {}),
         ...(operator_email ? { operator_email, operator_name } : {}),
       });
-      if (res.data?.quote) navigate(`/quote-process?id=${res.data.quote.id}`);
+      if (res.data?.quote) {
+        setKanbanDialogOpen(false);
+        navigate(`/quote-process?id=${res.data.quote.id}`);
+        return { ok: true };
+      }
+      return { ok: false, message: "Não foi possível criar a cotação." };
+    } catch (e) {
+      // A recusa do backend (ex.: processo já em aberto para o cliente/ramo) precisa
+      // chegar ao usuário — antes o diálogo fechava em silêncio e parecia que nada
+      // acontecia. O diálogo permanece aberto para ele ajustar e tentar de novo.
+      const data = e?.response?.data ?? e?.data ?? e;
+      const message = (typeof data === "string" ? data : data?.error || data?.message) || "Não foi possível criar a cotação. Tente novamente.";
+      return { ok: false, message: message === "pending_auto_renewals" ? "Existem renovações automáticas em aberto para este cliente." : message };
     } finally {
       setCreating(false);
-      setKanbanDialogOpen(false);
     }
   };
 

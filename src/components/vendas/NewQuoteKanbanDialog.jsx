@@ -19,10 +19,12 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
   const [form, setForm] = useState({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "", is_endosso: false });
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return;
     setForm({ type: "", client_name: "", salesperson_email: "", operator_choice: "self", operator_email: "", is_endosso: false });
+    setError("");
     setLoading(true);
     Promise.allSettled([
       base44.entities.InsuranceLine.filter({ active: true }).then((r) => setRamos(r || [])),
@@ -39,19 +41,26 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const handleSubmit = async () => {
-    if (!form.type) return;
+    if (!form.type || creating) return;
+    setError("");
     setCreating(true);
-    const selected = vendedores.find((v) => v.email === form.salesperson_email);
-    const selectedOp = operadores.find((o) => o.email === form.operator_email);
-    await onCreated({
-      type: form.type,
-      client_name: form.client_name?.trim() || undefined,
-      is_endosso: form.is_endosso,
-      ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected), self_operator: form.self_operator } : {}),
-      ...(isOperator && form.operator_choice === "self" ? { self_operator: true } : {}),
-      ...(isOperator && form.operator_choice === "other" && selectedOp ? { operator_email: selectedOp.email, operator_name: getUserDisplayName(selectedOp) } : {}),
-    });
-    setCreating(false);
+    try {
+      const selected = vendedores.find((v) => v.email === form.salesperson_email);
+      const selectedOp = operadores.find((o) => o.email === form.operator_email);
+      const result = await onCreated({
+        type: form.type,
+        client_name: form.client_name?.trim() || undefined,
+        is_endosso: form.is_endosso,
+        ...(isOperator && selected ? { salesperson_email: selected.email, salesperson_name: getUserDisplayName(selected), self_operator: form.self_operator } : {}),
+        ...(isOperator && form.operator_choice === "self" ? { self_operator: true } : {}),
+        ...(isOperator && form.operator_choice === "other" && selectedOp ? { operator_email: selectedOp.email, operator_name: getUserDisplayName(selectedOp) } : {}),
+      });
+      if (result && result.ok === false) setError(result.message);
+    } finally {
+      // Sem o finally, uma recusa deixava o botão preso em "Criando…" e a criação
+      // ficava bloqueada até recarregar a página.
+      setCreating(false);
+    }
   };
 
   return (
@@ -133,6 +142,11 @@ export default function NewQuoteKanbanDialog({ open, onOpenChange, onCreated, is
                 )}
               </div>
             )}
+          </div>
+        )}
+        {error && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {error}
           </div>
         )}
         <DialogFooter>
