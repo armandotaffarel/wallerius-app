@@ -422,7 +422,15 @@ Deno.serve(async (req) => {
 
       case 'assign_to_me': {
         if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        if (quote.status !== 'aguardando_atribuicao' || quote.operator_email) {
+        // Aceita processos na fila (sem operador) e também processos que já estão
+        // com o próprio operador — estado que pode existir quando o processo volta
+        // para a fila sem limpar o operador (ex.: arraste no Kanban). Só bloqueia
+        // o que está atribuído a OUTRO operador.
+        const mineAlready = quote.operator_email === user.email;
+        if (quote.status !== 'aguardando_atribuicao' && quote.status !== 'atribuida_operador') {
+          return Response.json({ error: 'Este processo não está na fila de atribuição.' }, { status: 409 });
+        }
+        if (quote.operator_email && !mineAlready) {
           return Response.json({ error: 'Este processo já foi atribuído a outro operador.' }, { status: 409 });
         }
         // Atribui o processo ao operador (atribuida_operador). O processo sai da
@@ -431,7 +439,7 @@ Deno.serve(async (req) => {
         // efetivamente iniciar a cotação (em_cotacao).
         const assignedAt = now();
         await svc.entities.Quote.updateMany(
-          { id: quote_id, status: 'aguardando_atribuicao' },
+          { id: quote_id, status: quote.status },
           { $set: { operator_email: user.email, operator_name: displayName(user), status: 'atribuida_operador', assigned_at: assignedAt } }
         );
         const check = await svc.entities.Quote.get(quote_id);
@@ -451,8 +459,15 @@ Deno.serve(async (req) => {
       }
 
       case 'manual_assign': {
-        if (!isMaster && !isAssignedOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+        // Operador pode assumir um processo livre (ou que já é dele) e devolvê-lo à
+        // fila. Atribuir a um terceiro continua restrito ao master ou ao operador
+        // já responsável pelo processo.
+        const canTakeOwn = isOperator && (!quote.operator_email || quote.operator_email === user.email);
+        if (!isMaster && !isAssignedOperator && !canTakeOwn) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
         const raw = ('' + (body.operator_email || '')).trim();
+        if (!isMaster && raw && raw !== 'self' && raw !== 'fila' && raw !== user.email) {
+          return Response.json({ error: 'Sem permissão para atribuir a outro operador.' }, { status: 403 });
+        }
         let operator_email, operator_name;
         if (!raw || raw === 'fila') {
           // Mantém/retorna o processo para a fila de atribuição (sem operador vinculado).

@@ -141,10 +141,16 @@ export default function QuoteKanbanBoard({
     const quote = quotes.find((q) => q.id === draggableId);
     const prevStatus = quote?.status;
 
-    setQuotes((prev) => prev.map((q) => (q.id === draggableId ? { ...q, status: newStatus } : q)));
+    // Voltar para a fila de atribuição precisa liberar o operador: gravar apenas o
+    // status deixava o processo "na fila" preso ao operador anterior, que então não
+    // conseguia assumi-lo novamente.
+    const patch = newStatus === "aguardando_atribuicao"
+      ? { status: newStatus, operator_email: "", operator_name: "" }
+      : { status: newStatus };
+    setQuotes((prev) => prev.map((q) => (q.id === draggableId ? { ...q, ...patch } : q)));
     setMoving(true);
     try {
-      await base44.entities.Quote.update(draggableId, { status: newStatus });
+      await base44.entities.Quote.update(draggableId, patch);
     } catch (e) {
       setQuotes((prev) => prev.map((q) => (q.id === draggableId ? { ...q, status: prevStatus } : q)));
       alert("Não foi possível mover esta cotação. Verifique suas permissões.");

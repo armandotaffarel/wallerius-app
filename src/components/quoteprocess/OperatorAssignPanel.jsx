@@ -27,10 +27,15 @@ export default function OperatorAssignPanel({ quote, canEdit, onAssign, canTake,
     if (!open || !canEdit) return;
     setChoice(quote.operator_email ? "other" : "self");
     setSelected("");
-    Promise.all([
+    // allSettled: operador comum não tem permissão de listar masters (403) e isso
+    // antes derrubava a lista inteira, deixando o seletor de operador vazio.
+    Promise.allSettled([
       base44.functions.invoke("listUsersByRole", { role: "backoffice" }).then((r) => r.data?.users || []),
       base44.functions.invoke("listUsersByRole", { role: "master" }).then((r) => r.data?.users || []),
-    ]).then(([a, b]) => setOperadores([...a, ...b]));
+    ]).then((res) => {
+      const users = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+      setOperadores(users);
+    });
   }, [open, canEdit, quote.operator_email, quote.id]);
 
   const handleSubmit = async () => {
