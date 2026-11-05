@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,6 +41,9 @@ const empty = {
 // - Vendedor/Revenda/Operador são selecionados de listas reais (não digitados).
 // - Para Operador, define-se o "grupo de produções": vendedores e revendas que ele atende.
 export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
+  const { userRole } = useOutletContext() || {};
+  // % de comissão não é oferecido nem exibido para revenda/vendedor.
+  const canSeeCommission = !["admin_revenda", "revenda", "vendedor"].includes(userRole);
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [vendedores, setVendedores] = useState([]);
@@ -277,7 +281,9 @@ export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
               Marque quantas métricas quiser. Cada uma gera um alvo e um realizado independentes no mesmo card.
             </p>
             <div className="space-y-2">
-              {Object.entries(metricLabels).map(([v, l]) => {
+              {Object.entries(metricLabels)
+                .filter(([v]) => canSeeCommission || v !== "avg_commission")
+                .map(([v, l]) => {
                 const on = isMetricOn(v);
                 return (
                   <div key={v} className="rounded-md border border-border bg-card p-2">

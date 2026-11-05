@@ -39,6 +39,8 @@ export default function Goals() {
   const [search, setSearch] = useState("");
 
   const canManage = userRole === "master" || userRole === "admin_revenda";
+  // % de comissão não é visível para revenda/vendedor.
+  const canSeeCommission = !["admin_revenda", "revenda", "vendedor"].includes(userRole);
   // Vendedores só veem a própria meta — aba de Produção & Operadores é restrita a gestores.
   const showProducao = canManage || userRole === "backoffice" || userRole === "gestor_grupo";
 
@@ -126,7 +128,7 @@ export default function Goals() {
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {filtered.map((g) => {
                 const achievedAll = achievedMap[g.id] ?? {};
-                const metrics = getGoalMetrics(g);
+                const metrics = getGoalMetrics(g).filter((mt) => canSeeCommission || mt.metric !== "avg_commission");
                 const isOperator = g.level === "operator";
                 const groupCount = Array.isArray(g.group_members) ? g.group_members.length : 0;
                 return (
