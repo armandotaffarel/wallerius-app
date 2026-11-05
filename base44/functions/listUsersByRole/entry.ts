@@ -14,7 +14,8 @@ export default async function(req) {
     if (typeof role !== 'string' || !role) return Response.json({ error: 'role obrigatório' }, { status: 400 });
     // Somente a gestão consulta perfis fora das equipes usadas para atribuição.
     const privileged = ['master', 'admin'].includes(user.role);
-    const assignableRoles = ['vendedor', 'backoffice', 'preposto'];
+    // Revendas que produzem sozinhas também entram como responsáveis pela produção.
+    const assignableRoles = ['vendedor', 'backoffice', 'preposto', 'admin_revenda', 'revenda'];
     if (!privileged && !assignableRoles.includes(role)) {
       return Response.json({ error: 'Acesso negado' }, { status: 403 });
     }

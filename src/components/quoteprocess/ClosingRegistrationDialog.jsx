@@ -77,7 +77,16 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   useEffect(() => {
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setInsuranceLines);
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurers);
-    base44.functions.invoke("listUsersByRole", { role: "vendedor" }).then((res) => setVendedores(res.data?.users || []));
+    // Revenda que produz sozinha (sem vendedor vinculado) também é responsável válida:
+    // a produção fica no usuário dela e na revenda dela.
+    Promise.all(
+      ["vendedor", "admin_revenda", "revenda"].map((role) =>
+        base44.functions
+          .invoke("listUsersByRole", { role })
+          .then((res) => res.data?.users || [])
+          .catch(() => [])
+      )
+    ).then((lists) => setVendedores(lists.flat()));
     base44.entities.Preposto.filter({ status: "ativo" }, "nome", 500).then(setPrepostos).catch(() => {});
     // Carrega apenas revendas ativas — garante que o operador só selecione revendas
     // válidas para concluir a efetivação. Caso a revenda já gravada no processo tenha
