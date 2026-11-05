@@ -1,5 +1,6 @@
 import { Navigate, useOutletContext } from "react-router-dom";
 import Dashboard from "./Dashboard";
+import RevendaHome from "./RevendaHome";
 
 // Rota "/" inteligente:
 // - Operadores (backoffice) vão direto para Cotações (visão Kanban padrão).
@@ -7,6 +8,10 @@ import Dashboard from "./Dashboard";
 // - Apenas Master/Admin veem o Dashboard.
 export default function Home() {
   const { userRole } = useOutletContext();
+  // Revenda tem tela inicial própria (mesmas permissões de um vendedor).
+  if (userRole === "revenda") {
+    return <RevendaHome />;
+  }
   if (userRole === "backoffice") {
     return <Navigate to="/quotes" replace />;
   }

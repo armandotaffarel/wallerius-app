@@ -42,6 +42,18 @@ export const OP_LABEL = {
   delete: "Excluir"
 };
 
+// O perfil Revenda tem exatamente as mesmas permissões de um vendedor (mais a
+// tela inicial própria do módulo, que é o Dashboard dele).
+const VENDEDOR_DEFAULTS = {
+  crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
+  quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
+  closings: ["read"],
+  documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
+  rural: ["read"],
+  sales_central: ["read"],
+  propostas: ["read","create","update","delete"]
+};
+
 // Padrões por perfil (role) — só usados quando o usuário não tem `permissions` personalizadas.
 const ROLE_DEFAULTS = {
   master: Object.fromEntries(ENTITY_PERMS.map((e) => [e.key, e.ops])),
@@ -70,15 +82,8 @@ const ROLE_DEFAULTS = {
     goals: ["read"], vinculacoes: ["read","update"], portal_gestor: ["read"],
     propostas: ["read"]
   },
-  vendedor: {
-    crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
-    quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
-    closings: ["read"],
-    documents: ["read"], clients: ["read","create","update","delete"], tools: ["read"],
-    rural: ["read"],
-    sales_central: ["read"],
-    propostas: ["read","create","update","delete"]
-  },
+  vendedor: VENDEDOR_DEFAULTS,
+  revenda: { ...VENDEDOR_DEFAULTS, dashboard: ["read"] },
   preposto: {
     quotes: ["read","create","update"], tasks: ["read","create","update"],
     sales_central: ["read"],

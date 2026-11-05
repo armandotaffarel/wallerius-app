@@ -11,6 +11,7 @@ import { base44 } from "@/api/base44Client";
 
 const CARGO_OPTIONS = [
   { value: "vendedor", label: "Vendedor" },
+  { value: "revenda", label: "Revenda" },
   { value: "admin_revenda", label: "Revenda (Dono)" },
   { value: "backoffice", label: "Operador" },
   { value: "master", label: "Master (Gestor)" },
@@ -21,10 +22,10 @@ const CARGO_OPTIONS = [
   { value: "admin", label: "Admin (plataforma)" },
 ];
 
-const NEEDS_RESELLER_ROLES = ["vendedor", "admin_revenda"];
+const NEEDS_RESELLER_ROLES = ["vendedor", "revenda", "admin_revenda"];
 
-const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto", gestor_grupo: "Gestor de Grupo", cliente: "Cliente", user: "Usuário", admin: "Admin" }[role] || role);
-const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10", gestor_grupo: "text-chart-4 bg-chart-4/10", cliente: "text-muted-foreground bg-muted", user: "text-muted-foreground bg-muted", admin: "text-chart-3 bg-chart-3/10" }[role] || "text-muted-foreground bg-muted");
+const roleLabel = (role) => ({ master: "Master", admin_revenda: "Revenda (Dono)", revenda: "Revenda", vendedor: "Vendedor", backoffice: "Operador", preposto: "Preposto", gestor_grupo: "Gestor de Grupo", cliente: "Cliente", user: "Usuário", admin: "Admin" }[role] || role);
+const roleColor = (role) => ({ master: "text-chart-3 bg-chart-3/10", admin_revenda: "text-primary bg-primary/10", revenda: "text-primary bg-primary/10", vendedor: "text-secondary bg-secondary/10", backoffice: "text-muted-foreground bg-muted", preposto: "text-chart-4 bg-chart-4/10", gestor_grupo: "text-chart-4 bg-chart-4/10", cliente: "text-muted-foreground bg-muted", user: "text-muted-foreground bg-muted", admin: "text-chart-3 bg-chart-3/10" }[role] || "text-muted-foreground bg-muted");
 
 import MasterPasswordGate from "@/components/shared/MasterPasswordGate";
 import { inviteAndSetRole } from "@/lib/userInvite";

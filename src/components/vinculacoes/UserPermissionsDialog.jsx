@@ -10,7 +10,8 @@ import PermissionToggle from "./PermissionToggle";
 const ROLES = [
   { value: "master", label: "Gestor Master" },
   { value: "gestor_grupo", label: "Gestor de Grupo" },
-  { value: "admin_revenda", label: "Revenda" },
+  { value: "admin_revenda", label: "Revenda (Dono)" },
+  { value: "revenda", label: "Revenda" },
   { value: "vendedor", label: "Vendedor" },
   { value: "backoffice", label: "Backoffice / Operador" },
 ];

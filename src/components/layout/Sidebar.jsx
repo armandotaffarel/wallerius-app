@@ -4,7 +4,7 @@ import {
   LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
   Wrench, RefreshCw, ClipboardList, Briefcase,
-  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History, ScanSearch, Users, Ban } from "lucide-react";
+  Shield, Zap, CheckSquare, Folder, Network, Building2, MessageSquare, History, ScanSearch, Users, Ban, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canUser } from "@/lib/permissions";
 
@@ -12,7 +12,8 @@ const navGroups = [
   {
     label: "Principal",
     items: [
-      { path: "/", icon: LayoutDashboard, label: "Dashboard", permKey: "dashboard" }
+      { path: "/", icon: LayoutDashboard, label: "Dashboard", permKey: "dashboard" },
+      { path: "/revenda", icon: Store, label: "Início da Revenda", permKey: "dashboard", roles: ["master"] }
     ]
   },
   {

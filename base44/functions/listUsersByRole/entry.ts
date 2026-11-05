@@ -18,7 +18,7 @@ export default async function(req) {
     if (!privileged && !assignableRoles.includes(role)) {
       return Response.json({ error: 'Acesso negado' }, { status: 403 });
     }
-    if (!privileged && !['vendedor', 'backoffice', 'preposto', 'admin_revenda', 'gestor_grupo'].includes(user.role)) {
+    if (!privileged && !['vendedor', 'backoffice', 'preposto', 'admin_revenda', 'gestor_grupo', 'revenda'].includes(user.role)) {
       return Response.json({ error: 'Acesso negado' }, { status: 403 });
     }
 

@@ -22,7 +22,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 
 const TIPO_LABEL = { industria: "Indústria", parceiro_comercial: "Parceiro Comercial", interno: "Interno" };
 const ROLE_LABEL = {
-  master: "Gestor Master", gestor_grupo: "Gestor de Grupo", admin_revenda: "Revenda",
+  master: "Gestor Master", gestor_grupo: "Gestor de Grupo", admin_revenda: "Revenda (Dono)", revenda: "Revenda",
   vendedor: "Vendedor", backoffice: "Backoffice", preposto: "Preposto",
   admin: "Admin", user: "Usuário", cliente: "Cliente"
 };
