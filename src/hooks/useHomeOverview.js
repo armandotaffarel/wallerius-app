@@ -17,11 +17,15 @@ import {
 // acesso existentes — nenhuma consulta aqui amplia permissão.
 const OPEN_SCOPE_ROLES = ["master", "admin", "backoffice"];
 const RESELLER_SCOPE_ROLES = ["admin_revenda", "revenda"];
+// Prefixo do filtro de revenda no seletor (o valor do Select é sempre string).
+const RESELLER_PREFIX = "revenda:";
 
 export default function useHomeOverview(user) {
   const [monthKey, setMonthKey] = useState(() => homeToday().slice(0, 7));
   const [seller, setSeller] = useState("todos");
   const [sellers, setSellers] = useState([]);
+  // Revendas disponíveis para "ver como a revenda enxerga" (escopo da revenda inteira).
+  const [resellers, setResellers] = useState([]);
   const [raw, setRaw] = useState({ policies: [], quotes: [], movements: [], tasks: [], opportunities: [] });
   const [status, setStatus] = useState({ loading: true, error: null, taskError: false, crmError: false });
 
@@ -96,15 +100,44 @@ export default function useHomeOverview(user) {
     };
   }, [canFilterSeller, resellerId]);
 
+  const canFilterReseller = OPEN_SCOPE_ROLES.includes(user?.role);
+
+  useEffect(() => {
+    if (!canFilterReseller) return;
+    let active = true;
+    base44.entities.Reseller.list("name")
+      .then((list) => {
+        if (active) setResellers(list || []);
+      })
+      .catch(() => {
+        if (active) setResellers([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canFilterReseller]);
+
   const data = useMemo(() => {
     const period = periodForMonth(monthKey);
     const production = buildProductionRecords(raw);
-    const matchesSeller = (email) =>
-      seller === "todos" || (seller === "sem-vendedor" ? !email : email === seller);
-    const scopedProduction = production.filter((p) => matchesSeller(p.salesperson_email));
-    const contacts = pendingContacts(raw.opportunities, period.current.end).filter((o) => matchesSeller(o.salesperson_email));
-    const tasks = pendingTasks(raw.tasks, period.current.end).filter((t) => matchesSeller(t.assignee_email));
+    // O filtro aceita um vendedor (e-mail) ou uma revenda inteira ("revenda:<id>"),
+    // que reproduz exatamente o que a revenda enxerga na própria tela inicial.
+    const resellerFilterId = seller.startsWith(RESELLER_PREFIX) ? seller.slice(RESELLER_PREFIX.length) : null;
+    const inScope = (email, resellerId) => {
+      if (seller === "todos") return true;
+      if (resellerFilterId) return resellerId === resellerFilterId;
+      return seller === "sem-vendedor" ? !email : email === seller;
+    };
+    const scopedProduction = production.filter((p) => inScope(p.salesperson_email, p.reseller_id));
+    const contacts = pendingContacts(raw.opportunities, period.current.end).filter((o) => inScope(o.salesperson_email, o.reseller_id));
+    const tasks = pendingTasks(raw.tasks, period.current.end).filter((t) => inScope(t.assignee_email, t.reseller_id));
     const nameOf = sellerNameResolver(sellers, user);
+    const filterLabel =
+      seller === "todos"
+        ? null
+        : resellerFilterId
+        ? resellers.find((r) => r.id === resellerFilterId)?.name || "Revenda"
+        : nameOf(seller);
     const comparison = buildComparison(scopedProduction, period);
     const rows = sellerRows(scopedProduction, period, nameOf);
     const totalPremium = comparison.premium.current;
@@ -122,9 +155,10 @@ export default function useHomeOverview(user) {
       tasksOverdue: tasks.filter((t) => t.daysLate !== null && t.daysLate > 0).length,
       tasksPriority: tasks.filter((t) => t.priority === "high").length,
       nameOf,
+      filterLabel,
       today: homeToday(),
     };
-  }, [raw, monthKey, seller, sellers, user]);
+  }, [raw, monthKey, seller, sellers, resellers, user]);
 
   return {
     ...data,
@@ -137,7 +171,9 @@ export default function useHomeOverview(user) {
     seller,
     setSeller,
     sellers,
+    resellers,
     canFilterSeller,
+    canFilterReseller,
     canReadTasks,
     canReadCrm,
     reload: () => load(),

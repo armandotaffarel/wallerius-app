@@ -47,6 +47,7 @@ export default function HomeOverview() {
           seller={vm.seller}
           onSellerChange={vm.setSeller}
           sellers={vm.sellers}
+          resellers={vm.resellers}
           canFilterSeller={vm.canFilterSeller}
           onReload={vm.reload}
           loading={vm.loading}
@@ -56,7 +57,7 @@ export default function HomeOverview() {
       <p className="text-[11px] text-muted-foreground">
         Acumulado de <span className="font-medium text-foreground">{vm.period.currentLabel}</span> • comparativo:{" "}
         {vm.period.previousLabel}
-        {vm.seller !== "todos" && ` • filtro: ${vm.nameOf(vm.seller)}`}
+        {vm.filterLabel && ` • filtro: ${vm.filterLabel}`}
       </p>
 
       {vm.error ? (

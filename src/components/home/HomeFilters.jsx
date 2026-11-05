@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RefreshCw } from "lucide-react";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { monthOptions } from "@/lib/homeOverview";
@@ -12,6 +12,7 @@ export default function HomeFilters({
   seller,
   onSellerChange,
   sellers = [],
+  resellers = [],
   canFilterSeller,
   onReload,
   loading,
@@ -36,9 +37,26 @@ export default function HomeFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todos os vendedores</SelectItem>
-            {sellers.map((s) => (
-              <SelectItem key={s.email} value={s.email}>{getUserDisplayName(s)}</SelectItem>
-            ))}
+            {resellers.length > 0 && (
+              <SelectGroup>
+                <SelectLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Revendas
+                </SelectLabel>
+                {resellers.map((r) => (
+                  <SelectItem key={r.id} value={`revenda:${r.id}`}>{r.name}</SelectItem>
+                ))}
+              </SelectGroup>
+            )}
+            {sellers.length > 0 && (
+              <SelectGroup>
+                <SelectLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Vendedores
+                </SelectLabel>
+                {sellers.map((s) => (
+                  <SelectItem key={s.email} value={s.email}>{getUserDisplayName(s)}</SelectItem>
+                ))}
+              </SelectGroup>
+            )}
           </SelectContent>
         </Select>
       )}
