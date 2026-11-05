@@ -6,7 +6,8 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import AppLayout from './components/layout/AppLayout';
-import Home from './pages/Home';
+import HomeOverview from './pages/HomeOverview';
+import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import Policies from './pages/Policies';
 import Quotes from './pages/Quotes';
@@ -82,7 +83,8 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomeOverview />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/policies" element={<Policies />} />
         <Route path="/quotes" element={<Quotes />} />

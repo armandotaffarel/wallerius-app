@@ -49,7 +49,12 @@ export default function CrmOperacao() {
   const [atendimentoOpen, setAtendimentoOpen] = useState(false);
   const [resultadoTask, setResultadoTask] = useState(null);
   const [resultadoOpen, setResultadoOpen] = useState(false);
-  const [tab, setTab] = useState("visao-geral");
+  // Abas acessíveis por link direto (ex.: "Ver agenda" na tela inicial).
+  const [tab, setTab] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    const allowed = ["visao-geral", "agenda", "revisao", "funil", "prospects", "guia"];
+    return requested && allowed.includes(requested) ? requested : "visao-geral";
+  });
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
 

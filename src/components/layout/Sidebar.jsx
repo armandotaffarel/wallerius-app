@@ -12,7 +12,8 @@ const navGroups = [
   {
     label: "Principal",
     items: [
-      { path: "/", icon: LayoutDashboard, label: "Dashboard", permKey: "dashboard" },
+      { path: "/", icon: LayoutDashboard, label: "Visão geral", permKey: "dashboard" },
+      { path: "/dashboard", icon: BarChart3, label: "Painel completo", permKey: "dashboard", roles: ["master", "admin"] },
       { path: "/revenda", icon: Store, label: "Início da Revenda", permKey: "dashboard", roles: ["master"] }
     ]
   },
