@@ -112,7 +112,7 @@ export default function RevendaHome() {
 
       <RevendaVendedores rows={sellerRows} monthName={monthName} />
 
-      <HomeQuoteConversion quotes={allQuotes} monthKey={monthKey} monthName={monthName} />
+      <HomeQuoteConversion quotes={allQuotes.filter((q) => q.reseller_id === resellerId)} monthKey={monthKey} monthName={monthName} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <RevendaCrmPendentes contacts={contacts} sellerNames={sellerNames} />

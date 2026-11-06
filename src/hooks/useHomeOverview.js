@@ -133,7 +133,20 @@ export default function useHomeOverview(user) {
     const scopedProduction = production.filter((p) => inScope(p.salesperson_email, p.reseller_id));
     const contacts = pendingContacts(raw.opportunities, period.current.end).filter((o) => inScope(o.salesperson_email, o.reseller_id));
     const tasks = pendingTasks(raw.tasks, period.current.end).filter((t) => inScope(t.assignee_email, t.reseller_id));
-    const requestedQuotes = (raw.allQuotes || []).filter((q) => inScope(q.salesperson_email, q.reseller_id));
+    // Isolamento: vendedor só vê as próprias cotações; revenda só as da própria revenda
+    // (independente de outras regras de acesso que ampliem a leitura do registro).
+    const isSalesRole = ["vendedor", "preposto"].includes(user?.role);
+    const ownScope = (q) => {
+      if (isSalesRole) {
+        const mine = [q.salesperson_email, q.preposto_email, q.preposto1_vendedor_email, q.preposto2_vendedor_email];
+        return !!user?.email && mine.includes(user.email);
+      }
+      if (RESELLER_SCOPE_ROLES.includes(user?.role)) return !!resellerId && q.reseller_id === resellerId;
+      return true;
+    };
+    const requestedQuotes = (raw.allQuotes || [])
+      .filter(ownScope)
+      .filter((q) => inScope(q.salesperson_email, q.reseller_id));
     const nameOf = sellerNameResolver(sellers, user);
     const filterLabel =
       seller === "todos"
@@ -162,7 +175,7 @@ export default function useHomeOverview(user) {
       filterLabel,
       today: homeToday(),
     };
-  }, [raw, monthKey, seller, sellers, resellers, user]);
+  }, [raw, monthKey, seller, sellers, resellers, user, resellerId]);
 
   return {
     ...data,
