@@ -7,6 +7,7 @@ export default function useRevendaHome(resellerId) {
   const [data, setData] = useState({
     policies: [],
     quotes: [],
+    allQuotes: [],
     crm: [],
     tasks: [],
     sellers: [],
@@ -23,12 +24,13 @@ export default function useRevendaHome(resellerId) {
       return;
     }
     setLoading(true);
-    const [policiesPage, quotesPage, crmPage, tasksPage, sellersRes] = await Promise.all([
+    const [policiesPage, quotesPage, allQuotesPage, crmPage, tasksPage, sellersRes] = await Promise.all([
       base44.entities.Policy.filter({ reseller_id: resellerId }, { sort: "-created_date", limit: 500 }),
       base44.entities.Quote.filter(
         { reseller_id: resellerId, status: "negocio_efetivado" },
         { sort: "-created_date", limit: 500 }
       ),
+      base44.entities.Quote.filter({ reseller_id: resellerId }, { sort: "-created_date", limit: 500 }),
       base44.entities.CRMOpportunity.filter({ reseller_id: resellerId }, { limit: 500 }),
       base44.entities.Task.filter({ reseller_id: resellerId }, { limit: 500 }),
       base44.functions.invoke("listUsersByRole", { role: "vendedor" }).catch(() => null),
@@ -39,6 +41,7 @@ export default function useRevendaHome(resellerId) {
     setData({
       policies: policiesPage?.items || [],
       quotes: quotesPage?.items || [],
+      allQuotes: allQuotesPage?.items || [],
       crm: crmPage?.items || [],
       tasks: tasksPage?.items || [],
       sellers,

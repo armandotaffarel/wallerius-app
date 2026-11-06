@@ -7,6 +7,7 @@ import RevendaKpis from "@/components/revenda/RevendaKpis";
 import RevendaEvolucao from "@/components/revenda/RevendaEvolucao";
 import RevendaVendedores from "@/components/revenda/RevendaVendedores";
 import RevendaCrmPendentes from "@/components/revenda/RevendaCrmPendentes";
+import HomeQuoteConversion from "@/components/home/HomeQuoteConversion";
 import RevendaTarefas from "@/components/revenda/RevendaTarefas";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import {
@@ -29,7 +30,7 @@ export default function RevendaHome() {
   const ownResellerId = user?.reseller_id || user?.data?.reseller_id || "";
   const resellerId = ownResellerId || (canPickReseller ? pickedReseller : "");
 
-  const { policies, quotes, crm, tasks, sellers, resellers, reseller, loading } = useRevendaHome(resellerId);
+  const { policies, quotes, allQuotes, crm, tasks, sellers, resellers, reseller, loading } = useRevendaHome(resellerId);
 
   const monthKey = currentMonthKey();
   const monthName = monthLabel(monthKey);
@@ -110,6 +111,8 @@ export default function RevendaHome() {
       <RevendaEvolucao series={series} />
 
       <RevendaVendedores rows={sellerRows} monthName={monthName} />
+
+      <HomeQuoteConversion quotes={allQuotes} monthKey={monthKey} monthName={monthName} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <RevendaCrmPendentes contacts={contacts} sellerNames={sellerNames} />

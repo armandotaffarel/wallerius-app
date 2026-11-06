@@ -26,7 +26,7 @@ export default function useHomeOverview(user) {
   const [sellers, setSellers] = useState([]);
   // Revendas disponíveis para "ver como a revenda enxerga" (escopo da revenda inteira).
   const [resellers, setResellers] = useState([]);
-  const [raw, setRaw] = useState({ policies: [], quotes: [], movements: [], tasks: [], opportunities: [] });
+  const [raw, setRaw] = useState({ policies: [], quotes: [], allQuotes: [], movements: [], tasks: [], opportunities: [] });
   const [status, setStatus] = useState({ loading: true, error: null, taskError: false, crmError: false });
 
   // Revenda só lista os vendedores da própria revenda (e sem vínculo, não lista ninguém).
@@ -45,6 +45,7 @@ export default function useHomeOverview(user) {
         base44.entities.PolicyMovement.list("-created_date", 2000),
         canReadTasks ? base44.entities.Task.list("-updated_date", 500) : Promise.resolve([]),
         canReadCrm ? base44.entities.CRMOpportunity.list("-updated_date", 500) : Promise.resolve([]),
+        base44.entities.Quote.list("-created_date", 1000),
       ]);
 
       const valueOf = (index) => (results[index].status === "fulfilled" ? results[index].value : null);
@@ -61,6 +62,7 @@ export default function useHomeOverview(user) {
         movements: valueOf(2) || [],
         tasks: valueOf(3) || [],
         opportunities: valueOf(4) || [],
+        allQuotes: valueOf(5) || [],
       });
       setStatus({
         loading: false,
@@ -131,6 +133,7 @@ export default function useHomeOverview(user) {
     const scopedProduction = production.filter((p) => inScope(p.salesperson_email, p.reseller_id));
     const contacts = pendingContacts(raw.opportunities, period.current.end).filter((o) => inScope(o.salesperson_email, o.reseller_id));
     const tasks = pendingTasks(raw.tasks, period.current.end).filter((t) => inScope(t.assignee_email, t.reseller_id));
+    const requestedQuotes = (raw.allQuotes || []).filter((q) => inScope(q.salesperson_email, q.reseller_id));
     const nameOf = sellerNameResolver(sellers, user);
     const filterLabel =
       seller === "todos"
@@ -149,6 +152,7 @@ export default function useHomeOverview(user) {
       rows,
       totalPremium,
       totalPolicies,
+      requestedQuotes,
       contacts,
       contactsLate: contacts.filter((c) => c.daysLate !== null && c.daysLate > 0).length,
       tasks,

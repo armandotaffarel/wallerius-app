@@ -2,13 +2,14 @@ import { useOutletContext, useNavigate } from "react-router-dom";
 import { Wallet, FileCheck2, MessageCircle, ListChecks, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { canUser } from "@/lib/permissions";
-import { formatBRL, monthShort } from "@/lib/homeOverview";
+import { formatBRL, monthShort, monthTitle } from "@/lib/homeOverview";
 import useHomeOverview from "@/hooks/useHomeOverview";
 import HomeFilters from "@/components/home/HomeFilters";
 import HomeKpiCard from "@/components/home/HomeKpiCard";
 import HomeEvolutionChart from "@/components/home/HomeEvolutionChart";
 import HomeSellerTable from "@/components/home/HomeSellerTable";
 import HomeContactsList from "@/components/home/HomeContactsList";
+import HomeQuoteConversion from "@/components/home/HomeQuoteConversion";
 import HomeTasksList from "@/components/home/HomeTasksList";
 
 const pctTag = (v, suffix = "%") => {
@@ -160,6 +161,8 @@ export default function HomeOverview() {
               )}
             </div>
           )}
+
+          <HomeQuoteConversion quotes={vm.requestedQuotes} monthKey={vm.period.monthKey} monthName={monthTitle(vm.period.monthKey)} />
 
           {(showCrm || showTasks) && (
             <div className={`grid grid-cols-1 gap-4 ${showCrm && showTasks ? "xl:grid-cols-2" : ""}`}>
