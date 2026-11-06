@@ -37,7 +37,7 @@ export default function HomeOverview() {
   // Título conforme o perfil: cada vendedor/revenda vê a própria visão geral.
   const isResellerProfile = ["revenda", "admin_revenda"].includes(user?.role);
   const isSalesProfile = ["vendedor", "preposto"].includes(user?.role);
-  const pageTitle = isSalesProfile ? "Visão Geral Vendedor" : isResellerProfile ? "Visão Geral Revenda" : "Visão geral";
+  const pageTitle = isSalesProfile ? "Visão Geral Vendedor" : isResellerProfile ? "Visão Geral Revenda" : "Visão Geral Vendedor";
   const pageSubtitle = isSalesProfile || isResellerProfile
     ? "Seus números de produção, relacionamento e próximos passos."
     : "Produção, relacionamento e próximos passos.";

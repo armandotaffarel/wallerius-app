@@ -13,7 +13,7 @@ const navGroups = [
     label: "Principal",
     items: [
       // Gestão vê a visão geral consolidada da operação.
-      { path: "/", icon: LayoutDashboard, label: "Visão geral", permKey: "dashboard", excludeRoles: ["vendedor", "preposto", "revenda", "admin_revenda"] },
+      { path: "/", icon: LayoutDashboard, label: "Visão Geral Vendedor", permKey: "dashboard", excludeRoles: ["vendedor", "preposto", "revenda", "admin_revenda"] },
       // Cada vendedor tem a sua própria visão geral (só os números dele).
       { path: "/", icon: LayoutDashboard, label: "Visão Geral Vendedor", roles: ["vendedor", "preposto"], open: true },
       // Cada revenda tem a sua própria visão geral (números da equipe da revenda).
