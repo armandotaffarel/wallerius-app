@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import AppLayout from './components/layout/AppLayout';
 import HomeRoute from './pages/HomeRoute';
+import MasterOnlyRoute from './components/layout/MasterOnlyRoute';
 import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import Policies from './pages/Policies';
@@ -83,7 +84,7 @@ const AuthenticatedApp = () => {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomeRoute />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<MasterOnlyRoute><Dashboard /></MasterOnlyRoute>} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/policies" element={<Policies />} />
         <Route path="/quotes" element={<Quotes />} />

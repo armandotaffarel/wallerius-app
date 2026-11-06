@@ -16,7 +16,7 @@ const navGroups = [
       { path: "/", icon: LayoutDashboard, label: "Visão Geral", permKey: "dashboard", excludeRoles: ["vendedor", "preposto", "revenda", "admin_revenda"] },
       // Vendedores e revendas veem a própria visão geral (só os números deles).
       { path: "/", icon: LayoutDashboard, label: "Visão Geral", roles: ["vendedor", "preposto", "revenda", "admin_revenda"], open: true },
-      { path: "/dashboard", icon: BarChart3, label: "Dashboard Geral", permKey: "dashboard", roles: ["master", "admin"] }
+      { path: "/dashboard", icon: BarChart3, label: "Dashboard Geral", permKey: "dashboard", roles: ["master"] }
     ]
   },
   {
