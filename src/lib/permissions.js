@@ -8,7 +8,8 @@
 //   validar com a mesma função para esconder botões de criar/editar/excluir.
 
 export const ENTITY_PERMS = [
-  { key: "dashboard",        label: "Dashboard",             ops: ["read"] },
+  { key: "dashboard",        label: "Dashboard Geral",       ops: ["read"] },
+  { key: "overview",         label: "Visão Geral",           ops: ["read"] },
   { key: "crm",               label: "CRM / Pipeline",        ops: ["read","create","update","delete"] },
   { key: "tasks",             label: "Tarefas",                ops: ["read","create","update","delete"] },
   { key: "quotes",            label: "Cotações",               ops: ["read","create","update","delete"] },
@@ -45,6 +46,7 @@ export const OP_LABEL = {
 // O perfil Revenda tem exatamente as mesmas permissões de um vendedor (mais a
 // tela inicial própria do módulo, que é o Dashboard dele).
 const VENDEDOR_DEFAULTS = {
+  overview: ["read"],
   crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
   quotes: ["read","create","update","delete"], policies: ["read"], renewals: ["read","update"],
   closings: ["read"],
@@ -68,6 +70,7 @@ const ROLE_DEFAULTS = {
     crm: ["read"]
   },
   admin_revenda: {
+    overview: ["read"],
     crm: ["read","create","update","delete"], tasks: ["read","create","update","delete"],
     quotes: ["read","create","update","delete"], policies: ["read","create","update","delete"],
     renewals: ["read","update"], documents: ["read"], goals: ["read","create","update"],
@@ -85,6 +88,7 @@ const ROLE_DEFAULTS = {
   vendedor: VENDEDOR_DEFAULTS,
   revenda: { ...VENDEDOR_DEFAULTS, dashboard: ["read"] },
   preposto: {
+    overview: ["read"],
     quotes: ["read","create","update"], tasks: ["read","create","update"],
     sales_central: ["read"],
     propostas: ["read","create","update", "delete"]
@@ -108,6 +112,10 @@ export const canUser = (user, permKey, op = "read") => {
   if (role === "master" || role === "admin") return true;
   const perms = permsFromUser(user);
   if (perms && Object.keys(perms).length > 0) {
+    // Módulo novo: permissões salvas antes dele existir seguem o padrão do perfil.
+    if (permKey === "overview" && !("overview" in perms)) {
+      return (roleDefaults(role).overview || []).includes(op);
+    }
     return (perms[permKey] || []).includes(op);
   }
   return (roleDefaults(role)[permKey] || []).includes(op);
