@@ -13,13 +13,10 @@ const navGroups = [
     label: "Principal",
     items: [
       // Gestão vê a visão geral consolidada da operação.
-      { path: "/", icon: LayoutDashboard, label: "Visão Geral Vendedor", permKey: "dashboard", excludeRoles: ["vendedor", "preposto", "revenda", "admin_revenda"] },
-      // Cada vendedor tem a sua própria visão geral (só os números dele).
-      { path: "/", icon: LayoutDashboard, label: "Visão Geral Vendedor", roles: ["vendedor", "preposto"], open: true },
-      // Cada revenda tem a sua própria visão geral (números da equipe da revenda).
-      { path: "/revenda", icon: Store, label: "Visão Geral Revenda", roles: ["revenda", "admin_revenda"], open: true },
-      { path: "/dashboard", icon: BarChart3, label: "Painel completo", permKey: "dashboard", roles: ["master", "admin"] },
-      { path: "/revenda", icon: Store, label: "Visão Geral Revenda", permKey: "dashboard", roles: ["master", "admin", "backoffice"] }
+      { path: "/", icon: LayoutDashboard, label: "Visão Geral", permKey: "dashboard", excludeRoles: ["vendedor", "preposto", "revenda", "admin_revenda"] },
+      // Vendedores e revendas veem a própria visão geral (só os números deles).
+      { path: "/", icon: LayoutDashboard, label: "Visão Geral", roles: ["vendedor", "preposto", "revenda", "admin_revenda"], open: true },
+      { path: "/dashboard", icon: BarChart3, label: "Dashboard Geral", permKey: "dashboard", roles: ["master", "admin"] }
     ]
   },
   {
