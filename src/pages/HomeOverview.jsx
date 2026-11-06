@@ -34,12 +34,20 @@ export default function HomeOverview() {
   const premiumTag = pctTag(vm.comparison.premium);
   const countTag = pctTag(vm.comparison.count);
 
+  // Título conforme o perfil: cada vendedor/revenda vê a própria visão geral.
+  const isResellerProfile = ["revenda", "admin_revenda"].includes(user?.role);
+  const isSalesProfile = ["vendedor", "preposto"].includes(user?.role);
+  const pageTitle = isSalesProfile ? "Visão Geral Vendedor" : isResellerProfile ? "Visão Geral Revenda" : "Visão geral";
+  const pageSubtitle = isSalesProfile || isResellerProfile
+    ? "Seus números de produção, relacionamento e próximos passos."
+    : "Produção, relacionamento e próximos passos.";
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-xl font-heading font-semibold text-foreground tracking-tight">Visão geral</h1>
-          <p className="text-xs text-muted-foreground mt-1">Produção, relacionamento e próximos passos.</p>
+          <h1 className="text-xl font-heading font-semibold text-foreground tracking-tight">{pageTitle}</h1>
+          <p className="text-xs text-muted-foreground mt-1">{pageSubtitle}</p>
         </div>
         <HomeFilters
           monthKey={vm.monthKey}

@@ -46,11 +46,23 @@ export default function RevendaHome() {
 
   const resellerName = reseller?.name || user?.nickname || getUserDisplayName(user);
 
+  if (!resellerId && !canPickReseller) {
+    return (
+      <div className="max-w-md mx-auto mt-16 bg-card border border-border rounded-xl p-6 text-center shadow-soft">
+        <Store className="h-8 w-8 text-primary mx-auto mb-3" />
+        <h1 className="text-base font-heading font-semibold text-foreground">Visão Geral Revenda</h1>
+        <p className="text-xs text-muted-foreground mt-1">
+          Seu perfil ainda não está vinculado a uma revenda. Peça ao Master para vincular a revenda no seu cadastro.
+        </p>
+      </div>
+    );
+  }
+
   if (canPickReseller && !resellerId) {
     return (
       <div className="max-w-md mx-auto mt-16 bg-card border border-border rounded-xl p-6 text-center shadow-soft">
         <Store className="h-8 w-8 text-primary mx-auto mb-3" />
-        <h1 className="text-base font-heading font-semibold text-foreground">Início da Revenda</h1>
+        <h1 className="text-base font-heading font-semibold text-foreground">Visão Geral Revenda</h1>
         <p className="text-xs text-muted-foreground mt-1 mb-4">Selecione a revenda para visualizar o painel.</p>
         <Select value={pickedReseller} onValueChange={setPickedReseller}>
           <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar revenda..." /></SelectTrigger>
@@ -74,8 +86,8 @@ export default function RevendaHome() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-heading font-bold text-foreground">{resellerName}</h1>
-          <p className="text-sm text-muted-foreground mt-1">Painel inicial da revenda · produção, pendências e evolução</p>
+          <h1 className="text-2xl font-heading font-bold text-foreground">Visão Geral Revenda</h1>
+          <p className="text-sm text-muted-foreground mt-1">{resellerName} · produção, pendências e evolução</p>
         </div>
         {canPickReseller && (
           <Select value={resellerId} onValueChange={setPickedReseller}>

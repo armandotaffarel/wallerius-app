@@ -12,9 +12,14 @@ const navGroups = [
   {
     label: "Principal",
     items: [
-      { path: "/", icon: LayoutDashboard, label: "Visão geral", permKey: "dashboard" },
+      // Gestão vê a visão geral consolidada da operação.
+      { path: "/", icon: LayoutDashboard, label: "Visão geral", permKey: "dashboard", excludeRoles: ["vendedor", "preposto", "revenda", "admin_revenda"] },
+      // Cada vendedor tem a sua própria visão geral (só os números dele).
+      { path: "/", icon: LayoutDashboard, label: "Visão Geral Vendedor", roles: ["vendedor", "preposto"], open: true },
+      // Cada revenda tem a sua própria visão geral (números da equipe da revenda).
+      { path: "/revenda", icon: Store, label: "Visão Geral Revenda", roles: ["revenda", "admin_revenda"], open: true },
       { path: "/dashboard", icon: BarChart3, label: "Painel completo", permKey: "dashboard", roles: ["master", "admin"] },
-      { path: "/revenda", icon: Store, label: "Início da Revenda", permKey: "dashboard", roles: ["master"] }
+      { path: "/revenda", icon: Store, label: "Visão Geral Revenda", permKey: "dashboard", roles: ["master", "admin", "backoffice"] }
     ]
   },
   {
@@ -76,6 +81,10 @@ export default function Sidebar({ user, userRole }) {
       ...g,
       items: g.items.filter((i) => {
         if (i.roles && !i.roles.includes(filterUser.role)) return false;
+        if (i.excludeRoles && i.excludeRoles.includes(filterUser.role)) return false;
+        // Itens marcados como "open" são a visão geral do próprio perfil:
+        // aparecem sempre para os perfis listados em `roles`.
+        if (i.open) return true;
         return canUser(filterUser, i.permKey, "read");
       })
     }))
