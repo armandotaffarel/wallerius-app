@@ -8,6 +8,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import AppLayout from './components/layout/AppLayout';
 import HomeRoute from './pages/HomeRoute';
 import MasterOnlyRoute from './components/layout/MasterOnlyRoute';
+import RouteGuard from './components/layout/RouteGuard';
 import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import Policies from './pages/Policies';
@@ -83,6 +84,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route element={<AppLayout />}>
+      <Route element={<RouteGuard />}>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/dashboard" element={<MasterOnlyRoute><Dashboard /></MasterOnlyRoute>} />
         <Route path="/clients" element={<Clients />} />
@@ -122,6 +124,7 @@ const AuthenticatedApp = () => {
         <Route path="/system-validator" element={<SystemValidator />} />
         <Route path="/vendas-kanban" element={<Navigate to="/quotes" replace />} />
         <Route path="*" element={<PageNotFound />} />
+      </Route>
       </Route>
     </Routes>
   );
