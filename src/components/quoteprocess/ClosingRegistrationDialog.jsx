@@ -108,6 +108,16 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
   // Prepostos sem cadastro são selecionados por ID (valor "preposto:<id>"), e a revenda
   // do preposto é auto-preenchida quando disponível.
   const handleVendedorChange = (val) => {
+    if (val.startsWith("revenda:")) {
+      // Revenda como responsável única: usa o e-mail e o nome da própria revenda.
+      const r = revendas.find((x) => x.id === val.replace("revenda:", ""));
+      setVendedorPrepostoId("");
+      setVendedorEmail(r?.email || "");
+      setVendedorName(r?.name || "");
+      setRevendaId(r?.id || "");
+      if (!r?.email) toast({ title: "Revenda sem e-mail", description: "Cadastre o e-mail da revenda para usá-la como responsável.", variant: "destructive" });
+      return;
+    }
     if (val.startsWith("preposto:")) {
       const pid = val.replace("preposto:", "");
       const p = prepostos.find((x) => x.id === pid);
@@ -247,10 +257,17 @@ export default function ClosingRegistrationDialog({ quote, open, onOpenChange, o
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs">Vendedor Responsável *</Label>
-                <Select value={vendedorPrepostoId ? `preposto:${vendedorPrepostoId}` : vendedorEmail} onValueChange={handleVendedorChange}>
+                <Select value={vendedorPrepostoId ? `preposto:${vendedorPrepostoId}` : (!vendedores.some((v) => v.email === vendedorEmail) && revendas.find((r) => r.email && r.email === vendedorEmail && r.id === revendaId) ? `revenda:${revendaId}` : vendedorEmail)} onValueChange={handleVendedorChange}>
                   <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar vendedor" /></SelectTrigger>
                   <SelectContent>
                     {vendedores.map((v) => <SelectItem key={v.id} value={v.email}>{getUserDisplayName(v)}</SelectItem>)}
+                    {revendas.length > 0 && (
+                      <>
+                        <SelectSeparator />
+                        <p className="px-2 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Revendas</p>
+                        {revendas.map((r) => <SelectItem key={r.id} value={`revenda:${r.id}`}>{r.name} (revenda)</SelectItem>)}
+                      </>
+                    )}
                     {prepostos.length > 0 && (
                       <>
                         <SelectSeparator />
