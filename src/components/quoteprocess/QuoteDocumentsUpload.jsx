@@ -2,22 +2,36 @@ import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Paperclip, X, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function QuoteDocumentsUpload({ form, set }) {
   const [uploading, setUploading] = useState(false);
+  const { toast } = useToast();
 
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     setUploading(true);
     const uploaded = [];
-    for (const file of files) {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      uploaded.push({ url: file_url, name: file.name });
+    try {
+      for (const file of files) {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        uploaded.push({ url: file_url, name: file.name });
+      }
+      if (uploaded.length > 0) set("documents", [...(form.documents || []), ...uploaded]);
+    } catch (err) {
+      const limit = String(err?.message || "").includes("integration");
+      toast({
+        title: "Não foi possível anexar o arquivo",
+        description: limit
+          ? "Os créditos de integração do workspace estão esgotados. Nenhum anexo pode ser enviado até a renovação."
+          : err?.message || "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+      e.target.value = "";
     }
-    set("documents", [...(form.documents || []), ...uploaded]);
-    setUploading(false);
-    e.target.value = "";
   };
 
   const removeDoc = (doc) => set("documents", (form.documents || []).filter((d) => d !== doc));
