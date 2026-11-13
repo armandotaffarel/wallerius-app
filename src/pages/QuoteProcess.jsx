@@ -11,7 +11,6 @@ import RegistrationSummary from "@/components/quoteprocess/RegistrationSummary";
 import ProposalsSection from "@/components/quoteprocess/ProposalsSection";
 import PendencyPanel, { RequestPendencyDialog } from "@/components/quoteprocess/PendencyPanel";
 import TransmissionPanel from "@/components/quoteprocess/TransmissionPanel";
-import PrepostoAssignment from "@/components/quoteprocess/PrepostoAssignment";
 import OperatorAssignPanel from "@/components/quoteprocess/OperatorAssignPanel";
 import QuoteInteractionsPanel from "@/components/quoteprocess/QuoteInteractionsPanel";
 import QuoteAuditLogPanel from "@/components/quoteprocess/QuoteAuditLogPanel";
@@ -99,7 +98,7 @@ export default function QuoteProcess() {
         onFinalize={() => { const reason = prompt("Motivo da finalização (opcional):"); if (reason !== null) invoke("force_finalize", { reason }); }}
         onReopen={() => { if (confirm("Reabrir este processo? Ele voltará ao status anterior à finalização.")) invoke("reopen"); }}
         canReassignSalesperson={isOperator}
-        onReassignSalesperson={(salesperson_email, salesperson_name) => invoke("reassign_salesperson", { salesperson_email, salesperson_name })}
+        onReassignSalesperson={(data) => invoke("reassign_salesperson", data)}
       />
 
       <PriorPolicyCard quote={quote} canEdit={isOperator} onSaved={load} />
@@ -113,12 +112,6 @@ export default function QuoteProcess() {
           <TabsTrigger value="auditoria">Auditoria</TabsTrigger>
         </TabsList>
         <TabsContent value="processo" className="space-y-4">
-
-      <PrepostoAssignment
-        quote={quote}
-        canEdit={isOperator}
-        onAssign={(data) => invoke("assign_preposto", data)}
-      />
 
       <OperatorAssignPanel
         quote={quote}
