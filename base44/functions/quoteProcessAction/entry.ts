@@ -799,17 +799,54 @@ Deno.serve(async (req) => {
         return Response.json({ success: true });
       }
 
+      // Vendedor e revenda do processo são definidos em um único lugar (cabeçalho).
+      // O responsável pode ser um vendedor, um preposto sem cadastro (preposto_id) ou a
+      // própria revenda (e-mail e nome dela), quando não há vendedor exclusivo.
       case 'reassign_salesperson': {
         if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
-        const { salesperson_email, salesperson_name } = body;
-        if (!salesperson_email) return Response.json({ error: 'Selecione um vendedor.' }, { status: 400 });
-        await updateQuote(svc, quote, user, { salesperson_email, salesperson_name: salesperson_name || salesperson_email });
-        // Propostas já cadastradas guardam seu próprio salesperson_email para fins de RLS;
-        // sem isso, o novo vendedor não consegue visualizar PDFs de propostas anexadas antes da troca.
-        await svc.entities.Proposal.updateMany({ quote_id }, { $set: { salesperson_email } });
-        await addTimeline(svc, quote, user, 'vendedor_alterado', `${displayName(user)} alterou o vendedor responsável para ${salesperson_name || salesperson_email}`, quote.status, quote.status);
-        if (salesperson_email !== user.email) {
-          await notify(svc, salesperson_email, 'Processo atribuído a você', `Você foi definido como vendedor responsável pelo processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, quote.reseller_id);
+        const { salesperson_email, salesperson_name, preposto_id, reseller_id } = body;
+        const changingVendedor = salesperson_email !== undefined || preposto_id !== undefined;
+        if (!changingVendedor && !reseller_id) return Response.json({ error: 'Selecione um vendedor ou uma revenda.' }, { status: 400 });
+        if (changingVendedor && !salesperson_email && !preposto_id) return Response.json({ error: 'Selecione um vendedor.' }, { status: 400 });
+        const reseller = reseller_id ? (await svc.entities.Reseller.filter({ id: reseller_id }))?.[0] : null;
+        if (reseller_id && !reseller) return Response.json({ error: 'Revenda não encontrada.' }, { status: 400 });
+
+        const changes = {};
+        if (changingVendedor) {
+          Object.assign(changes, {
+            salesperson_email: salesperson_email || '',
+            salesperson_name: salesperson_name || salesperson_email || '',
+            // O preposto só permanece vinculado quando ele é o próprio responsável escolhido.
+            preposto_id: preposto_id || '',
+            preposto_email: preposto_id ? (salesperson_email || '') : '',
+            preposto_name: preposto_id ? (salesperson_name || '') : '',
+          });
+        }
+        if (reseller) {
+          // O grupo acompanha a revenda (RLS de grupo); o nome fica gravado no processo
+          // para apresentações e relatórios que não consultam o cadastro da revenda.
+          Object.assign(changes, {
+            reseller_id: reseller.id,
+            grupo_id: reseller.grupo_id || '',
+            preposto_revenda_id: reseller.id,
+            preposto_revenda_name: reseller.name || '',
+          });
+        }
+        await updateQuote(svc, quote, user, changes);
+
+        const parts = [];
+        if (changingVendedor) {
+          // Propostas já cadastradas guardam vendedor/preposto próprios para fins de RLS;
+          // sem isso, o novo vendedor não consegue visualizar PDFs de propostas anexadas antes da troca.
+          await svc.entities.Proposal.updateMany({ quote_id }, { $set: { salesperson_email: changes.salesperson_email, preposto_email: changes.preposto_email } });
+          parts.push(`o vendedor responsável para ${changes.salesperson_name}`);
+        }
+        if (reseller && reseller.id !== quote.reseller_id) parts.push(`a revenda para ${reseller.name}`);
+        if (parts.length > 0) {
+          await addTimeline(svc, quote, user, changingVendedor ? 'vendedor_alterado' : 'revenda_alterada', `${displayName(user)} alterou ${parts.join(' e ')}`, quote.status, quote.status);
+        }
+        if (changingVendedor && changes.salesperson_email && changes.salesperson_email !== user.email) {
+          await notify(svc, changes.salesperson_email, 'Processo atribuído a você', `Você foi definido como vendedor responsável pelo processo nº ${quote.process_number}.`, `/quote-process?id=${quote_id}`, changes.reseller_id || quote.reseller_id);
         }
         return Response.json({ success: true });
       }
