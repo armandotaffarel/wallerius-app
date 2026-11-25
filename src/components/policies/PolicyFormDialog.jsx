@@ -43,6 +43,9 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
   }, [policy, open]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  // Ao abrir a edição, o seletor dispara um valor vazio quando a opção gravada ainda não
+  // está na lista. Ignorá-lo evita salvar a apólice sem seguradora e sem ramo.
+  const setIfChosen = (k) => (v) => { if (v) set(k, v); };
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -111,7 +114,7 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Seguradora *</Label>
-              <Select value={form.insurer} onValueChange={(v) => set("insurer", v)}>
+              <Select value={form.insurer} onValueChange={setIfChosen("insurer")}>
                 <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                 <SelectContent>
                   {insurerOptions.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
@@ -120,7 +123,7 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
             </div>
             <div>
               <Label className="text-xs">Ramo *</Label>
-              <Select value={form.insurance_line} onValueChange={(v) => set("insurance_line", v)}>
+              <Select value={form.insurance_line} onValueChange={setIfChosen("insurance_line")}>
                 <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                 <SelectContent>
                   {lineOptions.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}

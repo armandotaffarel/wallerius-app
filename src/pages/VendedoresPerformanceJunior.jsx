@@ -17,6 +17,7 @@ import { isDateInRange } from "@/lib/periodPresets";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { withRetry } from "@/lib/retry";
 import { createProductionFilter } from "@/lib/productionEligibility";
+import { indexMovementsByPolicy, applyMovementsToPolicies } from "@/lib/policyMovementEnricher";
 
 const PERF_PRESETS = [
   { key: "this_week", label: "Semanal" },
@@ -175,7 +176,10 @@ export default function VendedoresPerformanceJunior() {
         const efetivados = (quoteData || [])
           .filter((q) => q.status === "negocio_efetivado")
           .map(quoteToPolicyLike);
-        setPolicies([...(polData || []), ...efetivados].filter(createProductionFilter(movements, polData)));
+        // Cancelamentos e endossos ajustam o prêmio (cancelamento com parcelas pagas conta
+        // só o valor retido), igual ao Dashboard Geral e aos Relatórios.
+        const vigentes = applyMovementsToPolicies([...(polData || []), ...efetivados], indexMovementsByPolicy(movements));
+        setPolicies(vigentes.filter(createProductionFilter(movements, polData)));
         setGoals(goalData || []);
         setResellers(resData || []);
 
