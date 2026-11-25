@@ -1,0 +1,107 @@
+<mjml>
+  <mj-head>
+    <mj-title>Fechamento registrado — {{process_number}}</mj-title>
+    <mj-preview>{{client_name}} · {{insurer}} · {{premium_total}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Helvetica, Arial, sans-serif" />
+      <mj-text color="#1b202c" font-size="14px" line-height="1.5" padding="0" />
+      <mj-class name="label" color="#606c80" font-size="11px" font-weight="700" letter-spacing="0.06em" />
+      <mj-class name="value" color="#1b202c" font-size="15px" font-weight="700" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f4f7fa" width="600px">
+
+    <mj-wrapper background-color="#ffffff" border="1px solid #dfe4ec" border-radius="14px" padding="0">
+
+      <mj-section background-color="#0f69fa" padding="18px 28px" border-radius="14px 14px 0 0">
+        <mj-column width="60%" vertical-align="middle">
+          <mj-image src="https://media.base44.com/images/public/69cabd222d819e03fe99d9ec/010368818_logo.png" width="40px" align="left" padding="0" alt="Wallerius" />
+        </mj-column>
+        <mj-column width="40%" vertical-align="middle">
+          <mj-text align="right" color="#ffffff" font-size="10px" font-weight="700" letter-spacing="0.16em" padding="0">FECHAMENTO</mj-text>
+          <mj-text align="right" color="#d7e5ff" font-size="11px" padding="4px 0 0">Processo {{process_number}}</mj-text>
+        </mj-column>
+      </mj-section>
+
+      <mj-section padding="26px 28px 6px">
+        <mj-column>
+          <mj-text color="#606c80" font-size="10px" font-weight="700" letter-spacing="0.14em" padding="0">FECHAMENTO REGISTRADO</mj-text>
+          <mj-text font-family="'Space Grotesk', Helvetica, Arial, sans-serif" font-size="26px" font-weight="700" line-height="1.15" color="#1b202c" padding="8px 0 0">{{client_name}}</mj-text>
+        </mj-column>
+      </mj-section>
+
+      <mj-section padding="14px 28px 0">
+        <mj-column>
+          <mj-divider border-color="#dfe4ec" border-width="1px" padding="0" />
+        </mj-column>
+      </mj-section>
+
+      <mj-section padding="0 28px">
+        <mj-group>
+          <mj-column width="52%"><mj-text mj-class="label" padding="12px 0 0">SEGURADORA</mj-text></mj-column>
+          <mj-column width="48%"><mj-text mj-class="value" align="right" padding="12px 0 0">{{insurer}}</mj-text></mj-column>
+        </mj-group>
+      </mj-section>
+
+      <mj-section padding="0 28px">
+        <mj-group>
+          <mj-column width="52%"><mj-text mj-class="label" padding="10px 0 0">RAMO</mj-text></mj-column>
+          <mj-column width="48%"><mj-text mj-class="value" align="right" padding="10px 0 0">{{ramo}}</mj-text></mj-column>
+        </mj-group>
+      </mj-section>
+
+      <mj-section padding="0 28px">
+        <mj-group>
+          <mj-column width="52%"><mj-text mj-class="label" padding="10px 0 0">VIGÊNCIA</mj-text></mj-column>
+          <mj-column width="48%"><mj-text mj-class="value" align="right" padding="10px 0 0">{{vigencia}}</mj-text></mj-column>
+        </mj-group>
+      </mj-section>
+
+      <mj-section padding="0 28px">
+        <mj-group>
+          <mj-column width="52%"><mj-text mj-class="label" padding="10px 0 0">PRÊMIO TOTAL</mj-text></mj-column>
+          <mj-column width="48%"><mj-text mj-class="value" align="right" padding="10px 0 0">{{premium_total}}</mj-text></mj-column>
+        </mj-group>
+      </mj-section>
+
+      <mj-section padding="0 28px 14px">
+        <mj-group>
+          <mj-column width="52%"><mj-text mj-class="label" padding="10px 0 0">PRÊMIO LÍQUIDO</mj-text></mj-column>
+          <mj-column width="48%"><mj-text mj-class="value" align="right" padding="10px 0 0">{{premium_net}}</mj-text></mj-column>
+        </mj-group>
+      </mj-section>
+
+      <mj-section padding="0 28px">
+        <mj-column background-color="#eef4ff" border-radius="12px" padding="16px 18px">
+          <mj-text color="#0f69fa" font-size="10px" font-weight="700" letter-spacing="0.14em" padding="0">COMISSÃO TRABALHADA</mj-text>
+          <mj-text font-family="'Space Grotesk', Helvetica, Arial, sans-serif" font-size="20px" font-weight="700" color="#1b202c" padding="6px 0 0">{{commission_rate}}</mj-text>
+          <mj-divider border-color="#cfdcf6" border-width="1px" padding="14px 0 12px" />
+          <mj-text color="#0f69fa" font-size="10px" font-weight="700" letter-spacing="0.14em" padding="0">COMISSÃO GERADA</mj-text>
+          <mj-text font-family="'Space Grotesk', Helvetica, Arial, sans-serif" font-size="22px" font-weight="700" color="#0f69fa" padding="6px 0 0">{{commission_value}}</mj-text>
+          <mj-text color="#606c80" font-size="12px" padding="6px 0 0">Cálculo: {{commission_calc}}</mj-text>
+        </mj-column>
+      </mj-section>
+
+      <mj-section padding="16px 28px 4px">
+        <mj-group>
+          <mj-column width="52%"><mj-text mj-class="label" padding="10px 0 0">PARCELAMENTO</mj-text></mj-column>
+          <mj-column width="48%"><mj-text mj-class="value" align="right" padding="10px 0 0">{{installments}}</mj-text></mj-column>
+        </mj-group>
+      </mj-section>
+
+      <mj-section padding="20px 28px 28px">
+        <mj-column>
+          <mj-button href="{{app_url}}" background-color="#0f69fa" color="#ffffff" border-radius="14px" font-size="14px" font-weight="700" inner-padding="13px 26px" align="left">Abrir o processo</mj-button>
+        </mj-column>
+      </mj-section>
+
+    </mj-wrapper>
+
+    <mj-section padding="18px 28px 28px">
+      <mj-column>
+        <mj-text align="center" color="#606c80" font-size="11px" padding="0">Wallerius Corretora de Seguros · aviso automático de fechamento</mj-text>
+      </mj-column>
+    </mj-section>
+
+  </mj-body>
+</mjml>
