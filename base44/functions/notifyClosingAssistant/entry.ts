@@ -4,6 +4,24 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // Blocks direct/unauthenticated calls to this endpoint from outside the automation.
 const AUTOMATION_SECRET = "qa_7a9c3e1b5d8f2a4e6c0b3d7f8a1c5e92";
 
+// Endereço do app usado nos links dos e-mails.
+const APP_URL = 'https://walleriusseguros.app';
+
+// Envia o e-mail do fechamento e informa se o envio foi aceito.
+// O serviço de e-mail não lança erro quando o destinatário está bloqueado (descadastrado, e-mail
+// devolvido ou marcado como spam): responde { success: false, reason }. Por isso o retorno é conferido.
+// Categoria "transactional": aviso operacional, que continua chegando a quem se descadastrou
+// dos e-mails promocionais do app.
+async function sendClosingEmail(base44, to, subject, body) {
+  try {
+    const res = await base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body, category: 'transactional' });
+    if (res?.success === false) return { to, ok: false, reason: res.reason || res.message || 'envio recusado' };
+    return { to, ok: true };
+  } catch (error) {
+    return { to, ok: false, reason: error?.message || String(error) };
+  }
+}
+
 const brl = (v) => {
   const n = Number(v || 0);
   return isNaN(n) ? String(v ?? '-') : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -121,10 +139,11 @@ Deno.serve(async (req) => {
     // Entrega confiável: notificação no app para TODOS os Masters (assistente em standby — somente masters recebem e veem).
     let notified = 0;
     let emailed = 0;
+    const emailResults = []; // resultado do envio de e-mail, por destinatário
     try {
       const masters = await base44.asServiceRole.entities.User.filter({ role: 'master' });
       const title = `Fechamento registrado — ${q.process_number || ''}`;
-      const fallbackLink = `/closing-assistant?quote_id=${q.id}`;
+      const fallbackLink = `/quote-process?id=${q.id}`;
       for (const m of masters) {
         if (!m.email) continue;
         try {
@@ -142,13 +161,10 @@ Deno.serve(async (req) => {
           const firstName = (m.full_name || m.email).split(' ')[0];
           const body = `Olá${firstName ? ' ' + firstName : ''}!\n\n${title}\n\n${summary}\n\n` +
             (waLink ? `Encaminhar pelo WhatsApp (1 clique):\n${waLink}\n\n` : '') +
-            `Abrir no app:\n${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
-          await base44.asServiceRole.integrations.Core.SendEmail({
-            to: m.email,
-            subject: title,
-            body,
-          });
-          emailed++;
+            `Abrir no app:\n${APP_URL}${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
+          const sent = await sendClosingEmail(base44, m.email, title, body);
+          emailResults.push(sent);
+          if (sent.ok) emailed++;
         } catch (_) { /* falha de e-mail ignorada por usuário */ }
       }
     } catch (_) { /* ignore */ }
@@ -159,7 +175,7 @@ Deno.serve(async (req) => {
     try {
       const publicSummary = buildSummary(q, resellerName, false);
       const title = `Fechamento registrado — ${q.process_number || ''}`;
-      const fallbackLink = `/closing-assistant?quote_id=${q.id}`;
+      const fallbackLink = `/quote-process?id=${q.id}`;
       // Coleta e-mails únicos do vendedor principal + prepostos vinculados ao fechamento.
       const vendedorEmails = Array.from(new Set([
         q.salesperson_email,
@@ -171,18 +187,20 @@ Deno.serve(async (req) => {
         try {
           const firstName = (q.salesperson_name || email).split(' ')[0];
           const body = `Olá${firstName ? ' ' + firstName : ''}!\n\n${title}\n\n${publicSummary}\n\n` +
-            `Abrir no app:\n${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
-          await base44.asServiceRole.integrations.Core.SendEmail({
-            to: email,
-            subject: title,
-            body,
-          });
-          emailedVendedores++;
+            `Abrir no app:\n${APP_URL}${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
+          const sent = await sendClosingEmail(base44, email, title, body);
+          emailResults.push(sent);
+          if (sent.ok) emailedVendedores++;
         } catch (_) { /* falha de e-mail ignorada por vendedor */ }
       }
     } catch (_) { /* ignore */ }
 
-    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, emailed_masters: emailed, emailed_vendedores: emailedVendedores, process_number: q.process_number });
+    // Registro no log da função: quem recebeu o e-mail e, para cada falha, o motivo.
+    const emailFailures = emailResults.filter((r) => !r.ok);
+    console.log(`[fechamento ${q.process_number}] e-mails aceitos: ${emailResults.filter((r) => r.ok).map((r) => r.to).join(', ') || 'nenhum'}`);
+    emailFailures.forEach((f) => console.error(`[fechamento ${q.process_number}] e-mail NÃO enviado para ${f.to}: ${f.reason}`));
+
+    return Response.json({ success: true, conversation_id: conversationId, notified_masters: notified, emailed_masters: emailed, emailed_vendedores: emailedVendedores, email_failures: emailFailures, process_number: q.process_number });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
