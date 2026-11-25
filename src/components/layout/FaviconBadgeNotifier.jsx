@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { coalesce } from "@/lib/coalesce";
+import { getPageTitle } from "@/lib/pageTitles";
 
 // Atualiza o favicon da aba do navegador e o título com um selo (badge)
 // quando o usuário tem notificações não lidas.
@@ -94,7 +96,7 @@ function drawWithBadge(baseImg, number) {
 
 export default function FaviconBadgeNotifier({ user }) {
   const [unread, setUnread] = useState(0);
-  const originalTitleRef = useRef(null);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!user?.email) return;
@@ -128,13 +130,15 @@ export default function FaviconBadgeNotifier({ user }) {
     };
   }, [user?.email]);
 
+  // Título da aba: nome da tela atual em português, com o contador de não lidas na frente.
   useEffect(() => {
-    if (originalTitleRef.current === null) {
-      originalTitleRef.current = document.title || "Wallerius App";
-    }
     const n = Math.min(99, unread || 0);
-    const baseTitle = originalTitleRef.current || "Wallerius App";
-    document.title = n > 0 ? `(${n}) ${baseTitle}` : baseTitle;
+    const title = getPageTitle(pathname);
+    document.title = n > 0 ? `(${n}) ${title}` : title;
+  }, [unread, pathname]);
+
+  useEffect(() => {
+    const n = Math.min(99, unread || 0);
 
     let link = document.querySelector("link[rel='icon']");
     if (!link) {
@@ -155,7 +159,7 @@ export default function FaviconBadgeNotifier({ user }) {
 
   useEffect(() => {
     return () => {
-      if (originalTitleRef.current !== null) document.title = originalTitleRef.current;
+      document.title = getPageTitle(window.location.pathname);
       const link = document.querySelector("link[rel='icon']");
       if (link) link.href = FAVICON_HREF;
     };
