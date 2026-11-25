@@ -1,11 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { APP_URL, buildSummary, buildWhatsAppLink, buildCardVariables } from '../../shared/closingCard.ts';
 
 // Shared secret configured on the automation (function_args.secret).
 // Blocks direct/unauthenticated calls to this endpoint from outside the automation.
 const AUTOMATION_SECRET = "qa_7a9c3e1b5d8f2a4e6c0b3d7f8a1c5e92";
-
-// Endereço do app usado nos links dos e-mails.
-const APP_URL = 'https://walleriusseguros.app';
 
 // Envia o e-mail do fechamento e informa se o envio foi aceito.
 // O serviço de e-mail não lança erro quando o destinatário está bloqueado (descadastrado, e-mail
@@ -22,40 +20,21 @@ async function sendClosingEmail(base44, to, subject, body) {
   }
 }
 
-const brl = (v) => {
-  const n = Number(v || 0);
-  return isNaN(n) ? String(v ?? '-') : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-};
-
-const fmtDate = (v) => {
-  if (!v) return '—';
-  const d = new Date(v);
-  return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR');
-};
-
-function buildSummary(q, resellerName, includeCommission = true) {
-  const dataFechamento = q.effectuated_at ? fmtDate(q.effectuated_at) : (q.closing_coverage_start ? fmtDate(q.closing_coverage_start) : '—');
-  const rate = q.commission_rate_worked;
-  const net = Number(q.net_premium || 0);
-  const calc = (rate != null && net) ? `${brl(net)} × ${rate}% = ${brl(q.worked_commission)}` : brl(q.worked_commission || 0);
-  const rawTipo = (q.closed_type || q.closing?.tipo || '').toString();
-  const tipo = /ren/i.test(rawTipo) ? 'RENOVAÇÃO' : (/nov/i.test(rawTipo) ? 'NOVO' : '—');
-  const lines = [
-    `NOME DO SEGURADO: ${q.client_name || '—'}`,
-    `SEGURADORA: ${q.closed_insurer || q.insurer || '—'}`,
-    `RAMO DO SEGURO: ${q.type || '—'}`,
-    `DATA DO FECHAMENTO: ${dataFechamento}`,
-    `PRÊMIO TOTAL: ${brl(q.total_premium)}`,
-  ];
-  if (includeCommission) {
-    lines.push(`COMISSÃO: ${rate != null ? rate + '%' : '—'} | Cálculo: ${calc}`);
+// Envia o card visual do fechamento (formato aprovado) para o Master.
+async function sendClosingCardEmail(base44, to, q, waLink) {
+  try {
+    const res = await base44.asServiceRole.integrations.Core.SendEmail({
+      to,
+      subject: `Fechamento registrado — ${q.process_number || ''}`,
+      template_name: 'FechamentoCard',
+      variables: buildCardVariables(q, waLink),
+      category: 'transactional',
+    });
+    if (res?.success === false) return { to, ok: false, reason: res.reason || res.message || 'envio recusado' };
+    return { to, ok: true };
+  } catch (error) {
+    return { to, ok: false, reason: error?.message || String(error) };
   }
-  lines.push(
-    `TIPO DE SEGURO: ${tipo}`,
-    `VENDEDOR: ${q.salesperson_name ? q.salesperson_name + (q.salesperson_email ? ' (' + q.salesperson_email + ')' : '') : '—'}`,
-    `REVENDA: ${resellerName || '—'}`
-  );
-  return lines.join('\n');
 }
 
 Deno.serve(async (req) => {
@@ -94,27 +73,7 @@ Deno.serve(async (req) => {
     // - Se o telefone do vendedor estiver cadastrado: abre o chat dele direto.
     // - Se não: link sem número, abre o WhatsApp para o Master escolher destinatário
     //   (ele mesmo, o vendedor ou um grupo).
-    let waLink = null;
-    try {
-      let norm = '';
-      if (q.salesperson_email) {
-        try {
-          const vends = await base44.asServiceRole.entities.User.filter({ email: q.salesperson_email });
-          const vphone = vends?.[0]?.phone;
-          const digits = vphone ? String(vphone).replace(/\D/g, '') : '';
-          norm = digits.startsWith('55') && (digits.length === 12 || digits.length === 13) ? digits
-            : (digits.length === 10 || digits.length === 11) ? ('55' + digits)
-            : digits.startsWith('0') ? ('55' + digits.slice(1)) : '';
-        } catch (_) { /* sem telefone do vendedor — usa link sem número */ }
-      }
-      const firstName = (q.salesperson_name || '').split(' ')[0];
-      // Versão pública (sem o cálculo de comissão) para o link de WhatsApp que o master
-      // encaminha manualmente ao vendedor. Mantém o PRÊMIO TOTAL, omite COMISSÃO.
-      const publicSummary = buildSummary(q, resellerName, false);
-      const waText = `Olá${firstName ? ' ' + firstName : ''}! Segue o resumo do fechamento registrado (processo ${q.process_number || ''}):\n\n${publicSummary}\n\n— Wallerius Corretora de Seguros`;
-      const enc = encodeURIComponent(waText);
-      waLink = norm ? `https://wa.me/${norm}?text=${enc}` : `https://wa.me/?text=${enc}`;
-    } catch (_) { /* ignore */ }
+    const waLink = await buildWhatsAppLink(base44, q, resellerName);
 
     // Best-effort: seed an in-app agent conversation for closing_assistant.
     let conversationId = null;
@@ -156,13 +115,9 @@ Deno.serve(async (req) => {
           });
           notified++;
         } catch (_) { /* per-user failure ignored */ }
-        // Envia automaticamente o resumo por e-mail ao Master (canal automático).
+        // Envia automaticamente o card do fechamento por e-mail ao Master (canal automático).
         try {
-          const firstName = (m.full_name || m.email).split(' ')[0];
-          const body = `Olá${firstName ? ' ' + firstName : ''}!\n\n${title}\n\n${summary}\n\n` +
-            (waLink ? `Encaminhar pelo WhatsApp (1 clique):\n${waLink}\n\n` : '') +
-            `Abrir no app:\n${APP_URL}${fallbackLink}\n\n— Wallerius Corretora de Seguros`;
-          const sent = await sendClosingEmail(base44, m.email, title, body);
+          const sent = await sendClosingCardEmail(base44, m.email, q, waLink);
           emailResults.push(sent);
           if (sent.ok) emailed++;
         } catch (_) { /* falha de e-mail ignorada por usuário */ }
@@ -170,7 +125,7 @@ Deno.serve(async (req) => {
     } catch (_) { /* ignore */ }
 
     // Envia o resumo por e-mail ao VENDEDOR (e prepostos) envolvidos no fechamento.
-    // Versão pública (SEM comissão/dados financeiros) — masters já recebem a versão completa acima.
+    // Versão pública em texto (SEM comissão/dados financeiros) — masters recebem o card completo acima.
     let emailedVendedores = 0;
     try {
       const publicSummary = buildSummary(q, resellerName, false);
