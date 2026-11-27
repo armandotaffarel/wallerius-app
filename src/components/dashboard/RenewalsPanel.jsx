@@ -5,7 +5,7 @@ import { parseDateOnly } from "@/lib/dateFormat";
 
 const fmt = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function RenewalsPanel({ renewals = [] }) {
+export default function RenewalsPanel({ renewals = [], executive = false }) {
   const [days, setDays] = useState(30);
 
   const items = useMemo(() => {
@@ -23,10 +23,10 @@ export default function RenewalsPanel({ renewals = [] }) {
   const urgentCount = items.filter((r) => r.urgent).length;
 
   return (
-    <div className={`border rounded-xl p-4 ${urgentCount > 0 ? "bg-destructive/5 border-destructive/30" : "bg-card border-border"}`}>
-      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+    <div className={`min-w-0 border rounded-xl px-4 ${executive ? "py-3" : "py-4"} ${urgentCount > 0 ? "bg-destructive/5 border-destructive/30" : executive && items.length > 0 ? "bg-dashboard-attention/5 border-dashboard-attention/15" : "bg-card border-border"}`}>
+      <div className={`flex items-center justify-between gap-2 flex-wrap ${executive ? "mb-1.5" : "mb-3"}`}>
         <div className="flex items-center gap-2">
-          {urgentCount > 0 ? <AlertTriangle className="h-4 w-4 text-destructive" /> : <Clock className="h-4 w-4 text-chart-3" />}
+          {urgentCount > 0 ? <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" /> : <Clock className={`h-4 w-4 shrink-0 ${executive ? "text-dashboard-attention" : "text-chart-3"}`} />}
           <h3 className={`text-sm font-heading font-semibold ${urgentCount > 0 ? "text-destructive" : "text-foreground"}`}>
             Renovações — Próximos {days} Dias
           </h3>
@@ -39,18 +39,18 @@ export default function RenewalsPanel({ renewals = [] }) {
           ))}
         </div>
       </div>
-      <p className="text-xs text-muted-foreground mb-3">
+      <p className={`text-xs text-muted-foreground ${executive ? "mb-1" : "mb-3"}`}>
         {items.length} apólice{items.length !== 1 ? "s" : ""} vencendo · {fmt(totalPremium)} em prêmio
         {urgentCount > 0 && <span className="text-destructive font-medium"> · {urgentCount} em até 7 dias</span>}
       </p>
-      <div className="space-y-1.5 max-h-48 overflow-y-auto">
+      <div className={`space-y-1.5 overflow-y-auto ${executive ? "max-h-28" : "max-h-48"}`}>
         {items.slice(0, 10).map((r) => (
           <div key={r.id} className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-card border ${r.urgent ? "border-destructive/20" : "border-border/50"}`}>
             <span className="text-foreground font-medium truncate">{r.client_name || r.policy_number || "-"}</span>
             <span className={`shrink-0 ml-2 font-semibold ${r.urgent ? "text-destructive" : "text-muted-foreground"}`}>{parseDateOnly(r.expiry_date)?.toLocaleDateString("pt-BR") || "-"}</span>
           </div>
         ))}
-        {items.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">Nenhuma renovação vencendo neste período</p>}
+        {items.length === 0 && <p className={`text-xs text-muted-foreground ${executive ? "pt-1" : "text-center py-4"}`}>Nenhuma renovação vencendo neste período</p>}
       </div>
     </div>
   );

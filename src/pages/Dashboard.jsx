@@ -4,7 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Filter, X } from "lucide-react";
-import MasterDashboard from "../components/dashboard/MasterDashboard";
+import MasterDashboard from "@/components/dashboard/MasterDashboard";
+import MasterDashboardSkeleton from "@/components/dashboard/executive/MasterDashboardSkeleton";
 import ResellerDashboard from "../components/dashboard/ResellerDashboard";
 import SalespersonDashboard from "../components/dashboard/SalespersonDashboard";
 import OperatorDashboard from "../components/dashboard/OperatorDashboard";
@@ -146,10 +147,25 @@ export default function Dashboard() {
     return { ...rawData, policies };
   }, [rawData, movementsByPolicy]);
 
+  if (loading && userRole === "master") return <MasterDashboardSkeleton />;
   if (loading) return (
     <div className="flex items-center justify-center h-64">
       <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
     </div>
+  );
+
+  if (userRole === "master") return (
+    <MasterDashboard
+      data={data}
+      allResellersData={allResellersData}
+      onRefresh={loadAll}
+      resellerFilter={{ value: selectedReseller, onChange: setSelectedReseller, options: rawData.resellers }}
+      notices={<>
+        <RenewalsPanel renewals={data.renewals} executive />
+        <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} executive />
+      </>}
+      assistant={<RenewalTaskAssistantChat user={user} executive />}
+    />
   );
 
   return (
@@ -192,7 +208,6 @@ export default function Dashboard() {
       <RenewalsPanel renewals={data.renewals} />
       <TaskReturnDateAlert tasks={data.tasks} userMap={userMap} />
 
-      {userRole === "master" && <MasterDashboard data={data} allResellersData={allResellersData} user={user} onRefresh={loadAll} />}
       {userRole === "admin_revenda" && <ResellerDashboard data={data} user={user} />}
       {userRole === "backoffice" && <OperatorDashboard data={data} user={user} />}
       {userRole === "gestor_grupo" && <GestorGrupoDashboard user={user} />}

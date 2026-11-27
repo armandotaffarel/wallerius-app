@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
-import { getInsurerColor } from "@/lib/insurerColors";
+import MasterChartEmpty from "@/components/dashboard/executive/MasterChartEmpty";
+import MasterTimeSeries from "@/components/dashboard/executive/MasterTimeSeries";
+import { dashboardInsurerColor, formatPremiumAxis } from "@/components/dashboard/executive/dashboardPresentation";
 
 const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const fmt = (v) => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
@@ -50,34 +51,24 @@ export default function InsurerMonthlyChart({ policies, months = 6, topN = 6 }) 
     return { data, insurers: [...top, ...(hasOthers ? ["Outros"] : [])] };
   }, [policies, months, topN]);
 
+  const title = "Prêmio por Seguradora — Mês a Mês";
+  const series = insurers.map((name) => ({ key: name, name, color: dashboardInsurerColor(name) }));
   return (
-    <div className="bg-card border border-border rounded-lg p-5">
-      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-        <h3 className="text-sm font-heading font-semibold text-foreground">Prêmio por Seguradora — Mês a Mês</h3>
-        <span className="text-[11px] text-muted-foreground">Últimos {months} meses · empilhado por seguradora</span>
-      </div>
-      {data.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-16">Nenhum prêmio vinculado nos últimos {months} meses</p>
-      ) : (
-        <ResponsiveContainer width="100%" height={340}>
-          <BarChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={{ stroke: "#e2e8f0" }} tickLine={false} dy={6} />
-            <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-            <Tooltip
-              formatter={(v) => fmt(Number(v))}
-              cursor={{ fill: "#f1f5f9" }}
-              contentStyle={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 8, fontSize: 12, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}
-              itemStyle={{ color: "#1f2535" }}
-              labelStyle={{ color: "#64748b", fontWeight: 600 }}
-            />
-            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" />
-            {insurers.map((ins) => (
-              <Bar key={ins} dataKey={ins} stackId="premium" fill={ins === "Outros" ? "#94a3b8" : getInsurerColor(ins)} />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
+    <section aria-labelledby="master-insurer-chart-title" className="min-w-0 border-t border-border pt-5 sm:pt-7">
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div>
+          <h2 id="master-insurer-chart-title" className="font-heading text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h2>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Últimos {months} meses · empilhado por seguradora</p>
+        </div>
+        {series.length > 0 && <ul aria-label="Legenda de seguradoras" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          {series.map(({ name, color }) => <li key={name} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />{name}
+          </li>)}
+        </ul>}
+      </header>
+      {data.length === 0 ? <MasterChartEmpty className="min-h-64">Nenhum prêmio vinculado nos últimos {months} meses</MasterChartEmpty> : (
+        <MasterTimeSeries data={data} xKey="month" series={series} label={title} formatValue={fmt} formatAxis={formatPremiumAxis} stacked className="h-72 xl:h-[22.5rem]" />
       )}
-    </div>
+    </section>
   );
 }
