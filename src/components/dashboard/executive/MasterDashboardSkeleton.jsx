@@ -1,25 +1,26 @@
 export default function MasterDashboardSkeleton() {
   return (
-    <div role="status" aria-label="Carregando Dashboard Geral" className="master-dashboard mx-auto w-full max-w-[1760px] space-y-8 pt-1 lg:px-4">
-      <div aria-hidden="true" className="space-y-8 motion-safe:animate-pulse">
-        <div className="space-y-3 border-b border-border pb-5">
-          <div className="h-10 w-56 max-w-full rounded-md bg-muted" />
-          <div className="h-4 w-72 max-w-full rounded-md bg-muted" />
+    <div role="status" aria-label="Carregando Dashboard Geral" className="master-dashboard mx-auto w-full max-w-[120rem] space-y-5 lg:px-2">
+      <div aria-hidden="true" className="space-y-5 motion-safe:animate-pulse">
+        <div className="space-y-2">
+          <div className="h-7 w-48 rounded-md bg-muted" />
+          <div className="h-4 w-64 max-w-full rounded-md bg-muted" />
+          <div className="h-9 w-72 max-w-full rounded-md bg-card" />
         </div>
-        <div className="h-16 rounded-xl bg-muted" />
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div className="space-y-6 rounded-3xl bg-dashboard-hero p-6 sm:p-9">
-            <div className="h-4 w-36 rounded-md bg-dashboard-hero-foreground/20" />
-            <div className="h-16 w-3/4 rounded-md bg-dashboard-hero-foreground/20" />
-            <div className="grid grid-cols-3 gap-3 border-t border-dashboard-hero-foreground/20 pt-5">
-              {[1, 2, 3].map((item) => <div key={item} className="h-11 rounded-md bg-dashboard-hero-foreground/20" />)}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-5">
-            {[1, 2, 3, 4].map((item) => <div key={item} className="h-24 rounded-xl bg-muted" />)}
+        <div className="dashboard-panel">
+          <div className="h-11 border-b border-border px-5 py-4"><div className="h-3 w-24 rounded bg-muted" /></div>
+          <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => <div key={i} className="space-y-2 bg-card px-4 py-3">
+              <div className="h-3 w-3/4 max-w-32 rounded bg-muted" />
+              <div className="h-6 w-2/3 max-w-28 rounded bg-muted" />
+            </div>)}
           </div>
         </div>
-        <div className="h-72 rounded-3xl bg-muted" />
+        <div className="dashboard-panel space-y-4 p-4 sm:p-5">
+          <div className="h-5 w-48 rounded bg-muted" />
+          <div className="h-9 w-2/3 rounded bg-muted" />
+          <div className="h-60 rounded bg-muted md:h-72" />
+        </div>
       </div>
     </div>
   );

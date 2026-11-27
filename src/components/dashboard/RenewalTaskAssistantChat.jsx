@@ -54,22 +54,22 @@ export default function RenewalTaskAssistantChat({ user, executive = false }) {
   };
 
   return (
-    <div className={`flex h-[420px] min-w-0 flex-col ${executive ? "rounded-3xl bg-primary/[0.06] p-5 sm:p-7" : "rounded-xl border border-border bg-card p-5"}`}>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-          <BellRing className="h-4 w-4 text-primary" />
+    <div className={`flex min-w-0 flex-col ${executive ? `${visibleMessages.length ? "h-72" : "min-h-44"} p-4 sm:p-5` : "h-[420px] rounded-xl border border-border bg-card p-5"}`}>
+      <div className="mb-3 flex items-start gap-2">
+        <div className={`grid shrink-0 place-items-center ${executive ? "mt-0.5 text-muted-foreground" : "size-8 rounded-lg bg-primary/10 text-primary"}`}>
+          <BellRing className="size-4" aria-hidden="true" />
         </div>
         <div>
-          <h3 className={`font-semibold text-foreground ${executive ? "font-heading text-lg leading-tight" : "text-sm"}`}>Assistente de Renovações e Tarefas</h3>
+          <h3 className={`font-semibold text-foreground ${executive ? "font-heading text-base leading-tight" : "text-sm"}`}>Assistente de Renovações e Tarefas</h3>
           <p className={`${executive ? "mt-1 text-xs" : "text-[11px]"} text-muted-foreground`}>Avisos sobre renovações e ajuda para finalizar tarefas</p>
         </div>
       </div>
 
       <div ref={threadRef} className="min-h-0 flex-1 overflow-y-auto space-y-3 mb-3 pr-1">
         {visibleMessages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-3">
-            <p className="text-xs text-muted-foreground text-center">Verifique suas renovações e tarefas pendentes quando quiser.</p>
-            <Button size="sm" variant={executive ? "outline" : "default"} className={executive ? "border-primary/30 text-primary" : undefined} onClick={handleCheckNow} disabled={sending || !conversation}>
+          <div className={`flex h-full flex-col justify-center ${executive ? "items-start gap-1.5" : "items-center gap-3"}`}>
+            <p className={`text-xs text-muted-foreground ${executive ? "text-left" : "text-center"}`}>Verifique suas renovações e tarefas pendentes quando quiser.</p>
+            <Button size="sm" variant={executive ? "ghost" : "default"} className={executive ? "-ml-2 h-7 px-2 text-primary hover:text-primary" : undefined} onClick={handleCheckNow} disabled={sending || !conversation}>
               {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
               Verificar agora
             </Button>
@@ -100,7 +100,7 @@ export default function RenewalTaskAssistantChat({ user, executive = false }) {
           className={executive ? "min-w-0 bg-card" : undefined}
           disabled={sending || !conversation}
         />
-        <Button type="submit" size="icon" className="shrink-0" aria-label="Enviar mensagem" disabled={sending || !input.trim() || !conversation}>
+        <Button type="submit" size="icon" variant={executive ? "outline" : "default"} className={executive ? "shrink-0 text-primary hover:text-primary" : "shrink-0"} aria-label="Enviar mensagem" disabled={sending || !input.trim() || !conversation}>
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </form>

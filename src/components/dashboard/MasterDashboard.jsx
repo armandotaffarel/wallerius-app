@@ -5,8 +5,7 @@ import { normalizeRamo } from "@/lib/ramoNormalization";
 import InsurerMonthlyChart from "@/components/dashboard/InsurerMonthlyChart";
 import ResellerMonthlyProductionChart from "@/components/dashboard/ResellerMonthlyProductionChart";
 import MasterDashboardHeader from "@/components/dashboard/executive/MasterDashboardHeader";
-import MasterFinanceHero from "@/components/dashboard/executive/MasterFinanceHero";
-import MasterOperationalMetrics from "@/components/dashboard/executive/MasterOperationalMetrics";
+import MasterDashboardIndicators from "@/components/dashboard/executive/MasterDashboardIndicators";
 import MasterAnalysisFilters from "@/components/dashboard/executive/MasterAnalysisFilters";
 import MasterAnalysisChart from "@/components/dashboard/executive/MasterAnalysisChart";
 import MasterDashboardRanking from "@/components/dashboard/executive/MasterDashboardRanking";
@@ -135,7 +134,7 @@ export default function MasterDashboard({ data, allResellersData, resellerFilter
       const slice = keys.slice(-months);
       return slice.map((k) => {
         const [y, m] = k.split("-");
-        return { label: `${MONTH_LABELS[parseInt(m, 10) - 1]}/${y.slice(2)}`, value: byMonth[k] };
+        return { month: k, label: `${MONTH_LABELS[parseInt(m, 10) - 1]}/${y.slice(2)}`, value: byMonth[k] };
       });
     }
 
@@ -201,43 +200,37 @@ export default function MasterDashboard({ data, allResellersData, resellerFilter
   }, [sourceData, opKpis]);
 
   return (
-    <div className="master-dashboard mx-auto w-full max-w-[1760px] min-w-0 space-y-8 pb-8 pt-1 text-foreground sm:space-y-10 lg:px-4 2xl:space-y-12">
+    <div className="master-dashboard mx-auto w-full min-w-0 max-w-[120rem] space-y-5 pb-7 text-foreground lg:px-2 xl:space-y-6">
       <MasterDashboardHeader activeResellers={opKpis.revendasAtivas} monthlyGoal={opKpis.metaMensalTotal}
         onRefresh={handleRefresh} refreshing={refreshing} resellerFilter={resellerFilter} />
 
-      <div className="grid items-start gap-3 xl:grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]">
-        {notices}
-      </div>
+      <MasterDashboardIndicators kpis={kpis} opKpis={opKpis} filterMonth={filterMonth} setFilterMonth={setFilterMonth}
+        availableMonths={availableMonths} monthLabel={monthLabel} />
 
-      <div className="grid gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] 2xl:gap-10">
-        <MasterFinanceHero kpis={kpis} filterMonth={filterMonth} setFilterMonth={setFilterMonth}
-          availableMonths={availableMonths} monthLabel={monthLabel} />
-        <MasterOperationalMetrics kpis={kpis} opKpis={opKpis} />
-      </div>
-
-      <MasterAnalysisChart metric={metric} groupBy={groupBy} months={months} data={chartData} total={periodTotal}>
+      <MasterAnalysisChart metric={metric} groupBy={groupBy} months={months} selectedMonth={filterMonth} data={chartData} total={periodTotal}>
         <MasterAnalysisFilters metric={metric} setMetric={setMetric} groupBy={groupBy} setGroupBy={setGroupBy}
           months={months} setMonths={setMonths} filterInsurer={filterInsurer} setFilterInsurer={setFilterInsurer}
           filterRamo={filterRamo} setFilterRamo={setFilterRamo} availableInsurers={availableInsurers} availableRamos={availableRamos}
           onClear={hasActiveFilter ? () => { setFilterInsurer("todas"); setFilterRamo("todos"); setFilterMonth("todos"); } : undefined} />
       </MasterAnalysisChart>
 
-      <InsurerMonthlyChart policies={filteredPolicies} />
-
-      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] 2xl:gap-10">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-6">
+        <InsurerMonthlyChart policies={filteredPolicies} />
         <ResellerMonthlyProductionChart policies={filteredPolicies} resellers={sourceData.resellers} />
-        <MasterDashboardRanking title="Top 5 Revendas (Prêmio)" icon={Trophy} items={resellerRanking}
-          actionTitle={() => "Ver apólices desta revenda"} onSelect={(r) => navigate("/policies", { state: { reseller_id: r.id } })} />
       </div>
 
-      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] 2xl:gap-10">
-        <div className="min-w-0 space-y-8">
-          <MasterDashboardRanking title="Top 5 Seguradoras (Prêmio)" icon={Building2} items={insurerRanking} selected={filterInsurer}
-            colorFor={dashboardInsurerColor} actionTitle={(active) => active ? "Remover filtro desta seguradora" : "Filtrar dashboard por esta seguradora"}
-            onSelect={(s) => setFilterInsurer((prev) => prev === s.name ? "todas" : s.name)} />
+      <div className="grid gap-5 lg:grid-cols-2 xl:gap-6">{notices}</div>
+
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
+        <MasterDashboardRanking title="Top 5 Revendas (Prêmio)" icon={Trophy} items={resellerRanking}
+          actionTitle={() => "Ver apólices desta revenda"} onSelect={(r) => navigate("/policies", { state: { reseller_id: r.id } })} />
+        <MasterDashboardRanking title="Top 5 Seguradoras (Prêmio)" icon={Building2} items={insurerRanking} selected={filterInsurer}
+          colorFor={dashboardInsurerColor} actionTitle={(active) => active ? "Remover filtro desta seguradora" : "Filtrar dashboard por esta seguradora"}
+          onSelect={(s) => setFilterInsurer((prev) => prev === s.name ? "todas" : s.name)} />
+        <div className="dashboard-panel lg:col-span-2 xl:col-span-1">
           <MasterDashboardAlerts alerts={alerts} onSelect={navigate} />
+          <aside aria-label="Assistente de Renovações e Tarefas" className="border-t border-border">{assistant}</aside>
         </div>
-        <aside aria-label="Assistente de Renovações e Tarefas" className="min-w-0">{assistant}</aside>
       </div>
     </div>
   );

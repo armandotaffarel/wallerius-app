@@ -8,33 +8,31 @@ export default function MasterDashboardHeader({ activeResellers, monthlyGoal, re
   const { value, onChange, options } = resellerFilter;
   const resellerName = options.find((r) => r.id === value)?.name;
   return (
-    <header>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b border-border pb-5 md:pb-6">
-        <div className="min-w-0">
-          <h1 className="font-heading text-[clamp(1.8rem,2.3vw,2.5rem)] font-semibold leading-none tracking-tight">Dashboard Geral</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Visão consolidada — {resellerName || "todas as revendas"}</p>
+    <header className="space-y-3.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 lg:flex lg:gap-x-6">
+        <div className="min-w-0 lg:mr-auto">
+          <h1 className="font-heading text-2xl font-semibold leading-tight tracking-tight lg:text-[1.75rem]">Dashboard Geral</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Visão consolidada — {resellerName || "todas as revendas"}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-4 sm:gap-x-7">
-          <dl className="flex flex-wrap items-start gap-x-5 gap-y-2 sm:gap-x-7">
-            <div>
-              <dt className="text-xs text-muted-foreground">Revendas ativas</dt>
-              <dd className="mt-0.5 font-heading text-xl font-semibold tabular-nums">{formatCount(activeResellers)}</dd>
-            </div>
-            <div className="border-l border-border pl-5 sm:pl-7">
-              <dt className="text-xs text-muted-foreground">Meta mensal (todas)</dt>
-              <dd className="mt-0.5 font-heading text-xl font-semibold tabular-nums">{formatPremium(monthlyGoal)}</dd>
-            </div>
-          </dl>
-          <Button type="button" onClick={onRefresh} disabled={refreshing} title="Atualizar dados do dashboard" className="h-10 px-4">
-            <RotateCw className={cn(refreshing && "motion-safe:animate-spin")} aria-hidden="true" />
-            {refreshing ? "Atualizando" : "Atualizar"}
-          </Button>
-        </div>
+        <dl className="col-span-2 row-start-2 flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
+          <div>
+            <dt className="text-xs text-muted-foreground">Revendas ativas</dt>
+            <dd className="mt-0.5 font-heading text-base font-semibold leading-none tabular-nums">{formatCount(activeResellers)}</dd>
+          </div>
+          <div className="border-l border-border pl-4 sm:pl-5">
+            <dt className="text-xs text-muted-foreground">Meta mensal (todas)</dt>
+            <dd className="mt-0.5 font-heading text-base font-semibold leading-none tabular-nums">{formatPremium(monthlyGoal)}</dd>
+          </div>
+        </dl>
+        <Button type="button" onClick={onRefresh} disabled={refreshing} title="Atualizar dados do dashboard" className="col-start-2 row-start-1 h-10 px-3.5" aria-busy={refreshing}>
+          <RotateCw className={cn(refreshing && "motion-safe:animate-spin")} aria-hidden="true" />
+          {refreshing ? "Atualizando" : "Atualizar"}
+        </Button>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Filter className="size-3.5" aria-hidden="true" /> Revenda</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Filter className="size-3.5" aria-hidden="true" /> Revenda</span>
         <Select value={value} onValueChange={onChange}>
-          <SelectTrigger aria-label="Revenda" className="w-60 max-w-full bg-card shadow-none"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Revenda" className="h-9 w-full max-w-full border-border bg-card shadow-none sm:w-72"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todas as revendas</SelectItem>
             {options.map(({ id, name }) => <SelectItem key={id} value={id}>{name}</SelectItem>)}

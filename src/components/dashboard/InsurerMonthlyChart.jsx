@@ -54,20 +54,20 @@ export default function InsurerMonthlyChart({ policies, months = 6, topN = 6 }) 
   const title = "Prêmio por Seguradora — Mês a Mês";
   const series = insurers.map((name) => ({ key: name, name, color: dashboardInsurerColor(name) }));
   return (
-    <section aria-labelledby="master-insurer-chart-title" className="min-w-0 border-t border-border pt-5 sm:pt-7">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div>
-          <h2 id="master-insurer-chart-title" className="font-heading text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Últimos {months} meses · empilhado por seguradora</p>
-        </div>
-        {series.length > 0 && <ul aria-label="Legenda de seguradoras" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          {series.map(({ name, color }) => <li key={name} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />{name}
-          </li>)}
-        </ul>}
+    <section aria-labelledby="master-insurer-chart-title" className="dashboard-panel p-4 sm:p-5 xl:p-6">
+      <header className="mb-3 border-b border-border pb-3">
+        <h2 id="master-insurer-chart-title" className="font-heading text-base font-semibold leading-tight">{title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Últimos {months} meses · empilhado por seguradora</p>
       </header>
-      {data.length === 0 ? <MasterChartEmpty className="min-h-64">Nenhum prêmio vinculado nos últimos {months} meses</MasterChartEmpty> : (
-        <MasterTimeSeries data={data} xKey="month" series={series} label={title} formatValue={fmt} formatAxis={formatPremiumAxis} stacked className="h-72 xl:h-[22.5rem]" />
+      {data.length === 0 ? <MasterChartEmpty className="min-h-60 md:min-h-[18.5rem]">Nenhum prêmio vinculado nos últimos {months} meses</MasterChartEmpty> : (
+        <>
+          <MasterTimeSeries data={data} xKey="month" series={series} label={title} formatValue={fmt} formatAxis={formatPremiumAxis} stacked />
+          <ul aria-label="Legenda de seguradoras" className="mt-2 flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
+            {series.map(({ name, color }) => <li key={name} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />{name}
+            </li>)}
+          </ul>
+        </>
       )}
     </section>
   );

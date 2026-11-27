@@ -12,7 +12,7 @@ export const metricLabels = { premio: "Prêmio", comissao: "Comissão", apolices
 export const groupingLabels = { mes: "Mês", seguradora: "Seguradora", ramo: "Ramo", vendedor: "Vendedor", revenda: "Revenda" };
 
 const insurerTones = new Map([
-  ["BRADESCO", "#C8102E"], ["BVIX", "#7A1A2E"], ["HDI", "#0B7A3E"], ["ALLIANZ", "#0A3A82"],
-  ["MAPFRE", "#D4382C"], ["ESSOR", "#1AA3A3"], ["OUTROS", "#A7B2C4"],
+  ["BRADESCO", "#D6334C"], ["BVIX", "#7A2E45"], ["HDI", "#1F8F5F"], ["ALLIANZ", "#1F4E9E"],
+  ["MAPFRE", "#C36047"], ["ESSOR", "#248D8A"], ["OUTROS", "#B8C2D3"],
 ]);
 export const dashboardInsurerColor = (name) => insurerTones.get(String(name).trim().toUpperCase()) || getInsurerColor(name);

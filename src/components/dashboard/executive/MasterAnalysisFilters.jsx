@@ -14,12 +14,12 @@ export default function MasterAnalysisFilters({ metric, setMetric, groupBy, setG
     ["Ramo", filterRamo, setFilterRamo, [["todos", "Ramo: Todos"], ...availableRamos.map((v) => [v, v])]],
   ];
   return (
-    <div aria-label="Filtros do gráfico" className="grid grid-cols-2 items-end gap-3 rounded-xl bg-muted/70 p-3 sm:flex sm:flex-wrap sm:gap-x-4">
-      {selects.map(([label, value, onChange, options]) => (
-        <div key={label} className="min-w-0 space-y-1 sm:w-40">
+    <div role="group" aria-label="Filtros do gráfico" className="grid grid-cols-2 items-end gap-3 border-b border-border pb-3.5 sm:flex sm:flex-wrap sm:gap-x-3">
+      {selects.map(([label, value, onChange, options], index) => (
+        <div key={label} className="min-w-0 space-y-1 sm:w-36 lg:w-40">
           <span className="block text-xs font-medium text-muted-foreground">{label}</span>
           <Select value={value} onValueChange={onChange}>
-            <SelectTrigger aria-label={label} className="h-9 w-full border-border bg-card px-2.5 text-xs shadow-none"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={label} className={cn("h-9 w-full border-border bg-card px-2.5 text-xs shadow-none", index >= 2 && value !== options[0][0] && "border-primary/25 bg-primary/5 text-primary")}><SelectValue /></SelectTrigger>
             <SelectContent>{options.map(([key, text]) => <SelectItem key={key} value={key}>{text}</SelectItem>)}</SelectContent>
           </Select>
         </div>
@@ -27,7 +27,7 @@ export default function MasterAnalysisFilters({ metric, setMetric, groupBy, setG
       {groupBy === "mes" && (
         <div className="space-y-1">
           <span className="block text-xs font-medium text-muted-foreground">Janela do gráfico</span>
-          <div role="group" aria-label="Janela do gráfico" className="inline-flex h-9 items-stretch gap-px rounded-md border border-border p-0.5">
+          <div role="group" aria-label="Janela do gráfico" className="inline-flex h-9 items-stretch gap-px rounded-md border border-border bg-muted p-0.5">
             {[3, 6, 12].map((m) => (
               <button key={m} type="button" aria-pressed={m === months} aria-label={`Últimos ${m} meses`} onClick={() => setMonths(m)}
                 className={cn("rounded px-2.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", m === months ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>

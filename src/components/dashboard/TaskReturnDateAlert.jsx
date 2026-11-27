@@ -15,31 +15,33 @@ export default function TaskReturnDateAlert({ tasks = [], userMap = {}, executiv
       .sort((a, b) => new Date(a.return_date) - new Date(b.return_date));
   }, [tasks]);
 
-  if (items.length === 0) return null;
+  if (items.length === 0 && !executive) return null;
 
   const overdueCount = items.filter((t) => t.overdue).length;
   const sellerLabel = (t) => userMap[t.assignee_email] || t.assignee_name || t.assignee_email || "-";
 
   return (
-    <div className={`min-w-0 rounded-xl border px-4 ${executive ? (overdueCount ? "border-destructive/20 bg-destructive/5 py-3" : "border-dashboard-attention/15 bg-dashboard-attention/5 py-3") : "border-chart-3/30 bg-chart-3/5 py-4"}`}>
+    <div className={executive ? "dashboard-panel border-l-[3px] border-l-dashboard-attention/70 p-4 sm:p-5" : "min-w-0 rounded-xl border border-chart-3/30 bg-chart-3/5 p-4"}>
       <div className={`flex items-center gap-2 ${executive ? "mb-2" : "mb-3"}`}>
-        <CalendarClock className={`size-4 shrink-0 ${executive ? (overdueCount ? "text-destructive" : "text-dashboard-attention") : "text-chart-3"}`} />
-        <h3 className={`text-sm font-heading font-semibold ${executive ? "text-foreground" : "text-chart-3"}`}>
-          {items.length} tarefa{items.length > 1 ? "s" : ""} com retorno próximo ou vencido
-          {overdueCount > 0 && <span className="text-destructive"> ({overdueCount} vencida{overdueCount > 1 ? "s" : ""})</span>}
+        <CalendarClock className={`size-4 shrink-0 ${executive ? "text-dashboard-attention" : "text-chart-3"}`} aria-hidden="true" />
+        <h3 className={`font-heading font-semibold ${executive ? "text-base" : "text-sm text-chart-3"}`}>
+          {items.length === 0 ? "Retorno de tarefas" : `${items.length} tarefa${items.length !== 1 ? "s" : ""} com retorno próximo ou vencido`}
+          {overdueCount > 0 && !executive && <span className="text-destructive"> ({overdueCount} vencida{overdueCount > 1 ? "s" : ""})</span>}
         </h3>
+        {overdueCount > 0 && executive && <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive">{overdueCount} vencida{overdueCount !== 1 ? "s" : ""}</span>}
       </div>
-      <div className={`space-y-1.5 overflow-y-auto ${executive ? "max-h-28" : "max-h-40"}`}>
+      {items.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma tarefa com retorno pendente</p>}
+      <div className={`overflow-y-auto ${executive ? "max-h-36 divide-y divide-border pr-1" : "max-h-40 space-y-1.5"}`}>
         {items.slice(0, 8).map((t) => (
           <div
             key={t.id}
-            className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-card border ${t.overdue ? "border-destructive/20" : "border-chart-3/10"}`}
+            className={executive ? "flex min-h-9 items-center justify-between gap-3 py-1 text-[13px]" : `flex items-center justify-between rounded-lg border bg-card px-2 py-1.5 text-xs ${t.overdue ? "border-destructive/20" : "border-chart-3/10"}`}
           >
             <div className={executive ? "grid min-w-0 gap-0.5 min-[440px]:flex min-[440px]:items-center min-[440px]:gap-2" : "flex items-center gap-2 min-w-0"}>
               <span className="text-foreground font-medium truncate" title={executive ? t.title : undefined}>{t.title}</span>
               <span className={executive ? "min-w-0 truncate text-muted-foreground" : "text-muted-foreground italic shrink-0"} title={executive ? sellerLabel(t) : undefined}>{sellerLabel(t)}</span>
             </div>
-            <span className={`font-semibold shrink-0 ml-2 ${t.overdue ? "text-destructive" : executive ? "text-dashboard-attention" : "text-chart-3"}`}>
+            <span className={`ml-2 shrink-0 font-medium tabular-nums ${t.overdue ? "text-destructive" : executive ? "text-muted-foreground" : "text-chart-3"}`}>
               {new Date(t.return_date).toLocaleDateString("pt-BR")}
             </span>
           </div>
