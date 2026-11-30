@@ -10,7 +10,8 @@ export default function RenewalsPanel({ renewals = [], executive = false }) {
 
   const items = useMemo(() => {
     const now = new Date();
-    const limit = new Date();
+    now.setHours(0, 0, 0, 0);
+    const limit = new Date(now);
     limit.setDate(now.getDate() + days);
     return renewals
       .filter((r) => r.expiry_date && !["renewed", "lost", "cancelled"].includes(r.status))

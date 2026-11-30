@@ -12,7 +12,9 @@ const monthKey = (item) => {
 
 export default function ResellerMonthlyProductionChart({ policies, resellers }) {
   const data = useMemo(() => {
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    // Mês local (não UTC): em BRT o toISOString já aponta para o mês seguinte nas últimas horas do dia 30/31.
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     const groups = {};
     policies.forEach((p) => {
       if (monthKey(p) !== currentMonth) return;

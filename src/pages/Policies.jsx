@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useOutletContext, useSearchParams, useLocation } from "react-router-dom";
 import { Plus, Search, FileText, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,6 +58,7 @@ async function upsertRenewal(policy, salespersonEmail) {
 export default function Policies() {
   const { user, userRole } = useOutletContext();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const [policies, setPolicies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get("search") || "");
@@ -65,7 +66,8 @@ export default function Policies() {
   const [editing, setEditing] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [resellers, setResellers] = useState([]);
-  const [resellerFilter, setResellerFilter] = useState("todos");
+  // Abertura vinda do Dashboard (ranking "Top 5 Revendas") já entra filtrada pela revenda escolhida.
+  const [resellerFilter, setResellerFilter] = useState(location.state?.reseller_id || "todos");
   const [insurerFilter, setInsurerFilter] = useState("todos");
   const [dueFrom, setDueFrom] = useState("");
   const [dueTo, setDueTo] = useState("");

@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, Trophy } from "lucide-react";
 import { normalizeRamo } from "@/lib/ramoNormalization";
+import { parseDateOnly } from "@/lib/dateFormat";
 import InsurerMonthlyChart from "@/components/dashboard/InsurerMonthlyChart";
 import ResellerMonthlyProductionChart from "@/components/dashboard/ResellerMonthlyProductionChart";
 import MasterDashboardHeader from "@/components/dashboard/executive/MasterDashboardHeader";
@@ -103,11 +104,12 @@ export default function MasterDashboard({ data, allResellersData, resellerFilter
   // === KPIs operacionais (escopo por revenda, sem filtro de Seguradora/Ramo) ===
   const opKpis = useMemo(() => {
     const now = today();
+    now.setHours(0, 0, 0, 0);
     const limite60 = addDays(now, 60);
+    // Renovação usa `expiry_date` (não `end_date`, campo da apólice) — sem isso o KPI ficava sempre em 0.
     const renovacoes60d = data.renewals.filter((r) => {
-      if (!r.end_date) return false;
-      const endDate = new Date(r.end_date);
-      return endDate >= now && endDate <= limite60 && r.status !== "encerrada" && r.status !== "renovada";
+      const endDate = parseDateOnly(r.expiry_date);
+      return endDate && endDate >= now && endDate <= limite60 && !["renewed", "lost", "cancelled"].includes(r.status);
     }).length;
     const tarefasAtrasadas = data.tasks.filter((t) => !t.completed && t.due_date && new Date(t.due_date) < now).length;
     const metaMensalTotal = data.resellers.reduce((s, r) => s + (r.monthly_target || 0), 0);

@@ -1,18 +1,21 @@
 import { useMemo } from "react";
 import { CalendarClock } from "lucide-react";
+import { parseDateOnly } from "@/lib/dateFormat";
 
 const OPEN_EXCLUDED_STAGES = ["closed_won", "closed_lost"];
 
 export default function TaskReturnDateAlert({ tasks = [], userMap = {}, executive = false }) {
   const items = useMemo(() => {
     const now = new Date();
-    const limit = new Date();
+    now.setHours(0, 0, 0, 0);
+    const limit = new Date(now);
     limit.setDate(now.getDate() + 3);
+    // Datas sem hora são lidas como locais (evita o deslocamento de 1 dia do fuso).
     return tasks
       .filter((t) => t.return_date && !OPEN_EXCLUDED_STAGES.includes(t.stage))
-      .filter((t) => new Date(t.return_date) <= limit)
-      .map((t) => ({ ...t, overdue: new Date(t.return_date) < now }))
-      .sort((a, b) => new Date(a.return_date) - new Date(b.return_date));
+      .filter((t) => { const d = parseDateOnly(t.return_date); return d && d <= limit; })
+      .map((t) => ({ ...t, overdue: parseDateOnly(t.return_date) < now }))
+      .sort((a, b) => parseDateOnly(a.return_date) - parseDateOnly(b.return_date));
   }, [tasks]);
 
   if (items.length === 0 && !executive) return null;
@@ -42,7 +45,7 @@ export default function TaskReturnDateAlert({ tasks = [], userMap = {}, executiv
               <span className={executive ? "min-w-0 truncate text-muted-foreground" : "text-muted-foreground italic shrink-0"} title={executive ? sellerLabel(t) : undefined}>{sellerLabel(t)}</span>
             </div>
             <span className={`ml-2 shrink-0 font-medium tabular-nums ${t.overdue ? "text-destructive" : executive ? "text-muted-foreground" : "text-chart-3"}`}>
-              {new Date(t.return_date).toLocaleDateString("pt-BR")}
+              {parseDateOnly(t.return_date)?.toLocaleDateString("pt-BR")}
             </span>
           </div>
         ))}
