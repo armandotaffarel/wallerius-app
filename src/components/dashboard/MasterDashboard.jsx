@@ -216,14 +216,14 @@ export default function MasterDashboard({ data, allResellersData, resellerFilter
           onClear={hasActiveFilter ? () => { setFilterInsurer("todas"); setFilterRamo("todos"); setFilterMonth("todos"); } : undefined} />
       </MasterAnalysisChart>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-6">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-6">
         <InsurerMonthlyChart policies={filteredPolicies} />
         <ResellerMonthlyProductionChart policies={filteredPolicies} resellers={sourceData.resellers} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2 xl:gap-6">{notices}</div>
+      <div className="grid items-start gap-5 lg:grid-cols-2 xl:gap-6">{notices}</div>
 
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
+      <div className="grid items-start gap-5 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
         <MasterDashboardRanking title="Top 5 Revendas (Prêmio)" icon={Trophy} items={resellerRanking}
           actionTitle={() => "Ver apólices desta revenda"} onSelect={(r) => navigate("/policies", { state: { reseller_id: r.id } })} />
         <MasterDashboardRanking title="Top 5 Seguradoras (Prêmio)" icon={Building2} items={insurerRanking} selected={filterInsurer}

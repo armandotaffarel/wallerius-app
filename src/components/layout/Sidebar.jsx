@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard, FileText, Calculator, Target,
   GraduationCap, BarChart3, DollarSign, ChevronLeft, ChevronRight,
@@ -70,6 +70,14 @@ const navGroups = [
 export default function Sidebar({ user, userRole }) {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const navRef = useRef(null);
+
+  // O menu tem rolagem própria: ao trocar de tela ele volta ao topo, senão os
+  // primeiros itens (Início, CRM, Cotações...) ficam escondidos.
+  useEffect(() => {
+    const el = navRef.current;
+    if (el) el.scrollTop = 0;
+  }, [location.pathname]);
 
   const filterUser = user || { role: userRole };
 
@@ -108,7 +116,7 @@ export default function Sidebar({ user, userRole }) {
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 kanban-scrollbar">
+      <nav ref={navRef} className="flex-1 overflow-y-auto py-4 px-3 space-y-5 kanban-scrollbar">
         {filteredGroups.map((group) => (
           <div key={group.label}>
             {!collapsed && (

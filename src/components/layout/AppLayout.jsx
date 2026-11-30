@@ -1,5 +1,5 @@
-import { Outlet } from "react-router-dom";
-import { useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { DeleteGuardProvider } from "@/lib/DeleteGuardContext";
@@ -18,8 +18,19 @@ export default function AppLayout() {
   const { user } = useAuth();
   const isDemo = useDemo();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const mainRef = useRef(null);
 
   const userRole = user?.role || "vendedor";
+
+  // A área de conteúdo é um contêiner com rolagem própria e permanece montada entre as telas.
+  // Sem isso, ao abrir uma página nova o scroll antigo continua e a tela aparece "cortada",
+  // com o topo escondido e espaço vazio no fim.
+  useEffect(() => {
+    const el = mainRef.current;
+    if (el) el.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <DeleteGuardProvider>
@@ -36,7 +47,7 @@ export default function AppLayout() {
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
           {isDemo && <DemoBanner />}
           <Header user={user} onMenuClick={() => setMobileMenuOpen(true)} />
-          <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 kanban-scrollbar">
+          <main ref={mainRef} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 kanban-scrollbar">
             <Outlet context={{ user, userRole }} />
           </main>
         </div>
