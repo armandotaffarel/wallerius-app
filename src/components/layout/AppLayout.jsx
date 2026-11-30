@@ -23,9 +23,8 @@ export default function AppLayout() {
 
   const userRole = user?.role || "vendedor";
 
-  // A área de conteúdo é um contêiner com rolagem própria e permanece montada entre as telas.
-  // Sem isso, ao abrir uma página nova o scroll antigo continua e a tela aparece "cortada",
-  // com o topo escondido e espaço vazio no fim.
+  // A rolagem agora é da página inteira (menu e cabeçalho ficam fixos). Ao trocar de tela
+  // voltamos ao topo, senão a nova página abre "cortada", com o topo escondido.
   useEffect(() => {
     const el = mainRef.current;
     if (el) el.scrollTop = 0;
@@ -38,16 +37,16 @@ export default function AppLayout() {
       <FaviconBadgeNotifier user={user} />
       <QuoteSoundAlertNotifier user={user} />
       <ForceReloadListener />
-      <div className="flex h-screen overflow-hidden bg-background">
+      <div className="flex min-h-screen overflow-x-hidden bg-background">
         <div className="hidden md:flex"><Sidebar user={user} userRole={userRole} /></div>
         {mobileMenuOpen && <>
           <button aria-label="Fechar menu" className="fixed inset-0 z-40 bg-foreground/50 md:hidden" onClick={() => setMobileMenuOpen(false)} />
           <div className="fixed inset-y-0 left-0 z-50 md:hidden" onClick={(e) => { if (e.target.closest('a')) setMobileMenuOpen(false); }}><Sidebar user={user} userRole={userRole} /></div>
         </>}
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <div className="flex flex-col flex-1 min-w-0">
           {isDemo && <DemoBanner />}
           <Header user={user} onMenuClick={() => setMobileMenuOpen(true)} />
-          <main ref={mainRef} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 kanban-scrollbar">
+          <main ref={mainRef} className="flex-1 p-4 md:p-6 lg:p-8">
             <Outlet context={{ user, userRole }} />
           </main>
         </div>
