@@ -37,8 +37,10 @@ export default function AppLayout() {
       <FaviconBadgeNotifier user={user} />
       <QuoteSoundAlertNotifier user={user} />
       <ForceReloadListener />
-      <div className="flex min-h-screen overflow-x-hidden bg-background">
-        <div className="hidden md:flex"><Sidebar user={user} userRole={userRole} /></div>
+      {/* Sem overflow aqui: qualquer overflow na raiz vira um contêiner de rolagem
+          e desativa o menu/cabeçalho fixos (sticky). */}
+      <div className="flex min-h-screen bg-background">
+        <div className="hidden md:flex shrink-0"><Sidebar user={user} userRole={userRole} /></div>
         {mobileMenuOpen && <>
           <button aria-label="Fechar menu" className="fixed inset-0 z-40 bg-foreground/50 md:hidden" onClick={() => setMobileMenuOpen(false)} />
           <div className="fixed inset-y-0 left-0 z-50 md:hidden" onClick={(e) => { if (e.target.closest('a')) setMobileMenuOpen(false); }}><Sidebar user={user} userRole={userRole} /></div>
