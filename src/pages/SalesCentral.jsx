@@ -16,6 +16,7 @@ import {
   fetchVendedores,
   computeVendedorMetrics,
   computeTeamKpis,
+  sellerMatchesPolicy,
 } from "@/lib/salesCentralData";
 
 const PERIOD_PRESETS = [
@@ -116,27 +117,52 @@ export default function SalesCentral() {
     [vendedores]
   );
 
+  // Seleção individual de vendedor: o filtro do topo restringe a equipe visível
+  // (indicadores, tabela, ranking e abas) a um único vendedor.
+  const vendedoresVisiveis = useMemo(() => {
+    if (vendedorFilter === "todos") return vendedores;
+    return vendedores.filter((v) => v.email === vendedorFilter);
+  }, [vendedores, vendedorFilter]);
+
   const metrics = useMemo(() => {
-    if (!base || !vendedores.length) return [];
-    return vendedores.map(v => computeVendedorMetrics(base, v, periodMonths, claimedPrepostoIds));
-  }, [base, vendedores, periodMonths, claimedPrepostoIds]);
+    if (!base || !vendedoresVisiveis.length) return [];
+    return vendedoresVisiveis.map(v => computeVendedorMetrics(base, v, periodMonths, claimedPrepostoIds));
+  }, [base, vendedoresVisiveis, periodMonths, claimedPrepostoIds]);
 
   // Para vendedores, filtra o base para conter apenas seus próprios registros,
   // garantindo que todas as abas (Rotina, Alertas, Visão Geral) vejam só o seu.
   const scopedBase = useMemo(() => {
     if (!base) return base;
-    if (!isVendedor || !user?.email) return base;
-    const email = user.email;
-    return {
-      ...base,
-      policies: base.policies.filter((p) => p.salesperson_email === email),
-      quotes: base.quotes.filter((q) => q.salesperson_email === email || q.preposto_email === email || q.preposto1_vendedor_email === email || q.preposto2_vendedor_email === email),
-      tasks: base.tasks.filter((t) => t.assignee_email === email),
-      opportunities: base.opportunities.filter((o) => o.salesperson_email === email),
-      clients: base.clients.filter((c) => c.salesperson_email === email),
-      goals: base.goals.filter((g) => g.level === "salesperson" && g.target_id === email),
-    };
-  }, [base, isVendedor, user]);
+    let scoped = base;
+    if (isVendedor && user?.email) {
+      const email = user.email;
+      scoped = {
+        ...scoped,
+        policies: scoped.policies.filter((p) => p.salesperson_email === email),
+        quotes: scoped.quotes.filter((q) => q.salesperson_email === email || q.preposto_email === email || q.preposto1_vendedor_email === email || q.preposto2_vendedor_email === email),
+        tasks: scoped.tasks.filter((t) => t.assignee_email === email),
+        opportunities: scoped.opportunities.filter((o) => o.salesperson_email === email),
+        clients: scoped.clients.filter((c) => c.salesperson_email === email),
+        goals: scoped.goals.filter((g) => g.level === "salesperson" && g.target_id === email),
+      };
+    }
+    // Filtro individual de vendedor (master): todas as abas passam a ver só ele.
+    const sel = vendedorFilter !== "todos"
+      ? vendedores.find((v) => v.email === vendedorFilter)
+      : null;
+    if (sel) {
+      scoped = {
+        ...scoped,
+        policies: scoped.policies.filter((p) => sellerMatchesPolicy(p, sel)),
+        quotes: scoped.quotes.filter((q) => sellerMatchesPolicy(q, sel)),
+        tasks: scoped.tasks.filter((t) => t.assignee_email === sel.email),
+        opportunities: scoped.opportunities.filter((o) => o.salesperson_email === sel.email),
+        clients: scoped.clients.filter((c) => c.salesperson_email === sel.email),
+        goals: scoped.goals.filter((g) => g.level === "salesperson" && g.target_id === sel.email),
+      };
+    }
+    return scoped;
+  }, [base, isVendedor, user, vendedorFilter, vendedores]);
 
   const teamKpis = useMemo(() => (scopedBase ? computeTeamKpis(scopedBase, metrics, periodMonths) : null), [scopedBase, metrics, periodMonths]);
 
@@ -226,7 +252,7 @@ export default function SalesCentral() {
           <RotinaTab base={scopedBase} vendedores={vendedores} />
         </TabsContent>
         <TabsContent value="metas" className="mt-4">
-          <MetasTab base={scopedBase} vendedores={vendedores} metrics={metrics} isVendedor={isVendedor} user={user} />
+          <MetasTab base={scopedBase} vendedores={vendedoresVisiveis} metrics={metrics} isVendedor={isVendedor} user={user} periodMonths={periodMonths} />
         </TabsContent>
         <TabsContent value="alertas" className="mt-4">
           <AlertasTab base={scopedBase} vendedores={vendedores} isVendedor={isVendedor} isMaster={isMaster} user={user} />

@@ -10,7 +10,9 @@ import {
   loadSalesCentralBase,
   computeVendedorMetrics,
   MONTH_KEY,
+  sellerMatchesPolicy,
 } from "@/lib/salesCentralData";
+import FechamentosLista from "@/components/central/FechamentosLista";
 import {
   fetchOperators,
   computeOperatorGroupProduction,
@@ -134,6 +136,14 @@ export default function ProducaoTab() {
     return { ach, pct };
   }, [vendedorGoal, vendedorVals]);
 
+  // Negócios efetivamente fechados pelo vendedor selecionado, dentro do período da meta.
+  const vendedorFechados = useMemo(() => {
+    if (!base || !selectedVendedor) return [];
+    return base.policies.filter(
+      (p) => periodMonths.includes(MONTH_KEY(p)) && sellerMatchesPolicy(p, selectedVendedor)
+    );
+  }, [base, selectedVendedor, periodMonths]);
+
   const operatorRows = useMemo(() => {
     if (!base) return [];
     const vEmail = selectedVendedor ? selectedVendedor.email : null;
@@ -226,6 +236,15 @@ export default function ProducaoTab() {
         <VendedoresResumoTable resumo={vendedoresResumo} canManage={canManage} onEditGoal={(v, goal) =>
           setDialog({ level: "salesperson", target: { id: v.email, name: vendedorDisplay(v) }, goal })
         } />
+      )}
+
+      {selectedVendedor && (
+        <FechamentosLista
+          policies={vendedorFechados}
+          vendedores={vendedores}
+          title={`Fechamentos de ${vendedorDisplay(selectedVendedor)} no período da meta`}
+          emptyText="Nenhum negócio fechado por este vendedor no período da meta."
+        />
       )}
 
       <OperatorsTable

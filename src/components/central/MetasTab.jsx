@@ -4,10 +4,17 @@ import { Target, TrendingUp, Gauge, AlertTriangle } from "lucide-react";
 import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import Avatar from "@/components/central/Avatar";
 import StatusPill from "@/components/central/StatusPill";
-import { fmtBRL, businessDaysRemaining } from "@/lib/salesCentralData";
+import { fmtBRL, businessDaysRemaining, MONTH_KEY } from "@/lib/salesCentralData";
+import FechamentosLista from "@/components/central/FechamentosLista";
 
-export default function MetasTab({ base, vendedores, metrics, isVendedor, user }) {
+export default function MetasTab({ base, vendedores, metrics, isVendedor, user, periodMonths }) {
   const navigate = useNavigate();
+
+  // Negócios efetivamente fechados no período — a lista por trás dos números da meta.
+  const fechamentos = useMemo(() => {
+    const months = periodMonths || [];
+    return (base?.policies || []).filter((p) => months.includes(MONTH_KEY(p)));
+  }, [base, periodMonths]);
 
   const teamGoal = useMemo(() => metrics.reduce((s, m) => s + m.goalValue, 0), [metrics]);
   const teamPremium = useMemo(() => metrics.reduce((s, m) => s + m.premium, 0), [metrics]);
@@ -60,6 +67,13 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user }
             </div>
           </div>
         )}
+
+        <FechamentosLista
+          policies={fechamentos}
+          vendedores={vendedores}
+          title="Meus fechamentos no período"
+          emptyText="Você ainda não tem negócios fechados no período selecionado."
+        />
       </div>
     );
   }
@@ -118,6 +132,12 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user }
           <strong>Dias úteis restantes no mês:</strong> {remainingDays}. A projeção considera a média diária atual do vendedor multiplicada pelos dias úteis restantes — mesma base do Dashboard.
         </div>
       </div>
+
+      <FechamentosLista
+        policies={fechamentos}
+        vendedores={vendedores}
+        title="Fechamentos do período — negócios e clientes fechados"
+      />
     </div>
   );
 }

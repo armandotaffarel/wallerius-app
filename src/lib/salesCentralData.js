@@ -28,6 +28,21 @@ const MONTH_KEY = (item) => {
   return String(src).slice(0, 7);
 };
 
+// Um registro pertence ao vendedor? Mesma regra de atribuição usada em
+// computeVendedorMetrics (preposto por ID + casamento por e-mail).
+export function sellerMatchesPolicy(item, vendedor) {
+  if (!vendedor) return true;
+  if (vendedor.preposto_id && item.preposto_id === vendedor.preposto_id) return true;
+  const email = vendedor.email;
+  if (!email) return false;
+  return (
+    item.salesperson_email === email ||
+    item.preposto_email === email ||
+    item.preposto1_vendedor_email === email ||
+    item.preposto2_vendedor_email === email
+  );
+}
+
 const nowISO = () => new Date().toISOString();
 const todayStart = () => {
   const d = new Date();
