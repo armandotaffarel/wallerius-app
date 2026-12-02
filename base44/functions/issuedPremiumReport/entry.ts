@@ -53,6 +53,11 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Relatório consolidado de produção e comissão de toda a equipe: somente gestão.
+    // Vendedores, revendas e prepostos nunca recebem produção de colegas por aqui.
+    if (!['master', 'admin', 'backoffice'].includes(user.role)) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     const payload = await req.json().catch(() => ({}));
     const args = payload?.args || {};

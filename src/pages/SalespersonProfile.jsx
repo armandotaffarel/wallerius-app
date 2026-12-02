@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate, useOutletContext } from "react-router-dom";
+import { useParams, useNavigate, useOutletContext, Navigate } from "react-router-dom";
 import { ArrowLeft, Phone, Mail, Building2, Target, TrendingUp, FileText, CheckCircle2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import Avatar from "@/components/central/Avatar";
@@ -62,27 +62,34 @@ async function loadVendedorBase(email) {
 export default function SalespersonProfile() {
   const { email } = useParams();
   const navigate = useNavigate();
-  const { userRole } = useOutletContext();
-  const isVendedor = userRole === "vendedor" || userRole === "preposto";
+  const { userRole, user } = useOutletContext();
+  // Revenda tem as mesmas restrições de um vendedor (inclui esconder comissão).
+  const isVendedor = ["vendedor", "preposto", "revenda"].includes(userRole);
+  // Vendedor, revenda e preposto só abrem o próprio perfil: um e-mail de colega
+  // digitado direto na URL é trocado pelo próprio antes de qualquer carga.
+  const selfOnly = ["vendedor", "revenda", "preposto"].includes(userRole);
+  const urlEmail = (() => { try { return decodeURIComponent(email || ""); } catch { return ""; } })();
+  const targetEmail = selfOnly ? (user?.email || "") : urlEmail;
+  const mismatch = selfOnly && urlEmail !== targetEmail;
   const [loading, setLoading] = useState(true);
   const [base, setBase] = useState(null);
   const [vendedor, setVendedor] = useState(null);
 
   useEffect(() => {
+    if (mismatch) return;
     let cancelled = false;
     (async () => {
       try {
-        const decoded = decodeURIComponent(email);
-        const [vends, b] = await Promise.all([fetchVendedores(), loadVendedorBase(decoded)]);
+        const [vends, b] = await Promise.all([fetchVendedores(), loadVendedorBase(targetEmail)]);
         if (cancelled) return;
         setBase(b);
-        setVendedor(vends.find((v) => v.email === decoded) || { email: decoded, full_name: decoded });
+        setVendedor(vends.find((v) => v.email === targetEmail) || { email: targetEmail, full_name: targetEmail });
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [email]);
+  }, [targetEmail, mismatch]);
 
   const nowMonth = useMemo(() => `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`, []);
   const metric = useMemo(() => (base && vendedor ? computeVendedorMetrics(base, vendedor, nowMonth) : null), [base, vendedor, nowMonth]);
@@ -90,6 +97,11 @@ export default function SalespersonProfile() {
   const opps = useMemo(() => (base ? base.opportunities : []), [base]);
   const tasks = useMemo(() => (base ? base.tasks : []), [base]);
   const clients = useMemo(() => (base ? base.clients : []), [base]);
+
+  // Endereço de colega digitado direto: redireciona para o próprio perfil.
+  if (mismatch) {
+    return <Navigate to={`/central-vendedores/vendedor/${encodeURIComponent(targetEmail)}`} replace />;
+  }
 
   if (loading || !base) {
     return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>;
