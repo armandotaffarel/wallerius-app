@@ -49,7 +49,7 @@ const navGroups = [
       { path: "/closings", icon: DollarSign, label: "Fechamentos", permKey: "closings", roles: ["master"] },
       { path: "/commissions", icon: DollarSign, label: "Comissões", permKey: "commissions", roles: ["master"] },
       { path: "/reports", icon: BarChart3, label: "Relatórios", permKey: "reports", roles: ["master"] },
-      { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", permKey: "gestao_apolices" },
+      { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", permKey: "gestao_apolices", roles: ["master"] },
       { path: "/cancelamentos", icon: Ban, label: "Cancelamentos", permKey: "cancellations", roles: ["master", "backoffice"] }
     ]
   },

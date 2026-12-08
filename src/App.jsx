@@ -117,8 +117,8 @@ const AuthenticatedApp = () => {
         <Route path="/documents" element={<Documents />} />
         <Route path="/quote-process" element={<QuoteProcess />} />
         <Route path="/closings" element={<Closings />} />
-        <Route path="/gestao-apolices" element={<GestaoApolices />} />
-        <Route path="/gestao-apolices/:id" element={<ApoliceDetail />} />
+        <Route path="/gestao-apolices" element={<MasterOnlyRoute><GestaoApolices /></MasterOnlyRoute>} />
+        <Route path="/gestao-apolices/:id" element={<MasterOnlyRoute><ApoliceDetail /></MasterOnlyRoute>} />
         <Route path="/cancelamentos" element={<Cancelamentos />} />
         <Route path="/vinculacoes" element={<Vinculacoes />} />
         <Route path="/system-validator" element={<SystemValidator />} />

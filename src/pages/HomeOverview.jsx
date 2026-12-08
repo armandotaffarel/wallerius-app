@@ -26,7 +26,7 @@ export default function HomeOverview() {
   const showProduction = canUser(user, "policies", "read") || canUser(user, "quotes", "read") || ["master", "admin"].includes(user?.role);
   const showCrm = vm.canReadCrm;
   const showTasks = vm.canReadTasks;
-  const policyLink = canUser(user, "gestao_apolices", "read")
+  const policyLink = user?.role === "master" && canUser(user, "gestao_apolices", "read")
     ? "/gestao-apolices"
     : canUser(user, "policies", "read")
     ? "/policies"

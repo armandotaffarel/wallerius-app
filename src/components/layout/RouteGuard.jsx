@@ -24,7 +24,7 @@ const RULES = [
   { path: "/closings", permKey: "closings", roles: ["master"] },
   { path: "/commissions", permKey: "commissions", roles: ["master"] },
   { path: "/reports", permKey: "reports", roles: ["master"] },
-  { path: "/gestao-apolices", permKey: "gestao_apolices" },
+  { path: "/gestao-apolices", permKey: "gestao_apolices", roles: ["master"] },
   { path: "/cancelamentos", permKey: "cancellations", roles: ["master", "backoffice"] },
   { path: "/trainings", permKey: "trainings" },
   { path: "/tools", permKey: "tools" },
