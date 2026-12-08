@@ -77,12 +77,25 @@ export default function CrmOperacao() {
         base44.entities.CRMOpportunity.list("-updated_date", 200),
         base44.entities.Task.list("-updated_date", 300),
       ];
-      if (canViewAll) promises.push(base44.functions.invoke("listAllUsersBasic", {}));
+      promises.push(
+        canViewAll
+          ? base44.functions.invoke("listAllUsersBasic", {})
+          : base44.functions.invoke("listUsersByRole", { role: "vendedor" })
+      );
       const [data, tasksData, usersRes] = await Promise.all(promises);
       setOpps(data);
       setTasks(tasksData);
       const users = usersRes?.data?.users;
-      if (users) setVendedores(users.filter((u) => u.role === "vendedor"));
+      if (users) {
+        // Vendedor e revenda também agendam e precisam escolher o responsável:
+        // carrega os vendedores atribuíveis e garante o próprio usuário na lista.
+        const list = canViewAll ? users.filter((u) => u.role === "vendedor") : users;
+        const self =
+          user?.email && !list.some((u) => u.email === user.email)
+            ? [{ email: user.email, full_name: user.full_name, display_name: user.display_name, nickname: user.nickname, reseller_id: user.reseller_id }]
+            : [];
+        setVendedores([...list, ...self]);
+      }
     } catch (err) {
       console.error("Erro ao carregar CRM:", err);
       toast({ title: "Erro ao carregar o CRM", description: `Não foi possível carregar os dados. ${err?.message || ""} Tente recarregar a página.`, variant: "destructive" });
