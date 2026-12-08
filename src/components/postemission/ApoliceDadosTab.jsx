@@ -7,7 +7,7 @@ const Field = ({ label, value }) => (
   </div>
 );
 
-export default function ApoliceDadosTab({ policy, originQuote, canSeeRate = false }) {
+export default function ApoliceDadosTab({ policy, originQuote }) {
   return (
     <div className="grid md:grid-cols-2 gap-x-6">
       <Field label="Número da apólice" value={policy?.policy_number} />
@@ -21,7 +21,7 @@ export default function ApoliceDadosTab({ policy, originQuote, canSeeRate = fals
       <Field label="Fim da vigência" value={fmtDate(policy?.end_date)} />
       <Field label="Prêmio total emitido" value={policy?.premium ? `R$ ${Number(policy.premium).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "-"} />
       <Field label="Prêmio líquido emitido" value={policy?.net_premium ? `R$ ${Number(policy.net_premium).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "-"} />
-      {canSeeRate && <Field label="% de comissão" value={policy?.commission_rate != null ? `${policy.commission_rate}%` : "-"} />}
+      <Field label="% de comissão" value={policy?.commission_rate != null ? `${policy.commission_rate}%` : "-"} />
       <Field label="Parcelas (do negócio)" value={originQuote?.installments_count || "-"} />
       <Field label="Forma de pagamento" value={originQuote?.payment_method || "-"} />
       <Field label="Status cadastrado" value={policy?.status} />

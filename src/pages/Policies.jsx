@@ -279,9 +279,11 @@ export default function Policies() {
                     <>
                       <SortableTh label="Prêmio Líquido" sortKey="net_premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                       <SortableTh label="Prêmio Total" sortKey="premium" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                      <th className="text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
-                      <SortableTh label="Comissão" sortKey="commission_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                     </>
+                  )}
+                  <th className="text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">% Comis.</th>
+                  {canSeeValues && (
+                    <SortableTh label="Comissão" sortKey="commission_value" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                   )}
                   {["Vencimento", "PDF", "Status"].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
@@ -307,9 +309,11 @@ export default function Policies() {
                         <>
                           <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(p.net_premium)}</td>
                           <td className="px-4 py-3 text-sm text-muted-foreground">{fmt(p.premium)}</td>
-                          <td className="px-4 py-3 text-xs text-center text-muted-foreground">{p.commission_rate ? `${p.commission_rate}%` : "-"}</td>
-                          <td className="px-4 py-3 text-sm font-semibold text-secondary">{fmt(p.commission_value)}</td>
                         </>
+                      )}
+                      <td className="px-4 py-3 text-xs text-center text-muted-foreground">{p.commission_rate ? `${p.commission_rate}%` : "-"}</td>
+                      {canSeeValues && (
+                        <td className="px-4 py-3 text-sm font-semibold text-secondary">{fmt(p.commission_value)}</td>
                       )}
                       <td className="px-4 py-3 text-xs">
                         <span className={urgent ? "text-destructive font-bold" : "text-muted-foreground"}>

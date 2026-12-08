@@ -26,7 +26,6 @@ export default function ApoliceDetail() {
   // Operadores (backoffice) mexem somente em cancelamentos; demais movimentações (endosso,
   // reativação, estorno, comissão, agenda) ficam restritas a master/admin.
   const isMaster = ["master", "admin"].includes(userRole);
-  const canSeeRate = ["master", "admin", "backoffice"].includes(userRole);
 
   const [policy, setPolicy] = useState(null);
   const [originQuote, setOriginQuote] = useState(null);
@@ -134,8 +133,8 @@ export default function ApoliceDetail() {
           {isMaster && <TabsTrigger value="repasses">Repasses</TabsTrigger>}
           <TabsTrigger value="historico">Histórico</TabsTrigger>
         </TabsList>
-        <TabsContent value="resumo" className="pt-4"><ApoliceSummaryTab summary={summary} policy={policy} canSeeCommission={isMaster} canSeeRate={canSeeRate} /></TabsContent>
-        <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} canSeeRate={canSeeRate} /></TabsContent>
+        <TabsContent value="resumo" className="pt-4"><ApoliceSummaryTab summary={summary} policy={policy} canSeeCommission={isMaster} /></TabsContent>
+        <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} /></TabsContent>
         {isMaster && (
           <TabsContent value="parcelas" className="pt-4"><ApoliceParcelasTab schedule={schedule} canEdit={canEdit} onEditStatus={editParcelaStatus} /></TabsContent>
         )}

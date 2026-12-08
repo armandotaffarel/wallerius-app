@@ -17,13 +17,13 @@ const Card = ({ label, value, tone = "default", raw = false }) => {
 
 // `canSeeCommission`: comissão, impostos, saldos e repasses só existem para
 // master/admin. Operadores, vendedores, revendas e prepostos veem apenas prêmios.
-export default function ApoliceSummaryTab({ summary, policy, canSeeCommission = false, canSeeRate = false }) {
+export default function ApoliceSummaryTab({ summary, policy, canSeeCommission = false }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Card label="Prêmio original (líq.)" value={summary.premio_original} />
         <Card label="Prêmio vigente atualizado" value={summary.premio_vigente} accent="accent" />
-        {canSeeRate && <Card label="% de comissão" raw value={policy?.commission_rate ? `${policy.commission_rate}%` : "—"} />}
+        <Card label="% de comissão" raw value={policy?.commission_rate ? `${policy.commission_rate}%` : "—"} />
         {canSeeCommission && (
           <>
             <Card label="Comissão original" value={summary.comissao_original} />

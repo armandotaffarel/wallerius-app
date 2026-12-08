@@ -27,8 +27,6 @@ export default function GestaoApolices() {
   // Comissão, saldo e repasses são exclusivos do master/admin: operadores,
   // vendedores, revendas e prepostos nunca veem cálculo de comissão.
   const canSeeCommission = ["master", "admin"].includes(userRole);
-  // Percentual trabalhado: visível ao time interno (master/admin/backoffice), nunca a vendedor/revenda/preposto.
-  const canSeeRate = ["master", "admin", "backoffice"].includes(userRole);
   const [policies, setPolicies] = useState([]);
   const [movements, setMovements] = useState([]);
   const [conciliations, setConciliations] = useState([]);
@@ -271,7 +269,7 @@ export default function GestaoApolices() {
                   <th className="text-left py-2.5 px-3">Fechamento</th>
                   <th className="text-right py-2.5 px-3">Prêmio orig.</th>
                   <th className="text-right py-2.5 px-3">Prêmio vig.</th>
-                  {canSeeRate && <th className="text-right py-2.5 px-3">% Com.</th>}
+                  <th className="text-right py-2.5 px-3">% Com.</th>
                   {canSeeCommission && (
                     <>
                       <th className="text-right py-2.5 px-3">Comissão orig.</th>
@@ -304,7 +302,7 @@ export default function GestaoApolices() {
                     </td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_original)}</td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_vigente)}</td>
-                    {canSeeRate && <td className="py-2.5 px-3 text-right text-muted-foreground">{p.commission_rate ? `${p.commission_rate}%` : "—"}</td>}
+                    <td className="py-2.5 px-3 text-right text-muted-foreground">{p.commission_rate ? `${p.commission_rate}%` : "—"}</td>
                     {canSeeCommission && (
                       <>
                         <td className="py-2.5 px-3 text-right">{fmtBRL(summary.comissao_original)}</td>
