@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { prepostoFieldsFromQuote } from '../../shared/policyPrepostos.ts';
 
 // Sincroniza a seguradora (e o ramo) do FECHAMENTO (Quote.closed_insurer) para a
 // APÓLICE correspondente, garantindo consistência total entre as duas fichas:
@@ -44,14 +45,33 @@ export default async function (req) {
     }
     const policyPlans = [];
     let policiesSynced = 0;
+    // Prepostos do processo: mantém a apólice alinhada ao fechamento (inclusive
+    // apólices criadas antes deste vínculo existir). Nunca apaga um preposto já
+    // gravado — só preenche/corrige quando o processo traz um valor.
+    const prepostos = prepostoFieldsFromQuote(quote);
+    const prepostoErrors = [];
     for (const pol of (policies || [])) {
       const patch = {};
       if ((pol.insurer || '') !== closedInsurer) patch.insurer = closedInsurer;
       if (insuranceLine && (pol.insurance_line || '') !== insuranceLine) patch.insurance_line = insuranceLine;
-      if (Object.keys(patch).length > 0) {
-        policyPlans.push({ policy_id: pol.id, policy_number: pol.policy_number, from: { insurer: pol.insurer, insurance_line: pol.insurance_line }, to: patch });
+      const prepostoPatch = {};
+      for (const [key, value] of Object.entries(prepostos)) {
+        if (value && (pol[key] || '') !== value) prepostoPatch[key] = value;
+      }
+      const changes = { ...patch, ...prepostoPatch };
+      if (Object.keys(changes).length > 0) {
+        policyPlans.push({ policy_id: pol.id, policy_number: pol.policy_number, from: { insurer: pol.insurer, insurance_line: pol.insurance_line }, to: changes });
         if (!dryRun) {
-          await svc.entities.Policy.update(pol.id, patch);
+          // A sincronia de seguradora/ramo nunca depende do vínculo de prepostos:
+          // se a gravação dos prepostos falhar, a apólice continua sincronizada.
+          if (Object.keys(patch).length > 0) await svc.entities.Policy.update(pol.id, patch);
+          if (Object.keys(prepostoPatch).length > 0) {
+            try {
+              await svc.entities.Policy.update(pol.id, prepostoPatch);
+            } catch (e) {
+              prepostoErrors.push({ policy_id: pol.id, error: e?.message || String(e) });
+            }
+          }
         }
         policiesSynced++;
       }
@@ -96,6 +116,7 @@ export default async function (req) {
       real_policies_found: (policies || []).length,
       policies_synced: policiesSynced,
       policy_plans: policyPlans,
+      preposto_errors: prepostoErrors,
       virtual_reconciled: virtualReconciled,
       virtual_plan: virtualPlan,
     });

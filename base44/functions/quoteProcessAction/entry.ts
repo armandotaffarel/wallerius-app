@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { nextProcessNumber } from '../../shared/quoteProcessNumber.ts';
+import { prepostoFieldsFromQuote } from '../../shared/policyPrepostos.ts';
 
 const now = () => new Date().toISOString();
 
@@ -751,6 +752,9 @@ Deno.serve(async (req) => {
             grupo_id,
             salesperson_email: quote.salesperson_email,
             salesperson_name: quote.salesperson_name || '',
+            // Prepostos do processo carimbados na apólice: é o que permite cada
+            // preposto enxergar (RLS) as apólices em que participa.
+            ...prepostoFieldsFromQuote(quote),
             status: 'active',
             commission_rate: quote.commission_rate_worked || 0,
             commission_value: quote.worked_commission || 0,

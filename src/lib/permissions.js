@@ -90,6 +90,8 @@ const ROLE_DEFAULTS = {
   preposto: {
     overview: ["read"],
     quotes: ["read","create","update"], tasks: ["read","create","update"],
+    // Somente leitura das apólices em que o preposto participa (RLS filtra os registros).
+    policies: ["read"], gestao_apolices: ["read"],
     sales_central: ["read"],
     propostas: ["read","create","update", "delete"]
   },
