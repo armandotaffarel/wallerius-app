@@ -121,7 +121,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi label="Prospects na base" value={prospectsCount ?? opps?.length ?? 0} sub="Relacionamentos e contas em acompanhamento" tone="blue" icon={Users} />
         <Kpi label="Visitas agendadas na semana" value={visitasSemana.length} sub={`Semana de ${fmtShort(mon)} a ${fmtShort(sun)}.`} tone="blue" icon={CalendarCheck} />
-        <Kpi label="Oportunidades em andamento" value={ativas.length} sub="O prospects aguardando abordagem" tone="green" icon={Layers} />
+        <Kpi label="Oportunidades em andamento" value={ativas.length} sub="Prospects aguardando abordagem" tone="green" icon={Layers} />
         <Kpi label="Retornos para hoje ou vencidos" value={proximasAcoes.length} sub="O com prazo vencido" tone="yellow" icon={AlertTriangle} />
       </div>
 

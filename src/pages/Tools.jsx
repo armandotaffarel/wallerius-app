@@ -37,7 +37,7 @@ const SCRIPTS = [
   { ramo: "rural", category: "Objeções", title: "É caro demais para minha safra", text: 'Entendo sua preocupação. Mas vamos calcular: com [X] hectares de soja a R$ [Y]/sc, uma frustração de 30% seria prejuízo de R$ [Z]. O seguro custa 3-5% disso. O custo de NÃO ter é muito maior.' },
   { ramo: "rural", category: "Abordagens", title: "Abordagem para dono de pivô novo", text: 'Você acabou de investir R$ [valor] no pivô. Esse equipamento trabalha 24h por dia na lavoura. O seguro de equipamentos agrícolas protege esse ativo com franquia mínima. Posso te mostrar em 5 minutos?' },
   { ramo: "rural", category: "Abordagens", title: "Primeiro contato via WhatsApp", text: 'Olá [nome], aqui é [vendedor] da [revenda]. Trabalho com seguros rurais e equipamentos agrícolas. Notei que você tem pivô em [cidade] — já pensou em proteger a lavoura dessa safra? Posso te apresentar uma cotação sem compromisso?' },
-  { ramo: "rural", category: "Fechamento", title: "Urgência de prazo de plantio", text: 'A cotação rural tem um prazo: após o início do plantio, muitas seguradoras não aceitam novas apólices. Para garantir cobertura essa safra, preciso das informações ainda esta semana.' },
+  { ramo: "rural", category: "Fechamento", title: "Urgência de prazo de plantio", text: 'A cotação rural tem um prazo: após o início do plantio, muitas seguradoras não aceitam novas apólices. Para garantir cobertura nesta safra, preciso das informações ainda esta semana.' },
   { ramo: "rural", category: "Conceitos", title: "Explicando o PSR (Subvenção)", text: 'O governo federal paga 40% do seu prêmio de seguro rural através do PSR. Isso significa que em uma apólice de R$ 5.000, você paga apenas R$ 3.000 — os outros R$ 2.000 o governo subsidia.' },
   // AUTO
   { ramo: "auto", category: "Abordagens", title: "Abordagem (Pesquisa - A PONTE)", text: 'Olá [nome]! Vi que você tem um [modelo do carro]. Como está a cobertura dele hoje — seguro, roubo/furto, terceiros? Posso fazer uma cotação sem compromisso e te mostrar as opções.' },
@@ -92,7 +92,7 @@ function ScriptsLibrary() {
         <Select value={ramoFilter} onValueChange={v => { setRamoFilter(v); setFilter("all"); }}>
           <SelectTrigger className="bg-muted/50 max-w-xs mt-1"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos os Ramos</SelectItem>
+            <SelectItem value="all">Todos os ramos</SelectItem>
             {RAMOS.map(r => <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>)}
           </SelectContent>
         </Select>

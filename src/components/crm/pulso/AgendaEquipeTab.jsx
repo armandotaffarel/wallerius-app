@@ -74,7 +74,7 @@ export default function AgendaEquipeTab({ tasks, opps, weekRef, setWeekRef, sell
         <div>
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Agenda da equipe</p>
           <h2 className="font-heading text-xl font-bold text-foreground">A semana de cada vendedor</h2>
-          <p className="text-sm text-muted-foreground mt-0.5">Visitas, contatos e tarefas em uma grade. Retornos previstos no cadastro aparesem como marcação, não como visita confirmada.</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Visitas, contatos e tarefas em uma grade. Retornos previstos no cadastro aparecem como marcação, não como visita confirmada.</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => move(-1)} className="h-8 w-8 rounded-md border border-border hover:bg-muted/40">‹</button>

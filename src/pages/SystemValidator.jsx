@@ -136,7 +136,7 @@ export default function SystemValidator() {
               <div className="bg-card border border-border rounded-xl p-5 shadow-soft">
                 <div className="flex items-center gap-2 mb-3">
                   <AlertTriangle className="h-4 w-4 text-destructive" />
-                  <h3 className="text-sm font-heading font-semibold text-foreground">Processos com erro — clique pra ajustar</h3>
+                  <h3 className="text-sm font-heading font-semibold text-foreground">Processos com erro — clique para ajustar</h3>
                 </div>
                 <div className="space-y-4">
                   {Object.entries(errorsByType).map(([type, items]) => (

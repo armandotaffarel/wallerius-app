@@ -238,7 +238,7 @@ export default function PresentationFormDialog({ open, onOpenChange, quote, base
         }) : [];
         const desc = keys.length
           ? `IA retornou apenas: ${keys.join(", ")}. O PDF pode não ser uma cotação de seguro (verifique se é uma proposta assinada/apólice).`
-          : "A IA não retornou nenhum campo. Verifique se o PDF não está protegido/scaneado e tente novamente.";
+          : "A IA não retornou nenhum campo. Verifique se o PDF não está protegido ou escaneado e tente novamente.";
         toast({
           title: "PDF lido, mas sem dados reconhecidos.",
           description: desc,

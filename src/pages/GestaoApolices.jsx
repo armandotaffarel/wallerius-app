@@ -214,15 +214,15 @@ export default function GestaoApolices() {
         </div>
         <Select value={fInsurer} onValueChange={(v) => setFInsurer(v === "all" ? "" : v)}>
           <SelectTrigger className="w-40 bg-muted/50 text-xs"><SelectValue placeholder="Seguradora" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Todas seguradoras</SelectItem>{insurers.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}</SelectContent>
+          <SelectContent><SelectItem value="all">Todas as seguradoras</SelectItem>{insurers.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={fLine} onValueChange={(v) => setFLine(v === "all" ? "" : v)}>
           <SelectTrigger className="w-36 bg-muted/50 text-xs"><SelectValue placeholder="Ramo" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Todos ramos</SelectItem>{lines.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
+          <SelectContent><SelectItem value="all">Todos os ramos</SelectItem>{lines.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={fStatus} onValueChange={(v) => setFStatus(v === "all" ? "" : v)}>
           <SelectTrigger className="w-44 bg-muted/50 text-xs"><SelectValue placeholder="Status da apólice" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Todos status</SelectItem>{Object.entries(STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+          <SelectContent><SelectItem value="all">Todos os status</SelectItem>{Object.entries(STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
         </Select>
         {canSeeCommission && (
           <>

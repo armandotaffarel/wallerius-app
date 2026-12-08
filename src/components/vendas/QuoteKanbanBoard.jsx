@@ -26,8 +26,8 @@ const COLUMNS = [
   { id: "enviada_vendedor",         title: "ENVIADA AO VENDEDOR",            dot: "bg-teal-500",     primary: "enviada_vendedor",         statuses: ["enviada_vendedor"] },
   { id: "proposta_apresentada",     title: "PROPOSTA APRESENTADA",           dot: "bg-chart-3",      primary: "proposta_apresentada",     statuses: ["proposta_apresentada", "em_negociacao", "revisao_solicitada"] },
   { id: "negociacao_fechada",       title: "NEGOCIAÇÃO FECHADA",             dot: "bg-secondary",    primary: "negociacao_fechada",       statuses: ["negociacao_fechada", "dados_fechamento_pendente", "aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "pendencia_transmissao", "transmitida", "apolice_emitida"] },
-  { id: "negocio_efetivado",        title: "NEGOCIO EFETIVADO",              dot: "bg-green-700",    primary: "negocio_efetivado",        statuses: ["negocio_efetivado"] },
-  { id: "negocio_perdido",          title: "NEGOCIO PERDIDO",                dot: "bg-destructive",  primary: "negocio_perdido",          statuses: ["negocio_perdido"] },
+  { id: "negocio_efetivado",        title: "NEGÓCIO EFETIVADO",              dot: "bg-green-700",    primary: "negocio_efetivado",        statuses: ["negocio_efetivado"] },
+  { id: "negocio_perdido",          title: "NEGÓCIO PERDIDO",                dot: "bg-destructive",  primary: "negocio_perdido",          statuses: ["negocio_perdido"] },
   { id: "cancelada",                title: "CANCELADA",                     dot: "bg-zinc-600",     primary: "cancelada",                statuses: ["cancelada"] },
 ];
 

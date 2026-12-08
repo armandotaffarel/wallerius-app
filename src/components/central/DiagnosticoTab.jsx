@@ -19,7 +19,7 @@ export default function DiagnosticoTab({ base, vendedores }) {
       </Link>)}</div>
     </section>
     <section className="bg-card border border-border rounded-xl p-5 space-y-2">
-      <h2 className="font-heading font-semibold text-foreground">Informações que vale passar a registrar</h2>
+      <h2 className="font-heading font-semibold text-foreground">Informações que vale a pena registrar</h2>
       <p className="text-sm text-muted-foreground">Origem do contato e data do primeiro retorno nas oportunidades; próxima ação e prazo em cada negociação; seguradora, vínculo com o processo e vigência em cada fechamento; telefone e região dos clientes. Esses campos já existem: priorize o preenchimento antes de criar novos cadastros.</p>
     </section>
   </div>;

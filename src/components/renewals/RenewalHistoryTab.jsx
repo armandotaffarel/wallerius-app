@@ -244,7 +244,7 @@ export default function RenewalHistoryTab() {
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="w-40 bg-muted/50 h-9 text-sm"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos status</SelectItem>
+            <SelectItem value="all">Todos os status</SelectItem>
             {STATUS_OPTIONS.map((s) => <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>)}
           </SelectContent>
         </Select>

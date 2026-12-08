@@ -117,7 +117,7 @@ export default function Cancelamentos() {
         <Select value={fInsurer} onValueChange={(v) => setFInsurer(v === "all" ? "" : v)}>
           <SelectTrigger className="w-44 bg-muted/50 text-sm"><SelectValue placeholder="Seguradora" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todas seguradoras</SelectItem>
+            <SelectItem value="all">Todas as seguradoras</SelectItem>
             {insurers.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
           </SelectContent>
         </Select>
