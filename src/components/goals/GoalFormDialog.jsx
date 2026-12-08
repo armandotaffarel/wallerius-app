@@ -138,9 +138,17 @@ export default function GoalFormDialog({ open, onOpenChange, goal, onSaved }) {
     const metrics = form.metrics
       .map((m) => ({ metric: m.metric, value: parseFloat(m.value) || 0 }))
       .filter((m) => m.value > 0 || m.metric === "conversion");
+    // Carimba a revenda dona da meta: é o que permite cada revenda ver apenas as metas da própria carteira.
+    const targetResellerId =
+      form.level === "reseller"
+        ? form.target_id
+        : form.level === "salesperson"
+          ? vendedores.find((v) => v.email === form.target_id)?.reseller_id || null
+          : null;
     const data = {
       type: form.type,
       level: form.level,
+      ...(targetResellerId ? { reseller_id: targetResellerId } : {}),
       metrics,
       // Compatibilidade: metric/value principais = primeira métrica.
       metric: metrics[0]?.metric || "premium",

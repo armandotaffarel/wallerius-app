@@ -44,9 +44,12 @@ export default function MetaProducaoDialog({ open, onOpenChange, level, target, 
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
+    // Carimba a revenda dona da meta (mesma regra do cadastro de metas).
+    const targetResellerId = level === "reseller" ? target?.id : target?.reseller_id || null;
     const data = {
       type: form.type,
       level,
+      ...(targetResellerId ? { reseller_id: targetResellerId } : {}),
       metric: form.metric,
       target_id: target?.id,
       target_name: target?.name,

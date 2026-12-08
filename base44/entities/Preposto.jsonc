@@ -108,14 +108,28 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         },
         {
-          "user_condition": {
-            "role": "gestor_grupo"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "gestor_grupo"
+              }
+            },
+            {
+              "data.grupo_id": "{{user.data.grupo_id}}"
+            }
+          ]
         },
         {
           "data.vendedor_email": "{{user.email}}"

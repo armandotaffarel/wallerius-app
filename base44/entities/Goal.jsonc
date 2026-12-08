@@ -110,7 +110,8 @@
       "type": "string"
     },
     "reseller_id": {
-      "type": "string"
+      "type": "string",
+      "description": "Revenda \u00e0 qual a meta pertence (carimbada no ato do registro). Permite que a revenda veja apenas as metas da pr\u00f3pria carteira."
     },
     "status": {
       "type": "string",
@@ -177,18 +178,20 @@
           ]
         },
         {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin_revenda"
+              }
+            },
+            {
+              "data.reseller_id": "{{user.data.reseller_id}}"
+            }
+          ]
         },
         {
           "user_condition": {
             "role": "master"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "gestor_grupo"
           }
         }
       ]

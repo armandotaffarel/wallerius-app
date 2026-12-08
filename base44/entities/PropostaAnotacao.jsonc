@@ -87,24 +87,10 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin_revenda"
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
-          "user_condition": {
-            "role": "gestor_grupo"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "vendedor"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "preposto"
-          }
+          "data.created_by_email": "{{user.email}}"
         }
       ]
     },
