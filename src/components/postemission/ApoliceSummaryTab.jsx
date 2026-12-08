@@ -1,6 +1,6 @@
 import { fmtBRL } from "@/lib/postEmission";
 
-const Card = ({ label, value, tone = "default" }) => {
+const Card = ({ label, value, tone = "default", raw = false }) => {
   const toneCls = {
     default: "text-foreground",
     positive: "text-secondary",
@@ -10,19 +10,20 @@ const Card = ({ label, value, tone = "default" }) => {
   return (
     <div className="bg-muted/30 border border-border rounded-xl p-4">
       <p className="text-[11px] text-muted-foreground uppercase tracking-wider">{label}</p>
-      <p className={`text-lg font-heading font-bold ${toneCls} mt-1`}>{fmtBRL(value)}</p>
+      <p className={`text-lg font-heading font-bold ${toneCls} mt-1`}>{raw ? value : fmtBRL(value)}</p>
     </div>
   );
 };
 
 // `canSeeCommission`: comissão, impostos, saldos e repasses só existem para
 // master/admin. Operadores, vendedores, revendas e prepostos veem apenas prêmios.
-export default function ApoliceSummaryTab({ summary, policy, canSeeCommission = false }) {
+export default function ApoliceSummaryTab({ summary, policy, canSeeCommission = false, canSeeRate = false }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Card label="Prêmio original (líq.)" value={summary.premio_original} />
         <Card label="Prêmio vigente atualizado" value={summary.premio_vigente} accent="accent" />
+        {canSeeRate && <Card label="% de comissão" raw value={policy?.commission_rate ? `${policy.commission_rate}%` : "—"} />}
         {canSeeCommission && (
           <>
             <Card label="Comissão original" value={summary.comissao_original} />
