@@ -127,18 +127,24 @@ export default function ApoliceDetail() {
         <TabsList>
           <TabsTrigger value="resumo">Resumo</TabsTrigger>
           <TabsTrigger value="dados">Dados</TabsTrigger>
-          <TabsTrigger value="parcelas">Parcelas</TabsTrigger>
-          <TabsTrigger value="comissoes">Comissões</TabsTrigger>
+          {isMaster && <TabsTrigger value="parcelas">Parcelas</TabsTrigger>}
+          {isMaster && <TabsTrigger value="comissoes">Comissões</TabsTrigger>}
           <TabsTrigger value="movimentacoes">Endossos e Cancelamentos</TabsTrigger>
-          <TabsTrigger value="repasses">Repasses</TabsTrigger>
+          {isMaster && <TabsTrigger value="repasses">Repasses</TabsTrigger>}
           <TabsTrigger value="historico">Histórico</TabsTrigger>
         </TabsList>
-        <TabsContent value="resumo" className="pt-4"><ApoliceSummaryTab summary={summary} policy={policy} /></TabsContent>
-        <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} /></TabsContent>
-        <TabsContent value="parcelas" className="pt-4"><ApoliceParcelasTab schedule={schedule} canEdit={canEdit} onEditStatus={editParcelaStatus} /></TabsContent>
-        <TabsContent value="comissoes" className="pt-4"><ApoliceComissoesTab conciliations={conciliations} canEdit={canEdit} onApprove={approveEntry} onReject={rejectEntry} onNewEntry={() => setDialog({ kind: "entry" })} /></TabsContent>
-        <TabsContent value="movimentacoes" className="pt-4"><ApoliceMovementsTab movements={movements} canEdit={isMaster} onNewMovement={() => setDialog({ kind: "movement", type: "endosso_aumento" })} /></TabsContent>
-        <TabsContent value="repasses" className="pt-4"><ApoliceRepassesTab passThroughs={passThroughs} policy={policy} user={user} summary={summary} canEdit={canEdit} onSave={load} /></TabsContent>
+        <TabsContent value="resumo" className="pt-4"><ApoliceSummaryTab summary={summary} policy={policy} canSeeCommission={isMaster} /></TabsContent>
+        <TabsContent value="dados" className="pt-4"><ApoliceDadosTab policy={policy} originQuote={originQuote} canSeeCommission={isMaster} /></TabsContent>
+        {isMaster && (
+          <TabsContent value="parcelas" className="pt-4"><ApoliceParcelasTab schedule={schedule} canEdit={canEdit} onEditStatus={editParcelaStatus} /></TabsContent>
+        )}
+        {isMaster && (
+          <TabsContent value="comissoes" className="pt-4"><ApoliceComissoesTab conciliations={conciliations} canEdit={canEdit} onApprove={approveEntry} onReject={rejectEntry} onNewEntry={() => setDialog({ kind: "entry" })} /></TabsContent>
+        )}
+        <TabsContent value="movimentacoes" className="pt-4"><ApoliceMovementsTab movements={movements} canEdit={isMaster} canSeeCommission={isMaster} onNewMovement={() => setDialog({ kind: "movement", type: "endosso_aumento" })} /></TabsContent>
+        {isMaster && (
+          <TabsContent value="repasses" className="pt-4"><ApoliceRepassesTab passThroughs={passThroughs} policy={policy} user={user} summary={summary} canEdit={canEdit} onSave={load} /></TabsContent>
+        )}
         <TabsContent value="historico" className="pt-4"><ApoliceHistoryTab auditLogs={auditLogs} timeline={[]} /></TabsContent>
       </Tabs>
 

@@ -24,6 +24,9 @@ const statusColor = (s) => ({
 export default function GestaoApolices() {
   const navigate = useNavigate();
   const { userRole } = useOutletContext();
+  // Comissão, saldo e repasses são exclusivos do master/admin: operadores,
+  // vendedores, revendas e prepostos nunca veem cálculo de comissão.
+  const canSeeCommission = ["master", "admin"].includes(userRole);
   const [policies, setPolicies] = useState([]);
   const [movements, setMovements] = useState([]);
   const [conciliations, setConciliations] = useState([]);
@@ -188,12 +191,16 @@ export default function GestaoApolices() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           <KPI label="Prêmio original" value={fmtBRL(pageTotals.premio_original)} />
           <KPI label="Prêmio vigente atualizado" value={fmtBRL(pageTotals.premio_vigente)} />
-          <KPI label="Comissão original" value={fmtBRL(pageTotals.comissao_original)} />
-          <KPI label="Comissão atualizada" value={fmtBRL(pageTotals.comissao_atualizada)} />
-          <KPI label="Comissão recebida" value={fmtBRL(pageTotals.comissao_recebida)} />
-          <KPI label="Saldo a receber (geral)" value={fmtBRL(pageTotals.saldo_a_receber)} />
-          <KPI label="Repasse liberado" value={fmtBRL(pageTotals.repasse_liberado)} />
-          <KPI label="Repasse pago" value={fmtBRL(pageTotals.repasse_pago)} />
+          {canSeeCommission && (
+            <>
+              <KPI label="Comissão original" value={fmtBRL(pageTotals.comissao_original)} />
+              <KPI label="Comissão atualizada" value={fmtBRL(pageTotals.comissao_atualizada)} />
+              <KPI label="Comissão recebida" value={fmtBRL(pageTotals.comissao_recebida)} />
+              <KPI label="Saldo a receber (geral)" value={fmtBRL(pageTotals.saldo_a_receber)} />
+              <KPI label="Repasse liberado" value={fmtBRL(pageTotals.repasse_liberado)} />
+              <KPI label="Repasse pago" value={fmtBRL(pageTotals.repasse_pago)} />
+            </>
+          )}
         </div>
         <p className="text-[11px] text-muted-foreground mt-1">
           Totais dos {paginated.length} registros exibidos nesta página · {filtered.length} apólice(s) no filtro atual · {totalPages} página(s).
@@ -217,20 +224,24 @@ export default function GestaoApolices() {
           <SelectTrigger className="w-44 bg-muted/50 text-xs"><SelectValue placeholder="Status da apólice" /></SelectTrigger>
           <SelectContent><SelectItem value="all">Todos status</SelectItem>{Object.entries(STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={fConcil} onValueChange={(v) => setFConcil(v === "all" ? "" : v)}>
-          <SelectTrigger className="w-44 bg-muted/50 text-xs"><SelectValue placeholder="Conciliação" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas</SelectItem>
-            <SelectItem value="conciliado">Conciliado</SelectItem>
-            <SelectItem value="parcial">Parcial</SelectItem>
-            <SelectItem value="nao_conciliado">Não conciliado</SelectItem>
-            <SelectItem value="divergencia">Com divergência</SelectItem>
-          </SelectContent>
-        </Select>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={onlyDivergence} onChange={(e) => setOnlyDivergence(e.target.checked)} />
-          Apenas divergências
-        </label>
+        {canSeeCommission && (
+          <>
+            <Select value={fConcil} onValueChange={(v) => setFConcil(v === "all" ? "" : v)}>
+              <SelectTrigger className="w-44 bg-muted/50 text-xs"><SelectValue placeholder="Conciliação" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas</SelectItem>
+                <SelectItem value="conciliado">Conciliado</SelectItem>
+                <SelectItem value="parcial">Parcial</SelectItem>
+                <SelectItem value="nao_conciliado">Não conciliado</SelectItem>
+                <SelectItem value="divergencia">Com divergência</SelectItem>
+              </SelectContent>
+            </Select>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={onlyDivergence} onChange={(e) => setOnlyDivergence(e.target.checked)} />
+              Apenas divergências
+            </label>
+          </>
+        )}
       </div>
 
       {fFechamento && (
@@ -258,14 +269,18 @@ export default function GestaoApolices() {
                   <th className="text-left py-2.5 px-3">Fechamento</th>
                   <th className="text-right py-2.5 px-3">Prêmio orig.</th>
                   <th className="text-right py-2.5 px-3">Prêmio vig.</th>
-                  <th className="text-right py-2.5 px-3">Comissão orig.</th>
-                  <th className="text-right py-2.5 px-3">Comissão atual.</th>
-                  <th className="text-right py-2.5 px-3">Recebida</th>
-                  <th className="text-right py-2.5 px-3">Estornada</th>
-                  <th className="text-right py-2.5 px-3">Saldo</th>
-                  <th className="text-right py-2.5 px-3">Rep. liberado</th>
-                  <th className="text-right py-2.5 px-3">Rep. pago</th>
-                  <th className="text-left py-2.5 px-3">Concil.</th>
+                  {canSeeCommission && (
+                    <>
+                      <th className="text-right py-2.5 px-3">Comissão orig.</th>
+                      <th className="text-right py-2.5 px-3">Comissão atual.</th>
+                      <th className="text-right py-2.5 px-3">Recebida</th>
+                      <th className="text-right py-2.5 px-3">Estornada</th>
+                      <th className="text-right py-2.5 px-3">Saldo</th>
+                      <th className="text-right py-2.5 px-3">Rep. liberado</th>
+                      <th className="text-right py-2.5 px-3">Rep. pago</th>
+                      <th className="text-left py-2.5 px-3">Concil.</th>
+                    </>
+                  )}
                   <th className="py-2.5 px-3"></th>
                 </tr>
               </thead>
@@ -286,14 +301,18 @@ export default function GestaoApolices() {
                     </td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_original)}</td>
                     <td className="py-2.5 px-3 text-right">{fmtBRL(summary.premio_vigente)}</td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(summary.comissao_original)}</td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(summary.comissao_prevista_atualizada)}</td>
-                    <td className="py-2.5 px-3 text-right text-secondary">{fmtBRL(summary.comissao_recebida)}</td>
-                    <td className="py-2.5 px-3 text-right text-destructive">{fmtBRL(summary.comissao_estornada)}</td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(summary.saldo_a_receber)}</td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(summary.repasse_liberado)}</td>
-                    <td className="py-2.5 px-3 text-right">{fmtBRL(summary.repasse_pago)}</td>
-                    <td className="py-2.5 px-3 text-xs">{divergencia ? <span className="text-destructive font-semibold">Divergência</span> : (summary.comissao_recebida > 0 && summary.saldo_a_receber <= 0 ? <span className="text-secondary">Conciliado</span> : "—")}</td>
+                    {canSeeCommission && (
+                      <>
+                        <td className="py-2.5 px-3 text-right">{fmtBRL(summary.comissao_original)}</td>
+                        <td className="py-2.5 px-3 text-right">{fmtBRL(summary.comissao_prevista_atualizada)}</td>
+                        <td className="py-2.5 px-3 text-right text-secondary">{fmtBRL(summary.comissao_recebida)}</td>
+                        <td className="py-2.5 px-3 text-right text-destructive">{fmtBRL(summary.comissao_estornada)}</td>
+                        <td className="py-2.5 px-3 text-right">{fmtBRL(summary.saldo_a_receber)}</td>
+                        <td className="py-2.5 px-3 text-right">{fmtBRL(summary.repasse_liberado)}</td>
+                        <td className="py-2.5 px-3 text-right">{fmtBRL(summary.repasse_pago)}</td>
+                        <td className="py-2.5 px-3 text-xs">{divergencia ? <span className="text-destructive font-semibold">Divergência</span> : (summary.comissao_recebida > 0 && summary.saldo_a_receber <= 0 ? <span className="text-secondary">Conciliado</span> : "—")}</td>
+                      </>
+                    )}
                     <td className="py-2.5 px-3 text-right"><ChevronRight className="h-4 w-4 text-muted-foreground" /></td>
                   </tr>
                 ))}
