@@ -66,6 +66,18 @@
       "type": "string",
       "description": "Nome do vendedor respons\u00e1vel"
     },
+    "preposto_email": {
+      "type": "string",
+      "description": "E-mail do preposto do processo (denormalizado do fechamento) \u2014 permite ao preposto enxergar a ap\u00f3lice"
+    },
+    "preposto1_vendedor_email": {
+      "type": "string",
+      "description": "E-mail do Preposto 1 vinculado ao fechamento"
+    },
+    "preposto2_vendedor_email": {
+      "type": "string",
+      "description": "E-mail do Preposto 2 vinculado ao fechamento"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -132,6 +144,15 @@
         },
         {
           "data.salesperson_email": "{{user.email}}"
+        },
+        {
+          "data.preposto_email": "{{user.email}}"
+        },
+        {
+          "data.preposto1_vendedor_email": "{{user.email}}"
+        },
+        {
+          "data.preposto2_vendedor_email": "{{user.email}}"
         },
         {
           "$and": [
