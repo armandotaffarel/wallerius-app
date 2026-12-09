@@ -4,31 +4,42 @@ import { Target, TrendingUp, Gauge, AlertTriangle } from "lucide-react";
 import SalesCentralKpi from "@/components/central/SalesCentralKpi";
 import Avatar from "@/components/central/Avatar";
 import StatusPill from "@/components/central/StatusPill";
-import { fmtBRL, businessDaysRemaining, MONTH_KEY } from "@/lib/salesCentralData";
+import { fmtBRL, sellerMatchesPolicy } from "@/lib/salesCentralData";
+import { periodPace, fechamentoMonth, isNovoNegocio } from "@/lib/goalPeriod";
+import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import FechamentosLista from "@/components/central/FechamentosLista";
 
 export default function MetasTab({ base, vendedores, metrics, isVendedor, user, periodMonths }) {
   const navigate = useNavigate();
 
-  // Negócios efetivamente fechados no período — a lista por trás dos números da meta.
+  // Negócios que compõem a meta: seguros novos efetivados no período (data do
+  // fechamento, sem renovações de carteira nem endossos) — mesma base da tela Metas.
   const fechamentos = useMemo(() => {
     const months = periodMonths || [];
-    return (base?.policies || []).filter((p) => months.includes(MONTH_KEY(p)));
-  }, [base, periodMonths]);
+    if (!months.length) return [];
+    return (base?.quotes || [])
+      .filter((q) => q.status === "negocio_efetivado" && isNovoNegocio(q))
+      .filter((q) => months.includes(fechamentoMonth(q)))
+      .filter((q) => (!vendedores || !vendedores.length ? true : vendedores.some((v) => sellerMatchesPolicy(q, v))))
+      .map((q) => ({
+        ...quoteToPolicyLike(q),
+        effectuated_at: q.effectuated_at || q.closing_coverage_start || q.updated_date,
+      }));
+  }, [base, periodMonths, vendedores]);
 
   const teamGoal = useMemo(() => metrics.reduce((s, m) => s + m.goalValue, 0), [metrics]);
-  const teamPremium = useMemo(() => metrics.reduce((s, m) => s + m.premium, 0), [metrics]);
+  const teamPremium = useMemo(() => metrics.reduce((s, m) => s + (m.goalPremium || 0), 0), [metrics]);
   const teamProjection = useMemo(() => metrics.reduce((s, m) => s + m.projection, 0), [metrics]);
   const achievement = teamGoal > 0 ? Math.round((teamPremium / teamGoal) * 100) : 0;
   const projAchievement = teamGoal > 0 ? Math.round((teamProjection / teamGoal) * 100) : 0;
   const gap = teamGoal - teamProjection;
-  const remainingDays = businessDaysRemaining();
+  const remainingDays = periodPace(periodMonths).remaining;
 
   const sorted = useMemo(() => [...metrics].sort((a, b) => b.achievement - a.achievement), [metrics]);
 
   const myMetric = isVendedor ? metrics[0] : null;
   const myGoal = myMetric?.goalValue || 0;
-  const myPremium = myMetric?.premium || 0;
+  const myPremium = myMetric?.goalPremium || 0;
   const myProjection = myMetric?.projection || 0;
   const myAchievement = myGoal > 0 ? Math.round((myPremium / myGoal) * 100) : 0;
   const myGap = myGoal - myProjection;
@@ -63,7 +74,7 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user, 
               </div>
             </div>
             <div className="p-3 bg-muted/30 rounded-lg text-xs text-muted-foreground">
-              <strong>Dias úteis restantes no mês:</strong> {remainingDays}. A projeção considera a média diária atual multiplicada pelos dias úteis restantes.
+              <strong>Dias úteis restantes no período:</strong> {remainingDays}. A projeção considera a média diária do período multiplicada pelos dias úteis restantes.
             </div>
           </div>
         )}
@@ -73,6 +84,7 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user, 
           vendedores={vendedores}
           title="Meus fechamentos no período"
           emptyText="Você ainda não tem negócios fechados no período selecionado."
+          dateKey="effectuated_at"
         />
       </div>
     );
@@ -105,7 +117,7 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user, 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-medium truncate">{m.vendedor.nickname || m.vendedor.full_name}</span>
-                  <span className="text-xs text-muted-foreground">{fmtBRL(m.premium)} / {fmtBRL(m.goalValue)}</span>
+                  <span className="text-xs text-muted-foreground">{fmtBRL(m.goalPremium)} / {fmtBRL(m.goalValue)}</span>
                 </div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden">
                   <div className={`h-full rounded-full transition-all ${m.achievement >= 100 ? "bg-secondary" : m.achievement >= 70 ? "bg-chart-3" : "bg-destructive"}`} style={{ width: `${Math.min(m.achievement, 100)}%` }} />
@@ -129,7 +141,7 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user, 
           <RitmoCard label="Abaixo do Ritmo" count={metrics.filter((m) => m.status === "abaixo_ritmo").length} total={metrics.length} tone="red" />
         </div>
         <div className="mt-4 p-3 bg-muted/30 rounded-lg text-xs text-muted-foreground">
-          <strong>Dias úteis restantes no mês:</strong> {remainingDays}. A projeção considera a média diária atual do vendedor multiplicada pelos dias úteis restantes — mesma base do Dashboard.
+          <strong>Dias úteis restantes no período:</strong> {remainingDays}. A projeção considera a média diária do período multiplicada pelos dias úteis restantes. A meta acompanha o período selecionado (meta trimestral no mês = 1/3 do alvo).
         </div>
       </div>
 
@@ -137,6 +149,7 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user, 
         policies={fechamentos}
         vendedores={vendedores}
         title="Fechamentos do período — negócios e clientes fechados"
+        dateKey="effectuated_at"
       />
     </div>
   );

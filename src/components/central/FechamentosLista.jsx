@@ -6,7 +6,7 @@ import { fmtBRL } from "@/lib/salesCentralData";
 const fmtDate = (d) =>
   d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("pt-BR") : "—";
 
-const dateOf = (p) =>
+const baseDateOf = (p) =>
   p.start_date || p.closing_coverage_start || p.effectuated_at || p.created_date;
 
 // Lista dos negócios efetivamente fechados (apólices emitidas + cotações efetivadas)
@@ -16,8 +16,10 @@ export default function FechamentosLista({
   vendedores,
   title = "Fechamentos do período",
   emptyText = "Nenhum negócio fechado no período.",
+  dateKey,
 }) {
   const navigate = useNavigate();
+  const dateOf = (p) => (dateKey ? p[dateKey] : baseDateOf(p));
 
   const nameByEmail = useMemo(() => {
     const map = new Map();

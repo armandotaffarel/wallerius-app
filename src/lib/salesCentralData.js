@@ -13,6 +13,12 @@ import {
   applyMovementsToPolicies,
 } from "@/lib/policyMovementEnricher";
 import { withRetry, batchedAll } from "@/lib/retry";
+import {
+  selectGoalForPeriod,
+  fechamentoMonth,
+  isNovoNegocio,
+  periodPace,
+} from "@/lib/goalPeriod";
 
 export const TERMINAL_QUOTE_STATUSES = [
   "apolice_emitida",
@@ -265,22 +271,37 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
   // Carga de atendimento = clientes + oportunidades abertas + pendências.
   const workload = clientsCount + openOpps.length + overdueTasks;
 
-  // Meta ativa do vendedor (Goal level=salesperson).
-  const goal = base.goals.find(
-    (g) =>
-      g.level === "salesperson" &&
-      g.target_id === email &&
-      g.status === "active" &&
-      g.metric === "premium"
-  );
-  const goalValue = goal ? safeNum(goal.value) : 0;
-  const achievement = goalValue > 0 ? Math.round((premium / goalValue) * 100) : 0;
+  // Meta do vendedor PARA O PERÍODO SELECIONADO (mensal, trimestral ou anual),
+  // com o alvo proporcional quando a meta cobre uma janela diferente da escolhida.
+  const goalSelection = selectGoalForPeriod(base.goals, email, periodKey);
+  const goalValue = goalSelection ? safeNum(goalSelection.value) : 0;
 
-  // Projeção: média diária × dias úteis restantes.
-  const elapsed = Math.max(businessDaysElapsed(), 1);
-  const dailyAvg = premium / elapsed;
-  const remaining = businessDaysRemaining();
-  const projection = premium + dailyAvg * remaining;
+  // Realizado da meta: seguros novos efetivados na janela (mesma base da tela Metas —
+  // data do fechamento, sem renovações de carteira nem endossos).
+  const periodMonthsList = Array.isArray(periodKey) ? periodKey : periodKey ? [periodKey] : null;
+  const goalPremium = base.quotes
+    .filter((q) => q.status === "negocio_efetivado" && isNovoNegocio(q))
+    .filter((q) => {
+      if (prepostoId && q.preposto_id === prepostoId) return true;
+      if (belongsToActivePreposto(q)) return false;
+      return (
+        q.salesperson_email === email ||
+        q.preposto_email === email ||
+        q.preposto1_vendedor_email === email ||
+        q.preposto2_vendedor_email === email
+      );
+    })
+    .filter((q) => (periodMonthsList ? periodMonthsList.includes(fechamentoMonth(q)) : true))
+    .reduce((s, q) => s + safeNum(q.total_premium || q.net_premium), 0);
+
+  const achievement = goalValue > 0 ? Math.round((goalPremium / goalValue) * 100) : 0;
+
+  // Projeção: média diária do período × dias úteis restantes DO PERÍODO.
+  const pace = periodPace(periodKey);
+  const elapsed = Math.max(pace.elapsed, 1);
+  const dailyAvg = goalPremium / elapsed;
+  const remaining = pace.remaining;
+  const projection = goalPremium + dailyAvg * remaining;
 
   const gap = goalValue - projection;
 
@@ -311,6 +332,10 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
     lastActivity,
     workload,
     goalValue,
+    goalPremium,
+    goalFactor: goalSelection ? goalSelection.factor : 1,
+    goalPeriod: goalSelection ? goalSelection.months : [],
+    periodRemaining: remaining,
     achievement,
     projection,
     gap,
@@ -344,7 +369,9 @@ export function computeTeamKpis(base, metrics, periodMonths) {
   const conversion = eligible > 0 ? Math.round((closedDeals / eligible) * 100) : 0;
 
   const teamGoal = metrics.reduce((s, m) => s + m.goalValue, 0);
-  const achievement = teamGoal > 0 ? Math.round((premium / teamGoal) * 100) : 0;
+  // Atingimento da meta usa a mesma base da meta (seguros novos fechados no período).
+  const goalPremium = metrics.reduce((s, m) => s + (m.goalPremium || 0), 0);
+  const achievement = teamGoal > 0 ? Math.round((goalPremium / teamGoal) * 100) : 0;
   const projection = metrics.reduce((s, m) => s + m.projection, 0);
   const gap = teamGoal - projection;
 
