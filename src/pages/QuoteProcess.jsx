@@ -98,6 +98,7 @@ export default function QuoteProcess() {
         onFinalize={() => { const reason = prompt("Motivo da finalização (opcional):"); if (reason !== null) invoke("force_finalize", { reason }); }}
         onReopen={() => { if (confirm("Reabrir este processo? Ele voltará ao status anterior à finalização.")) invoke("reopen"); }}
         canReassignSalesperson={isOperator}
+        canSeeCommission={isMaster}
         onReassignSalesperson={(data) => invoke("reassign_salesperson", data)}
       />
 

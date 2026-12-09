@@ -229,7 +229,7 @@ export async function exportQuoteClientPdf(quote, proposals = []) {
 }
 
 // PDF interno com o detalhamento completo do processo, para uso da equipe Wallerius.
-export async function exportQuotePdf(quote, proposals = []) {
+export async function exportQuotePdf(quote, proposals = [], { includeCommission = false } = {}) {
   const [agroLogo, segurosLogo] = await Promise.all([
     loadImageAsDataUrl(AGRO_LOGO_URL),
     loadImageAsDataUrl(SEGUROS_LOGO_URL),
@@ -298,8 +298,10 @@ export async function exportQuotePdf(quote, proposals = []) {
   addLine("Prêmio Estimado", fmtMoney(quote.premium_estimate));
   addLine("Prêmio Líquido", quote.net_premium ? fmtMoney(quote.net_premium) : null);
   addLine("Prêmio Total", quote.total_premium ? fmtMoney(quote.total_premium) : null);
-  addLine("Comissão Trabalhada", quote.worked_commission ? fmtMoney(quote.worked_commission) : null);
-  addLine("% Comissão Trabalhada", quote.commission_rate_worked ? `${quote.commission_rate_worked}%` : null);
+  if (includeCommission) {
+    addLine("Comissão Trabalhada", quote.worked_commission ? fmtMoney(quote.worked_commission) : null);
+    addLine("% Comissão Trabalhada", quote.commission_rate_worked ? `${quote.commission_rate_worked}%` : null);
+  }
   if (accepted) {
     addLine("Franquia", accepted.deductible);
     addLine("Coberturas", accepted.coverages);

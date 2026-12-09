@@ -142,7 +142,7 @@ export default function SalespersonProfile() {
           <TabsTrigger value="resumo">Resumo</TabsTrigger>
         </TabsList>
         <TabsContent value="resumo" className="mt-4">
-          <ProfileSummaryTab vendedor={vendedor} base={base} metric={metric} opps={opps} tasks={tasks} clients={clients} isVendedor={isVendedor} />
+          <ProfileSummaryTab vendedor={vendedor} base={base} metric={metric} opps={opps} tasks={tasks} clients={clients} isVendedor={isVendedor} canSeeCommission={userRole === "master"} />
         </TabsContent>
       </Tabs>
     </div>

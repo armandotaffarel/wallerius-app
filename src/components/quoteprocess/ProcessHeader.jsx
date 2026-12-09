@@ -6,14 +6,14 @@ import { exportQuotePdf } from "@/lib/exportQuotePdf";
 import { formatDateTimeBR as fmtDate } from "@/lib/dateFormat";
 import ProcessResponsibleFields from "@/components/quoteprocess/ProcessResponsibleFields";
 
-export default function ProcessHeader({ quote, proposals = [], onFinalize, onReopen, busy, canReassignSalesperson, onReassignSalesperson }) {
+export default function ProcessHeader({ quote, proposals = [], onFinalize, onReopen, busy, canReassignSalesperson, onReassignSalesperson, canSeeCommission = false }) {
   const [exportingPdf, setExportingPdf] = useState(false);
 
   if (!quote) return null;
 
   const handleExportPdf = async () => {
     setExportingPdf(true);
-    await exportQuotePdf(quote, proposals);
+    await exportQuotePdf(quote, proposals, { includeCommission: canSeeCommission });
     setExportingPdf(false);
   };
 

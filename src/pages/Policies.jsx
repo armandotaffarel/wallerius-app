@@ -172,7 +172,7 @@ export default function Policies() {
       "Fim Vigência": p.end_date || "",
       "Status": p.status || "",
       "Taxa Comissão (%)": p.commission_rate || 0,
-      "Valor Comissão": p.commission_value || 0,
+      ...(canSeeValues ? { "Valor Comissão": p.commission_value || 0 } : {}),
       "Vendedor": p.salesperson_email || "",
     }));
     exportToCsv(`apolices_${new Date().toISOString().slice(0, 10)}.csv`, rows);
