@@ -20,12 +20,14 @@ export default function MetasTab({ base, vendedores, metrics, isVendedor, user, 
     return (base?.quotes || [])
       .filter((q) => q.status === "negocio_efetivado" && isNovoNegocio(q))
       .filter((q) => months.includes(fechamentoMonth(q)))
-      .filter((q) => (!vendedores || !vendedores.length ? true : vendedores.some((v) => sellerMatchesPolicy(q, v))))
+      // Sem vendedores na lista, o vendedor não deve ver a produção da equipe
+      // (o master continua vendo tudo, pois a base dele não é recortada).
+      .filter((q) => (!vendedores || !vendedores.length ? !isVendedor : vendedores.some((v) => sellerMatchesPolicy(q, v))))
       .map((q) => ({
         ...quoteToPolicyLike(q),
         effectuated_at: q.effectuated_at || q.closing_coverage_start || q.updated_date,
       }));
-  }, [base, periodMonths, vendedores]);
+  }, [base, periodMonths, vendedores, isVendedor]);
 
   const teamGoal = useMemo(() => metrics.reduce((s, m) => s + m.goalValue, 0), [metrics]);
   const teamPremium = useMemo(() => metrics.reduce((s, m) => s + (m.goalPremium || 0), 0), [metrics]);

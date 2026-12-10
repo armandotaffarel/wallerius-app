@@ -20,22 +20,25 @@ import ProfileSummaryTab from "@/components/central/ProfileSummaryTab";
 
 // Carrega apenas os dados do vendedor específico (leve — filtra no servidor, sem carregar tudo).
 async function loadVendedorBase(email) {
-  const [policiesRaw, quotesByEmail, quotesByPreposto, clientsRaw, tasksRaw, opportunitiesRaw, goalsRaw, resellersRaw] =
+  // O vendedor pode participar do processo como vendedor, preposto ou Preposto 1/2.
+  // Todas as formas de vínculo entram na carga — antes só o e-mail de vendedor era
+  // consultado e o perfil de um preposto abria sem nenhuma produção.
+  const vinculos = [
+    { salesperson_email: email },
+    { preposto_email: email },
+    { preposto1_vendedor_email: email },
+    { preposto2_vendedor_email: email },
+  ];
+  const [policiesRaw, quotesRaw, clientsRaw, tasksRaw, opportunitiesRaw, goalsRaw, resellersRaw] =
     await Promise.all([
-      base44.entities.Policy.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
-      base44.entities.Quote.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
-      base44.entities.Quote.filter({ preposto_email: email }, "-created_date", 200).catch(() => []),
+      base44.entities.Policy.filter({ $or: vinculos }, "-created_date", 500).catch(() => []),
+      base44.entities.Quote.filter({ $or: vinculos }, "-created_date", 500).catch(() => []),
       base44.entities.Client.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
       base44.entities.Task.filter({ assignee_email: email }, "-created_date", 500).catch(() => []),
       base44.entities.CRMOpportunity.filter({ salesperson_email: email }, "-created_date", 500).catch(() => []),
       base44.entities.Goal.list("-created_date", 100).catch(() => []),
       base44.entities.Reseller.list("name", 200).catch(() => []),
     ]);
-
-  // Merge quotes por vendedor + preposto (dedup por id)
-  const quoteMap = new Map();
-  [...quotesByEmail, ...quotesByPreposto].forEach((q) => quoteMap.set(q.id, q));
-  const quotesRaw = [...quoteMap.values()];
 
   const effectuatedAsPolicies = quotesRaw
     .filter((q) => q.status === "negocio_efetivado")

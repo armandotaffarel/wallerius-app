@@ -66,7 +66,9 @@ function monthKeyFromDate(d) {
 export default function SalesCentral() {
   const { user } = useOutletContext() || {};
   const userRole = user?.role;
-  const isVendedor = ["vendedor", "preposto"].includes(userRole);
+  // Revenda tem exatamente as mesmas permissões de um vendedor (permissions.js) e o
+  // item já aparece no menu — negar a tela aqui deixava o menu apontando para "acesso restrito".
+  const isVendedor = ["vendedor", "preposto", "revenda"].includes(userRole);
   const isMaster = ["master", "admin"].includes(userRole);
   const [loading, setLoading] = useState(true);
   const [base, setBase] = useState(null);
@@ -117,12 +119,31 @@ export default function SalesCentral() {
     [vendedores]
   );
 
-  // Seleção individual de vendedor: o filtro do topo restringe a equipe visível
-  // (indicadores, tabela, ranking e abas) a um único vendedor.
+  // Registro do próprio usuário na lista de vendedores — traz o preposto_id quando
+  // existe, permitindo casar a produção por preposto_id além do e-mail.
+  const meSeller = useMemo(() => {
+    if (!user?.email) return null;
+    return vendedores.find((v) => v.email === user.email)
+      || { email: user.email, full_name: user.full_name, nickname: user.nickname };
+  }, [vendedores, user]);
+
+  // Seleção individual de vendedor, busca e região: os filtros do topo restringem a
+  // equipe visível (indicadores, tabela, ranking e abas).
   const vendedoresVisiveis = useMemo(() => {
-    if (vendedorFilter === "todos") return vendedores;
-    return vendedores.filter((v) => v.email === vendedorFilter);
-  }, [vendedores, vendedorFilter]);
+    let list = vendedorFilter === "todos" ? vendedores : vendedores.filter((v) => v.email === vendedorFilter);
+    const term = search.trim().toLowerCase();
+    if (term) {
+      list = list.filter((v) => [v.nickname, v.full_name, v.email]
+        .some((x) => String(x || "").toLowerCase().includes(term)));
+    }
+    if (regiaoFilter !== "todas" && base) {
+      const emailsNaRegiao = new Set(
+        base.clients.filter((c) => c.state === regiaoFilter && c.salesperson_email).map((c) => c.salesperson_email)
+      );
+      list = list.filter((v) => emailsNaRegiao.has(v.email));
+    }
+    return list;
+  }, [vendedores, vendedorFilter, search, regiaoFilter, base]);
 
   const metrics = useMemo(() => {
     if (!base || !vendedoresVisiveis.length) return [];
@@ -134,12 +155,15 @@ export default function SalesCentral() {
   const scopedBase = useMemo(() => {
     if (!base) return base;
     let scoped = base;
-    if (isVendedor && user?.email) {
-      const email = user.email;
+    if (isVendedor && meSeller) {
+      const email = user?.email;
+      // Mesma regra de atribuição das métricas (e-mail do vendedor + preposto por
+      // ID/e-mail). Antes só o salesperson_email entrava: prepostos e revendas viam
+      // "Meu Prêmio" zerado mesmo com produção registrada.
       scoped = {
         ...scoped,
-        policies: scoped.policies.filter((p) => p.salesperson_email === email),
-        quotes: scoped.quotes.filter((q) => q.salesperson_email === email || q.preposto_email === email || q.preposto1_vendedor_email === email || q.preposto2_vendedor_email === email),
+        policies: scoped.policies.filter((p) => sellerMatchesPolicy(p, meSeller)),
+        quotes: scoped.quotes.filter((q) => sellerMatchesPolicy(q, meSeller)),
         tasks: scoped.tasks.filter((t) => t.assignee_email === email),
         opportunities: scoped.opportunities.filter((o) => o.salesperson_email === email),
         clients: scoped.clients.filter((c) => c.salesperson_email === email),
@@ -161,8 +185,20 @@ export default function SalesCentral() {
         goals: scoped.goals.filter((g) => g.level === "salesperson" && g.target_id === sel.email),
       };
     }
+    // Busca livre e região restringem a carteira visível nas abas.
+    const term = search.trim().toLowerCase();
+    if (term) {
+      scoped = {
+        ...scoped,
+        clients: scoped.clients.filter((c) => String(c.name || "").toLowerCase().includes(term)),
+        opportunities: scoped.opportunities.filter((o) => String(o.client_name || "").toLowerCase().includes(term)),
+      };
+    }
+    if (regiaoFilter !== "todas") {
+      scoped = { ...scoped, clients: scoped.clients.filter((c) => c.state === regiaoFilter) };
+    }
     return scoped;
-  }, [base, isVendedor, user, vendedorFilter, vendedores]);
+  }, [base, isVendedor, meSeller, user, vendedorFilter, vendedores, search, regiaoFilter]);
 
   const teamKpis = useMemo(() => (scopedBase ? computeTeamKpis(scopedBase, metrics, periodMonths) : null), [scopedBase, metrics, periodMonths]);
 
@@ -245,7 +281,7 @@ export default function SalesCentral() {
         </TabsContent>
         {isMaster && (
           <TabsContent value="equipe" className="mt-4">
-            <EquipeTab base={base} vendedores={vendedores} metrics={metrics} />
+            <EquipeTab base={scopedBase} vendedores={vendedoresVisiveis} metrics={metrics} />
           </TabsContent>
         )}
         <TabsContent value="rotina" className="mt-4">
@@ -255,7 +291,7 @@ export default function SalesCentral() {
           <MetasTab base={scopedBase} vendedores={vendedoresVisiveis} metrics={metrics} isVendedor={isVendedor} user={user} periodMonths={periodMonths} />
         </TabsContent>
         <TabsContent value="alertas" className="mt-4">
-          <AlertasTab base={scopedBase} vendedores={vendedores} isVendedor={isVendedor} isMaster={isMaster} user={user} />
+          <AlertasTab base={scopedBase} vendedores={vendedores} isVendedor={isVendedor} isMaster={isMaster} user={user} scopeEmail={vendedorFilter !== "todos" ? vendedorFilter : null} />
         </TabsContent>
         <TabsContent value="anotacoes" className="mt-4">
           <VendedorNotasTab user={user} vendedores={vendedores} isMaster={isMaster} />

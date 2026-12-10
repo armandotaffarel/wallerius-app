@@ -119,10 +119,10 @@ export default function VendedorNotasTab({ user, vendedores, isMaster }) {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           {isMaster && (
-            <Select value={selectedVendedor} onValueChange={setSelectedVendedor}>
+            <Select value={selectedVendedor || "todos"} onValueChange={(v) => setSelectedVendedor(v === "todos" ? "" : v)}>
               <SelectTrigger className="w-56 h-8 text-xs"><SelectValue placeholder="Todos os vendedores" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={null}>Todos os vendedores</SelectItem>
+                <SelectItem value="todos">Todos os vendedores</SelectItem>
                 {vendedores.map(v => <SelectItem key={v.email} value={v.email}>{v.nickname || v.full_name || v.email}</SelectItem>)}
               </SelectContent>
             </Select>

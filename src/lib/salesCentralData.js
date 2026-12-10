@@ -71,7 +71,9 @@ export async function fetchVendedores() {
     ]);
     const users = res?.users || res?.data?.users || [];
     const fromUsers = (users)
-      .filter((u) => u.status !== "inativo")
+      // O status do User é "active"/"inactive"; o preposto usa "ativo"/"inativo".
+      // Comparar só com "inativo" mantinha usuários inativos na equipe.
+      .filter((u) => !["inativo", "inactive"].includes(String(u.status || "").toLowerCase()))
       .map((u) => ({
         id: u.id,
         email: u.email,
@@ -97,23 +99,31 @@ export async function fetchVendedores() {
         is_preposto: true,
         preposto_id: p.id,
       }));
-    // Merge: vendedores cadastrados por e-mail + prepostos por ID. Evita duplicar
-    // preposto que já tem cadastro (e-mail bate com um usuário).
-    const seenEmails = new Set();
-    const seenPrepostoIds = new Set();
+    // Merge: vendedores cadastrados por e-mail + prepostos por ID. Quando o preposto
+    // já tem cadastro (mesmo e-mail de um usuário), o preposto_id é anexado ao próprio
+    // usuário. Antes o preposto era simplesmente descartado, o preposto_id saía do
+    // conjunto de produção reivindicada e o mesmo fechamento contava duas vezes
+    // (para o vendedor por e-mail e para o preposto).
+    const byEmail = new Map();
     const merged = [];
-    for (const v of [...fromUsers, ...fromPrepostos]) {
-      if (v.is_preposto) {
-        if (seenPrepostoIds.has(v.preposto_id)) continue;
-        seenPrepostoIds.add(v.preposto_id);
-        // Se o e-mail do preposto já bate com um usuário cadastrado, pula o preposto
-        if (v.email && !v.email.startsWith("preposto:") && seenEmails.has(v.email.toLowerCase())) continue;
-        merged.push(v);
-      } else {
-        if (v.email && seenEmails.has(v.email.toLowerCase())) continue;
-        if (v.email) seenEmails.add(v.email.toLowerCase());
-        merged.push(v);
+    for (const v of fromUsers) {
+      const key = String(v.email || "").toLowerCase();
+      if (key && byEmail.has(key)) continue;
+      if (key) byEmail.set(key, v);
+      merged.push(v);
+    }
+    const seenPrepostoIds = new Set();
+    for (const p of fromPrepostos) {
+      if (seenPrepostoIds.has(p.preposto_id)) continue;
+      seenPrepostoIds.add(p.preposto_id);
+      const key = String(p.email || "").toLowerCase();
+      const existing = key && !key.startsWith("preposto:") ? byEmail.get(key) : null;
+      if (existing) {
+        existing.preposto_id = p.preposto_id;
+        existing.is_preposto = true;
+        continue;
       }
+      merged.push(p);
     }
     return merged;
   } catch (e) {
@@ -228,9 +238,13 @@ export function computeVendedorMetrics(base, vendedor, periodKey, claimedPrepost
       if (TERMINAL_QUOTE_STATUSES.includes(q.status)) return false;
       if (prepostoId && q.preposto_id === prepostoId) return true;
       if (belongsToActivePreposto(q)) return false;
+      // Mesmos vínculos usados para as apólices (inclui Preposto 1 e 2), senão o
+      // vendedor via a produção no prêmio mas não a cotação em aberto correspondente.
       return (
-        (q.salesperson_email === email || q.preposto_email === email) &&
-        !TERMINAL_QUOTE_STATUSES.includes(q.status)
+        q.salesperson_email === email ||
+        q.preposto_email === email ||
+        q.preposto1_vendedor_email === email ||
+        q.preposto2_vendedor_email === email
       );
     }
   ).length;
