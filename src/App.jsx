@@ -43,6 +43,10 @@ import Cancelamentos from './pages/Cancelamentos';
 import Vinculacoes from './pages/Vinculacoes';
 import SystemValidator from './pages/SystemValidator';
 import OAuthConsent from './pages/OAuthConsent';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
@@ -139,6 +143,10 @@ function App() {
         <Router>
           <Routes>
             <Route path="/oauth/consent" element={<OAuthConsent />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<AuthenticatedApp />} />
           </Routes>
         </Router>
