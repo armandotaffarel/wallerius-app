@@ -132,8 +132,8 @@ export default function OverviewTab({ base, vendedores, metrics, teamKpis, range
                     // resolvem no userMap do Closings. Filtramos pelo preposto_id,
                     // que é como a produção é atribuída nos registros de fechamento.
                     const closingUrl = isPreposto && prepostoId
-                      ? `/closings?preposto_id=${encodeURIComponent(prepostoId)}&period=this_month`
-                      : `/closings?seller=${encodeURIComponent(m.email)}&period=this_month`;
+                      ? `/fechamentos?preposto_id=${encodeURIComponent(prepostoId)}&period=this_month`
+                      : `/fechamentos?seller=${encodeURIComponent(m.email)}&period=this_month`;
                     return (
                     <tr key={m.email} className="border-t border-border/60 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(closingUrl)} title="Ver fechamentos do mês deste vendedor">
                       <td className="px-4 py-2.5">

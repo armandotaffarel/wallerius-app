@@ -20,7 +20,7 @@ export default function CrmVisitsSummary({ tasks, opps }) {
       <CrmKpiCard label="Compromissos hoje" value={compromissosHoje.length} sub="agendados, não concluídos" tone="blue" icon={Calendar} />
       <CrmKpiCard label="Realizados hoje" value={realizadosHoje.length} sub="concluídos na data" tone="green" icon={CheckCircle2} />
       <CrmKpiCard label="Retornos vencidos" value={vencidos.length} sub="ativos sem retorno" tone="orange" icon={AlertTriangle} />
-      <CrmKpiCard label="Meta de visitas" value="A configurar" sub="em /goals" tone="purple" icon={Target} />
+      <CrmKpiCard label="Meta de visitas" value="A configurar" sub="em /metas" tone="purple" icon={Target} />
     </div>
   );
 }

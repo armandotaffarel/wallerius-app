@@ -67,7 +67,7 @@ export default function OpportunityCard({ opp, onEdit, onDelete, onCreateQuote, 
       {(isReady || hasQuote) && (
         <div className="mt-2 pt-2 border-t border-border/40">
           {hasQuote ? (
-            <Button size="sm" variant="outline" className="w-full h-7 text-[11px]" onClick={(e) => { e.stopPropagation(); navigate(`/quote-process?id=${opp.quotation_id}`); }}>
+            <Button size="sm" variant="outline" className="w-full h-7 text-[11px]" onClick={(e) => { e.stopPropagation(); navigate(`/processo-cotacao?id=${opp.quotation_id}`); }}>
               <ExternalLink className="h-3 w-3 mr-1.5" /> Abrir cotação
             </Button>
           ) : (

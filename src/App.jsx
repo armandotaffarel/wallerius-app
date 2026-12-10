@@ -9,6 +9,7 @@ import AppLayout from './components/layout/AppLayout';
 import HomeRoute from './pages/HomeRoute';
 import MasterOnlyRoute from './components/layout/MasterOnlyRoute';
 import RouteGuard from './components/layout/RouteGuard';
+import LegacyRedirect from './components/layout/LegacyRedirect';
 import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import Policies from './pages/Policies';
@@ -91,42 +92,66 @@ const AuthenticatedApp = () => {
       <Route element={<RouteGuard />}>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/dashboard" element={<MasterOnlyRoute><Dashboard /></MasterOnlyRoute>} />
-        <Route path="/clients" element={<Clients />} />
-        <Route path="/policies" element={<Policies />} />
-        <Route path="/quotes" element={<Quotes />} />
-        <Route path="/renewals" element={<Renewals />} />
+        <Route path="/clientes" element={<Clients />} />
+        <Route path="/apolices" element={<Policies />} />
+        <Route path="/cotacoes" element={<Quotes />} />
+        <Route path="/renovacoes" element={<Renewals />} />
         <Route path="/renovacoes-empresariais" element={<RenovationList />} />
         <Route path="/renovacoes-empresariais/:id" element={<RenovationDetail />} />
-        <Route path="/commissions" element={<Commissions />} />
-        <Route path="/resellers" element={<Resellers />} />
-        <Route path="/salespeople" element={<Salespeople />} />
-        <Route path="/users" element={<Users />} />
+        <Route path="/comissoes" element={<Commissions />} />
+        <Route path="/revendas" element={<Resellers />} />
+        <Route path="/vendedores" element={<Salespeople />} />
+        <Route path="/usuarios" element={<Users />} />
         <Route path="/rural" element={<RuralInsurance />} />
-        <Route path="/performance-junior" element={<VendedoresPerformanceJunior />} />
+        <Route path="/performance-vendedores" element={<VendedoresPerformanceJunior />} />
         <Route path="/central-vendedores" element={<SalesCentral />} />
         <Route path="/central-vendedores/vendedor/:email" element={<SalespersonProfile />} />
         <Route path="/revenda" element={<Navigate to="/" replace />} />
         <Route path="/crm" element={<CrmOperacao />} />
         <Route path="/crm/dashboard" element={<CrmDashboard />} />
-        <Route path="/clientes" element={<ClientProcesses />} />
-        <Route path="/clientes/:id" element={<ClientProcesses />} />
-        <Route path="/goals" element={<Goals />} />
-        <Route path="/metas-producao" element={<Navigate to="/goals" replace />} />
-        <Route path="/trainings" element={<Trainings />} />
-        <Route path="/tools" element={<Tools />} />
-        <Route path="/reports" element={<Reports />} />
-        <Route path="/tasks" element={<Navigate to="/crm" replace />} />
-        <Route path="/insurance-lines" element={<InsuranceLines />} />
-        <Route path="/insurers" element={<Insurers />} />
-        <Route path="/documents" element={<Documents />} />
-        <Route path="/quote-process" element={<QuoteProcess />} />
-        <Route path="/closings" element={<Closings />} />
+        <Route path="/processos-clientes" element={<ClientProcesses />} />
+        <Route path="/processos-clientes/:id" element={<ClientProcesses />} />
+        <Route path="/metas" element={<Goals />} />
+        <Route path="/treinamentos" element={<Trainings />} />
+        <Route path="/ferramentas" element={<Tools />} />
+        <Route path="/relatorios" element={<Reports />} />
+        <Route path="/tarefas" element={<Navigate to="/crm" replace />} />
+        <Route path="/ramos" element={<InsuranceLines />} />
+        <Route path="/seguradoras" element={<Insurers />} />
+        <Route path="/documentos" element={<Documents />} />
+        <Route path="/processo-cotacao" element={<QuoteProcess />} />
+        <Route path="/fechamentos" element={<Closings />} />
         <Route path="/gestao-apolices" element={<MasterOnlyRoute><GestaoApolices /></MasterOnlyRoute>} />
         <Route path="/gestao-apolices/:id" element={<MasterOnlyRoute><ApoliceDetail /></MasterOnlyRoute>} />
         <Route path="/cancelamentos" element={<Cancelamentos />} />
         <Route path="/vinculacoes" element={<Vinculacoes />} />
-        <Route path="/system-validator" element={<SystemValidator />} />
-        <Route path="/vendas-kanban" element={<Navigate to="/quotes" replace />} />
+        <Route path="/validador" element={<SystemValidator />} />
+
+        {/* Endereços antigos em inglês: mantidos para não quebrar links de e-mails,
+            notificações e favoritos, sempre levando ao endereço em português. */}
+        <Route path="/quotes" element={<LegacyRedirect to="/cotacoes" />} />
+        <Route path="/quote-process" element={<LegacyRedirect to="/processo-cotacao" />} />
+        <Route path="/policies" element={<LegacyRedirect to="/apolices" />} />
+        <Route path="/renewals" element={<LegacyRedirect to="/renovacoes" />} />
+        <Route path="/documents" element={<LegacyRedirect to="/documentos" />} />
+        <Route path="/goals" element={<LegacyRedirect to="/metas" />} />
+        <Route path="/metas-producao" element={<Navigate to="/metas" replace />} />
+        <Route path="/performance-junior" element={<LegacyRedirect to="/performance-vendedores" />} />
+        <Route path="/clients" element={<LegacyRedirect to="/clientes" />} />
+        <Route path="/clientes/:id" element={<ClientProcesses />} />
+        <Route path="/insurance-lines" element={<LegacyRedirect to="/ramos" />} />
+        <Route path="/insurers" element={<LegacyRedirect to="/seguradoras" />} />
+        <Route path="/system-validator" element={<LegacyRedirect to="/validador" />} />
+        <Route path="/closings" element={<LegacyRedirect to="/fechamentos" />} />
+        <Route path="/commissions" element={<LegacyRedirect to="/comissoes" />} />
+        <Route path="/reports" element={<LegacyRedirect to="/relatorios" />} />
+        <Route path="/trainings" element={<LegacyRedirect to="/treinamentos" />} />
+        <Route path="/tools" element={<LegacyRedirect to="/ferramentas" />} />
+        <Route path="/users" element={<LegacyRedirect to="/usuarios" />} />
+        <Route path="/resellers" element={<LegacyRedirect to="/revendas" />} />
+        <Route path="/salespeople" element={<LegacyRedirect to="/vendedores" />} />
+        <Route path="/tasks" element={<Navigate to="/crm" replace />} />
+        <Route path="/vendas-kanban" element={<Navigate to="/cotacoes" replace />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
       </Route>

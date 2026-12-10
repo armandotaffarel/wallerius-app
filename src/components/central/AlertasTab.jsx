@@ -10,9 +10,9 @@ import AlertaFormDialog from "@/components/central/AlertaFormDialog";
 // Vinculação direta: ícone + label do módulo relacionado ao alerta
 const LINK_META = {
   "/crm": { icon: Users, label: "CRM", className: "text-primary" },
-  "/tasks": { icon: CheckSquare, label: "Tarefa", className: "text-chart-4" },
-  "/quote-process": { icon: FileText, label: "Cotação", className: "text-chart-3" },
-  "/clients": { icon: User, label: "Cliente", className: "text-secondary" },
+  "/tarefas": { icon: CheckSquare, label: "Tarefa", className: "text-chart-4" },
+  "/processo-cotacao": { icon: FileText, label: "Cotação", className: "text-chart-3" },
+  "/clientes": { icon: User, label: "Cliente", className: "text-secondary" },
 };
 
 function getLinkMeta(link) {

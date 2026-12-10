@@ -71,7 +71,7 @@ export default function CreateQuoteFromOpportunityDialog({ open, onOpenChange, o
       if (!res.data?.quote) throw new Error(res.data?.error || "Falha ao criar cotação");
       toast({ title: "Cotação criada", description: `Processo nº ${res.data.quote.process_number} vinculado à oportunidade.` });
       onOpenChange(false);
-      navigate(`/quote-process?id=${res.data.quote.id}`);
+      navigate(`/processo-cotacao?id=${res.data.quote.id}`);
     } catch (err) {
       toast({ title: "Erro ao criar cotação", description: err?.message || "Tente novamente.", variant: "destructive" });
       setCreating(false);
@@ -81,7 +81,7 @@ export default function CreateQuoteFromOpportunityDialog({ open, onOpenChange, o
   const openExisting = () => {
     if (duplicateWarning?.id) {
       onOpenChange(false);
-      navigate(`/quote-process?id=${duplicateWarning.id}`);
+      navigate(`/processo-cotacao?id=${duplicateWarning.id}`);
     }
   };
 

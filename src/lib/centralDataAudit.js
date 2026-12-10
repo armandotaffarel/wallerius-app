@@ -13,12 +13,12 @@ export function centralDataAudit(base, vendedores) {
     ['Vendedores e prepostos ativos', vendedores.length, 'Identificação e atribuição comercial'],
   ];
   const issues = [
-    ['Clientes sem vendedor', base.clients.filter(c => !c.salesperson_email).length, '/clients', 'Definir o responsável pela carteira.'],
-    ['Clientes sem telefone', base.clients.filter(c => !c.phone).length, '/clients', 'Confirmar o contato antes do acompanhamento.'],
-    ['Clientes sem UF', base.clients.filter(c => !c.state).length, '/clients', 'Completar localização para distribuição regional.'],
+    ['Clientes sem vendedor', base.clients.filter(c => !c.salesperson_email).length, '/clientes', 'Definir o responsável pela carteira.'],
+    ['Clientes sem telefone', base.clients.filter(c => !c.phone).length, '/clientes', 'Confirmar o contato antes do acompanhamento.'],
+    ['Clientes sem UF', base.clients.filter(c => !c.state).length, '/clientes', 'Completar localização para distribuição regional.'],
     ['Oportunidades sem cotação vinculada', base.opportunities.filter(o => !o.quotation_id).length, '/crm', 'Revisar o vínculo quando houver processo de cotação.'],
     ['Oportunidades abertas sem próxima ação', base.opportunities.filter(o => !['won','lost','perdido'].includes(o.stage) && !o.next_action && !o.next_followup).length, '/crm', 'Registrar o próximo contato ou etapa.'],
-    ['Fechamentos sem seguradora', closedQuotes.filter(q => !q.closing?.insurer && !q.closed_insurer && !q.insurer).length, '/closings', 'Conferir a seguradora antes de corrigir o fechamento.'],
+    ['Fechamentos sem seguradora', closedQuotes.filter(q => !q.closing?.insurer && !q.closed_insurer && !q.insurer).length, '/fechamentos', 'Conferir a seguradora antes de corrigir o fechamento.'],
     ['Apólices sem processo vinculado', formalPolicies.filter(p => !p.quote_id && !p.process_number).length, '/gestao-apolices', 'Localizar o processo de origem antes de vincular.'],
     ['Tarefas sem responsável', base.tasks.filter(t => !t.completed && !t.assignee_email).length, '/crm', 'Atribuir um responsável às tarefas pendentes.'],
   ];

@@ -451,7 +451,7 @@ function TasksTab({ renovation }) {
         <p className="text-sm text-muted-foreground">
           Tarefas atribuídas a {renovation.responsible_name || renovation.responsible_email || "—"} (reaproveita a Gestão de Tarefas).
         </p>
-        <Link to="/tasks"><Button size="sm" variant="outline"><ListChecks className="h-4 w-4" /> Abrir Gestão de Tarefas</Button></Link>
+        <Link to="/tarefas"><Button size="sm" variant="outline"><ListChecks className="h-4 w-4" /> Abrir Gestão de Tarefas</Button></Link>
       </div>
       {loading ? (
         <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
@@ -466,7 +466,7 @@ function TasksTab({ renovation }) {
                 <p className={`text-sm ${t.completed ? "line-through text-muted-foreground" : "font-medium"}`}>{t.title}</p>
                 <p className="text-[11px] text-muted-foreground">{t.client_name || ""} {t.due_date ? `· ${fmtDate(t.due_date)}` : ""}</p>
               </div>
-              <Link to="/tasks">
+              <Link to="/tarefas">
                 <ExternalLink className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
               </Link>
             </div>

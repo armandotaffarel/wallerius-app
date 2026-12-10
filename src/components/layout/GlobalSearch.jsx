@@ -46,19 +46,19 @@ export default function GlobalSearch() {
   const goToClient = (client) => {
     setOpen(false);
     setQuery("");
-    navigate(`/clients?search=${encodeURIComponent(client.name || client.cpf_cnpj || "")}`);
+    navigate(`/clientes?search=${encodeURIComponent(client.name || client.cpf_cnpj || "")}`);
   };
 
   const goToPolicy = (policy) => {
     setOpen(false);
     setQuery("");
-    navigate(`/policies?search=${encodeURIComponent(policy.policy_number || "")}`);
+    navigate(`/apolices?search=${encodeURIComponent(policy.policy_number || "")}`);
   };
 
   const goToQuote = (quote) => {
     setOpen(false);
     setQuery("");
-    navigate(`/quote-process?id=${encodeURIComponent(quote.id)}`);
+    navigate(`/processo-cotacao?id=${encodeURIComponent(quote.id)}`);
   };
 
   const hasResults = results.clients.length > 0 || results.policies.length > 0 || results.quotes.length > 0;

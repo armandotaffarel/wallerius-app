@@ -87,7 +87,7 @@ export default function CrmOpportunityDetail({ opp, onBack, onEdit, onContact, o
               <Button variant="outline" onClick={() => setTaskDialogOpen(true)}><ClipboardList className="h-4 w-4 mr-2" />Criar tarefa</Button>
               <Button variant="outline" onClick={() => onEdit(opp)}><Pencil className="h-4 w-4 mr-2" />Editar cadastro</Button>
               {opp.quotation_id
-                ? <Button asChild variant="outline"><Link to={`/quote-process?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-2" />Acompanhar cotação</Link></Button>
+                ? <Button asChild variant="outline"><Link to={`/processo-cotacao?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-2" />Acompanhar cotação</Link></Button>
                 : <Button variant="outline" onClick={() => onQuote(opp)}><FileText className="h-4 w-4 mr-2" />Abrir cotação</Button>}
             </div>
           </section>

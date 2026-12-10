@@ -206,7 +206,7 @@ export default function AtividadesTab({ tasks, setTasks, viewAsVendedor, isMaste
                     </button>
                   )}
                   {t.quotation_id && (
-                    <button onClick={() => navigate(`/quote-process?id=${t.quotation_id}`)} className="text-[11px] text-primary hover:underline px-1.5" title="Abrir cotação">
+                    <button onClick={() => navigate(`/processo-cotacao?id=${t.quotation_id}`)} className="text-[11px] text-primary hover:underline px-1.5" title="Abrir cotação">
                       Cotação
                     </button>
                   )}

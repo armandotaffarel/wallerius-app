@@ -113,7 +113,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             <p className="text-sm font-semibold text-foreground">{visitasRealizadas.length} / 10 visitas</p>
             <p className="text-xs text-muted-foreground">Meta semanal {fmtShort(mon)} a {fmtShort(sun)}.</p>
           </div>
-          <Link to="/goals" className="ml-1 text-muted-foreground hover:text-foreground"><Settings className="h-4 w-4" /></Link>
+          <Link to="/metas" className="ml-1 text-muted-foreground hover:text-foreground"><Settings className="h-4 w-4" /></Link>
         </div>
       </div>
 
@@ -221,7 +221,7 @@ export default function VisaoGeralTab({ opps, tasks, prospectsCount, onOpen, onN
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Cotações para acompanhar</p>
             <h3 className="font-heading font-semibold text-foreground">Solicitações e processos do operacional</h3>
           </div>
-          <Link to="/quote-process" className="text-xs text-primary hover:underline">Cotações ↗</Link>
+          <Link to="/processo-cotacao" className="text-xs text-primary hover:underline">Cotações ↗</Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <button onClick={() => cotacoesNovasSemana[0] && onOpen(cotacoesNovasSemana[0])} className="text-left rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-primary/5">

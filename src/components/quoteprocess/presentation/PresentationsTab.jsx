@@ -58,7 +58,7 @@ export default function PresentationsTab({ quote, user, canEdit, canSend }) {
         type: "system",
         title: "Apresentação disponível",
         message: `A apresentação da cotação do processo nº ${quote.process_number} foi disponibilizada para você.`,
-        link: `/quote-process?id=${quote.id}`,
+        link: `/processo-cotacao?id=${quote.id}`,
         reseller_id: quote.reseller_id || "",
       }),
       base44.entities.QuoteTimeline.create({

@@ -304,7 +304,7 @@ export default function LostRenewalsTab({ user, userRole }) {
         toast({ title: "Renovação criada", description: `Processo ${res.data.quote.process_number || ""} aberto para recontato.` });
         setRenewalOpen(false);
         setPrefill(null);
-        navigate(`/quote-process?id=${res.data.quote.id}`);
+        navigate(`/processo-cotacao?id=${res.data.quote.id}`);
       }
     } catch (e) {
       toast({ title: "Erro ao criar renovação", description: e.message || "Tente novamente.", variant: "destructive" });
@@ -445,7 +445,7 @@ export default function LostRenewalsTab({ user, userRole }) {
                     <tr
                       key={p.id}
                       className="border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20"
-                      onClick={() => q ? navigate(`/quote-process?id=${q.id}`) : navigate(`/gestao-apolices/${p.id}`)}
+                      onClick={() => q ? navigate(`/processo-cotacao?id=${q.id}`) : navigate(`/gestao-apolices/${p.id}`)}
                     >
                       <td className="px-4 py-3 text-xs font-mono whitespace-nowrap">
                         {q ? `#${q.process_number || "-"}` : <span className="text-muted-foreground">—</span>}

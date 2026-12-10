@@ -195,7 +195,7 @@ export default function QuoteRequestsQueue({ user, userRole, userMap = {} }) {
       <td className="px-4 py-3">
         <div className="flex gap-1.5">
           {action}
-          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => navigate(`/quote-process?id=${q.id}`)}>Abrir processo</Button>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => navigate(`/processo-cotacao?id=${q.id}`)}>Abrir processo</Button>
           <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(q)}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>

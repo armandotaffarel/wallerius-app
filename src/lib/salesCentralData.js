@@ -441,7 +441,7 @@ export function computePriorities(base, vendedores) {
         vendedor_email: q.salesperson_email,
         tempo: Math.round((now - sentAt) / 3600000) + "h",
         urgencia: "media",
-        link: `/quote-process?id=${q.id}`,
+        link: `/processo-cotacao?id=${q.id}`,
       });
     }
   }
@@ -473,7 +473,7 @@ export function computePriorities(base, vendedores) {
         vendedor_email: t.assignee_email,
         tempo: Math.round((now - new Date(t.due_date)) / 86400000) + "d",
         urgencia: "alta",
-        link: "/tasks",
+        link: "/tarefas",
       });
     }
   }
@@ -488,7 +488,7 @@ export function computePriorities(base, vendedores) {
       vendedor_email: "",
       tempo: "-",
       urgencia: "media",
-      link: "/clients",
+      link: "/clientes",
     });
   }
 
@@ -634,7 +634,7 @@ export function generateAlerts(base, vendedores, existingAlerts, rules) {
       if (!["pronta_enviar_vendedor", "enviada_vendedor"].includes(q.status)) continue;
       const sentAt = q.sent_to_vendor_at ? new Date(q.sent_to_vendor_at) : null;
       if (sentAt && sentAt < h24) {
-        out.push(make("cotacao_sem_apresentacao", "Cotação pronta sem apresentação há mais de 24h", "alta", "cotacao", q.client_name || q.process_number, `/quote-process?id=${q.id}`, q.salesperson_email, q.salesperson_name, `cotacao:${q.id}`));
+        out.push(make("cotacao_sem_apresentacao", "Cotação pronta sem apresentação há mais de 24h", "alta", "cotacao", q.client_name || q.process_number, `/processo-cotacao?id=${q.id}`, q.salesperson_email, q.salesperson_name, `cotacao:${q.id}`));
       }
     }
   }
@@ -647,13 +647,13 @@ export function generateAlerts(base, vendedores, existingAlerts, rules) {
   if (activeRule("atividade_vencida")) {
     for (const t of base.tasks) {
       if (t.completed || !t.due_date || new Date(t.due_date) >= today) continue;
-      out.push(make("atividade_vencida", "Atividade vencida", "critico", "prazo", t.title, "/tasks", t.assignee_email, t.assignee_name, `task:${t.id}`));
+      out.push(make("atividade_vencida", "Atividade vencida", "critico", "prazo", t.title, "/tarefas", t.assignee_email, t.assignee_name, `task:${t.id}`));
     }
   }
   if (activeRule("cliente_sem_vendedor")) {
     const semVend = base.clients.filter((c) => !c.salesperson_email);
     if (semVend.length) {
-      out.push(make("cliente_sem_vendedor", `${semVend.length} clientes sem vendedor`, "atencao", "risco", `${semVend.length} clientes`, "/clients", "", "Equipe", "clientes_sem_vendedor"));
+      out.push(make("cliente_sem_vendedor", `${semVend.length} clientes sem vendedor`, "atencao", "risco", `${semVend.length} clientes`, "/clientes", "", "Equipe", "clientes_sem_vendedor"));
     }
   }
   if (activeRule("vendedor_inativo")) {

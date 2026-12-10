@@ -157,7 +157,7 @@ export default function FichaProspect({ opp, open, onOpenChange, onEdit, onQuote
             </div>
             <p className="text-[11px] text-muted-foreground mt-3">Valores e comissão dependem de preenchimento. Comissão estimada não representa recebimento ou resultado líquido.</p>
             {opp.quotation_id && (
-              <Button asChild variant="outline" size="sm" className="mt-3"><Link to={`/quote-process?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-1.5" /> Acompanhar cotação</Link></Button>
+              <Button asChild variant="outline" size="sm" className="mt-3"><Link to={`/processo-cotacao?id=${opp.quotation_id}`}><FileText className="h-4 w-4 mr-1.5" /> Acompanhar cotação</Link></Button>
             )}
             {!opp.quotation_id && (
               <Button variant="outline" size="sm" className="mt-3" onClick={() => onQuote(opp)}><FileText className="h-4 w-4 mr-1.5" /> Abrir cotação</Button>

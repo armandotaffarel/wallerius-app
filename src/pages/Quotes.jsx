@@ -132,7 +132,7 @@ export default function Quotes() {
       });
       if (res.data?.quote) {
         setKanbanDialogOpen(false);
-        navigate(`/quote-process?id=${res.data.quote.id}`);
+        navigate(`/processo-cotacao?id=${res.data.quote.id}`);
         return { ok: true };
       }
       return { ok: false, message: "Não foi possível criar a cotação." };
@@ -324,7 +324,7 @@ export default function Quotes() {
         <QuoteRequestsQueue user={user} userRole={userRole} userMap={userMap} />
       ) : viewMode === "kanban" ? (
         <QuoteKanbanBoard
-          onOpenQuote={(q) => navigate(`/quote-process?id=${q.id}`)}
+          onOpenQuote={(q) => navigate(`/processo-cotacao?id=${q.id}`)}
           vendedores={vendedores}
           vendedorEmail={vendedorEmail}
           setVendedorEmail={setVendedorEmail}
@@ -341,9 +341,9 @@ export default function Quotes() {
           <Button size="sm" variant="outline" onClick={load}>Tentar novamente</Button>
         </div>
       ) : quickFilter === null ? (
-        <QuotesGroupedList quotes={sorted} userMap={userMap} user={user} userRole={userRole} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} onAssigned={load} />
+        <QuotesGroupedList quotes={sorted} userMap={userMap} user={user} userRole={userRole} onOpen={(q) => navigate(`/processo-cotacao?id=${q.id}`)} onDelete={handleDelete} onAssigned={load} />
       ) : (
-        <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} onOpen={(q) => navigate(`/quote-process?id=${q.id}`)} onDelete={handleDelete} />
+        <QuotesTable quotes={sorted} userMap={userMap} closingDateMode={quickFilter === "fechadas"} onOpen={(q) => navigate(`/processo-cotacao?id=${q.id}`)} onDelete={handleDelete} />
       )}
     </div>
   );

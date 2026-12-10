@@ -15,7 +15,7 @@ export default function ClientNameLink({ clientId, name, className = "", fallbac
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(`/clientes?nome=${encodeURIComponent(name)}`);
+          navigate(`/processos-clientes?nome=${encodeURIComponent(name)}`);
         }}
         className={`text-left text-primary hover:underline underline-offset-2 cursor-pointer ${className}`}
         title={`Buscar processos de ${name}`}
@@ -29,7 +29,7 @@ export default function ClientNameLink({ clientId, name, className = "", fallbac
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        navigate(`/clientes/${clientId}`);
+        navigate(`/processos-clientes/${clientId}`);
       }}
       className={`text-left text-primary hover:underline underline-offset-2 cursor-pointer ${className}`}
       title={`Ver processos de ${name || "cliente"}`}

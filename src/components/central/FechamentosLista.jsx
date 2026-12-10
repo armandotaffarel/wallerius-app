@@ -37,7 +37,7 @@ export default function FechamentosLista({
   const total = rows.reduce((s, p) => s + Number(p.premium || 0), 0);
 
   const open = (p) => {
-    if (p.quote_id) navigate(`/quote-process?id=${p.quote_id}`);
+    if (p.quote_id) navigate(`/processo-cotacao?id=${p.quote_id}`);
     else if (p.id) navigate(`/gestao-apolices/${p.id}`);
   };
 

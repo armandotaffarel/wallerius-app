@@ -193,11 +193,11 @@ export default function MasterDashboard({ data, allResellersData, resellerFilter
     resellers.forEach((r) => {
       const realized = sourceData.policies.filter((p) => p.reseller_id === r.id).reduce((s, p) => s + (p.premium || 0), 0);
       const pct = Math.round((realized / r.monthly_target) * 100);
-      if (pct < 50) out.push({ msg: `${r.name} está a ${pct}% da meta mensal`, type: "critical", to: "/resellers" });
-      else if (pct >= 80 && pct < 100) out.push({ msg: `${r.name} atingiu ${pct}% da meta — no caminho certo`, type: "info", to: "/resellers" });
+      if (pct < 50) out.push({ msg: `${r.name} está a ${pct}% da meta mensal`, type: "critical", to: "/revendas" });
+      else if (pct >= 80 && pct < 100) out.push({ msg: `${r.name} atingiu ${pct}% da meta — no caminho certo`, type: "info", to: "/revendas" });
     });
-    if (opKpis.renovacoes60d > 0) out.push({ msg: `${opKpis.renovacoes60d} renovação(ões) vencendo nos próximos 60 dias`, type: "info", to: "/renewals" });
-    if (opKpis.tarefasAtrasadas > 0) out.push({ msg: `${opKpis.tarefasAtrasadas} tarefa(s) atrasada(s)`, type: "critical", to: "/tasks" });
+    if (opKpis.renovacoes60d > 0) out.push({ msg: `${opKpis.renovacoes60d} renovação(ões) vencendo nos próximos 60 dias`, type: "info", to: "/renovacoes" });
+    if (opKpis.tarefasAtrasadas > 0) out.push({ msg: `${opKpis.tarefasAtrasadas} tarefa(s) atrasada(s)`, type: "critical", to: "/tarefas" });
     return out;
   }, [sourceData, opKpis]);
 
@@ -225,7 +225,7 @@ export default function MasterDashboard({ data, allResellersData, resellerFilter
 
       <div className="grid items-start gap-5 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
         <MasterDashboardRanking title="Top 5 Revendas (Prêmio)" icon={Trophy} items={resellerRanking}
-          actionTitle={() => "Ver apólices desta revenda"} onSelect={(r) => navigate("/policies", { state: { reseller_id: r.id } })} />
+          actionTitle={() => "Ver apólices desta revenda"} onSelect={(r) => navigate("/apolices", { state: { reseller_id: r.id } })} />
         <MasterDashboardRanking title="Top 5 Seguradoras (Prêmio)" icon={Building2} items={insurerRanking} selected={filterInsurer}
           colorFor={dashboardInsurerColor} actionTitle={(active) => active ? "Remover filtro desta seguradora" : "Filtrar dashboard por esta seguradora"}
           onSelect={(s) => setFilterInsurer((prev) => prev === s.name ? "todas" : s.name)} />

@@ -151,7 +151,7 @@ export default function SystemValidator() {
                         {items.map((it, i) => (
                           <Link
                             key={i}
-                            to={it.link || "/quotes"}
+                            to={it.link || "/cotacoes"}
                             className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2 hover:border-primary/40 hover:bg-primary/5 transition-colors group"
                           >
                             <div className="min-w-0">

@@ -29,7 +29,7 @@ export default function HomeOverview() {
   const policyLink = user?.role === "master" && canUser(user, "gestao_apolices", "read")
     ? "/gestao-apolices"
     : canUser(user, "policies", "read")
-    ? "/policies"
+    ? "/apolices"
     : null;
 
   const premiumTag = pctTag(vm.comparison.premium);

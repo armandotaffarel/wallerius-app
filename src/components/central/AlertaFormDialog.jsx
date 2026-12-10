@@ -100,7 +100,7 @@ export default function AlertaFormDialog({ open, onOpenChange, vendedores, user,
     if (linkType === "task") {
       return {
         context_label: selectedLink.title + (selectedLink.client_name ? ` — ${selectedLink.client_name}` : ""),
-        context_link: "/tasks",
+        context_link: "/tarefas",
       };
     }
     return { context_label: "Alerta do Gestor", context_link: "" };

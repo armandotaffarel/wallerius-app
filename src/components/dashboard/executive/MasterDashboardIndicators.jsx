@@ -7,16 +7,16 @@ export default function MasterDashboardIndicators({ kpis, opKpis, filterMonth, s
   const qualifier = filterMonth === "todos" ? "(todos os meses)" : monthLabel(filterMonth);
   const conversion = kpis.apolices > 0 ? Math.round((kpis.apolices / (kpis.apolices + kpis.cotacoesAbertas)) * 100) : null;
   const financial = [
-    { label: "Prêmio", qualifier, value: formatPremium(kpis.totalPremium), icon: TrendingUp, to: "/policies" },
-    { label: "Comissão", qualifier, value: formatPremium(kpis.totalCommission), icon: Coins, to: "/commissions" },
-    { label: "Ticket Médio Apólice", value: formatPremium(kpis.ticketMedio), icon: FileText, to: "/policies" },
-    { label: "Registros", qualifier, value: formatCount(kpis.apolices), icon: Building2, to: "/policies" },
+    { label: "Prêmio", qualifier, value: formatPremium(kpis.totalPremium), icon: TrendingUp, to: "/apolices" },
+    { label: "Comissão", qualifier, value: formatPremium(kpis.totalCommission), icon: Coins, to: "/comissoes" },
+    { label: "Ticket Médio Apólice", value: formatPremium(kpis.ticketMedio), icon: FileText, to: "/apolices" },
+    { label: "Registros", qualifier, value: formatCount(kpis.apolices), icon: Building2, to: "/apolices" },
   ];
   const operational = [
-    { label: "Cotações em Aberto", value: formatCount(kpis.cotacoesAbertas), icon: ClipboardList, to: "/quotes" },
-    { label: "Renovações 60 dias", value: formatCount(opKpis.renovacoes60d), icon: RefreshCcw, to: "/renewals" },
-    { label: "Tarefas Atrasadas", value: formatCount(opKpis.tarefasAtrasadas), icon: BellRing, to: "/tasks", tone: opKpis.tarefasAtrasadas > 0 && "text-destructive" },
-    { label: "Cotações × Apólices", value: conversion === null ? "—" : `${conversion}%`, icon: Target, to: "/quotes", percent: conversion },
+    { label: "Cotações em Aberto", value: formatCount(kpis.cotacoesAbertas), icon: ClipboardList, to: "/cotacoes" },
+    { label: "Renovações 60 dias", value: formatCount(opKpis.renovacoes60d), icon: RefreshCcw, to: "/renovacoes" },
+    { label: "Tarefas Atrasadas", value: formatCount(opKpis.tarefasAtrasadas), icon: BellRing, to: "/tarefas", tone: opKpis.tarefasAtrasadas > 0 && "text-destructive" },
+    { label: "Cotações × Apólices", value: conversion === null ? "—" : `${conversion}%`, icon: Target, to: "/cotacoes", percent: conversion },
   ];
   return (
     <section aria-labelledby="master-indicators-title" className="dashboard-panel overflow-hidden">

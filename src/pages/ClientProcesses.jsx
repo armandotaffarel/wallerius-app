@@ -167,7 +167,7 @@ export default function ClientProcesses() {
         {quotes.map((q) => (
           <Row
             key={q.id}
-            onClick={() => navigate(`/quote-process?id=${q.id}`)}
+            onClick={() => navigate(`/processo-cotacao?id=${q.id}`)}
             primary={q.process_number ? `Processo ${q.process_number}` : "Cotação"}
             secondary={q.type || "—"}
             right={<StatusBadge status={q.status} />}

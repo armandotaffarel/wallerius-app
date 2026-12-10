@@ -23,32 +23,32 @@ const navGroups = [
     label: "Comercial",
     items: [
       { path: "/crm", icon: ClipboardList, label: "CRM", permKey: "crm" },
-      { path: "/quotes", icon: Calculator, label: "Cotações", permKey: "quotes" },
+      { path: "/cotacoes", icon: Calculator, label: "Cotações", permKey: "quotes" },
       { path: "/renovacoes-empresariais", icon: Building2, label: "Renovações Empresariais", permKey: "renovations_empresariais", roles: ["master"] },
-      { path: "/policies", icon: FileText, label: "Apólices", permKey: "policies" },
-      { path: "/renewals", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
-      { path: "/documents", icon: Folder, label: "Documentos", permKey: "documents" },
+      { path: "/apolices", icon: FileText, label: "Apólices", permKey: "policies" },
+      { path: "/renovacoes", icon: RefreshCw, label: "Renovações", permKey: "renewals" },
+      { path: "/documentos", icon: Folder, label: "Documentos", permKey: "documents" },
       { path: "/central-vendedores", icon: Users, label: "Central de Vendedores", permKey: "sales_central", isNew: true }
     ]
   },
   {
     label: "Gestão",
     items: [
-      { path: "/goals", icon: Target, label: "Metas", permKey: "goals" },
-      { path: "/performance-junior", icon: BarChart3, label: "Performance Vendedores", permKey: "performance_junior" },
+      { path: "/metas", icon: Target, label: "Metas", permKey: "goals" },
+      { path: "/performance-vendedores", icon: BarChart3, label: "Performance Vendedores", permKey: "performance_junior" },
       { path: "/vinculacoes", icon: Network, label: "Gestão de Acessos", permKey: "vinculacoes" },
-      { path: "/clients", icon: Briefcase, label: "Clientes", permKey: "clients" },
-      { path: "/insurance-lines", icon: ClipboardList, label: "Ramos de Seguro", permKey: "insurance_lines" },
-      { path: "/insurers", icon: Shield, label: "Seguradoras", permKey: "insurers" },
-      { path: "/system-validator", icon: ScanSearch, label: "Validador do Sistema", permKey: "tools", roles: ["backoffice", "master"] }
+      { path: "/clientes", icon: Briefcase, label: "Clientes", permKey: "clients" },
+      { path: "/ramos", icon: ClipboardList, label: "Ramos de Seguro", permKey: "insurance_lines" },
+      { path: "/seguradoras", icon: Shield, label: "Seguradoras", permKey: "insurers" },
+      { path: "/validador", icon: ScanSearch, label: "Validador do Sistema", permKey: "tools", roles: ["backoffice", "master"] }
     ]
   },
   {
     label: "Financeiro",
     items: [
-      { path: "/closings", icon: DollarSign, label: "Fechamentos", permKey: "closings", roles: ["master"] },
-      { path: "/commissions", icon: DollarSign, label: "Comissões", permKey: "commissions", roles: ["master"] },
-      { path: "/reports", icon: BarChart3, label: "Relatórios", permKey: "reports", roles: ["master"] },
+      { path: "/fechamentos", icon: DollarSign, label: "Fechamentos", permKey: "closings", roles: ["master"] },
+      { path: "/comissoes", icon: DollarSign, label: "Comissões", permKey: "commissions", roles: ["master"] },
+      { path: "/relatorios", icon: BarChart3, label: "Relatórios", permKey: "reports", roles: ["master"] },
       { path: "/gestao-apolices", icon: Shield, label: "Gestão de Apólices", permKey: "gestao_apolices", roles: ["master"] },
       { path: "/cancelamentos", icon: Ban, label: "Cancelamentos", permKey: "cancellations", roles: ["master", "backoffice"] }
     ]
@@ -56,13 +56,13 @@ const navGroups = [
   {
     label: "Aprendizado",
     items: [
-      { path: "/trainings", icon: GraduationCap, label: "Treinamentos", permKey: "trainings" }
+      { path: "/treinamentos", icon: GraduationCap, label: "Treinamentos", permKey: "trainings" }
     ]
   },
   {
     label: "Ferramentas",
     items: [
-      { path: "/tools", icon: Wrench, label: "Ferramentas", permKey: "tools" }
+      { path: "/ferramentas", icon: Wrench, label: "Ferramentas", permKey: "tools" }
     ]
   },
 ];

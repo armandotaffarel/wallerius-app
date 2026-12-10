@@ -127,7 +127,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
       const res = await base44.functions.invoke("quoteProcessAction", { action: "create", ...payload });
       if (res.data?.quote) {
         setWalletDialogOpen(false);
-        navigate(`/quote-process?id=${res.data.quote.id}`);
+        navigate(`/processo-cotacao?id=${res.data.quote.id}`);
         return { ok: true };
       }
       // Barreira de duplicação/supressão retorna candidatos para validação.
@@ -404,7 +404,7 @@ export default function WalletRenewalsTab({ user, userRole }) {
                   const overdueRow = !isClosed && d !== null && d < 0;
                   const dueSoon = !isClosed && d !== null && d >= 0 && d <= 30;
                   return (
-                    <tr key={q.id} className={`border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20 ${overdueRow ? "bg-destructive/10" : dueSoon ? "bg-chart-3/5" : ""}`} onClick={() => navigate(`/quote-process?id=${q.id}`)}>
+                    <tr key={q.id} className={`border-b border-border/50 transition-colors cursor-pointer hover:bg-muted/20 ${overdueRow ? "bg-destructive/10" : dueSoon ? "bg-chart-3/5" : ""}`} onClick={() => navigate(`/processo-cotacao?id=${q.id}`)}>
                       <td className="px-4 py-3 text-xs font-mono text-foreground whitespace-nowrap">
                         #{q.process_number || "-"}
                         {q.auto_renewal_generated && <span className="ml-2 text-[10px] text-muted-foreground uppercase">(auto)</span>}

@@ -287,7 +287,7 @@ export default function GestaoApolices() {
               </thead>
               <tbody>
                 {paginated.map(({ p, summary, divergencia, _v, vendedorName, resellerName, fechamentoDate }) => (
-                  <tr key={p.id} className={`border-b border-border/40 hover:bg-muted/20 ${_v ? "cursor-pointer bg-chart-3/5" : "cursor-pointer"}`} onClick={() => navigate(_v ? "/closings" : `/gestao-apolices/${p.id}`)}>
+                  <tr key={p.id} className={`border-b border-border/40 hover:bg-muted/20 ${_v ? "cursor-pointer bg-chart-3/5" : "cursor-pointer"}`} onClick={() => navigate(_v ? "/fechamentos" : `/gestao-apolices/${p.id}`)}>
                     <td className="py-2.5 px-3 font-medium text-foreground">{p.policy_number || "—"}</td>
                     <td className="py-2.5 px-3">{p.client_name}</td>
                     <td className="py-2.5 px-3 text-xs">{p.insurer}</td>

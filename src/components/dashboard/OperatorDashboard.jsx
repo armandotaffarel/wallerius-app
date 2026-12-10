@@ -29,7 +29,7 @@ export default function OperatorDashboard({ data, user }) {
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
           <h3 className="text-sm font-semibold text-foreground">Cotações Solicitadas Recentes</h3>
-          <Link to="/quotes" className="text-xs text-primary hover:underline">Ver fila completa</Link>
+          <Link to="/cotacoes" className="text-xs text-primary hover:underline">Ver fila completa</Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -43,7 +43,7 @@ export default function OperatorDashboard({ data, user }) {
             <tbody>
               {recent.map((q) => (
                 <tr key={q.id} className="border-b border-border/50 hover:bg-muted/20">
-                  <td className="px-4 py-2.5"><Link to={`/quote-process?id=${q.id}`} className="flex items-center gap-1.5 text-sm font-semibold hover:text-primary"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number}</Link></td>
+                  <td className="px-4 py-2.5"><Link to={`/processo-cotacao?id=${q.id}`} className="flex items-center gap-1.5 text-sm font-semibold hover:text-primary"><Hash className="h-3.5 w-3.5 text-primary/60" />{q.process_number}</Link></td>
                   <td className="px-4 py-2.5 text-sm text-foreground">{q.client_name || "-"}</td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">{q.type}</td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">{q.salesperson_name || q.salesperson_email || "-"}</td>
