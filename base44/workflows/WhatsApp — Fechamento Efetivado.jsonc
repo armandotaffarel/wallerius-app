@@ -1,0 +1,41 @@
+{
+  "name": "WhatsApp \u2014 Fechamento Efetivado",
+  "description": "Avisa por WhatsApp o vendedor, os prepostos e a revenda quando um neg\u00f3cio \u00e9 efetivado.",
+  "trigger": {
+    "condition": "${ .trigger.data.status == \"negocio_efetivado\" and .trigger.old_data.status != \"negocio_efetivado\" }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "whatsapp_fechamento_efetivado",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notificar_fechamento": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "whatsappNotify",
+            "args": {
+              "kind": "quote",
+              "id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enviar WhatsApp do fechamento",
+            "description": "Vendedor, prepostos e revenda"
+          }
+        }
+      }
+    ]
+  }
+}

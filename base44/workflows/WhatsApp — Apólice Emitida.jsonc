@@ -1,0 +1,41 @@
+{
+  "name": "WhatsApp \u2014 Ap\u00f3lice Emitida",
+  "description": "Avisa por WhatsApp o vendedor, os prepostos e a revenda quando uma ap\u00f3lice \u00e9 cadastrada diretamente (sem processo de fechamento).",
+  "trigger": {
+    "condition": "${ (.trigger.data.quote_id // \"\") == \"\" }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Policy"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "whatsapp_apolice_emitida",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notificar_apolice": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "whatsappNotify",
+            "args": {
+              "kind": "policy",
+              "id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enviar WhatsApp da ap\u00f3lice",
+            "description": "Vendedor, prepostos e revenda"
+          }
+        }
+      }
+    ]
+  }
+}
