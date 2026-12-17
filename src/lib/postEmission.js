@@ -11,6 +11,7 @@ export const MOVEMENT_TYPES = {
   emissao: { label: "Emissão", direction: "positivo" },
   endosso_aumento: { label: "Endosso de aumento", direction: "positivo" },
   endosso_reducao: { label: "Endosso de redução", direction: "negativo" },
+  endosso_restituicao: { label: "Endosso de restituição", direction: "negativo" },
   alteracao_comissao: { label: "Alteração de comissão", direction: "positivo" },
   cancelamento_solicitado: { label: "Cancelamento (solicitação)", direction: "negativo" },
   cancelamento_inadimplencia: { label: "Cancelamento (inadimplência)", direction: "negativo" },
@@ -48,7 +49,7 @@ export const predictedUpdatedCommission = (policy, movements) => {
   if (!movements || movements.length === 0) return original;
   const increases = sumMovements(movements, ["endosso_aumento", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
   // Estorno não altera a previsão — só corrige o realizado (crédito - estorno).
-  const decreases = sumMovements(movements, ["endosso_reducao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
+  const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
   return round(original + increases + decreases);
 };
 
@@ -57,7 +58,7 @@ export const vigenteNetPremium = (policy, movements) => {
   const original = originalNetPremium(policy);
   if (!movements || movements.length === 0) return original;
   const increases = sumMovements(movements, ["endosso_aumento", "reativacao", "regularizacao", "renovacao"], "premium_delta");
-  const decreases = sumMovements(movements, ["endosso_reducao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
+  const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
   return round(original + increases + decreases);
 };
 

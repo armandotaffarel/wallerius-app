@@ -12,6 +12,7 @@ import { getUserDisplayName } from "@/lib/userDisplay";
 import { logChange } from "@/lib/auditLog";
 import { MOVEMENT_TYPES, originalCommission, round, fmtBRL } from "@/lib/postEmission";
 import { calcCancellation } from "@/lib/cancellationCalc";
+import { calcRefund } from "@/lib/refundCalc";
 import { updatePolicyRecord } from "@/lib/policyRecord";
 
 // Dialog genérico para registrar movimentações pós-emissão (endosso, cancelamento,
@@ -36,6 +37,10 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
   // para inadimplência). Opções manuais sobrepõem quando a seguradora envia fator próprio.
   const [cancelRule, setCancelRule] = useState("auto");
   const [cancelManualFactorPct, setCancelManualFactorPct] = useState(50);
+  // Endosso de restituição: devolve ao segurado a parte do prêmio não consumida
+  // e estorna do vendedor responsável a comissão na mesma proporção.
+  const [refundRule, setRefundRule] = useState("pro_rata_restante");
+  const [refundManualPct, setRefundManualPct] = useState(50);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [documentName, setDocumentName] = useState("");
@@ -43,6 +48,7 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
   const isEndosso = type === "endosso_aumento" || type === "endosso_reducao";
   const isCancel = type === "cancelamento_solicitado" || type === "cancelamento_inadimplencia";
   const isEstorno = type === "estorno";
+  const isRestituicao = type === "endosso_restituicao";
   // Apenas master/admin verificam os cálculos de comissão do cancelamento.
   // Operadores (backoffice) informam somente parcelas pagas, motivo e PDF.
   const isMaster = ["master", "admin"].includes(user?.role);
@@ -73,6 +79,24 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
     });
   }, [isCancel, type, cancelRule, cancelTotalInstallments, cancelPaidInstallments, cancelStartDate, cancelEndDate, effectDate, cancelManualFactorPct, policy]);
 
+  // Cálculo proporcional da restituição (período restante, parcelas ou fator manual).
+  const refundResult = useMemo(() => {
+    if (!isRestituicao) return null;
+    return calcRefund({
+      rule: refundRule,
+      total_premium: policy?.premium || policy?.net_premium || 0,
+      net_premium: policy?.net_premium || policy?.premium || 0,
+      commission_rate: policy?.commission_rate || 0,
+      commission_value: policy?.commission_value || 0,
+      total_installments: Number(cancelTotalInstallments) || 1,
+      paid_installments: Number(cancelPaidInstallments) || 0,
+      start_date: cancelStartDate,
+      end_date: cancelEndDate,
+      refund_date: effectDate,
+      manual_factor: refundRule === "manual_factor" ? Number(refundManualPct) / 100 : undefined,
+    });
+  }, [isRestituicao, refundRule, refundManualPct, cancelTotalInstallments, cancelPaidInstallments, cancelStartDate, cancelEndDate, effectDate, policy]);
+
   const reset = () => {
     setReason(""); setEndorsementNumber(""); setPremiumDelta(0); setCommissionDelta(0);
     setValue(0); setDocumentUrl(""); setNotes(""); setCancelFrom(1);
@@ -82,6 +106,8 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
     setCancelEndDate(policy?.end_date?.slice(0, 10) || "");
     setCancelRule("auto");
     setCancelManualFactorPct(50);
+    setRefundRule("pro_rata_restante");
+    setRefundManualPct(50);
     setDocumentName("");
   };
 
@@ -124,6 +150,14 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
           cDelta = cancelResult.commission_delta;
           amount = Math.abs(cancelResult.premium_delta) || Math.abs(cancelResult.commission_delta);
           setCancelFrom(cancelResult.cancel_from_installment);
+        }
+      } else if (isRestituicao) {
+        // Restituição proporcional: prêmio devolvido ao segurado e comissão
+        // estornada do vendedor responsável (refundCalc.js).
+        if (refundResult) {
+          pDelta = refundResult.premium_delta;
+          cDelta = refundResult.commission_delta;
+          amount = refundResult.premium_refund;
         }
       } else if (isEstorno) {
         cDelta = -Math.abs(Number(value));
@@ -249,6 +283,72 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
               </div>
             </>
           )}
+          {isRestituicao && (
+            <div className="space-y-3 border border-border rounded-md p-3 bg-muted/20">
+              <p className="text-xs font-medium text-foreground">Restituição proporcional de prêmio</p>
+              <div>
+                <Label className="text-xs">Número do endosso</Label>
+                <Input value={endorsementNumber} onChange={(e) => setEndorsementNumber(e.target.value)} className="bg-muted/50" placeholder="Ex: 01/2026" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Início da vigência</Label>
+                  <Input type="date" value={cancelStartDate} onChange={(e) => setCancelStartDate(e.target.value)} className="bg-muted/50" />
+                </div>
+                <div>
+                  <Label className="text-xs">Fim da vigência</Label>
+                  <Input type="date" value={cancelEndDate} onChange={(e) => setCancelEndDate(e.target.value)} className="bg-muted/50" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Regra de cálculo</Label>
+                  <Select value={refundRule} onValueChange={setRefundRule}>
+                    <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pro_rata_restante">Período restante (proporcional)</SelectItem>
+                      <SelectItem value="pro_rata_parcela">Prorrata por parcelas</SelectItem>
+                      <SelectItem value="manual_factor">Fator manual (%)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {refundRule === "manual_factor" && (
+                  <div>
+                    <Label className="text-xs">% restituído</Label>
+                    <Input type="number" min="0" max="100" value={refundManualPct} onChange={(e) => setRefundManualPct(e.target.value)} className="bg-muted/50" />
+                  </div>
+                )}
+              </div>
+              {refundRule === "pro_rata_parcela" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs">Total de parcelas</Label>
+                    <Input type="number" min="1" value={cancelTotalInstallments} onChange={(e) => setCancelTotalInstallments(e.target.value)} className="bg-muted/50" />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Parcelas pagas</Label>
+                    <Input type="number" min="0" max={cancelTotalInstallments || 1} value={cancelPaidInstallments} onChange={(e) => setCancelPaidInstallments(e.target.value)} className="bg-muted/50" />
+                  </div>
+                </div>
+              )}
+              {refundResult && (
+                <div className="text-xs space-y-1.5 bg-background/60 border border-border/60 rounded p-2.5">
+                  <div className="font-medium text-foreground mb-1.5">Resumo da restituição</div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    <div>Vigência: <span className="font-medium text-foreground">{refundResult.total_days} dias</span></div>
+                    <div>Restantes: <span className="font-medium text-foreground">{refundResult.remaining_days} dias</span></div>
+                    <div>Fator restituído: <span className="font-medium text-foreground">{refundResult.factor_pct}%</span></div>
+                    <div>Prêmio restituído: <span className="font-medium text-foreground">{fmtBRL(refundResult.premium_refund)}</span></div>
+                    {isMaster && (
+                      <div className="col-span-2">Comissão a devolver — <span className="font-medium text-foreground">{policy?.salesperson_name || policy?.salesperson_email || "vendedor"}</span>: <span className="font-medium text-destructive">{fmtBRL(refundResult.commission_refund)}</span></div>
+                    )}
+                    <div className="text-muted-foreground">Δ Prêmio: <span className="font-medium text-destructive">{fmtBRL(refundResult.premium_delta)}</span></div>
+                    {isMaster && <div className="text-muted-foreground">Δ Comissão: <span className="font-medium text-destructive">{fmtBRL(refundResult.commission_delta)}</span></div>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {isCancel && (
             <div className="space-y-3 border border-border rounded-md p-3 bg-muted/20">
               <p className="text-xs font-medium text-foreground">Parâmetros do fechamento</p>
@@ -327,7 +427,7 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
             </div>
           )}
           <div>
-            <Label className="text-xs">{isCancel ? "Data do cancelamento" : "Data do efeito"}</Label>
+            <Label className="text-xs">{isCancel ? "Data do cancelamento" : isRestituicao ? "Data da restituição" : "Data do efeito"}</Label>
             <Input type="date" required value={effectDate} onChange={(e) => setEffectDate(e.target.value)} className="bg-muted/50" />
           </div>
           <div>

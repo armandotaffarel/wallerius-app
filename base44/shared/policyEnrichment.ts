@@ -52,7 +52,7 @@ export function predictedUpdatedCommission(policy: any, movements: any[]): numbe
   const original = originalCommission(policy);
   if (!movements || movements.length === 0) return original;
   const increases = sumMovements(movements, ["endosso_aumento", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
-  const decreases = sumMovements(movements, ["endosso_reducao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
+  const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
   return round(original + increases + decreases);
 }
 
@@ -61,7 +61,7 @@ export function vigenteNetPremium(policy: any, movements: any[]): number {
   const original = originalNetPremium(policy);
   if (!movements || movements.length === 0) return original;
   const increases = sumMovements(movements, ["endosso_aumento", "reativacao", "regularizacao", "renovacao"], "premium_delta");
-  const decreases = sumMovements(movements, ["endosso_reducao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
+  const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
   return round(original + increases + decreases);
 }
 

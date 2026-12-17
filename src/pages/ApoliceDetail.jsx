@@ -5,7 +5,7 @@ import { getPolicyRecord } from "@/lib/policyRecord";
 import { buildSummary, generateSchedule, originalCommission } from "@/lib/postEmission";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Ban, Undo2, RefreshCw, DollarSign, FilePlus2 } from "lucide-react";
+import { ArrowLeft, Plus, Ban, Undo2, RefreshCw, DollarSign, FilePlus2, FileMinus2 } from "lucide-react";
 import MovementDialog from "@/components/postemission/MovementDialog";
 import CommissionEntryDialog from "@/components/postemission/CommissionEntryDialog";
 import ApoliceSummaryTab from "@/components/postemission/ApoliceSummaryTab";
@@ -114,6 +114,7 @@ export default function ApoliceDetail() {
       {canEdit && (
         <div className="flex flex-wrap gap-2 bg-muted/20 border border-border rounded-xl p-3">
           {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "endosso_aumento" })}><Plus className="h-3.5 w-3.5" />Endosso</Button>}
+          {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "endosso_restituicao" })}><FileMinus2 className="h-3.5 w-3.5" />Restituição</Button>}
           <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "cancelamento_solicitado" })}><Ban className="h-3.5 w-3.5" />Cancelamento</Button>
           <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "cancelamento_inadimplencia" })}>Inadimplência</Button>
           {isMaster && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "movement", type: "reativacao" })}><RefreshCw className="h-3.5 w-3.5" />Reativação</Button>}

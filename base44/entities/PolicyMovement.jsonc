@@ -24,6 +24,7 @@
         "emissao",
         "endosso_aumento",
         "endosso_reducao",
+        "endosso_restituicao",
         "alteracao_comissao",
         "cancelamento_solicitado",
         "cancelamento_inadimplencia",
