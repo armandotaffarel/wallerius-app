@@ -116,12 +116,16 @@ export default function Policies() {
       savedPolicy = await updatePolicyRecord(editing, form);
       await logChange({ user, entityType: "policy", entityId: editing.id, recordLabel: form.policy_number, action: "update", oldData: editing, newData: form });
     } else {
-      savedPolicy = await base44.entities.Policy.create({ ...form, salesperson_email: user?.email });
+      savedPolicy = await base44.entities.Policy.create({
+        ...form,
+        salesperson_email: form.salesperson_email || user?.email,
+        salesperson_name: form.salesperson_name || user?.full_name || "",
+      });
       await logChange({ user, entityType: "policy", entityId: savedPolicy.id, recordLabel: savedPolicy.policy_number, action: "create", newData: form });
     }
     // Auto-create/update renewal if end_date is set and policy is active
     if (savedPolicy?.end_date && form.status === "active" && !isQuotePolicy(savedPolicy)) {
-      await upsertRenewal(savedPolicy, user?.email);
+      await upsertRenewal(savedPolicy, savedPolicy.salesperson_email || user?.email);
     }
     load();
     setEditing(null);
@@ -272,7 +276,7 @@ export default function Policies() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo"].map(h => (
+                  {["Nº Apólice", "Cliente", "Seguradora", "Ramo", "Vendedor"].map(h => (
                     <th key={h} className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{h}</th>
                   ))}
                   {canSeeValues && (
@@ -305,6 +309,7 @@ export default function Policies() {
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{p.client_name || "-"}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurer}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{p.insurance_line}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{p.salesperson_name || p.salesperson_email || "-"}</td>
                       {canSeeValues && (
                         <>
                           <td className="px-4 py-3 text-sm font-semibold text-foreground">{fmt(p.net_premium)}</td>

@@ -14,6 +14,7 @@ const emptyPolicy = {
   policy_number: "", insurer: "", insurance_line: "", premium: "", net_premium: "",
   start_date: "", end_date: "", client_name: "", status: "active",
   commission_rate: "", commission_value: "", documents: [],
+  salesperson_email: "", salesperson_name: "", reseller_id: "", grupo_id: "",
 };
 
 export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, userRole }) {
@@ -23,12 +24,33 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
   const [error, setError] = useState("");
   const [insurersList, setInsurersList] = useState([]);
   const [linesList, setLinesList] = useState([]);
+  const [sellers, setSellers] = useState([]);
+  const [resellersList, setResellersList] = useState([]);
   const canSeeValues = userRole === "master";
 
   useEffect(() => {
     base44.entities.Insurer.filter({ active: true }, "name").then(setInsurersList).catch(() => {});
     base44.entities.InsuranceLine.filter({ active: true }, "name").then(setLinesList).catch(() => {});
+    // Responsáveis possíveis: vendedores, revendas que produzem sozinhas e donos de revenda.
+    Promise.all([
+      ...["vendedor", "revenda", "admin_revenda"].map((role) =>
+        base44.functions.invoke("listUsersByRole", { role }).then((r) => r?.data?.users || []).catch(() => [])
+      ),
+      base44.entities.Reseller.list("name", 200).catch(() => []),
+    ]).then((results) => {
+      const resellers = results.pop();
+      setSellers(results.flat());
+      setResellersList(resellers);
+    });
   }, []);
+
+  const sellerLabel = (u) => u.nickname || u.display_name || u.full_name || u.email;
+  const sellerOptions = form.salesperson_email && !sellers.some((s) => s.email === form.salesperson_email)
+    ? [{ email: form.salesperson_email, full_name: form.salesperson_name || form.salesperson_email }, ...sellers]
+    : sellers;
+  const resellerOptions = form.reseller_id && !resellersList.some((r) => r.id === form.reseller_id)
+    ? [{ id: form.reseller_id, name: "Revenda atual" }, ...resellersList]
+    : resellersList;
 
   // Lista dinâmica de seguradoras/ramos cadastrados; inclui o valor atual mesmo
   // se ele não estiver mais ativo, para não sumir do seletor durante a edição.
@@ -110,6 +132,44 @@ export default function PolicyFormDialog({ open, onOpenChange, policy, onSave, u
           <div>
             <Label className="text-xs">Nome do Cliente</Label>
             <Input value={form.client_name} onChange={(e) => set("client_name", e.target.value)} className="bg-muted/50" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">Vendedor</Label>
+              <Select
+                value={form.salesperson_email || ""}
+                onValueChange={(email) => {
+                  const u = sellerOptions.find((s) => s.email === email);
+                  set("salesperson_email", email);
+                  set("salesperson_name", u ? sellerLabel(u) : "");
+                }}
+              >
+                <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                <SelectContent>
+                  {sellerOptions.map((s) => (
+                    <SelectItem key={s.email} value={s.email}>{sellerLabel(s)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Revenda</Label>
+              <Select
+                value={form.reseller_id || ""}
+                onValueChange={(id) => {
+                  const r = resellerOptions.find((x) => x.id === id);
+                  set("reseller_id", id);
+                  set("grupo_id", r?.grupo_id || "");
+                }}
+              >
+                <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                <SelectContent>
+                  {resellerOptions.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
