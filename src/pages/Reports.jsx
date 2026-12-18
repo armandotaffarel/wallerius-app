@@ -12,6 +12,7 @@ import MonthlyResellerSummaryTab from "../components/reports/MonthlyResellerSumm
 import ImportedNegotiationsReportTab from "../components/reports/ImportedNegotiationsReportTab";
 import ProductivityReportTab from "../components/reports/ProductivityReportTab";
 import OverviewBySellerTab from "../components/reports/OverviewBySellerTab";
+import FullReportExportButton from "../components/reports/FullReportExportButton";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { afterReset } from "@/lib/reportsDataFilters";
 import { createProductionFilter } from "@/lib/productionEligibility";
@@ -184,6 +185,7 @@ export default function Reports() {
               <SelectItem value="12">Últimos 12 meses</SelectItem>
             </SelectContent>
           </Select>
+          <FullReportExportButton userRole={userRole} />
           <Button variant="outline" size="sm" onClick={handleExportProduction} disabled={monthlyData.every(d => !d.premium && !d.commission)}>
             <Download className="h-4 w-4 mr-2" />Exportar
           </Button>
