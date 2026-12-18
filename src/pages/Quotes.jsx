@@ -56,7 +56,12 @@ export default function Quotes() {
   const FECHADAS_STATUSES = ["negocio_efetivado"];
   // Cotações com fechamento registrado (negocio_efetivado) saem da lista "Todas" e ficam
   // disponíveis apenas na aba "Cotações Fechadas", tanto para registros antigos quanto novos.
-  const HIDDEN_FROM_ALL_STATUSES = [...FINALIZADAS_STATUSES, ...FECHADAS_STATUSES];
+  // Processos de endosso (endosso_registrado) permanecem na lista "Todas" — são processos
+  // de cotação como os demais — e também aparecem na aba "Finalizadas".
+  const HIDDEN_FROM_ALL_STATUSES = [
+    ...FINALIZADAS_STATUSES.filter((s) => s !== "endosso_registrado"),
+    ...FECHADAS_STATUSES,
+  ];
   const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
   const QUICK_FILTERS = [
