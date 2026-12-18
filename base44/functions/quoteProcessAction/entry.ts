@@ -393,6 +393,78 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, quote });
     }
 
+    // Endosso concluído na apólice: abre um processo de cotação que documenta o
+    // que foi feito (apólice, processo do endosso, tipo e valores) e notifica o
+    // Master. O processo nasce no status 'endosso_registrado' — não entra em
+    // produção, fechamentos ou comissões, pois o efeito financeiro já foi
+    // registrado na movimentação da apólice.
+    if (action === 'create_endorsement') {
+      if (!isOperator) return Response.json({ error: 'Sem permissão.' }, { status: 403 });
+      const process_number = await nextProcessNumber(svc);
+      const reseller_id = body.reseller_id || '';
+      const grupo_id = await resolveGrupoId(svc, null, reseller_id);
+      const money = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const summary = [
+        `Endosso ${body.endorsement_process_number || ''} na apólice ${body.policy_number || '-'}`.replace(/\s+/g, ' ').trim(),
+        body.endorsement_type_label || '',
+        body.reason || '',
+        `Δ prêmio ${money(body.premium_delta)}`,
+      ].filter(Boolean).join(' · ');
+      const quote = await svc.entities.Quote.create({
+        process_number,
+        type: body.type || 'A definir',
+        status: 'endosso_registrado',
+        priority: 'media',
+        origem: 'novo_negocio',
+        is_endosso: true,
+        policy_id: body.policy_id || '',
+        endorsement_process_number: body.endorsement_process_number || '',
+        endorsement_movement_id: body.movement_id || '',
+        client_id: body.client_id || '',
+        client_name: body.client_name || '',
+        client_cpf_cnpj: body.client_cpf_cnpj || '',
+        insurer: body.insurer || '',
+        salesperson_email: body.salesperson_email || '',
+        salesperson_name: body.salesperson_name || '',
+        reseller_id,
+        grupo_id,
+        operator_email: user.email,
+        operator_name: displayName(user),
+        notes: summary,
+        details: {
+          policy_number: body.policy_number || '',
+          endorsement_process_number: body.endorsement_process_number || '',
+          movement_id: body.movement_id || '',
+        },
+      });
+      await addTimeline(svc, quote, user, 'endosso_registrado', summary, null, 'endosso_registrado');
+      await svc.entities.AuditLog.create({
+        entity_type: 'quote', entity_id: quote.id, record_label: `Processo nº ${process_number}`,
+        action: 'create',
+        new_values: {
+          status: 'endosso_registrado',
+          policy_number: body.policy_number || '',
+          endorsement_process_number: body.endorsement_process_number || '',
+          premium_delta: body.premium_delta || 0,
+        },
+        user_email: user.email, user_name: displayName(user),
+      });
+      // Notifica o Master informando o movimento realizado.
+      const masters = await svc.entities.User.filter({ role: 'master' });
+      for (const m of (masters || [])) {
+        if (!m?.email) continue;
+        await notify(
+          svc,
+          m.email,
+          `Endosso ${body.endorsement_process_number || ''} registrado`.replace(/\s+/g, ' ').trim(),
+          `${summary} · Processo nº ${process_number}`,
+          `/processo-cotacao?id=${quote.id}`,
+          reseller_id,
+        );
+      }
+      return Response.json({ success: true, quote });
+    }
+
     const { quote_id } = body;
     if (!quote_id) return Response.json({ error: 'quote_id obrigatório' }, { status: 400 });
     const quote = await svc.entities.Quote.get(quote_id);

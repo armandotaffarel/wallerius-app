@@ -18,6 +18,7 @@ import PresentationsTab from "@/components/quoteprocess/presentation/Presentatio
 import CurrentPresentationCard from "@/components/quoteprocess/presentation/CurrentPresentationCard";
 import ClosingRegistrationDialog from "@/components/quoteprocess/ClosingRegistrationDialog";
 import QuoteAllDocumentsCard from "@/components/quoteprocess/QuoteAllDocumentsCard";
+import EndorsementProcessCard from "@/components/quoteprocess/EndorsementProcessCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CheckCircle2 } from "lucide-react";
 
@@ -122,7 +123,7 @@ export default function QuoteProcess() {
         onTake={() => invoke("assign_to_me")}
       />
 
-      {(isOwner || isOperator) && !["cancelada", "negocio_perdido"].includes(quote.status) && (
+      {(isOwner || isOperator) && !["cancelada", "negocio_perdido", "endosso_registrado"].includes(quote.status) && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">
           {quote.status === "negocio_efetivado" ? (
             <>
@@ -149,7 +150,13 @@ export default function QuoteProcess() {
 
       <QuoteAllDocumentsCard quote={quote} />
 
-      {(isOwner || isOperator) ? (
+      {quote.status === "endosso_registrado" ? (
+        <EndorsementProcessCard
+          quote={quote}
+          isMaster={isMaster}
+          onOpenPolicy={() => navigate(`/gestao-apolices/${quote.policy_id}`)}
+        />
+      ) : (isOwner || isOperator) ? (
         <CadastroForm
           quote={quote}
           canEdit={true}

@@ -52,7 +52,7 @@ export default function Quotes() {
 
   const isOperator = userRole === "backoffice" || userRole === "master";
 
-  const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
+  const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada", "endosso_registrado"];
   const FECHADAS_STATUSES = ["negocio_efetivado"];
   // Cotações com fechamento registrado (negocio_efetivado) saem da lista "Todas" e ficam
   // disponíveis apenas na aba "Cotações Fechadas", tanto para registros antigos quanto novos.
@@ -306,10 +306,10 @@ export default function Quotes() {
         open={refundOpen}
         onOpenChange={setRefundOpen}
         user={user}
-        onSaved={(movement, policy) => {
+        onSaved={(movement, policy, process) => {
           toast({
             title: "Endosso registrado",
-            description: `Apólice ${policy.policy_number}${movement.endorsement_process_number ? ` · Processo ${movement.endorsement_process_number}` : ""} · ${movement.reason}`,
+            description: `Apólice ${policy.policy_number}${movement.endorsement_process_number ? ` · Processo ${movement.endorsement_process_number}` : ""}${process?.process_number ? ` · Cotação nº ${process.process_number}` : ""} · ${movement.reason}`,
           });
           // Gestão de Apólices é restrita ao master; o operador permanece em Cotações.
           if (userRole === "master") navigate(`/gestao-apolices/${policy.id}`);

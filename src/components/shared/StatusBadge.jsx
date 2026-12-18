@@ -50,6 +50,7 @@ const statusStyles = {
   transmitida: "bg-primary/10 text-primary border-primary/20",
   apolice_emitida: "bg-primary/10 text-primary border-primary/20",
   negocio_efetivado: "bg-primary/10 text-primary border-primary/20",
+  endosso_registrado: "bg-chart-4/10 text-chart-4 border-chart-4/20",
   negocio_perdido: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
@@ -83,6 +84,7 @@ const statusLabels = {
   transmitida: "Transmitida",
   apolice_emitida: "Apólice Emitida",
   negocio_efetivado: "Negócio Efetivado",
+  endosso_registrado: "Endosso Registrado",
   negocio_perdido: "Negócio Perdido",
 };
 

@@ -5,7 +5,7 @@ import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { logChange } from "@/lib/auditLog";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { updatePolicyRecord } from "@/lib/policyRecord";
-import { movementTypeFor } from "@/lib/endorsementCalc";
+import { movementTypeFor, ENDORSEMENT_TYPES } from "@/lib/endorsementCalc";
 import { nextEndorsementProcessNumber } from "@/lib/endorsementProcess";
 import RefundPolicyPicker from "@/components/quotes/RefundPolicyPicker";
 import RefundEndorsementForm from "@/components/quotes/RefundEndorsementForm";
@@ -90,7 +90,7 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
         salesperson_name: policy.salesperson_name || "",
         is_canceled: false,
       };
-      await base44.entities.PolicyMovement.create(movement);
+      const createdMovement = await base44.entities.PolicyMovement.create(movement);
       await logChange({
         user,
         entityType: "policy",
@@ -99,6 +99,36 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
         action: "create",
         newData: { movement_type: type, endorsement_type, ...movement },
       });
+
+      // O endosso concluído vira um processo de cotação dentro da apólice, que
+      // documenta o movimento e notifica o Master.
+      let endorsementQuote = null;
+      try {
+        const res = await base44.functions.invoke("quoteProcessAction", {
+          action: "create_endorsement",
+          policy_id: policy.id,
+          policy_number: policy.policy_number || "",
+          endorsement_process_number: endorsementProcessNumber,
+          movement_id: createdMovement?.id || "",
+          type: policy.insurance_line || "",
+          client_id: policy.client_id || "",
+          client_name: policy.client_name || "",
+          client_cpf_cnpj: policy.client_cpf_cnpj || "",
+          insurer: policy.insurer || "",
+          salesperson_email: policy.salesperson_email || "",
+          salesperson_name: policy.salesperson_name || "",
+          reseller_id: policy.reseller_id || "",
+          endorsement_type,
+          endorsement_type_label: ENDORSEMENT_TYPES.find((t) => t.value === endorsement_type)?.label || "",
+          reason: movement.reason,
+          premium_delta: calc.premium_delta,
+          commission_delta: calc.commission_delta,
+        });
+        endorsementQuote = res.data?.quote || null;
+      } catch {
+        // A movimentação financeira já está gravada; uma falha pontual ao abrir
+        // o processo de acompanhamento não pode desfazer o endosso.
+      }
 
       // Cancelamento total: encerra a apólice e as parcelas futuras da agenda,
       // como no fluxo de cancelamento da Gestão de Apólices.
@@ -125,7 +155,7 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
       }
 
       onOpenChange(false);
-      if (onSaved) onSaved(movement, policy);
+      if (onSaved) onSaved(movement, policy, endorsementQuote);
     } catch (e) {
       setError(e?.message || "Não foi possível registrar o endosso.");
     } finally {
