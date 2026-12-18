@@ -280,7 +280,7 @@ export default function Quotes() {
               <Download className="h-4 w-4 mr-2" /> Exportar
             </Button>
           )}
-          {userRole === "master" && (
+          {isOperator && (
             <Button variant="outline" onClick={() => setRefundOpen(true)}>
               <FileMinus2 className="h-4 w-4 mr-2" /> Novo Endosso
             </Button>
