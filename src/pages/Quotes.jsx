@@ -308,7 +308,9 @@ export default function Quotes() {
         user={user}
         onSaved={(movement, policy) => {
           toast({ title: "Endosso registrado", description: `Apólice ${policy.policy_number} · ${movement.reason}` });
-          navigate(`/gestao-apolices/${policy.id}`);
+          // Gestão de Apólices é restrita ao master; o operador permanece em Cotações.
+          if (userRole === "master") navigate(`/gestao-apolices/${policy.id}`);
+          else load();
         }}
       />
 
