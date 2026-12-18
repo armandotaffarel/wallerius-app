@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CurrencyMaskInput from "@/components/shared/CurrencyMaskInput";
 import {
   ENDORSEMENT_TYPES,
   FINANCIAL_EFFECTS,
@@ -129,13 +130,10 @@ export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving
           <Label className="text-xs">
             {effect === "adicao" ? "Valor a adicionar (R$)" : effect === "restituicao" ? "Valor a restituir (R$)" : "Valor (sem alteração)"}
           </Label>
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
+          <CurrencyMaskInput
             value={effect === "sem_alteracao" ? 0 : amount}
             disabled={effect === "sem_alteracao"}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={setAmount}
             className="bg-muted/50"
           />
         </div>
