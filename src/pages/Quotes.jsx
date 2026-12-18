@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { Plus, Search, Download, List, KanbanSquare } from "lucide-react";
+import { Plus, Search, Download, List, KanbanSquare, FileMinus2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -14,6 +15,7 @@ import QuotesGroupedList from "@/components/quotes/QuotesGroupedList";
 import QuoteKanbanBoard from "@/components/vendas/QuoteKanbanBoard";
 import NewQuoteKanbanDialog from "@/components/vendas/NewQuoteKanbanDialog";
 import SolicitarCotacaoDialog from "@/components/quotes/SolicitarCotacaoDialog";
+import RefundEndorsementDialog from "@/components/quotes/RefundEndorsementDialog";
 import QuotesFilterBar from "@/components/quotes/QuotesFilterBar";
 import { cn } from "@/lib/utils";
 import PeriodFilter from "@/components/shared/PeriodFilter";
@@ -25,6 +27,7 @@ export default function Quotes() {
   const { user, userRole } = useOutletContext();
   const navigate = useNavigate();
   const { requestMasterPasswordConfirmation } = useDeleteGuard();
+  const { toast } = useToast();
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -34,6 +37,7 @@ export default function Quotes() {
   const [loadError, setLoadError] = useState(false);
   const [kanbanDialogOpen, setKanbanDialogOpen] = useState(false);
   const [solicitarOpen, setSolicitarOpen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState("all");
   const [customRange, setCustomRange] = useState({ start: "", end: "" });
   const [viewMode, setViewMode] = useState("lista"); // 'lista' | 'kanban'
@@ -276,6 +280,11 @@ export default function Quotes() {
               <Download className="h-4 w-4 mr-2" /> Exportar
             </Button>
           )}
+          {userRole === "master" && (
+            <Button variant="outline" onClick={() => setRefundOpen(true)}>
+              <FileMinus2 className="h-4 w-4 mr-2" /> Endosso de Restituição
+            </Button>
+          )}
           <Button onClick={handleNewQuoteClick} disabled={creating} className="bg-primary text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" /> {creating ? "Criando..." : "Nova Cotação"}
           </Button>
@@ -292,6 +301,15 @@ export default function Quotes() {
         open={solicitarOpen}
         onOpenChange={setSolicitarOpen}
         onSubmitted={handleSolicitarSubmitted}
+      />
+      <RefundEndorsementDialog
+        open={refundOpen}
+        onOpenChange={setRefundOpen}
+        user={user}
+        onSaved={(movement, policy) => {
+          toast({ title: "Endosso de restituição registrado", description: `Apólice ${policy.policy_number} · prêmio restituído de R$ ${Number(movement.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` });
+          navigate(`/gestao-apolices/${policy.id}`);
+        }}
       />
 
       {quickFilter !== "solicitadas" && viewMode === "lista" && (

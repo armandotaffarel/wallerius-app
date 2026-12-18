@@ -38,14 +38,16 @@ export function calcRefund(input) {
   const N = Math.max(1, Number(input.total_installments) || 1);
   const K = clamp(input.paid_installments, 0, N);
 
-  const total_days = dayCount(input.start_date, input.end_date) || 365;
-  const elapsed_days = clamp(dayCount(input.start_date, input.refund_date), 0, total_days);
+  // Sem vigência informada não há como apurar o período restante: o fator fica
+  // zerado (nada é restituído) até o operador informar as datas ou outra regra.
+  const total_days = dayCount(input.start_date, input.end_date);
+  const elapsed_days = total_days > 0 ? clamp(dayCount(input.start_date, input.refund_date), 0, total_days) : 0;
   const remaining_days = Math.max(0, total_days - elapsed_days);
 
   let factor;
   if (rule === "manual_factor") factor = clamp(input.manual_factor, 0, 1);
   else if (rule === "pro_rata_parcela") factor = (N - K) / N;
-  else factor = remaining_days / total_days;
+  else factor = total_days > 0 ? remaining_days / total_days : 0;
 
   const premium_refund = round(total_premium * factor);
   const commission_refund = round(commission_value * factor);
