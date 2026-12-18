@@ -13,6 +13,7 @@ import { logChange } from "@/lib/auditLog";
 import { MOVEMENT_TYPES, originalCommission, round, fmtBRL } from "@/lib/postEmission";
 import { calcCancellation } from "@/lib/cancellationCalc";
 import { calcRefund } from "@/lib/refundCalc";
+import { nextEndorsementProcessNumber } from "@/lib/endorsementProcess";
 import { updatePolicyRecord } from "@/lib/policyRecord";
 
 // Dialog genérico para registrar movimentações pós-emissão (endosso, cancelamento,
@@ -166,11 +167,14 @@ export default function MovementDialog({ open, onOpenChange, policy, user, type,
         amount = Math.abs(Number(value) || Number(commissionDelta));
       }
 
+      // Processo aberto dentro da apólice para esta movimentação.
+      const existing = await base44.entities.PolicyMovement.filter({ policy_id: policy.id }).catch(() => []);
       const movement = {
         policy_id: policy.id,
         policy_number: policy.policy_number || "",
         quote_id: policy.quote_id || "",
         process_number: policy.process_number || "",
+        endorsement_process_number: nextEndorsementProcessNumber(existing),
         type,
         endorsement_number: endorsementNumber || "",
         record_date: recordDate,

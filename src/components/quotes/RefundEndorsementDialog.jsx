@@ -6,6 +6,7 @@ import { logChange } from "@/lib/auditLog";
 import { getUserDisplayName } from "@/lib/userDisplay";
 import { updatePolicyRecord } from "@/lib/policyRecord";
 import { movementTypeFor } from "@/lib/endorsementCalc";
+import { nextEndorsementProcessNumber } from "@/lib/endorsementProcess";
 import RefundPolicyPicker from "@/components/quotes/RefundPolicyPicker";
 import RefundEndorsementForm from "@/components/quotes/RefundEndorsementForm";
 
@@ -18,6 +19,17 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
   const [selected, setSelected] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [processNumber, setProcessNumber] = useState("");
+
+  // Processo que será aberto dentro da apólice para este endosso.
+  useEffect(() => {
+    if (!selected) { setProcessNumber(""); return; }
+    let active = true;
+    base44.entities.PolicyMovement.filter({ policy_id: selected.id })
+      .then((mv) => { if (active) setProcessNumber(nextEndorsementProcessNumber(mv)); })
+      .catch(() => { if (active) setProcessNumber(""); });
+    return () => { active = false; };
+  }, [selected]);
 
   useEffect(() => {
     if (!open) return;
@@ -45,11 +57,17 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
       const policy = selected;
       const type = movementTypeFor(calc.premium_delta, endorsement_type);
       const recordDate = new Date().toISOString().slice(0, 10);
+      // Número do processo recalculado no momento de gravar, para não repetir
+      // caso outro endosso tenha sido registrado nessa apólice enquanto o
+      // formulário estava aberto.
+      const existing = await base44.entities.PolicyMovement.filter({ policy_id: policy.id }).catch(() => []);
+      const endorsementProcessNumber = nextEndorsementProcessNumber(existing);
       const movement = {
         policy_id: policy.id,
         policy_number: policy.policy_number || "",
         quote_id: policy.quote_id || "",
         process_number: policy.process_number || "",
+        endorsement_process_number: endorsementProcessNumber,
         type,
         endorsement_type,
         endorsement_number: endorsement_number || "",
@@ -125,6 +143,7 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
         {selected ? (
           <RefundEndorsementForm
             policy={selected}
+            processNumber={processNumber}
             saving={saving}
             onBack={() => setSelected(null)}
             onSubmit={handleSubmit}

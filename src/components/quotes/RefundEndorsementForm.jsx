@@ -23,7 +23,7 @@ const EFFECT_ICON = { adicao: Plus, restituicao: Minus, sem_alteracao: Ban };
 
 // Etapa 2: o operador informa apenas o valor a adicionar ou a restituir; o
 // sistema calcula a variação de prêmio, a comissão e o prêmio vigente.
-export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving }) {
+export default function RefundEndorsementForm({ policy, processNumber, onSubmit, onBack, saving }) {
   const currentPremium = Number(policy?.premium || policy?.net_premium) || 0;
 
   const [endorsementType, setEndorsementType] = useState("reducao_premio");
@@ -85,6 +85,7 @@ export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving
     <div className="space-y-3">
       <div className="rounded-md border border-border bg-muted/20 p-3 text-xs space-y-1">
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Apólice</span><span className="font-medium text-foreground">{policy?.policy_number || "—"}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Processo de endosso</span><span className="font-medium text-foreground">{processNumber || "—"}</span></div>
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Cliente</span><span className="font-medium text-foreground text-right">{policy?.client_name || "—"}</span></div>
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Ramo / Seguradora</span><span className="text-right">{[policy?.insurance_line, policy?.insurer].filter(Boolean).join(" · ") || "—"}</span></div>
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Vigência</span><span>{fmtDate(policy?.start_date)} a {fmtDate(policy?.end_date)}</span></div>

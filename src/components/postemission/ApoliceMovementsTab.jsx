@@ -15,6 +15,7 @@ export default function ApoliceMovementsTab({ movements, canEdit, onNewMovement,
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-[11px] text-muted-foreground uppercase tracking-wider">
+                <th className="text-left py-2 px-3">Processo</th>
                 <th className="text-left py-2 px-3">Data</th>
                 <th className="text-left py-2 px-3">Tipo</th>
                 <th className="text-left py-2 px-3">Endosso</th>
@@ -29,6 +30,7 @@ export default function ApoliceMovementsTab({ movements, canEdit, onNewMovement,
             <tbody>
               {movements.slice().sort((a, b) => (b.record_date || "").localeCompare(a.record_date || "")).map((m) => (
                 <tr key={m.id} className={`border-b border-border/40 ${m.is_canceled ? "opacity-50 line-through" : ""}`}>
+                  <td className="py-2.5 px-3 text-xs font-semibold text-primary">{m.endorsement_process_number || "—"}</td>
                   <td className="py-2.5 px-3">{fmtDate(m.record_date)}</td>
                   <td className="py-2.5 px-3">{MOVEMENT_TYPES[m.type]?.label || m.type}</td>
                   <td className="py-2.5 px-3 text-xs">{m.endorsement_number || "-"}</td>

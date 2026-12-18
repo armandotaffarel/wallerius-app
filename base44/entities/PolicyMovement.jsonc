@@ -18,6 +18,10 @@
       "type": "string",
       "description": "N\u00famero do processo/neg\u00f3cio de origem"
     },
+    "endorsement_process_number": {
+      "type": "string",
+      "description": "N\u00famero do processo aberto dentro da ap\u00f3lice (END-01, END-02...), identifica o que foi feito no endosso"
+    },
     "type": {
       "type": "string",
       "enum": [
