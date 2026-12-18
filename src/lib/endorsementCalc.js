@@ -1,16 +1,25 @@
-// Cálculo do endosso conforme o padrão financeiro das seguradoras: a comissão
-// acompanha a variação do prêmio. Se o prêmio cai R$ 300,00 numa apólice com
-// 20% de comissão, a corretora estorna R$ 60,00 (20% × 300). Se o prêmio sobe,
-// a comissão é acrescida na mesma proporção.
+// Cálculo do endosso conforme o padrão financeiro das seguradoras: o operador
+// informa apenas o valor a ADICIONAR ou a RESTITUIR e o sistema aplica a
+// variação no prêmio vigente e na comissão prevista.
 //
-// O prêmio atual vem da apólice (nunca é sobrescrito): o endosso apenas emite os
-// deltas que serão gravados como uma PolicyMovement.
+// A comissão acompanha a variação do prêmio: adição de R$ 300,00 numa apólice
+// com 20% acrescenta R$ 60,00 de comissão; restituição de R$ 300,00 estorna
+// R$ 60,00. O prêmio original da apólice nunca é sobrescrito — o endosso apenas
+// emite os deltas gravados como PolicyMovement, que o financeiro, o dashboard e
+// os relatórios somam ou reduzem automaticamente.
 
 export const round = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
-// Todos os endossos que a seguradora emite. `financial: false` são os que
+// Efeito financeiro do endosso, escolhido pelo operador.
+export const FINANCIAL_EFFECTS = [
+  { value: "adicao", label: "Adição de prêmio" },
+  { value: "restituicao", label: "Restituição de prêmio" },
+  { value: "sem_alteracao", label: "Sem alteração" },
+];
+
+// Tipos de endosso que a seguradora emite. `financial: false` são os que
 // normalmente não movimentam prêmio (substituição de bem, troca de condutor,
-// correção de cadastro), mas continuam sendo registrados na apólice.
+// correção de cadastro), mas continuam registrados na apólice.
 export const ENDORSEMENT_TYPES = [
   { value: "substituicao_bem", label: "Substituição de veículo / bem segurado", financial: false },
   { value: "troca_condutor", label: "Troca de condutor / beneficiário", financial: false },
@@ -39,17 +48,22 @@ export function commissionRateOf(policy) {
   return 0;
 }
 
-export function calcEndorsement({ current_premium, new_premium, commission_rate }) {
+// effect: "adicao" | "restituicao" | "sem_alteracao"
+// amount: valor informado pelo operador (sempre positivo)
+export function calcEndorsement({ current_premium, effect, amount, commission_rate }) {
   const current = round(current_premium);
-  const next = round(new_premium);
+  const value = Math.abs(round(amount));
+  const signed = effect === "adicao" ? value : effect === "restituicao" ? -value : 0;
   const rate = Number(commission_rate) || 0;
 
-  const premium_delta = round(next - current);
+  const premium_delta = round(signed);
   const commission_delta = round(premium_delta * (rate / 100));
 
   return {
+    effect: effect || "sem_alteracao",
     current_premium: current,
-    new_premium: next,
+    informed_amount: value,
+    new_premium: round(current + premium_delta),
     commission_rate: rate,
     premium_delta,
     commission_delta,
@@ -57,10 +71,13 @@ export function calcEndorsement({ current_premium, new_premium, commission_rate 
     premium_charge: premium_delta > 0 ? premium_delta : 0,
     commission_refund: commission_delta < 0 ? Math.abs(commission_delta) : 0,
     commission_charge: commission_delta > 0 ? commission_delta : 0,
+    exceeds_premium: premium_delta < 0 && Math.abs(premium_delta) > current,
   };
 }
 
 // Tipo da movimentação gravada na apólice, conforme o efeito financeiro.
+// O dashboard, o financeiro e os relatórios somam `endosso_aumento` e reduzem
+// `endosso_restituicao` (e cancelamentos) no prêmio vigente e na comissão.
 export function movementTypeFor(premium_delta, endorsement_type) {
   if (endorsement_type === "cancelamento_total") return "cancelamento_solicitado";
   if (Number(premium_delta) > 0) return "endosso_aumento";
