@@ -307,7 +307,10 @@ export default function Quotes() {
         onOpenChange={setRefundOpen}
         user={user}
         onSaved={(movement, policy) => {
-          toast({ title: "Endosso registrado", description: `Apólice ${policy.policy_number} · ${movement.reason}` });
+          toast({
+            title: "Endosso registrado",
+            description: `Apólice ${policy.policy_number}${movement.endorsement_process_number ? ` · Processo ${movement.endorsement_process_number}` : ""} · ${movement.reason}`,
+          });
           // Gestão de Apólices é restrita ao master; o operador permanece em Cotações.
           if (userRole === "master") navigate(`/gestao-apolices/${policy.id}`);
           else load();
