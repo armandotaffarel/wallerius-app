@@ -15,6 +15,7 @@ const STATUS_TABS = [
   { key: "negociacao", label: "Em Negociação" },
   { key: "pendentes", label: "Pendentes" },
   { key: "fechadas", label: "Cotações Fechadas" },
+  { key: "endossos", label: "Endossos" },
   { key: "finalizadas", label: "Finalizadas" },
 ];
 

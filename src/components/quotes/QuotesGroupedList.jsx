@@ -16,9 +16,6 @@ const STATUS_GROUPS = [
   { key: "envio", label: "Prontas / Enviadas", statuses: ["pronta_enviar_vendedor", "enviada_vendedor"] },
   { key: "fechamento", label: "Fechamento", statuses: ["negociacao_fechada", "dados_fechamento_pendente"] },
   { key: "transmissao", label: "Transmissão", statuses: ["aguardando_transmissao", "atribuida_transmissao", "em_transmissao", "transmitida"] },
-  // Processos abertos por um endosso concluído na apólice: aparecem em "Todas"
-  // numa seção própria, junto dos demais processos de cotação.
-  { key: "endossos", label: "Endossos", statuses: ["endosso_registrado"] },
 ];
 
 export default function QuotesGroupedList({ quotes, userMap, user, userRole, onOpen, onDelete, onAssigned }) {

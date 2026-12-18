@@ -52,16 +52,14 @@ export default function Quotes() {
 
   const isOperator = userRole === "backoffice" || userRole === "master";
 
-  const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada", "endosso_registrado"];
+  const FINALIZADAS_STATUSES = ["apolice_emitida", "negocio_perdido", "cancelada"];
   const FECHADAS_STATUSES = ["negocio_efetivado"];
+  // Processos de endosso já nascem finalizados (endosso_registrado) e ficam
+  // exclusivamente na aba "Endossos" — fora da lista geral e da fila de solicitações.
+  const ENDOSSO_STATUSES = ["endosso_registrado"];
   // Cotações com fechamento registrado (negocio_efetivado) saem da lista "Todas" e ficam
   // disponíveis apenas na aba "Cotações Fechadas", tanto para registros antigos quanto novos.
-  // Processos de endosso (endosso_registrado) permanecem na lista "Todas" — são processos
-  // de cotação como os demais — e também aparecem na aba "Finalizadas".
-  const HIDDEN_FROM_ALL_STATUSES = [
-    ...FINALIZADAS_STATUSES.filter((s) => s !== "endosso_registrado"),
-    ...FECHADAS_STATUSES,
-  ];
+  const HIDDEN_FROM_ALL_STATUSES = [...FINALIZADAS_STATUSES, ...FECHADAS_STATUSES, ...ENDOSSO_STATUSES];
   const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000; // 3 dias
 
   const QUICK_FILTERS = [
@@ -69,6 +67,7 @@ export default function Quotes() {
     { key: "negociacao", label: "Em Negociação", statuses: ["em_negociacao_seguradora", "em_negociacao"] },
     { key: "pendentes", label: "Pendentes", statuses: ["pendencia_informacoes", "revisao_solicitada", "pendencia_transmissao"] },
     { key: "fechadas", label: "Cotações Fechadas", statuses: FECHADAS_STATUSES },
+    { key: "endossos", label: "Endossos", statuses: ENDOSSO_STATUSES },
     { key: "finalizadas", label: "Finalizadas", statuses: FINALIZADAS_STATUSES },
   ];
 
