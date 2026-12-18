@@ -12,6 +12,7 @@ export const MOVEMENT_TYPES = {
   endosso_aumento: { label: "Endosso de aumento", direction: "positivo" },
   endosso_reducao: { label: "Endosso de redução", direction: "negativo" },
   endosso_restituicao: { label: "Endosso de restituição", direction: "negativo" },
+  endosso_sem_alteracao: { label: "Endosso sem alteração de prêmio", direction: "positivo" },
   alteracao_comissao: { label: "Alteração de comissão", direction: "positivo" },
   cancelamento_solicitado: { label: "Cancelamento (solicitação)", direction: "negativo" },
   cancelamento_inadimplencia: { label: "Cancelamento (inadimplência)", direction: "negativo" },
@@ -47,7 +48,7 @@ const sumMovements = (movements, types, field = "commission_delta") =>
 export const predictedUpdatedCommission = (policy, movements) => {
   const original = originalCommission(policy);
   if (!movements || movements.length === 0) return original;
-  const increases = sumMovements(movements, ["endosso_aumento", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
+  const increases = sumMovements(movements, ["endosso_aumento", "endosso_sem_alteracao", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
   // Estorno não altera a previsão — só corrige o realizado (crédito - estorno).
   const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
   return round(original + increases + decreases);
@@ -57,7 +58,7 @@ export const predictedUpdatedCommission = (policy, movements) => {
 export const vigenteNetPremium = (policy, movements) => {
   const original = originalNetPremium(policy);
   if (!movements || movements.length === 0) return original;
-  const increases = sumMovements(movements, ["endosso_aumento", "reativacao", "regularizacao", "renovacao"], "premium_delta");
+  const increases = sumMovements(movements, ["endosso_aumento", "endosso_sem_alteracao", "reativacao", "regularizacao", "renovacao"], "premium_delta");
   const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
   return round(original + increases + decreases);
 };

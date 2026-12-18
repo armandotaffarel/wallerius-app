@@ -282,7 +282,7 @@ export default function Quotes() {
           )}
           {userRole === "master" && (
             <Button variant="outline" onClick={() => setRefundOpen(true)}>
-              <FileMinus2 className="h-4 w-4 mr-2" /> Endosso de Restituição
+              <FileMinus2 className="h-4 w-4 mr-2" /> Novo Endosso
             </Button>
           )}
           <Button onClick={handleNewQuoteClick} disabled={creating} className="bg-primary text-primary-foreground">
@@ -307,7 +307,7 @@ export default function Quotes() {
         onOpenChange={setRefundOpen}
         user={user}
         onSaved={(movement, policy) => {
-          toast({ title: "Endosso de restituição registrado", description: `Apólice ${policy.policy_number} · prêmio restituído de R$ ${Number(movement.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` });
+          toast({ title: "Endosso registrado", description: `Apólice ${policy.policy_number} · ${movement.reason}` });
           navigate(`/gestao-apolices/${policy.id}`);
         }}
       />

@@ -51,7 +51,7 @@ const sumMovements = (movements: any[], types: string[], field = "commission_del
 export function predictedUpdatedCommission(policy: any, movements: any[]): number {
   const original = originalCommission(policy);
   if (!movements || movements.length === 0) return original;
-  const increases = sumMovements(movements, ["endosso_aumento", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
+  const increases = sumMovements(movements, ["endosso_aumento", "endosso_sem_alteracao", "alteracao_comissao", "reativacao", "regularizacao", "renovacao"]);
   const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"]);
   return round(original + increases + decreases);
 }
@@ -60,7 +60,7 @@ export function predictedUpdatedCommission(policy: any, movements: any[]): numbe
 export function vigenteNetPremium(policy: any, movements: any[]): number {
   const original = originalNetPremium(policy);
   if (!movements || movements.length === 0) return original;
-  const increases = sumMovements(movements, ["endosso_aumento", "reativacao", "regularizacao", "renovacao"], "premium_delta");
+  const increases = sumMovements(movements, ["endosso_aumento", "endosso_sem_alteracao", "reativacao", "regularizacao", "renovacao"], "premium_delta");
   const decreases = sumMovements(movements, ["endosso_reducao", "endosso_restituicao", "cancelamento_solicitado", "cancelamento_inadimplencia", "encerramento"], "premium_delta");
   return round(original + increases + decreases);
 }

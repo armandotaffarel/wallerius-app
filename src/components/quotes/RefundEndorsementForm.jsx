@@ -1,55 +1,49 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Paperclip, FileMinus2 } from "lucide-react";
+import { ArrowLeft, Paperclip, FileSignature } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { calcRefund } from "@/lib/refundCalc";
+import {
+  ENDORSEMENT_TYPES,
+  calcEndorsement,
+  commissionRateOf,
+} from "@/lib/endorsementCalc";
 
 const fmtBRL = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDate = (v) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : "—");
 const today = () => new Date().toISOString().slice(0, 10);
+const signed = (v) => `${Number(v) < 0 ? "−" : Number(v) > 0 ? "+" : ""}${fmtBRL(Math.abs(Number(v) || 0))}`;
 
-const REASONS = [
-  "Cancelamento a pedido do segurado",
-  "Redução de cobertura",
-  "Erro de emissão",
-  "Devolução de prêmio pela seguradora",
-  "Outro",
-];
-
-// Etapa 2 do endosso de restituição: dados do endosso + cálculo proporcional
-// do prêmio a devolver e da comissão a estornar do vendedor responsável.
+// Etapa 2: dados do endosso + cálculo no padrão da seguradora (comissão
+// proporcional à variação de prêmio).
 export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving }) {
+  const currentPremium = Number(policy?.premium || policy?.net_premium) || 0;
+
+  const [endorsementType, setEndorsementType] = useState("reducao_premio");
   const [endorsementNumber, setEndorsementNumber] = useState("");
   const [effectDate, setEffectDate] = useState(today());
-  const [reason, setReason] = useState(REASONS[0]);
-  const [rule, setRule] = useState("pro_rata_restante");
-  const [startDate, setStartDate] = useState(policy?.start_date?.slice(0, 10) || "");
-  const [endDate, setEndDate] = useState(policy?.end_date?.slice(0, 10) || "");
-  const [totalInstallments, setTotalInstallments] = useState(policy?.installments_count || 1);
-  const [paidInstallments, setPaidInstallments] = useState(0);
-  const [manualPct, setManualPct] = useState(50);
+  const [newPremium, setNewPremium] = useState(currentPremium);
+  const [commissionRate, setCommissionRate] = useState(commissionRateOf(policy));
+  const [detail, setDetail] = useState("");
   const [notes, setNotes] = useState("");
   const [documentUrl, setDocumentUrl] = useState("");
   const [documentName, setDocumentName] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  const refund = useMemo(() => calcRefund({
-    rule,
-    total_premium: policy?.premium || policy?.net_premium || 0,
-    net_premium: policy?.net_premium || policy?.premium || 0,
-    commission_rate: policy?.commission_rate || 0,
-    commission_value: policy?.commission_value || 0,
-    total_installments: Number(totalInstallments) || 1,
-    paid_installments: Number(paidInstallments) || 0,
-    start_date: startDate,
-    end_date: endDate,
-    refund_date: effectDate,
-    manual_factor: rule === "manual_factor" ? Number(manualPct) / 100 : undefined,
-  }), [rule, totalInstallments, paidInstallments, manualPct, effectDate, startDate, endDate, policy]);
+  const typeMeta = ENDORSEMENT_TYPES.find((t) => t.value === endorsementType);
+
+  const calc = useMemo(
+    () => calcEndorsement({ current_premium: currentPremium, new_premium: newPremium, commission_rate: commissionRate }),
+    [currentPremium, newPremium, commissionRate],
+  );
+
+  const handleTypeChange = (value) => {
+    setEndorsementType(value);
+    if (value === "cancelamento_total") setNewPremium(0);
+  };
 
   // Comprovante do endosso (stored privately).
   const handleUpload = async (e) => {
@@ -75,8 +69,20 @@ export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Cliente</span><span className="font-medium text-foreground text-right">{policy?.client_name || "—"}</span></div>
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Ramo / Seguradora</span><span className="text-right">{[policy?.insurance_line, policy?.insurer].filter(Boolean).join(" · ") || "—"}</span></div>
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Vigência</span><span>{fmtDate(policy?.start_date)} a {fmtDate(policy?.end_date)}</span></div>
-        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Prêmio</span><span className="font-medium text-foreground">{fmtBRL(policy?.premium || policy?.net_premium)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Prêmio atual</span><span className="font-medium text-foreground">{fmtBRL(currentPremium)}</span></div>
         <div className="flex justify-between gap-3"><span className="text-muted-foreground">Vendedor</span><span>{policy?.salesperson_name || policy?.salesperson_email || "—"}</span></div>
+      </div>
+
+      <div>
+        <Label className="text-xs">Tipo de endosso</Label>
+        <Select value={endorsementType} onValueChange={handleTypeChange}>
+          <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {ENDORSEMENT_TYPES.map((t) => (
+              <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -85,79 +91,73 @@ export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving
           <Input value={endorsementNumber} onChange={(e) => setEndorsementNumber(e.target.value)} placeholder="Ex: 01/2026" className="bg-muted/50" />
         </div>
         <div>
-          <Label className="text-xs">Data da restituição</Label>
+          <Label className="text-xs">Data do endosso</Label>
           <Input type="date" value={effectDate} onChange={(e) => setEffectDate(e.target.value)} className="bg-muted/50" />
         </div>
       </div>
 
-      <div>
-        <Label className="text-xs">Motivo</Label>
-        <Select value={reason} onValueChange={setReason}>
-          <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">Início da vigência</Label>
-          <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-muted/50" />
+          <Label className="text-xs">Prêmio total após o endosso (R$)</Label>
+          <Input
+            type="number"
+            min="0"
+            step="0.01"
+            value={newPremium}
+            onChange={(e) => setNewPremium(e.target.value)}
+            className="bg-muted/50"
+          />
         </div>
         <div>
-          <Label className="text-xs">Fim da vigência</Label>
-          <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-muted/50" />
+          <Label className="text-xs">Comissão da seguradora (%)</Label>
+          <Input
+            type="number"
+            min="0"
+            step="0.01"
+            value={commissionRate}
+            onChange={(e) => setCommissionRate(e.target.value)}
+            className="bg-muted/50"
+          />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label className="text-xs">Regra de cálculo</Label>
-          <Select value={rule} onValueChange={setRule}>
-            <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="pro_rata_restante">Período restante (proporcional)</SelectItem>
-              <SelectItem value="pro_rata_parcela">Prorrata por parcelas</SelectItem>
-              <SelectItem value="manual_factor">Fator manual (%)</SelectItem>
-            </SelectContent>
-          </Select>
+      <div className="text-xs space-y-1.5 rounded-md border border-border bg-muted/20 p-3">
+        <div className="font-medium text-foreground mb-1">Resumo do endosso</div>
+        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Prêmio atual</span><span className="tabular-nums">{fmtBRL(calc.current_premium)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Prêmio após o endosso</span><span className="tabular-nums">{fmtBRL(calc.new_premium)}</span></div>
+        <div className="flex justify-between gap-3">
+          <span className="text-muted-foreground">Variação de prêmio</span>
+          <span className={`font-medium tabular-nums ${calc.premium_delta < 0 ? "text-destructive" : "text-foreground"}`}>{signed(calc.premium_delta)}</span>
         </div>
-        {rule === "manual_factor" && (
-          <div>
-            <Label className="text-xs">% restituído</Label>
-            <Input type="number" min="0" max="100" value={manualPct} onChange={(e) => setManualPct(e.target.value)} className="bg-muted/50" />
+        <div className="flex justify-between gap-3">
+          <span className="text-muted-foreground">Comissão ({calc.commission_rate}% × variação)</span>
+          <span className={`font-medium tabular-nums ${calc.commission_delta < 0 ? "text-destructive" : "text-foreground"}`}>{signed(calc.commission_delta)}</span>
+        </div>
+        {calc.premium_refund > 0 && (
+          <div className="flex justify-between gap-3 border-t border-border/60 pt-1.5">
+            <span className="text-muted-foreground">Restituído ao segurado</span>
+            <span className="font-medium text-foreground tabular-nums">{fmtBRL(calc.premium_refund)}</span>
           </div>
+        )}
+        {calc.commission_refund > 0 && (
+          <div className="flex justify-between gap-3">
+            <span className="text-muted-foreground">Comissão estornada da corretora</span>
+            <span className="font-medium text-destructive tabular-nums">{fmtBRL(calc.commission_refund)}</span>
+          </div>
+        )}
+        {calc.premium_delta === 0 && (
+          <p className="text-[11px] text-muted-foreground pt-1">Sem alteração de prêmio: o endosso fica registrado na apólice sem efeito financeiro.</p>
         )}
       </div>
 
-      {rule === "pro_rata_parcela" && (
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label className="text-xs">Total de parcelas</Label>
-            <Input type="number" min="1" value={totalInstallments} onChange={(e) => setTotalInstallments(e.target.value)} className="bg-muted/50" />
-          </div>
-          <div>
-            <Label className="text-xs">Parcelas pagas</Label>
-            <Input type="number" min="0" max={totalInstallments || 1} value={paidInstallments} onChange={(e) => setPaidInstallments(e.target.value)} className="bg-muted/50" />
-          </div>
-        </div>
-      )}
-
-      <div className="text-xs space-y-1.5 rounded-md border border-border bg-muted/20 p-3">
-        <div className="font-medium text-foreground mb-1">Resumo da restituição</div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-          <div>Vigência: <span className="font-medium text-foreground">{refund.total_days} dias</span></div>
-          <div>Restantes: <span className="font-medium text-foreground">{refund.remaining_days} dias</span></div>
-          <div>Fator restituído: <span className="font-medium text-foreground">{refund.factor_pct}%</span></div>
-          <div>Prêmio restituído: <span className="font-medium text-foreground">{fmtBRL(refund.premium_refund)}</span></div>
-          <div className="col-span-2">Comissão a devolver — <span className="font-medium text-foreground">{policy?.salesperson_name || policy?.salesperson_email || "vendedor"}</span>: <span className="font-medium text-destructive">{fmtBRL(refund.commission_refund)}</span></div>
-        </div>
+      <div>
+        <Label className="text-xs">Motivo / detalhe do endosso</Label>
+        <Input value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Ex: troca do veículo placa ABC1D23 pelo placa XYZ4E56" className="bg-muted/50" />
       </div>
 
       <div>
         <Label className="text-xs">Observações</Label>
-        <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Detalhes do endosso, contato com a seguradora, etc." className="bg-muted/50" />
+        <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Contato com a seguradora, condições, etc." className="bg-muted/50" />
       </div>
 
       <div>
@@ -178,17 +178,19 @@ export default function RefundEndorsementForm({ policy, onSubmit, onBack, saving
         <Button
           type="button"
           size="sm"
-          disabled={saving || uploading || refund.premium_refund <= 0}
+          disabled={saving || uploading}
           onClick={() => onSubmit({
+            endorsement_type: endorsementType,
             endorsement_number: endorsementNumber,
             effect_date: effectDate,
-            reason,
+            reason: typeMeta?.label || "Endosso",
+            detail,
             notes,
             document_url: documentUrl,
-            refund,
+            calc,
           })}
         >
-          <FileMinus2 className="h-3.5 w-3.5" /> {saving ? "Registrando..." : "Registrar restituição"}
+          <FileSignature className="h-3.5 w-3.5" /> {saving ? "Registrando..." : "Registrar endosso"}
         </Button>
       </div>
     </div>

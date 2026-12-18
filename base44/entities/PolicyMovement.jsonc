@@ -25,6 +25,7 @@
         "endosso_aumento",
         "endosso_reducao",
         "endosso_restituicao",
+        "endosso_sem_alteracao",
         "alteracao_comissao",
         "cancelamento_solicitado",
         "cancelamento_inadimplencia",
@@ -35,6 +36,10 @@
         "renovacao"
       ],
       "description": "Tipo da movimenta\u00e7\u00e3o"
+    },
+    "endorsement_type": {
+      "type": "string",
+      "description": "Tipo do endosso conforme a seguradora (substitui\u00e7\u00e3o de bem, troca de condutor, inclus\u00e3o/exclus\u00e3o de cobertura, altera\u00e7\u00e3o de IS ou vig\u00eancia, redu\u00e7\u00e3o de pr\u00eamio, cancelamento parcial/total, corre\u00e7\u00e3o de dados, outro)"
     },
     "endorsement_number": {
       "type": "string",

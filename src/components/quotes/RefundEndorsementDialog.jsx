@@ -4,12 +4,14 @@ import { base44 } from "@/api/base44Client";
 import { quoteToPolicyLike } from "@/lib/quoteToPolicyLike";
 import { logChange } from "@/lib/auditLog";
 import { getUserDisplayName } from "@/lib/userDisplay";
+import { updatePolicyRecord } from "@/lib/policyRecord";
+import { movementTypeFor } from "@/lib/endorsementCalc";
 import RefundPolicyPicker from "@/components/quotes/RefundPolicyPicker";
 import RefundEndorsementForm from "@/components/quotes/RefundEndorsementForm";
 
-// Endosso de restituição de prêmio criado a partir de Cotações: escolhe a apólice
-// (Gestão de Apólices), calcula a devolução proporcional e registra a movimentação
-// na apólice — que alimenta o prêmio vigente, a comissão prevista e o financeiro.
+// Endosso criado a partir de Cotações: escolhe a apólice da carteira, aplica o
+// tipo de endosso da seguradora e registra a movimentação na apólice — que
+// alimenta o prêmio vigente, a comissão prevista e o financeiro.
 export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, user }) {
   const [policies, setPolicies] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -36,25 +38,28 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
       .finally(() => setLoading(false));
   }, [open]);
 
-  const handleSubmit = async ({ endorsement_number, effect_date, reason, notes, document_url, refund }) => {
+  const handleSubmit = async ({ endorsement_type, endorsement_number, effect_date, reason, detail, notes, document_url, calc }) => {
     setSaving(true);
     setError("");
     try {
       const policy = selected;
+      const type = movementTypeFor(calc.premium_delta, endorsement_type);
+      const recordDate = new Date().toISOString().slice(0, 10);
       const movement = {
         policy_id: policy.id,
         policy_number: policy.policy_number || "",
         quote_id: policy.quote_id || "",
         process_number: policy.process_number || "",
-        type: "endosso_restituicao",
+        type,
+        endorsement_type,
         endorsement_number: endorsement_number || "",
-        record_date: new Date().toISOString().slice(0, 10),
+        record_date: recordDate,
         effect_date,
-        reason,
-        premium_delta: refund.premium_delta,
-        commission_delta: refund.commission_delta,
-        amount: refund.premium_refund,
-        direction: "negativo",
+        reason: detail ? `${reason} · ${detail}` : reason,
+        premium_delta: calc.premium_delta,
+        commission_delta: calc.commission_delta,
+        amount: Math.abs(calc.premium_delta),
+        direction: calc.premium_delta < 0 ? "negativo" : "positivo",
         document_url: document_url || "",
         notes: notes || "",
         user_email: user?.email || "",
@@ -74,12 +79,37 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
         entityId: policy.id,
         recordLabel: policy.policy_number || policy.id,
         action: "create",
-        newData: { movement_type: "endosso_restituicao", ...movement },
+        newData: { movement_type: type, endorsement_type, ...movement },
       });
+
+      // Cancelamento total: encerra a apólice e as parcelas futuras da agenda,
+      // como no fluxo de cancelamento da Gestão de Apólices.
+      if (endorsement_type === "cancelamento_total") {
+        const schedule = await base44.entities.PolicyCommissionSchedule.filter({ policy_id: policy.id });
+        for (const p of schedule) {
+          if (!["recebida", "parcialmente_recebida", "cancelada"].includes(p.status)) {
+            await base44.entities.PolicyCommissionSchedule.update(p.id, {
+              status: "cancelada",
+              notes: `Cancelada por endosso de cancelamento total em ${recordDate}`,
+            });
+          }
+        }
+        await updatePolicyRecord(policy, { status: "cancelled" });
+        await logChange({
+          user,
+          entityType: "policy",
+          entityId: policy.id,
+          recordLabel: policy.policy_number || policy.id,
+          action: "update",
+          oldData: { status: policy.status },
+          newData: { status: "cancelled", endorsement_type },
+        });
+      }
+
       onOpenChange(false);
       if (onSaved) onSaved(movement, policy);
     } catch (e) {
-      setError(e?.message || "Não foi possível registrar a restituição.");
+      setError(e?.message || "Não foi possível registrar o endosso.");
     } finally {
       setSaving(false);
     }
@@ -89,7 +119,7 @@ export default function RefundEndorsementDialog({ open, onOpenChange, onSaved, u
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl bg-card border-border max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-heading">Endosso de Restituição de Prêmio</DialogTitle>
+          <DialogTitle className="font-heading">Novo Endosso de Apólice</DialogTitle>
         </DialogHeader>
         {error && <p className="text-xs text-destructive">{error}</p>}
         {selected ? (
