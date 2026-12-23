@@ -173,6 +173,56 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
       };
     });
 
+  // ---- Análise das movimentações realizadas no período (01/01 do ano até hoje) ----
+  const now = new Date();
+  const periodStart = `${now.getFullYear()}-01-01`;
+  const periodEnd = now.toISOString().slice(0, 10);
+  const periodLabel = `${dateBR(periodStart)} a ${dateBR(periodEnd)}`;
+  const periodMovements = activeMovements.filter((m) => {
+    if (m.is_canceled || m.type === "emissao") return false;
+    const d = String(m.record_date || m.created_date || "").slice(0, 10);
+    return d >= periodStart && d <= periodEnd;
+  });
+
+  // Acumula quantidade, prêmio adicionado/reduzido e variação de comissão.
+  const accumulate = (rows, keyOf) => {
+    const map = new Map();
+    periodMovements.forEach((m) => {
+      const key = keyOf(m);
+      const entry = map.get(key) || { qtd: 0, add: 0, red: 0, com: 0 };
+      const delta = num(m.premium_delta);
+      entry.qtd += 1;
+      if (delta >= 0) entry.add += delta;
+      else entry.red += Math.abs(delta);
+      entry.com += num(m.commission_delta);
+      map.set(key, entry);
+    });
+    return [...map.entries()].map(([key, e]) => ({
+      [rows.label]: key,
+      "Movimentações": e.qtd,
+      "Prêmio Adicionado": r2(e.add),
+      "Prêmio Reduzido": r2(e.red),
+      "Variação Líquida de Prêmio": r2(e.add - e.red),
+      ...(canSeeCommission ? { "Variação de Comissão": r2(e.com) } : {}),
+    }));
+  };
+
+  const movPorTipo = accumulate(
+    { label: "Tipo de Movimentação" },
+    (m) => MOVEMENT_TYPE[m.type] || m.type || "Outros"
+  ).sort((a, b) => b["Movimentações"] - a["Movimentações"]);
+
+  const movPorMes = periodMovements.length
+    ? accumulate({ label: "Mês" }, (m) => {
+        const d = String(m.record_date || m.created_date || "").slice(0, 10);
+        return `${d.slice(5, 7)}/${d.slice(0, 4)}`;
+      }).sort((a, b) => {
+        const [ma, ya] = a["Mês"].split("/");
+        const [mb, yb] = b["Mês"].split("/");
+        return `${ya}${ma}`.localeCompare(`${yb}${mb}`);
+      })
+    : [];
+
   // ---- Comissões (valores monetários somente para o master) ----
   const comissoes = canSeeCommission
     ? activeCommissions.map((c) => ({
@@ -280,6 +330,7 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
     { "Indicador": "Comissão devolvida em cancelamentos", "Valor": r2(cancelCommission) },
     { "Indicador": "Endossos e movimentações", "Valor": endossos.length },
     { "Indicador": "Variação de prêmio por endossos", "Valor": r2(endossoDelta) },
+    { "Indicador": `Movimentações realizadas (${periodLabel})`, "Valor": periodMovements.length },
     { "Indicador": "Cotações no sistema", "Valor": quotesForConversion.length },
     { "Indicador": "Cotações fechadas", "Valor": wonCount },
     {
@@ -295,6 +346,8 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
     { name: "Fechamentos", rows: fechamentos },
     { name: "Cancelamentos", rows: cancelamentos },
     { name: "Endossos", rows: endossos },
+    { name: `Mov. por Tipo ${now.getFullYear()}`, rows: movPorTipo },
+    { name: `Mov. por Mês ${now.getFullYear()}`, rows: movPorMes },
     { name: "Cotações", rows: cotacoes },
     { name: "Conversão por Vendedor", rows: conversaoVendedor },
     { name: "Conversão por Revenda", rows: conversaoRevenda },
