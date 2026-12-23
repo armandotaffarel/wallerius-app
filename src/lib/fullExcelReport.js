@@ -109,7 +109,7 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
 
   // ---- Fechamentos (negócios efetivados) ----
   const fechamentos = closed
-    .filter((p) => inPeriod(quoteOfPolicy(p)?.effectuated_at || p.created_date))
+    .filter((p) => inPeriod(p.start_date))
     .map((p) => {
     const q = quoteOfPolicy(p);
     const row = {
@@ -329,7 +329,8 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
   const resumo = [
     { "Indicador": "Gerado em", "Valor": new Date().toLocaleString("pt-BR") },
     { "Indicador": "Período do relatório", "Valor": periodLabel },
-    { "Indicador": "Fechamentos (negócios efetivados)", "Valor": closed.length },
+    { "Indicador": "Critério dos fechamentos", "Valor": "Início de vigência dentro do período" },
+    { "Indicador": "Fechamentos por início de vigência", "Valor": closed.length },
     { "Indicador": "Prêmio total fechado", "Valor": r2(totalPremium) },
     { "Indicador": "Prêmio líquido fechado", "Valor": r2(totalNet) },
   ];
