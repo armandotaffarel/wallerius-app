@@ -87,6 +87,18 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
     quoteById.get(p.quote_id) ||
     (String(p.id).startsWith("quote-") ? quoteById.get(String(p.id).slice(6)) : null);
 
+  // Período do relatório: 01/01 do ano corrente até hoje. Cada aba usa a data
+  // de referência do seu próprio evento (fechamento, registro da movimentação
+  // ou criação do processo de cotação).
+  const now = new Date();
+  const periodStart = `${now.getFullYear()}-01-01`;
+  const periodEnd = now.toISOString().slice(0, 10);
+  const periodLabel = `${dateBR(periodStart)} a ${dateBR(periodEnd)}`;
+  const inPeriod = (value) => {
+    const d = String(value || "").slice(0, 10);
+    return d >= periodStart && d <= periodEnd;
+  };
+
   const countsAsProduction = createProductionFilter(activeMovements, activePolicies);
   const movementsByPolicy = indexMovementsByPolicy(activeMovements);
   const virtualPolicies = activeQuotes.filter((q) => q.status === "negocio_efetivado").map(quoteToPolicyLike);
@@ -96,7 +108,9 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
   const policyById = new Map([...activePolicies, ...virtualPolicies].map((p) => [p.id, p]));
 
   // ---- Fechamentos (negócios efetivados) ----
-  const fechamentos = closed.map((p) => {
+  const fechamentos = closed
+    .filter((p) => inPeriod(quoteOfPolicy(p)?.effectuated_at || p.created_date))
+    .map((p) => {
     const q = quoteOfPolicy(p);
     const row = {
       "Processo": q?.process_number || p.process_number || "",
@@ -123,7 +137,7 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
 
   // ---- Cancelamentos ----
   const cancelamentos = activeMovements
-    .filter((m) => CANCEL_TYPES.has(m.type) && !m.is_canceled)
+    .filter((m) => CANCEL_TYPES.has(m.type) && !m.is_canceled && inPeriod(m.record_date || m.created_date))
     .map((m) => {
       const p = policyById.get(m.policy_id);
       return {
@@ -149,7 +163,7 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
 
   // ---- Endossos e demais movimentações pós-emissão ----
   const endossos = activeMovements
-    .filter((m) => !CANCEL_TYPES.has(m.type) && m.type !== "emissao")
+    .filter((m) => !CANCEL_TYPES.has(m.type) && m.type !== "emissao" && inPeriod(m.record_date || m.created_date))
     .map((m) => {
       const p = policyById.get(m.policy_id);
       return {
@@ -174,10 +188,6 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
     });
 
   // ---- Análise das movimentações realizadas no período (01/01 do ano até hoje) ----
-  const now = new Date();
-  const periodStart = `${now.getFullYear()}-01-01`;
-  const periodEnd = now.toISOString().slice(0, 10);
-  const periodLabel = `${dateBR(periodStart)} a ${dateBR(periodEnd)}`;
   const periodMovements = activeMovements.filter((m) => {
     if (m.is_canceled || m.type === "emissao") return false;
     const d = String(m.record_date || m.created_date || "").slice(0, 10);
@@ -225,7 +235,7 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
 
   // ---- Comissões (valores monetários somente para o master) ----
   const comissoes = canSeeCommission
-    ? activeCommissions.map((c) => ({
+    ? activeCommissions.filter((c) => inPeriod(c.created_date || c.payment_date)).map((c) => ({
         "Apólice": c.policy_number || "",
         "Segurado": c.client_name || "",
         "Seguradora": c.insurer || "",
@@ -245,7 +255,8 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
     : [];
 
   // ---- Cotações ----
-  const cotacoes = activeQuotes.map((q) => ({
+  const periodQuotes = activeQuotes.filter((q) => inPeriod(q.created_date));
+  const cotacoes = periodQuotes.map((q) => ({
     "Processo": q.process_number || "",
     "Origem": q.origem === "renovacao_carteira" ? "Renovação de carteira" : "Novo negócio",
     "Endosso": q.is_endosso ? "Sim" : "Não",
@@ -268,7 +279,7 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
   // ---- Conversão ----
   const conversionRows = (groupBy, label) => {
     const map = new Map();
-    activeQuotes
+    periodQuotes
       .filter((q) => !q.is_endosso && q.status !== "endosso_registrado")
       .forEach((q) => {
         const key = groupBy(q) || "Sem identificação";
@@ -312,11 +323,12 @@ export function buildFullReport({ policies, quotes, movements, commissions, rese
   const cancelPremium = cancelamentos.reduce((s, r) => s + r["Prêmio Cancelado"], 0);
   const cancelCommission = cancelamentos.reduce((s, r) => s + r["Comissão Devolvida"], 0);
   const endossoDelta = endossos.reduce((s, r) => s + num(r["Variação de Prêmio"]), 0);
-  const quotesForConversion = activeQuotes.filter((q) => !q.is_endosso && q.status !== "endosso_registrado");
+  const quotesForConversion = periodQuotes.filter((q) => !q.is_endosso && q.status !== "endosso_registrado");
   const wonCount = quotesForConversion.filter((q) => WON.has(q.status)).length;
 
   const resumo = [
     { "Indicador": "Gerado em", "Valor": new Date().toLocaleString("pt-BR") },
+    { "Indicador": "Período do relatório", "Valor": periodLabel },
     { "Indicador": "Fechamentos (negócios efetivados)", "Valor": closed.length },
     { "Indicador": "Prêmio total fechado", "Valor": r2(totalPremium) },
     { "Indicador": "Prêmio líquido fechado", "Valor": r2(totalNet) },
