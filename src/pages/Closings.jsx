@@ -106,9 +106,11 @@ export default function Closings() {
         installments_count: null,
         closing_coverage_start: p.start_date,
         effectuated_at: p.created_date,
-        // Data base usada para filtrar/ordenar por período: início de vigência para importados via Excel
-        // e data do registro para apólices emitidas pelo sistema e processos efetivados manualmente.
-        base_closing_date: isImportedExcel ? (p.start_date || p.created_date) : p.created_date,
+        // Coluna "Data Fechamento": data real do registro (importados usam a vigência da planilha).
+        display_closing_date: isImportedExcel ? (p.start_date || p.created_date) : p.created_date,
+        // Período (mês atual, presets e personalizado) segue o INÍCIO DE VIGÊNCIA — mesmo critério
+        // da Central de Vendedores, para os totais das duas telas baterem.
+        base_closing_date: p.start_date || p.created_date,
       };
     });
     // effectuated_at só existe em processos fechados após a introdução do campo; para registros
@@ -123,7 +125,9 @@ export default function Closings() {
       // `updated_date`, que pode ter sido regravada depois (e.g. uma edição reabre em
       // outro mês), jogando o fechamento no mês errado do filtro de período.
       effectuated_at: q.effectuated_at || q.closing_coverage_start || q.updated_date,
-      base_closing_date: q.effectuated_at || q.closing_coverage_start || q.updated_date,
+      display_closing_date: q.effectuated_at || q.closing_coverage_start || q.updated_date,
+      // Período pelo início de vigência (mesmo critério da Central de Vendedores).
+      base_closing_date: q.closing_coverage_start || q.effectuated_at || q.updated_date,
     }));
     // Atalho da Central de Vendedores: aplica o filtro de vendedor passado na
     // URL (?seller=<email>), resolvido para o nome de exibição usado na lista.
